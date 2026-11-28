@@ -34,13 +34,13 @@ export function parseUtilityRefundCount(data: unknown): UtilityRefundCount {
  * FLOW-1135 (decision 0265): Home's "N חשבונות לא הוחזרו" row. Its own small file, so Home's first load takes
  * neither the list's schema nor the screen's code (as transfer-match-count.ts). A failed read just hides the row.
  */
-export function useUtilityRefundCountQuery(active = true) {
+export function useUtilityRefundCountQuery() {
   const preview = useHomePreview();
   return useQuery({
     queryKey: ["utility-refund-count", preview],
-    enabled: active && preview === "off",
-    queryFn: async (): Promise<UtilityRefundCount> => {
-      const supabase = await readyClient();
+    enabled: preview === "off",
+    queryFn: async (q): Promise<UtilityRefundCount> => {
+      const supabase = await readyClient(q);
       const { data, error } = await supabase.rpc("count_utility_refunds", {});
       if (error) throw error;
       return parseUtilityRefundCount(data);

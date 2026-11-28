@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { MAX_REST_IN_FLIGHT, withReadCap } from "./read-cap";
 
-type Call = { url: string; signal?: AbortSignal | null; resolve: () => void; reject: (e: Error) => void };
+type Call = {
+  url: string;
+  signal?: AbortSignal | null;
+  resolve: () => void;
+  reject: (e: Error) => void;
+};
 
 function fake() {
   const calls: Call[] = [];
@@ -12,9 +17,16 @@ function fake() {
     new Promise<Response>((resolve, reject) => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
+      let over = false;
       const done = (): void => {
-        inFlight -= 1;
+        if (!over) inFlight -= 1;
+        over = true;
       };
+      // A real fetch rejects with the signal's reason when the signal aborts.
+      init?.signal?.addEventListener("abort", () => {
+        done();
+        reject(init.signal?.reason as Error);
+      });
       calls.push({
         url: input as string,
         signal: init?.signal,
@@ -46,7 +58,13 @@ describe("withReadCap", () => {
     f.calls[1]?.resolve();
     f.calls[2]?.resolve();
     await tick();
-    expect(f.calls.map((c) => c.url.slice(-1))).toEqual(["1", "2", "3", "4", "5"]);
+    expect(f.calls.map((c) => c.url.slice(-1))).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
     f.calls[3]?.resolve();
     f.calls[4]?.resolve();
     await Promise.all(ps);
@@ -76,7 +94,9 @@ describe("withReadCap", () => {
     const first = cap(`${REST}?i=1`);
     const ac = new AbortController();
     ac.abort();
-    await expect(cap(`${REST}?i=2`, { signal: ac.signal })).rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      cap(`${REST}?i=2`, { signal: ac.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
     f.calls[0]?.resolve();
     await first;
     expect(f.calls).toHaveLength(1);
@@ -122,6 +142,154 @@ describe("withReadCap", () => {
   });
 });
 
+describe("withReadCap, writes", () => {
+  it("a write goes out at once, ahead of the queued reads, and takes no slot", async () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 1);
+    const first = cap(`${REST}?i=1`);
+    const queued = cap(`${REST}?i=2`);
+    const writes = [
+      cap(`${REST}?id=eq.1`, { method: "PATCH" }),
+      cap(`${REST}?id=eq.1`, { method: "DELETE" }),
+      cap(REST, { method: "POST" }),
+      cap("https://x.supabase.co/rest/v1/rpc/approve_review_item", {
+        method: "POST",
+      }),
+      cap("https://x.supabase.co/rest/v1/rpc/a_future_rpc", { method: "POST" }),
+    ];
+    expect(f.calls.map((c) => c.url.split("/rest/v1/")[1])).toEqual([
+      "t?i=1",
+      "t?id=eq.1",
+      "t?id=eq.1",
+      "t",
+      "rpc/approve_review_item",
+      "rpc/a_future_rpc",
+    ]);
+    expect(f.calls).toHaveLength(6);
+    f.calls.slice(1).forEach((c) => {
+      c.resolve();
+    });
+    await Promise.all(writes);
+    f.calls[0]?.resolve();
+    await first;
+    await tick();
+    expect(f.calls).toHaveLength(7);
+    f.calls[6]?.resolve();
+    await queued;
+  });
+
+  it("a known read RPC POST, a GET and a HEAD are reads and wait", () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 1);
+    void cap(`${REST}?i=1`);
+    void cap("https://x.supabase.co/rest/v1/rpc/get_dashboard", {
+      method: "POST",
+    });
+    void cap("https://x.supabase.co/rest/v1/rpc/month_forecast", {
+      method: "POST",
+    });
+    void cap(`${REST}?select=id`, { method: "GET" });
+    void cap(`${REST}?select=id`, { method: "HEAD" });
+    expect(f.calls).toHaveLength(1);
+  });
+});
+
+describe("withReadCap, the time limit", () => {
+  it("a request with no answer frees its slot after the limit, rejects with a TimeoutError and is not sent again", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fake();
+      const cap = withReadCap(f.fetchFn, 1, 1000);
+      const hung = cap(`${REST}?i=1`);
+      const hungResult = hung.catch((e: unknown) => e);
+      const next = cap(`${REST}?i=2`);
+      expect(f.calls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(f.calls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await hungResult).toMatchObject({ name: "TimeoutError" });
+      expect(f.calls).toHaveLength(2);
+      expect(f.calls[0]?.signal?.aborted).toBe(true);
+      f.calls[1]?.resolve();
+      await next;
+      expect(f.calls).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("an answer in time clears the timer, and the time is counted from the send, not the queueing", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fake();
+      const cap = withReadCap(f.fetchFn, 1, 1000);
+      const first = cap(`${REST}?i=1`);
+      const second = cap(`${REST}?i=2`);
+      await vi.advanceTimersByTimeAsync(900);
+      f.calls[0]?.resolve();
+      await first;
+      await vi.advanceTimersByTimeAsync(900);
+      expect(f.calls).toHaveLength(2);
+      expect(f.calls[1]?.signal?.aborted).toBe(false);
+      f.calls[1]?.resolve();
+      await second;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the caller's abort of a sent request frees the slot at once, and its signal reaches fetch", async () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 1);
+    const ac = new AbortController();
+    const first = cap(`${REST}?i=1`, { signal: ac.signal });
+    const second = cap(`${REST}?i=2`);
+    ac.abort();
+    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    expect(f.calls[0]?.signal?.aborted).toBe(true);
+    expect(f.calls).toHaveLength(2);
+    f.calls[1]?.resolve();
+    await second;
+  });
+
+  it("an RPC that is not a known read is a write: no queue, no time limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fake();
+      const cap = withReadCap(f.fetchFn, 1, 1000);
+      const read = cap(`${REST}?i=1`);
+      const write = cap(
+        "https://x.supabase.co/rest/v1/rpc/approve_review_item",
+        { method: "POST" },
+      );
+      const readOutcome = read.catch((e: unknown) => e);
+      expect(f.calls).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(f.calls[1]?.signal).toBeUndefined();
+      f.calls[1]?.resolve();
+      await expect(write).resolves.toBeInstanceOf(Response);
+      expect(await readOutcome).toMatchObject({ name: "TimeoutError" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a write is not time-limited", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fake();
+      const cap = withReadCap(f.fetchFn, 1, 1000);
+      const write = cap(REST, { method: "POST" });
+      await vi.advanceTimersByTimeAsync(5000);
+      f.calls[0]?.resolve();
+      await expect(write).resolves.toBeInstanceOf(Response);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("supabase client", () => {
   it("23 parallel rpc calls never exceed the cap", async () => {
     const f = fake();
@@ -129,7 +297,9 @@ describe("supabase client", () => {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: withReadCap(f.fetchFn) },
     });
-    const ps = Array.from({ length: 23 }, (_, i) => Promise.resolve(client.rpc("r" as never, { i } as never)));
+    const ps = Array.from({ length: 23 }, (_, i) =>
+      Promise.resolve(client.rpc("get_home" as never, { i } as never)),
+    );
     let done = 0;
     while (done < 23) {
       await vi.waitFor(() => {
