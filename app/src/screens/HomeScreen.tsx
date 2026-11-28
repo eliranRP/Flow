@@ -150,6 +150,15 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const previewing = preview !== "off";
   const cash = useCashMonthsQuery();
   const dashboard = useDashboardQuery();
+  const unpaid = useUnpaidQuery();
+  // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
+  const changes = useRecurringChangesQuery();
+  // FLOW-941: suggested transfers between two Mercury connections, a count. A failed read hides the row.
+  const transfers = useTransferMatchCountQuery();
+  // FLOW-1135: the utility bills the tenant did not pay back, a count and a total. A failed read hides the row.
+  const utilities = useUtilityRefundCountQuery();
+  // FLOW-955 (owner): Jev's bookings waiting for review count in לאישור too.
+  const jevBookings = useJevBookingCountQuery();
   // FLOW-1015: the קבועים tip is for an owner who had the tab: one with recurring rows.
   const recurringOwner = useReturningRecurringOwner(!previewing);
   const cashPhase = screenPhase(preview, cash);
@@ -223,18 +232,6 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const linesKey = isFuture ? currentKey : monthKey;
   const linesIn = useCashLinesQuery(linesKey, "in", base, !isFuture && afterPaint, null, HOME_LINES_PAGE);
   const linesOut = useCashLinesQuery(linesKey, "out", base, !isFuture && afterPaint, null, HOME_LINES_PAGE);
-  // FLOW-1346: the attention counts also wait for first paint, and are declared after the after-paint reads above. Effects
-  // run in declaration order, so under the four-request cap (FLOW-1344) the forecast and the month's lines go out first; at
-  // mount, the counts queued ahead of them. FLOW-1259's late reads stay at mount (FLOW-1019's forecast stays after paint).
-  // FLOW-955 (owner): Jev's bookings waiting for review count in לאישור too.
-  const jevBookings = useJevBookingCountQuery(afterPaint);
-  // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
-  const changes = useRecurringChangesQuery(afterPaint);
-  // FLOW-941: suggested transfers between two Mercury connections, a count. A failed read hides the row.
-  const transfers = useTransferMatchCountQuery(afterPaint);
-  // FLOW-1135: the utility bills the tenant did not pay back, a count and a total. A failed read hides the row.
-  const utilities = useUtilityRefundCountQuery(afterPaint);
-  const unpaid = useUnpaidQuery(afterPaint);
 
   function retry() {
     if (previewing) {

@@ -1,3 +1,4 @@
+import { PRIORITY_HEADER } from "./lib/read-cap";
 import { getSupabase } from "./lib/supabase";
 import { preloadReadSchemas } from "./load-read-schemas";
 import { signalled } from "./signalled";
@@ -10,14 +11,19 @@ export type Ctx = { signal: AbortSignal };
  * The Supabase client once the session has an access token; a read that needs the signed-in user starts here.
  * FLOW-1348: a queryFn passes its context, and every `rpc` of the client it gets stops when the query is cancelled
  * (so a read nobody waits for leaves the read queue, read-cap.ts). A table read chains `signalled` itself.
+ * FLOW-1346: `priority` marks every `rpc` of the client so the read cap sends it ahead of the queued normal reads.
  */
-export async function readyClient(q?: Ctx) {
+export async function readyClient(q?: Ctx, priority = false) {
   const supabase = getSupabase();
   if (!supabase) throw new Error("supabase");
   // FLOW-1273: every read starts here, so the schemas that parse its answer load beside it (one shared fetch, kept lazy).
   preloadReadSchemas();
   await waitForAccessToken(supabase);
   if (q == null) return supabase;
-  const rpc = (...args: Parameters<typeof supabase.rpc>) => signalled(supabase.rpc(...args), q.signal);
+  const rpc = (...args: Parameters<typeof supabase.rpc>) => {
+    const call = supabase.rpc(...args);
+    // A test double of the builder may have no setHeader (as with `signalled`'s abortSignal).
+    return signalled(priority && typeof call.setHeader === "function" ? call.setHeader(PRIORITY_HEADER, "1") : call, q.signal);
+  };
   return Object.create(supabase, { rpc: { value: rpc } }) as typeof supabase;
 }

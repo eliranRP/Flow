@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { onlineManager } from "@tanstack/react-query";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRIORITY_HEADER } from "../lib/read-cap";
 import { shiftMonthKey } from "../period";
 import { renderWithProviders } from "../test-render";
 import { israelToday } from "../ui/date-math";
@@ -9,7 +10,7 @@ import { HomeScreen } from "./HomeScreen";
 import { homeMonthLabel } from "./home-parts";
 
 const rpc = vi.hoisted(() => ({
-  calls: [] as Array<{ name: string; args: unknown }>,
+  calls: [] as Array<{ name: string; args: unknown; priority: boolean }>,
   impl: (_name: string, _args?: unknown): Promise<{ data: unknown; error: { message: string } | null }> =>
     Promise.resolve({ data: null, error: null }),
 }));
@@ -17,8 +18,11 @@ const rpc = vi.hoisted(() => ({
 vi.mock("../lib/supabase", () => ({
   getSupabase: () => ({
     rpc: (name: string, args?: unknown) => {
-      rpc.calls.push({ name, args });
-      return rpc.impl(name, args);
+      const call = { name, args, priority: false };
+      rpc.calls.push(call);
+      const answer = rpc.impl(name, args);
+      // FLOW-1346: like the real builder, the call can carry a header; the cap's priority marker is noted.
+      return Object.assign(answer, { setHeader: (header: string) => { if (header === PRIORITY_HEADER) call.priority = true; return answer; } });
     },
   }),
 }));
@@ -158,9 +162,9 @@ describe("Home's cold load (FLOW-1019)", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
-    // Home's figures are not drawn yet: nothing of the forecast's, the month's lines' or the attention counts' has gone out (FLOW-1346). Its overrides read is the late bills', at mount (FLOW-1259).
-    for (const name of ["month_forecast", "cash_month_lines", "list_unpaid"]) {
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(true); });
+    // Home's figures are not drawn yet: nothing of the forecast's has gone out (its overrides read is the late bills', at mount: FLOW-1259).
+    for (const name of ["month_forecast", "cash_month_lines"]) {
       expect(rpc.calls.some((c) => c.name === name)).toBe(false);
     }
     releaseCash();
@@ -179,14 +183,12 @@ describe("Home's cold load (FLOW-1019)", () => {
   });
 });
 
-// FLOW-1346: under the four-request cap (FLOW-1344) the reads that wait for first paint go out in this order: cash_years
-// (it only bounds the month picker), the forecast, the month's two line lists, then the attention counts. The late reads
-// (FLOW-1259) and the cash reads start at mount, and none of the after-paint ones before the figures draw.
-const AFTER_PAINT_READS = ["cash_years", "month_forecast", "cash_month_lines", "list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_unpaid"];
+// FLOW-1346 (owner, 2026-11-28): the attention counts start at mount as before; cash_years waits for first paint; the
+// forecast and the month's two line lists (first view, after paint) are marked priority, so the cap sends them ahead of the queued counts.
 const ATTENTION_COUNTS = ["list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_unpaid"];
 
 describe("Home's cold read order (FLOW-1346)", () => {
-  it("sends the forecast and the month's lines before the attention counts, all after the figures draw", async () => {
+  it("starts the counts at mount, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -198,17 +200,15 @@ describe("Home's cold read order (FLOW-1346)", () => {
     };
     const names = () => rpc.calls.map((c) => c.name);
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    // At mount, with the figures held: the late reads go out, and no after-paint read has.
-    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining(["missing_bills", "forecast_overrides_for"])); });
-    for (const name of AFTER_PAINT_READS) expect(names()).not.toContain(name);
+    // At mount, with the figures held: the counts and the late reads go out; cash_years and the after-paint reads have not.
+    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "forecast_overrides_for"])); });
+    for (const name of ["cash_years", "month_forecast", "cash_month_lines"]) expect(names()).not.toContain(name);
     releaseCash();
     await screen.findByText("תזרים · עד היום");
-    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining(AFTER_PAINT_READS)); });
-    const order = names();
-    const forecastAt = order.indexOf("month_forecast");
-    const lastLineAt = order.lastIndexOf("cash_month_lines");
-    expect(forecastAt).toBeLessThan(order.indexOf("cash_month_lines"));
-    for (const name of ATTENTION_COUNTS) expect(order.indexOf(name)).toBeGreaterThan(Math.max(forecastAt, lastLineAt));
+    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining(["cash_years", "month_forecast", "cash_month_lines"])); });
+    // Only the forecast and Home's two lists are marked; the counts and the rest are normal reads.
+    const marked = rpc.calls.filter((c) => c.priority).map((c) => c.name).sort();
+    expect(marked).toEqual(["cash_month_lines", "cash_month_lines", "month_forecast"]);
   });
 });
 

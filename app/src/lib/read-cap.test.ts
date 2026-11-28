@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { MAX_REST_IN_FLIGHT, withReadCap } from "./read-cap";
+import { MAX_REST_IN_FLIGHT, PRIORITY_HEADER, withReadCap } from "./read-cap";
 
 type Call = {
   url: string;
   signal?: AbortSignal | null;
+  headers: Headers;
   resolve: () => void;
   reject: (e: Error) => void;
 };
@@ -30,6 +31,7 @@ function fake() {
       calls.push({
         url: input as string,
         signal: init?.signal,
+        headers: new Headers(init?.headers),
         resolve: () => {
           done();
           resolve(new Response("{}"));
@@ -327,5 +329,61 @@ describe("supabase client", () => {
     const cap = withReadCap(run, 1);
     await expect(cap(REST)).rejects.toThrow("bad input");
     await expect(cap(REST)).resolves.toBeInstanceOf(Response);
+  });
+});
+
+describe("withReadCap priority (FLOW-1346)", () => {
+  const prio = { headers: { [PRIORITY_HEADER]: "1" } };
+  const urls = (f: ReturnType<typeof fake>) => f.calls.map((c) => c.url.slice(-1));
+
+  it("a priority read goes ahead of every queued normal read, first in, first out within each lane", async () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 1);
+    const ps = [
+      cap(`${REST}?i=1`),
+      cap(`${REST}?i=2`),
+      cap(`${REST}?i=3`),
+      cap(`${REST}?i=4`, prio),
+      cap(`${REST}?i=5`, prio),
+    ];
+    // The first request was already sent: a priority read never pre-empts it.
+    expect(urls(f)).toEqual(["1"]);
+    for (let i = 0; i < 4; i++) {
+      f.calls[i]?.resolve();
+      await tick();
+    }
+    expect(urls(f)).toEqual(["1", "4", "5", "2", "3"]);
+    f.calls[4]?.resolve();
+    await Promise.all(ps);
+  });
+
+  it("a free slot sends a priority read at once, and the marker never reaches fetch", async () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 2);
+    const p = cap(`${REST}?i=1`, { headers: { [PRIORITY_HEADER]: "1", "x-flow-company": "c" } });
+    const q = cap(`${REST}?i=2`, prio);
+    expect(urls(f)).toEqual(["1", "2"]);
+    expect(f.calls[0]?.headers.has(PRIORITY_HEADER)).toBe(false);
+    expect(f.calls[0]?.headers.get("x-flow-company")).toBe("c");
+    expect(f.calls[1]?.headers.has(PRIORITY_HEADER)).toBe(false);
+    f.calls[0]?.resolve();
+    f.calls[1]?.resolve();
+    await Promise.all([p, q]);
+  });
+
+  it("an aborted queued priority read leaves its lane", async () => {
+    const f = fake();
+    const cap = withReadCap(f.fetchFn, 1);
+    const first = cap(`${REST}?i=1`);
+    const ac = new AbortController();
+    const queued = cap(`${REST}?i=2`, { ...prio, signal: ac.signal });
+    const normal = cap(`${REST}?i=3`);
+    ac.abort();
+    await expect(queued).rejects.toMatchObject({ name: "AbortError" });
+    f.calls[0]?.resolve();
+    await tick();
+    expect(urls(f)).toEqual(["1", "3"]);
+    f.calls[1]?.resolve();
+    await Promise.all([first, normal]);
   });
 });

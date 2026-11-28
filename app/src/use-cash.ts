@@ -108,7 +108,8 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
     } : undefined,
     initialPageParam: 0,
     queryFn: async (q): Promise<CashLinesPage> => {
-      const supabase = await readyClient(q);
+      // FLOW-1346: Home's two lists (20 a side) are first-view; they go ahead of the queued reads in the cap.
+      const supabase = await readyClient(q, pageSize === HOME_LINES_PAGE);
       const range = {
         p_month: `${month}-01`,
         p_side: side === "kept" ? "not_in_profit" : side,
