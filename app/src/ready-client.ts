@@ -18,6 +18,6 @@ export async function readyClient(q?: Ctx) {
   preloadReadSchemas();
   await waitForAccessToken(supabase);
   if (q == null) return supabase;
-  const rpc = (...args: Parameters<typeof supabase.rpc>) => signalled(supabase.rpc(...args), q.signal);
+  const rpc = (...args: Parameters<typeof supabase.rpc>) => signalled(supabase.rpc.apply(supabase, args), q.signal);
   return Object.create(supabase, { rpc: { value: rpc } }) as typeof supabase;
 }
