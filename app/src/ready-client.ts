@@ -20,8 +20,9 @@ export async function readyClient(q?: Ctx, priority = false) {
   preloadReadSchemas();
   await waitForAccessToken(supabase);
   if (q == null) return supabase;
-  const rpc = (...args: Parameters<typeof supabase.rpc>) => {
-    const call = supabase.rpc(...args);
+  const send = supabase.rpc.bind(supabase);
+  const rpc = (...args: Parameters<typeof send>) => {
+    const call = send(...args);
     // A test double of the builder may have no setHeader (as with `signalled`'s abortSignal).
     return signalled(priority && typeof call.setHeader === "function" ? call.setHeader(PRIORITY_HEADER, "1") : call, q.signal);
   };

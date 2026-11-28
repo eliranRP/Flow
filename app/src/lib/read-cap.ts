@@ -8,7 +8,7 @@
  * only a GET or HEAD, or a POST to `/rpc/<name>` with <name> in READ_RPCS (the STABLE/IMMUTABLE functions the app
  * calls), is a read; every other method (POST to a table, PATCH, PUT, DELETE) and every other RPC is a write, so an
  * RPC missing from READ_RPCS can only lose the queue, never be aborted. read-cap-rpcs.test.ts checks every
- * `.rpc("<name>")` in app/src against the volatility in supabase/migrations, so a new RPC cannot drift.
+ * `rpc` call by name in app/src against the volatility in supabase/migrations, so a new RPC cannot drift.
  * A slot is held until the fetch promise settles (the response headers arrive), not until the body
  * is read, and also when `run` throws. An aborted request that is still queued leaves the queue and
  * rejects with the signal's reason (an AbortError unless abort() was given another) without being
