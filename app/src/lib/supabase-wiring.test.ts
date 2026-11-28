@@ -29,7 +29,7 @@ it("the app's client names the company a queued request was issued under (FLOW-1
   const { setShownCompany } = await import("./company-header");
   const { supabase } = await import("./supabase");
   setShownCompany(USER, A);
-  const ps = Array.from({ length: 5 }, (_, i) => Promise.resolve(supabase?.rpc("r" as never, { i } as never)));
+  const ps = Array.from({ length: 5 }, (_, i) => Promise.resolve(supabase?.rpc("get_home" as never, { i } as never)));
   await vi.waitFor(() => {
     expect(calls).toHaveLength(4);
   });
