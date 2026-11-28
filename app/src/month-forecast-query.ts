@@ -122,7 +122,8 @@ export function useMonthForecastQuery(month: string, active = true) {
     queryKey: ["month-forecast", preview, "answer", month],
     enabled: active && preview === "off",
     queryFn: async (q): Promise<MonthForecast> => {
-      const supabase = await readyClient(q);
+      // FLOW-1346: the forecast row is first-view; it goes ahead of the queued reads in the cap.
+      const supabase = await readyClient(q, true);
       // A failed read fails the forecast, as before: the screens show their failed state with its retry.
       const { data, error } = await supabase.rpc("month_forecast", { p_month: month, p_today: israelToday() });
       if (error) throw error;

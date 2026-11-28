@@ -16,9 +16,12 @@
  * is aborted, so fetch rejects with a TimeoutError and its slot is free again. The cap never retries (postgrest-js may re-send a timed-out GET). supabase-js
  * passes (url, init), so the signal is init's. Wrap this inside withCompanyHeader, so the company header is
  * fixed when a request is issued, not when it is sent.
+ * FLOW-1346: a read carrying the PRIORITY_HEADER goes ahead of every queued normal read (first in, first out within each
+ * lane); it never pre-empts a request already sent. The cap removes the header before sending, so it never reaches the server.
  */
 export const MAX_REST_IN_FLIGHT = 4;
 export const REQUEST_TIMEOUT_MS = 15_000;
+export const PRIORITY_HEADER = "x-flow-priority";
 
 export const READ_RPCS: ReadonlySet<string> = new Set(
   (
@@ -47,8 +50,9 @@ export function withReadCap(
 ): typeof fetch {
   let active = 0;
   const waiting: Array<() => void> = [];
+  const front: Array<() => void> = [];
   const release = (): void => {
-    const next = waiting.shift();
+    const next = front.shift() ?? waiting.shift();
     if (next) next();
     else active--;
   };
@@ -76,7 +80,14 @@ export function withReadCap(
       release();
     });
   };
-  return (input, init) => {
+  return (input, first) => {
+    let init = first;
+    const marked = init?.headers != null && new Headers(init.headers).has(PRIORITY_HEADER);
+    if (marked) {
+      const headers = new Headers(init?.headers);
+      headers.delete(PRIORITY_HEADER);
+      init = { ...init, headers };
+    }
     const url = (input as string | URL).toString();
     const method = init?.method ?? "GET";
     const rpc = method === "POST" ? RPC_NAME.exec(url)?.[1] : undefined;
@@ -96,14 +107,15 @@ export function withReadCap(
         send(input, init).then(resolve, reject);
       };
       const leave = (): void => {
-        const at = waiting.indexOf(turn);
-        if (at >= 0) waiting.splice(at, 1);
+        const lane = marked ? front : waiting;
+        const at = lane.indexOf(turn);
+        if (at >= 0) lane.splice(at, 1);
         reject(signal?.reason as Error);
       };
       if (signal?.aborted) leave();
       else {
         signal?.addEventListener("abort", leave, { once: true });
-        waiting.push(turn);
+        (marked ? front : waiting).push(turn);
       }
     });
   };
