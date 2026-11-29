@@ -923,7 +923,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1350"></a>[FLOW-1350](tasks/FLOW-1350.md) | Perf: the setup check remembers the server's answer, so a cold Home stops asking every time | SMALL (perf) |
 | <a id="flow-1353"></a>[FLOW-1353](tasks/FLOW-1353.md) | Perf: Home's forecast row and its two activity lists start at boot, not after first paint | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1354"></a>[FLOW-1354](tasks/FLOW-1354.md) | Perf: search and the other reads still without a signal leave the read queue when nobody waits | SMALL (perf) |
-| <a id="flow-1355"></a>[FLOW-1355](tasks/FLOW-1355.md) | Perf: undoing a recurring mark that cleared an end date is one write, not three | SMALL (perf) |
+| <a id="flow-1355"></a>[FLOW-1355](tasks/FLOW-1355.md) | Perf: an undo that puts back an end date is one write, not two or three | SMALL (perf) |
 | <a id="flow-1356"></a>[FLOW-1356](tasks/FLOW-1356.md) | CI: the pr check runs the script tests that main's core check runs | SMALL (CI) |
 | <a id="flow-1357"></a>[FLOW-1357](tasks/FLOW-1357.md) | CI: a timed-out test database start leaves no container behind for the next attempt | SMALL (CI) |
 | <a id="flow-1358"></a>[FLOW-1358](tasks/FLOW-1358.md) | CI: the control sweep waits for the route's screen, not two equal reads, before listing its controls | SMALL (CI, test) |
