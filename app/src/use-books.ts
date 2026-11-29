@@ -129,8 +129,9 @@ export function useFiledTodayQuery(active = true) {
 export function categoriesQueryOptions(preview: string) {
   return {
     queryKey: ["categories", preview] as const,
-    queryFn: async (q: Ctx): Promise<CategoryRow[]> => {
-      const supabase = await readyClient(q);
+    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<CategoryRow[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("list_categories");
       if (error) throw error;
       return (await loadReadSchemas()).categoryRowSchema.array().parse(data);
@@ -164,8 +165,9 @@ export function useSumitStatusQuery(active = true) {
   return useQuery({
     queryKey: ["sumit", preview],
     enabled: active && preview === "off",
-    queryFn: async (q): Promise<SumitStatus> => {
-      const supabase = await readyClient(q);
+    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<SumitStatus> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("sumit_status");
       if (error) throw error;
       return (await loadReadSchemas()).sumitStatusSchema.parse(data);
@@ -217,8 +219,9 @@ export function projectQueryOptions(preview: HomePreview, projectId: string, per
   // The company's basis (0170) is not in the key: a change of it drops every kept read (company-basis-sheet.tsx).
   return {
     queryKey: ["project", preview, projectId, range?.p_from ?? null, range?.p_to ?? null] as const,
-    queryFn: async (q: Ctx): Promise<ProjectDetail> => {
-      const supabase = await readyClient(q);
+    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<ProjectDetail> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("get_project", {
         p_id: projectId,
         // get_project's period overload needs p_basis present; null is the company's basis (0170).

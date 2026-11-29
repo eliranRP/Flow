@@ -412,6 +412,25 @@ describe("useIsViewer", () => {
     });
     expect(screen.getByText("owner")).toBeInTheDocument();
   });
+  it("saves nothing from a role read that answers after the session signed out (FLOW-1352)", async () => {
+    let release: () => void = () => undefined;
+    state.gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const { client } = renderProbe();
+    expect(await screen.findByText("loading")).toBeInTheDocument();
+    expect(state.calls).toBe(1);
+    // Sign-out clears the cache while the read is in flight; the late answer finds its query gone.
+    emit(null);
+    await waitFor(() => {
+      expect(ownerKeys(client)).not.toContainEqual(["my-companies", viewerId]);
+    });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(cachedRole(viewerId)).toBeUndefined();
+    expect(shownCompanyFor(viewerId)).toBeNull();
+  });
+
   describe("FLOW-601 roles from list_my_companies", () => {
     function Flags() {
       const role = useCompanyRole();

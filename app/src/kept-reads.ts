@@ -177,11 +177,18 @@ export async function restoreKeptReads(client: QueryClient, now = Date.now()): P
  * FLOW-1352: a query whose read is in flight when the put-back lands keeps the mark "stale" only until that read ends. If the read is
  * cancelled with a revert (its last observer left, and the read used its signal), React Query restores the state saved when a hand-written
  * copy last arrived, which is our data without the mark: the figures would show as fresh. Once the query is idle again with the kept data
- * still in it, mark it stale again. A fresh answer (another time) or a removed query ends the watch.
+ * still in it, mark it stale again. A fresh answer (another time) or a removed query ends the watch; a paused read does not.
  */
 function keepStaleThroughRevert(client: QueryClient, query: Query, at: number): void {
   const stop = client.getQueryCache().subscribe((event) => {
-    if (event.query !== query || query.state.fetchStatus === "fetching") return;
+    if (event.query !== query) return;
+    // A removed query (sign-out clear, removeQueries) is cancelled silently: no later event comes, so the watch ends here.
+    if (event.type === "removed") {
+      stop();
+      return;
+    }
+    // Not idle: fetching, or paused offline (a revert after the pause must still be caught).
+    if (query.state.fetchStatus !== "idle") return;
     stop();
     if (query.state.dataUpdatedAt === at && query.state.data !== undefined && !query.state.isInvalidated) query.invalidate();
   });
