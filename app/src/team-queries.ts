@@ -50,12 +50,13 @@ export function useMyCompaniesQuery(active = true, retry: false | number = false
     // An answer with no company yet stays stale: an invite accepted in another tab makes this user
     // a viewer, and "no company" must not keep showing them an owner's controls.
     staleTime: (cached: { state: { data?: MyCompanies } }) => (cached.state.data?.role == null ? 0 : 60_000),
-    queryFn: async ({ signal }): Promise<MyCompanies> => {
+    // FLOW-1352: no signal. Every role check shares this read, and a query that used its signal is cancelled when its last observer leaves, so
+    // a tab change sent it again. A sign-out clears the cache instead, and a late answer then finds its query gone and saves nothing.
+    queryFn: async (): Promise<MyCompanies> => {
       if (userId == null) throw new Error("no user");
       const sent = shownCompanyFor(userId);
-      const data = await api.listMyCompanies(signal);
-      // A sign-out clears the cache and aborts this read. A late answer saves nothing.
-      signal.throwIfAborted();
+      const data = await api.listMyCompanies();
+      if (client.getQueryCache().find({ queryKey: [MY_COMPANIES_KEY, userId], exact: true }) == null) throw new Error("signed out");
       if (!sample && shownCompanyFor(userId) === sent) {
         if (data.active_id !== sent) {
           setShownCompany(userId, data.active_id);

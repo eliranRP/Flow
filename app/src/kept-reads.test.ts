@@ -1,5 +1,5 @@
 import { reviewRowSchema } from "@flow/shared";
-import { hashKey, QueryClient, QueryObserver } from "@tanstack/react-query";
+import { hashKey, onlineManager, QueryClient, QueryObserver } from "@tanstack/react-query";
 import { renderHook, act } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -454,6 +454,78 @@ describe("kept reads (FLOW-1267)", () => {
     await restoreKeptReads(busy);
     expect(calls).toBe(1);
     stopSlow();
+  });
+
+  it("keeps a put-back read stale when its read in flight is cancelled by the last observer leaving (FLOW-1352)", async () => {
+    const first = newClient();
+    keepReadsOf(first);
+    const unpaid = demoUnpaid();
+    await read(first, UNPAID, unpaid);
+    await flushKeptReads();
+    const client = newClient();
+    // The read Home sends at boot is in flight when the put-back lands; a query that reads its signal is cancelled, with revert, when the last observer leaves.
+    const queryFn = vi.fn(({ signal }: { signal: AbortSignal }) => new Promise<unknown>((_, reject) => { signal.addEventListener("abort", () => { reject(new Error("aborted")); }); }));
+    const observer = new QueryObserver(client, { queryKey: UNPAID, queryFn });
+    const stop = observer.subscribe(() => undefined);
+    await restoreKeptReads(client);
+    expect(client.getQueryState(UNPAID)?.isInvalidated).toBe(true);
+    stop();
+    await vi.waitFor(() => { expect(client.getQueryState(UNPAID)?.fetchStatus).toBe("idle"); });
+    expect(client.getQueryData(UNPAID)).toEqual(unpaid);
+    expect(client.getQueryState(UNPAID)?.isInvalidated).toBe(true);
+    // The next observer reads it again.
+    const again = vi.fn(() => Promise.resolve(unpaid));
+    const next = new QueryObserver(client, { queryKey: UNPAID, queryFn: again, staleTime: 30 * 60_000 });
+    const stopNext = next.subscribe(() => undefined);
+    await vi.waitFor(() => { expect(again).toHaveBeenCalledTimes(1); });
+    stopNext();
+  });
+
+  it("ends the put-back watch when its query is removed while the read is in flight (sign-out clear) (FLOW-1352)", async () => {
+    const first = newClient();
+    keepReadsOf(first);
+    await read(first, UNPAID, demoUnpaid());
+    await flushKeptReads();
+    const client = newClient();
+    const listeners = () => (client.getQueryCache() as unknown as { listeners: Set<unknown> }).listeners.size;
+    const queryFn = vi.fn(({ signal }: { signal: AbortSignal }) => new Promise<unknown>((_, reject) => { signal.addEventListener("abort", () => { reject(new Error("aborted")); }); }));
+    const observer = new QueryObserver(client, { queryKey: UNPAID, queryFn });
+    const stop = observer.subscribe(() => undefined);
+    const before = listeners();
+    await restoreKeptReads(client);
+    expect(listeners()).toBe(before + 1);
+    client.clear();
+    expect(listeners()).toBe(before);
+    stop();
+  });
+
+  it("keeps a put-back read stale when its read pauses offline and is then reverted (FLOW-1352)", async () => {
+    const first = newClient();
+    keepReadsOf(first);
+    const unpaid = demoUnpaid();
+    await read(first, UNPAID, unpaid);
+    await flushKeptReads();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0, gcTime: Infinity } } });
+    let fail: () => void = () => undefined;
+    const queryFn = vi.fn(({ signal }: { signal: AbortSignal }) => {
+      signal.addEventListener("abort", () => undefined);
+      return new Promise<unknown>((_, reject) => { fail = () => { reject(new Error("network")); }; });
+    });
+    const observer = new QueryObserver(client, { queryKey: UNPAID, queryFn });
+    const stop = observer.subscribe(() => undefined);
+    await restoreKeptReads(client);
+    // The first attempt fails offline: the retry waits (paused), the watch must not end.
+    onlineManager.setOnline(false);
+    try {
+      fail();
+      await vi.waitFor(() => { expect(client.getQueryState(UNPAID)?.fetchStatus).toBe("paused"); });
+      stop();
+      await vi.waitFor(() => { expect(client.getQueryState(UNPAID)?.fetchStatus).toBe("idle"); });
+      expect(client.getQueryData(UNPAID)).toEqual(unpaid);
+      expect(client.getQueryState(UNPAID)?.isInvalidated).toBe(true);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("counts a row's size in bytes (Hebrew is two a letter), and counts rows it did not put back", async () => {

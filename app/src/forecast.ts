@@ -104,8 +104,8 @@ export function useMissingBillsQuery(active = true) {
   return useQuery({
     queryKey: ["missing-bills", preview],
     enabled: active && preview === "off",
-    queryFn: async (q): Promise<MissingBill[]> => {
-      const supabase = await readyClient(q);
+    queryFn: async (): Promise<MissingBill[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("missing_bills", {});
       if (error) throw error;
       return (await loadReadSchemas()).missingBillsSchema.parse(data);
@@ -119,8 +119,9 @@ export function useRecurringChangesQuery(active = true) {
   return useQuery({
     queryKey: ["recurring-changes", preview],
     enabled: active && preview === "off",
-    queryFn: async (q): Promise<RecurringChange[]> => {
-      const supabase = await readyClient(q);
+    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<RecurringChange[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("recurring_changes", {});
       if (error) throw error;
       return (await loadReadSchemas()).recurringChangesSchema.parse(data);

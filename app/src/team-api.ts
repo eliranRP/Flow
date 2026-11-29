@@ -35,7 +35,7 @@ export type TeamApi = {
   ready: () => boolean;
   /** An in-memory team (a story, a dev fixture) answers for this user without a session. */
   sampleUser?: string;
-  listMyCompanies: (signal?: AbortSignal) => Promise<MyCompanies>;
+  listMyCompanies: () => Promise<MyCompanies>;
   switchCompany: (companyId: string) => Promise<void>;
   listTeam: () => Promise<Team>;
   inviteMember: (email: string, role: MemberRole) => Promise<InviteResult>;
@@ -70,8 +70,8 @@ export const liveTeamApi: TeamApi = {
     const supabase = getSupabase();
     return supabase != null && typeof supabase.rpc === "function";
   },
-  listMyCompanies: async (signal) => {
-    const result = await signalled(client().rpc("list_my_companies"), signal);
+  listMyCompanies: async () => {
+    const result = await client().rpc("list_my_companies");
     assertNoError(result);
     // A missing payload is a user with no company yet, as a missing company row was before.
     return (await loadSchemas()).myCompaniesSchema.parse(result.data ?? { active_id: null, role: null, companies: [] });
