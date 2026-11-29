@@ -74,7 +74,7 @@ describe("loansAttention's short titles", () => {
       ["לבדיקה", "תשלום אחד"],
     ]);
     // The full title is still the card's name.
-    expect(cards[1]?.title).toBe("2 תשלומים ממתינים לבדיקה · משכנתא אלון");
+    expect(cards[1]?.title).toBe("משכנתא אלון · 2 תשלומים לבדיקה");
   });
 });
 

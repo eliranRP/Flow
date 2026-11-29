@@ -133,7 +133,7 @@ export const Attention320: Story = {
   globals: { viewport: { value: "flow320", isRotated: false } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.ownerDocument.documentElement.clientWidth).toBeLessThanOrEqual(320);
-    await within(canvasElement).findByRole("link", { name: "2 תשלומים ממתינים לבדיקה · משכנתא אלון" });
+    await within(canvasElement).findByRole("link", { name: "משכנתא אלון · 2 תשלומים לבדיקה" });
     await expect(oneLineAttention(canvasElement)).toEqual(["גישור הגפן · באיחור", "לבדיקה · תשלום אחד", "לבדיקה · 2 תשלומים"]);
     // FLOW-1265: a row's hint part that wraps is wholly below its box, never a sliver under the first line.
     const parts = [...canvasElement.querySelectorAll<HTMLElement>(".ui-row-hint-line .ui-hint-part")];
@@ -146,14 +146,18 @@ export const Attention320: Story = {
   },
 };
 
-/** FLOW-1338: at 393 a row's "הבא dd/mm · $amount" shows whole or drops with what follows; never "הבא…". */
+/** FLOW-1338, FLOW-1351: at 393 the cards' titles start with the loan's name; a row's "הבא dd/mm · $amount" shows whole or drops with what follows; never "הבא…". */
 export const Attention393: Story = {
   name: "Loans, attention, hint at 393",
   args: { data: "pages" },
   globals: { viewport: { value: "flow393", isRotated: false } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.ownerDocument.documentElement.clientWidth).toBeLessThanOrEqual(393);
-    await within(canvasElement).findByRole("link", { name: "2 תשלומים ממתינים לבדיקה · משכנתא אלון" });
+    await within(canvasElement).findByRole("link", { name: "משכנתא אלון · 2 תשלומים לבדיקה" });
+    // FLOW-1351: two check cards for two loans are told apart: each visible title starts with its loan's name.
+    const titles = [...canvasElement.querySelectorAll<HTMLElement>(".ui-attn-text")].filter((node) => getComputedStyle(node).display !== "none").map((node) => node.textContent);
+    for (const name of ["משכנתא אלון", "הלוואת ציוד", "גישור הגפן"]) await expect(titles.filter((title) => title.startsWith(`${name} · `))).toHaveLength(1);
+    await expect(titles).toHaveLength(3);
     for (const line of canvasElement.querySelectorAll<HTMLElement>(".ui-row-hint-line")) {
       const box = line.getBoundingClientRect();
       for (const part of line.querySelectorAll<HTMLElement>(".ui-hint-part")) {
