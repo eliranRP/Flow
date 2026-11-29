@@ -296,6 +296,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-515"></a>[FLOW-515](tasks/FLOW-515.md) | MCP: the AI connection page shows the assistant's name, its request count and the code's expiry from the server | MCP |
 | <a id="flow-939"></a>[FLOW-939](tasks/FLOW-939.md) | Several AI (MCP) keys: the key list, one key, a new named key | UI (design approved) |
 | <a id="flow-1168"></a>[FLOW-1168](tasks/FLOW-1168.md) | Jobs: a `sync_bank` that never finishes, a tagging failure with no end, sends claimed before they are sent | BUG |
+| <a id="flow-1360"></a>[FLOW-1360](tasks/FLOW-1360.md) | Split a line into parts on the same category and project, each with its own memo | FEATURE (DB, MCP, small UI) |
 
 ## Transactions and app UX
 
