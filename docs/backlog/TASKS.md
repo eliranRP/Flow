@@ -922,6 +922,13 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1348"></a>[FLOW-1348](tasks/FLOW-1348.md) | Perf: the read queue drops reads nobody waits for, lets writes go first, and frees a hung request's slot | MEDIUM (perf; part of FLOW-1300) |
 | <a id="flow-1349"></a>[FLOW-1349](tasks/FLOW-1349.md) | Perf: the kept-reads sweep fills the index, so the company list answer stops reading the whole kept store | SMALL (perf) |
 | <a id="flow-1350"></a>[FLOW-1350](tasks/FLOW-1350.md) | Perf: the setup check remembers the server's answer, so a cold Home stops asking every time | SMALL (perf) |
+| <a id="flow-1353"></a>[FLOW-1353](tasks/FLOW-1353.md) | Perf: Home's forecast row and its two activity lists start at boot, not after first paint | SMALL (perf; part of FLOW-1300) |
+| <a id="flow-1354"></a>[FLOW-1354](tasks/FLOW-1354.md) | Perf: search and the other reads still without a signal leave the read queue when nobody waits | SMALL (perf) |
+| <a id="flow-1355"></a>[FLOW-1355](tasks/FLOW-1355.md) | Perf: an undo that puts back an end date is one write, not two or three | SMALL (perf) |
+| <a id="flow-1356"></a>[FLOW-1356](tasks/FLOW-1356.md) | CI: the pr check runs the script tests that main's core check runs | SMALL (CI) |
+| <a id="flow-1357"></a>[FLOW-1357](tasks/FLOW-1357.md) | CI: a timed-out test database start leaves no container behind for the next attempt | SMALL (CI) |
+| <a id="flow-1358"></a>[FLOW-1358](tasks/FLOW-1358.md) | CI: the control sweep waits for the route's screen, not two equal reads, before listing its controls | SMALL (CI, test) |
+| <a id="flow-1359"></a>[FLOW-1359](tasks/FLOW-1359.md) | Perf tooling: the sweep names its requests, and four small guard gaps from the 11-28 reviews | SMALL (tooling, tests) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
