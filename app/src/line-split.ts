@@ -29,14 +29,16 @@ export type PartDraft = {
    * the line. Optional, for explicitness; the editor leaves it unset and lets the server derive.
    */
   effect?: "contra" | "normal";
+  /** FLOW-1360: the part's own note, as typed (sent trimmed; empty is none). */
+  memo?: string;
 };
 
 /** The rest row. null keeps the line's own category or project. */
 export type RestDraft = { categoryId: string | null; projectId: string | null };
 
 export type PayloadPart =
-  | { category_id: string; project_id: string | null; amount_minor: number; gross_up?: true; effect?: "contra" | "normal" }
-  | { category_id: string; project_id: string | null; percent: number }
+  | { category_id: string; project_id: string | null; amount_minor: number; gross_up?: true; effect?: "contra" | "normal"; memo?: string }
+  | { category_id: string; project_id: string | null; percent: number; memo?: string }
   | { rest: true; category_id?: string; project_id?: string | null };
 
 /** A part the server returns, from `get_line_split` or a preview. */
@@ -53,6 +55,8 @@ export type ServerPart = {
   grossUp?: boolean;
   /** FLOW-947 (0207): the server's derived effect on a gross-up part; null otherwise. */
   effect?: "contra" | "normal" | null;
+  /** FLOW-1360: the part's memo, or null. Older samples omit it. */
+  memo?: string | null;
 };
 
 export type LineSplitRead = {
@@ -78,6 +82,7 @@ const serverPartSchema = z.object({
   gross_up: z.boolean().nullable().optional().transform((value) => value === true),
   // FLOW-947 (0207): the server's derived effect on a gross-up part, for readers that surface it.
   effect: z.enum(["contra", "normal"]).nullable().optional().transform((value) => value ?? null),
+  memo: z.string().nullable().optional().transform((value) => value ?? null),
 }).transform((part) => ({ ...part, grossUp: part.gross_up }));
 
 const readSchema = z.object({
@@ -177,6 +182,15 @@ export function reversalNeedsProject(categoryId: string, ctx: LineContext): bool
   return ctx.lineInPnl === true || ctx.keptOut?.(categoryId) !== true;
 }
 
+/** FLOW-1360: a part's memo for the request, trimmed; nothing when it is empty. */
+function memoOf(part: PartDraft): { memo?: string } {
+  const memo = part.memo?.trim() ?? "";
+  return memo === "" ? {} : { memo: memo.slice(0, PART_MEMO_MAX) };
+}
+
+/** The longest memo a part takes (save_line_split, FLOW-1360). */
+export const PART_MEMO_MAX = 200;
+
 /** The request, in the order shown: the parts, then the rest. */
 export function buildPayload(parts: readonly PartDraft[], rest: RestDraft): PayloadPart[] | null {
   const out: PayloadPart[] = [];
@@ -185,7 +199,7 @@ export function buildPayload(parts: readonly PartDraft[], rest: RestDraft): Payl
     if (part.unit === "percent") {
       const percent = percentOf(part.value);
       if (percent == null) return null;
-      out.push({ category_id: part.categoryId, project_id: part.projectId, percent });
+      out.push({ category_id: part.categoryId, project_id: part.projectId, percent, ...memoOf(part) });
     } else {
       const minor = amountOf(part.value);
       if (minor == null) return null;
@@ -195,6 +209,7 @@ export function buildPayload(parts: readonly PartDraft[], rest: RestDraft): Payl
         amount_minor: Number(minor),
         ...(part.grossUp ? { gross_up: true as const } : {}),
         ...(part.grossUp && part.effect ? { effect: part.effect } : {}),
+        ...memoOf(part),
       });
     }
   }
@@ -212,7 +227,6 @@ export type LocalIssue =
   | "too few parts"
   | "a reversal part needs a project"
   | "a gross-up part needs a project"
-  | "same category and project twice"
   | "parts exceed the line";
 
 export type LocalCheck = {
@@ -220,8 +234,6 @@ export type LocalCheck = {
   form: LocalIssue | null;
   /** Issues per part key. */
   parts: Record<string, LocalIssue>;
-  /** The rest row repeats a part's category and project. */
-  restDuplicate: boolean;
   /** How far the parts go over the line, in minor units (0 when they don't). */
   overMinor: bigint;
   /**
@@ -232,15 +244,8 @@ export type LocalCheck = {
   restMinor: bigint | null;
 };
 
-export function pairKey(categoryId: string, projectId: string | null, ctx: LineContext, grossUp = false): string {
-  // A part with no project keeps the line's project, so both name the same pair. One normal and
-  // one gross-up part may share a pair (FLOW-949, 0207: a cost and its contra credit).
-  return `${categoryId}|${projectId ?? ctx.lineProjectId ?? ""}${grossUp ? "|gross-up" : ""}`;
-}
-
 export function checkParts(parts: readonly PartDraft[], rest: RestDraft, ctx: LineContext): LocalCheck {
   const issues: Record<string, LocalIssue> = {};
-  const seen = new Map<string, string>();
   let form: LocalIssue | null = null;
   let amountTotal = 0n;
   let percentHundredths = 0n;
@@ -250,13 +255,8 @@ export function checkParts(parts: readonly PartDraft[], rest: RestDraft, ctx: Li
   };
   if (parts.length === 0) form = "too few parts";
   for (const part of parts) {
+    // FLOW-1360: parts may repeat a category and project; each is its own entry.
     if (part.categoryId !== "") {
-      const pair = pairKey(part.categoryId, part.projectId, ctx, part.grossUp);
-      const earlier = seen.get(pair);
-      if (earlier != null) {
-        note(part.key, "same category and project twice");
-        issues[earlier] ??= "same category and project twice";
-      } else seen.set(pair, part.key);
       if (part.grossUp) {
         // FLOW-947 (0207): a gross-up part may carry either kind (contra on the line's own side,
         // normal on the other); it just needs its own project.
@@ -280,9 +280,6 @@ export function checkParts(parts: readonly PartDraft[], rest: RestDraft, ctx: Li
     }
     if (part.categoryId === "") note(part.key, "incomplete");
   }
-  const restCategory = rest.categoryId ?? ctx.lineCategoryId;
-  const restDuplicate = restCategory != null && seen.has(pairKey(restCategory, rest.projectId, ctx));
-  if (restDuplicate) form ??= "same category and project twice";
   // The percents' rounded total is round(line × Σ% / 100), the whole line at 100% (0123).
   // Only the total is computed here, to say how far the parts go over; the cents per part
   // always come from the server's preview.
@@ -293,7 +290,7 @@ export function checkParts(parts: readonly PartDraft[], rest: RestDraft, ctx: Li
   const overMinor = used > ctx.lineMinor ? used - ctx.lineMinor : 0n;
   if (overMinor > 0n) form = "parts exceed the line";
   const complete = parts.every((part) => part.categoryId !== "" && (part.unit === "percent" ? percentOf(part.value) != null : amountOf(part.value) != null));
-  return { form, parts: issues, restDuplicate, overMinor, restMinor: complete ? ctx.lineMinor - used : null };
+  return { form, parts: issues, overMinor, restMinor: complete ? ctx.lineMinor - used : null };
 }
 
 let keySeed = 0;
@@ -359,6 +356,7 @@ export function draftFromRead(
       unit: byPercent ? "percent" : "amount",
       value: byPercent && part.percent != null ? percentText(part.percent) : amountText(part.amount_minor),
       grossUp: part.grossUp,
+      ...(part.memo != null ? { memo: part.memo } : {}),
     }];
   });
   return { parts, rest };
@@ -372,6 +370,7 @@ export function amountsPayload(read: LineSplitRead | null | undefined): PayloadP
     project_id: part.project_id,
     amount_minor: Number(part.amount_minor),
     ...(part.grossUp ? { gross_up: true as const } : {}),
+    ...(part.memo != null ? { memo: part.memo } : {}),
   }));
 }
 
@@ -383,15 +382,17 @@ export type Resolved = {
 };
 
 /**
- * Matches a preview to the rows. Pairs are unique (the server refuses a repeat), so a part is
- * found by its category and project; the rest by its marker.
+ * Matches a preview to the rows. The preview keeps the request's order (the parts, then the rest)
+ * and drops only a rest with nothing left, so the parts match by position; parts may repeat a
+ * category and project (FLOW-1360). The rest is found by its marker.
  */
 export function resolvePreview(preview: readonly ServerPart[], parts: readonly PartDraft[]): Resolved {
   const out: Record<string, bigint> = {};
-  for (const part of parts) {
-    const hit = preview.find((row) => !row.rest && row.category_id === part.categoryId && row.project_id === part.projectId);
+  const rows = preview.filter((row) => !row.rest);
+  parts.forEach((part, index) => {
+    const hit = rows[index];
     if (hit) out[part.key] = hit.amount_minor;
-  }
+  });
   const rest = preview.find((row) => row.rest)?.amount_minor ?? 0n;
   return { parts: out, rest };
 }
@@ -415,6 +416,7 @@ export function readLineDraft(id: string): { parts: PartDraft[]; rest: RestDraft
         unit: z.enum(["percent", "amount"]),
         value: z.string(),
         grossUp: z.boolean().optional(),
+        memo: z.string().optional(),
       })),
       rest: z.object({ categoryId: z.string().nullable(), projectId: z.string().nullable() }),
     }).safeParse(JSON.parse(raw));

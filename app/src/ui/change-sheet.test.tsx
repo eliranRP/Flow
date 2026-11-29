@@ -515,7 +515,7 @@ describe("ChangeAssignment split by categories link (FLOW-325 §10)", () => {
 });
 
 /** FLOW-922: a compact picker (a split part's list) opened straight on its projects. */
-function CompactHarness({ onProjectId, disabledIds = [] }: { onProjectId: (id: string) => void; disabledIds?: string[] }) {
+function CompactHarness({ onProjectId }: { onProjectId: (id: string) => void }) {
   const [open, setOpen] = useState(true);
   const [projectId, setProjectId] = useState("p2");
   return (
@@ -532,8 +532,7 @@ function CompactHarness({ onProjectId, disabledIds = [] }: { onProjectId: (id: s
         direction="expense"
         title={{ project: "פרויקט לחלק 2" }}
         projects={[{ id: "p1", name: "בית הכרם" }, { id: "p2", name: "גבעת אורנים" }, { id: "p3", name: "נווה שלום" }]}
-        choiceNotes={{ project: { p2: "הפרויקט של השורה · מקבל את השאר", ...(disabledIds.includes("p3") ? { p3: "כבר בפיצול עם חשמל" } : {}) } }}
-        disabledIds={{ project: disabledIds }}
+        choiceNotes={{ project: { p2: "הפרויקט של השורה · מקבל את השאר" } }}
         categories={fewCategories}
         projectId={projectId}
         categoryId=""
@@ -574,16 +573,5 @@ describe("ChangeAssignment compact list (FLOW-922)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(onProjectId).toHaveBeenCalledWith("p1");
-  });
-
-  it("a taken row does nothing on a tap", () => {
-    const onProjectId = vi.fn();
-    render(<CompactHarness onProjectId={onProjectId} disabledIds={["p3"]} />);
-    const taken = screen.getByRole("radio", { name: /נווה שלום/ });
-    expect(taken).toBeDisabled();
-    expect(taken).toHaveTextContent("כבר בפיצול עם חשמל");
-    fireEvent.click(taken);
-    expect(onProjectId).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

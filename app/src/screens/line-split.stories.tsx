@@ -93,6 +93,14 @@ export const CreditPart: Story = { ...credit, name: "Credit part: ✓ זיכוי
 const empty = storyOf(() => <Editor />);
 export const Empty: Story = { ...empty, name: "Empty" };
 
+/** FLOW-1360: two parts on one category and project, each with its own memo, and the rest. */
+const samePairParts: PartDraft[] = [
+  { key: "a", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "1200", memo: "חשבון אוקטובר" },
+  { key: "b", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "300", memo: "קנס איחור" },
+];
+const samePair = storyOf(() => <Editor parts={samePairParts} />);
+export const SamePairWithMemos: Story = { ...samePair, name: "Same category and project, with memos" };
+
 const reviewBlocked = storyOf(() => <Editor line={{ ...SAMPLE_EXPENSE_LINE, reviewBlocked: true }} />);
 export const BlockedByReview: Story = reviewBlocked;
 

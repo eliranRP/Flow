@@ -14,7 +14,6 @@ export const LINE_SPLIT_REFUSALS = [
   "line has a loan split",
   "line has an open review",
   "line has no category for the rest",
-  "same category and project twice",
   "category not found",
   "a reversal part needs a project",
   "a gross-up part needs a project",
@@ -38,7 +37,6 @@ export const LINE_SPLIT_PLACE: Record<LineSplitRefusal, RefusalPlace> = {
   "line has a loan split": "banner",
   "line has an open review": "banner",
   "line has no category for the rest": "rest",
-  "same category and project twice": "part",
   "category not found": "banner",
   "a reversal part needs a project": "part",
   "a gross-up part needs a project": "part",
@@ -51,13 +49,14 @@ export const LINE_SPLIT_PLACE: Record<LineSplitRefusal, RefusalPlace> = {
 
 export const LINE_SPLIT_SAVE_FAILURE = "הפיצול לא נשמר";
 /** The problem notes on a part (FLOW-922): they replace the part's share line, as on the board. */
-export const PART_TWICE = "הפרויקט והקטגוריה האלה כבר בפיצול";
 export const PART_PICK_PROJECT = "בחרו פרויקט";
 export const PART_FILL_AMOUNT = "השלימו סכום";
 /** The part picker's heading and row notes (FLOW-922, the board's SplitPicker). */
 export const partPickTitle = (kind: "project" | "category", no: number) => (kind === "project" ? `פרויקט לחלק ${String(no)}` : `קטגוריה לחלק ${String(no)}`);
 export const PART_LINE_PROJECT_NOTE = "הפרויקט של השורה · מקבל את השאר";
-export const partTakenNote = (name: string) => `כבר בפיצול עם ${name}`;
+/** FLOW-1360: the memo field on a part. */
+export const PART_MEMO_PLACEHOLDER = "הערה לחלק";
+export const partMemoLabel = (no: number) => `הערה לחלק ${String(no)}`;
 export const LINE_SPLIT_CHANGED = "משהו השתנה בינתיים. טענו מחדש ונסו שוב.";
 /** FLOW-333 C8. "מפוצל · N חלקים", and "מפוצל · חלק אחד" for one. */
 export function lineSplitPartsLabel(count: number): string {
@@ -99,8 +98,6 @@ export function lineSplitCopy(
       return "לשורה יש פיצול הלוואה. אפשר רק אחד מהשניים.";
     case "line has an open review":
       return "אשרו את התנועה בתור לאישור, ואז פצלו.";
-    case "same category and project twice":
-      return PART_TWICE;
     case "line amount is zero":
       return "סכום השורה אפס. אין מה לפצל.";
     case "transaction not found":
@@ -126,7 +123,6 @@ export function localIssueCopy(issue: LocalIssue, ctx: { currency?: string; over
       return "בחרו פרויקט לחלק ההחזר.";
     case "a gross-up part needs a project":
       return "בחרו פרויקט לחלק הזיכוי.";
-    case "same category and project twice":
     case "parts exceed the line":
       return lineSplitCopy(issue, ctx);
   }

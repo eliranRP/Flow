@@ -7,12 +7,10 @@ import { fail, type ToolResult, UUID } from "./tools_args.ts";
 const UUID_TEXT = z.string().regex(UUID).transform((id) => id.toLowerCase());
 const IDEMPOTENCY_KEY = z.string().min(1).max(128);
 
-/** The refusal for a real duplicate, worded as save_line_split words it. */
-export const SAME_PAIR_TWICE = "same category and project twice";
-
 // Each part gives exactly one of amount_minor (cents), percent (up to 4 decimals) or rest: true.
 // gross_up (FLOW-946, 0206) marks an opposite-sign part that nets against the line; exact amount
 // only. effect ('contra'|'normal', FLOW-947, 0207) is an optional gross-up-only marker (derived).
+// memo (FLOW-1360) is the part's own note, 1 to 200 characters once trimmed; null is no memo.
 export const linePartSchema = z.object({
   category_id: UUID_TEXT.optional(),
   project_id: UUID_TEXT.nullable().optional(),
@@ -21,6 +19,7 @@ export const linePartSchema = z.object({
   rest: z.literal(true).optional(),
   gross_up: z.boolean().optional(),
   effect: z.enum(["contra", "normal"]).optional(),
+  memo: z.string().trim().min(1).max(200).nullable().optional(),
 }).strict()
   .refine((part) => [part.amount_minor, part.percent, part.rest].filter((v) => v !== undefined).length === 1, {
     message: "a part gives exactly one of amount_minor, percent or rest",
@@ -36,20 +35,12 @@ export const linePartSchema = z.object({
   });
 
 /**
- * Two to 50 parts (or none, to clear), at most one rest, and a category and project pair once per
- * kind of part: one normal and one gross-up part may share a pair (FLOW-949, 0207). Returns the
- * rule that fails, or null.
+ * Two to 50 parts (or none, to clear) and at most one rest. Parts may repeat a category and project
+ * (FLOW-1360): each is its own entry. Returns the rule that fails, or null.
  */
 export function linePartsProblem(parts: z.infer<typeof linePartSchema>[]): string | null {
   if (parts.length === 1 || parts.length > 50) return "parts must be none or 2 to 50";
   if (parts.filter((part) => part.rest).length > 1) return "at most one rest part";
-  const seen = new Set<string>();
-  for (const part of parts) {
-    if (part.category_id === undefined) continue;
-    const pair = `${part.category_id.toLowerCase()}|${(part.project_id ?? "").toLowerCase()}|${part.gross_up === true}`;
-    if (seen.has(pair)) return SAME_PAIR_TWICE;
-    seen.add(pair);
-  }
   return null;
 }
 

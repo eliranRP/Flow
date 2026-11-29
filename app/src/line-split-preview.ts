@@ -17,7 +17,6 @@ export function samplePreview(
 ): ServerPart[] {
   if (parts.length === 0) return [];
   if (lineMinor === 0n) throw new Error("line amount is zero");
-  const seen = new Set<string>();
   let restAt = -1;
   const rows = parts.map((part, index) => {
     const rest = "rest" in part;
@@ -26,10 +25,7 @@ export function samplePreview(
     if (categoryId == null) throw new Error("line has no category for the rest");
     const projectId = part.project_id ?? null;
     const grossUp = "gross_up" in part && part.gross_up === true;
-    // FLOW-949: one normal and one gross-up part may share a category and project.
-    const pair = `${categoryId}|${projectId ?? ""}${grossUp ? "|gross-up" : ""}`;
-    if (seen.has(pair)) throw new Error("same category and project twice");
-    seen.add(pair);
+    // FLOW-1360: parts may repeat a category and project.
     if (grossUp) {
       // FLOW-946/FLOW-947: a gross-up part may carry either kind (0207) and names its own project.
       if (projectId == null) throw new Error("a gross-up part needs a project");
@@ -43,6 +39,7 @@ export function samplePreview(
       percent: "percent" in part ? part.percent : null,
       rest,
       grossUp,
+      memo: "memo" in part && part.memo != null ? part.memo : null,
     };
   });
   const hundredths = rows.reduce((sum, row) => sum + (row.percent == null ? 0n : BigInt(Math.round(row.percent * 100))), 0n);

@@ -202,10 +202,10 @@ select throws_ok(
   $$select public.save_line_split((select id from lpr where label = 'txn_bill'), jsonb_build_array(
     pg_temp.part('repairs', 'north', 'amount', 100), '{"rest": false}'::jsonb))$$,
   'validation', 'rest false is validation');
-select throws_ok(
+select lives_ok(
   $$select public.save_line_split((select id from lpr where label = 'txn_bill'), jsonb_build_array(
-    pg_temp.part('repairs', null, 'percent', 50), pg_temp.part(null, null, 'rest')))$$,
-  'same category and project twice', 'a part that repeats the rest''s category and project is refused');
+    pg_temp.part('repairs', null, 'percent', 50), pg_temp.part(null, null, 'rest')), true)$$,
+  'FLOW-1360: a part may repeat the rest''s category and project');
 select throws_ok(
   $$select public.save_line_split((select id from lpr where label = 'txn_cent'), jsonb_build_array(
     pg_temp.part('repairs', 'south', 'percent', 50), pg_temp.part(null, null, 'rest')))$$,

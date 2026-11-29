@@ -25,17 +25,14 @@ Deno.test("split_line names the rule that failed in detail, and keeps message va
     assertEquals(res.isError, true);
     return res.structuredContent.ok ? null : res.structuredContent.error;
   };
-  const twice = { code: "validation", message: "validation", detail: "same category and project twice" };
-  // Two normal parts on one pair, and two gross-up parts on one pair, are still real duplicates.
-  assertEquals(await refusal([
-    { category_id: CATEGORY, project_id: PROJECT, amount_minor: 100 },
-    { category_id: CATEGORY, project_id: PROJECT, amount_minor: 200 },
-  ]), twice);
-  assertEquals(await refusal([
-    { category_id: INCOME_CATEGORY, project_id: PROJECT, amount_minor: 900 },
-    { category_id: CATEGORY, project_id: PROJECT, amount_minor: 100, gross_up: true },
-    { category_id: CATEGORY, project_id: PROJECT, amount_minor: 200, gross_up: true },
-  ]), twice);
+  assertEquals((await refusal([
+    { category_id: CATEGORY, amount_minor: 100, memo: "   " },
+    { category_id: CATEGORY, amount_minor: 200 },
+  ]))?.detail?.startsWith("parts.0.memo: "), true);
+  assertEquals((await refusal([
+    { category_id: CATEGORY, amount_minor: 100, memo: "x".repeat(201) },
+    { category_id: CATEGORY, amount_minor: 200 },
+  ]))?.detail?.startsWith("parts.0.memo: "), true);
   assertEquals((await refusal([
     { category_id: INCOME_CATEGORY, amount_minor: 900 },
     { category_id: CATEGORY, project_id: PROJECT, percent: 3, gross_up: true },
@@ -55,21 +52,32 @@ Deno.test("split_line names the rule that failed in detail, and keeps message va
   assertEquals(calls.length, 0);
 });
 
+Deno.test("split_line takes parts that repeat a category and project, each with a memo (FLOW-1360)", async () => {
+  const { calls, rpc } = rpcOf(() => SAVED);
+  // A deposit: rent and a late fee on one income category and project, and a fee refund (a reversal).
+  const parts = [
+    { category_id: INCOME_CATEGORY, project_id: PROJECT, amount_minor: 72900, memo: "Rent, month 6" },
+    { category_id: INCOME_CATEGORY, project_id: PROJECT, amount_minor: 8500, memo: "  Late fee  " },
+    { category_id: CATEGORY, project_id: PROJECT, amount_minor: 250, memo: null },
+  ];
+  const res = await callTool("split_line", { idempotency_key: "sp-memo", transaction_id: TXN, parts }, ["write"], rpc);
+  assertEquals(res.isError, false);
+  const { memo: _none, ...third } = parts[2];
+  assertEquals(calls[0]?.body.p_parts, [parts[0], { ...parts[1], memo: "Late fee" }, third]);
+});
+
 Deno.test("assign_expenses names a parts row's failing rule in detail (FLOW-949)", async () => {
   const { calls, rpc } = rpcOf(() => SAVED);
   const res = await callTool("assign_expenses", {
     idempotency_key: "sp-batch",
     items: [{
       transaction_id: TXN,
-      parts: [
-        { category_id: CATEGORY, project_id: PROJECT, amount_minor: 100 },
-        { category_id: CATEGORY, project_id: PROJECT, amount_minor: 200 },
-      ],
+      parts: [{ category_id: CATEGORY, project_id: PROJECT, amount_minor: 100 }],
     }],
   }, ["write"], rpc);
   assertEquals(res.structuredContent, {
     ok: false,
-    error: { code: "validation", message: "validation", detail: "items.0.parts: same category and project twice" },
+    error: { code: "validation", message: "validation", detail: "items.0.parts: parts must be none or 2 to 50" },
   });
   assertEquals(calls.length, 0);
 });

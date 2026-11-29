@@ -1,12 +1,12 @@
 -- FLOW-949. A normal part and a gross-up part may share a category and project on one line
 -- (decision 0207, amended). The per-(category, project) key of save_line_split and of the
 -- the split parts' unique key includes gross_up: one normal and one gross-up part per pair;
--- two of the same kind are still 'same category and project twice'. Category merges follow the same
+-- FLOW-1360: two of the same kind are allowed too (each part is its own leg). Category merges follow the same
 -- key, and a shared line's project cash keeps the two parts apart. Invented books only; USD cents.
 
 begin;
 
-select plan(43);
+select plan(44);
 
 do $users$
 begin
@@ -187,36 +187,38 @@ select is(public.get_line_split((select id from gsc where label = 'txn_pay')) ->
 -- ===========================================================================
 -- Real duplicates are still refused.
 -- ===========================================================================
-select throws_ok(
+select lives_ok(
   $$select public.save_line_split((select id from gsc where label = 'txn_pay'), jsonb_build_array(
-    pg_temp.part('build', 200000, 'beta'),
+    pg_temp.part('build', 199999, 'beta'),
     pg_temp.part('taxes', 24948, 'alpha'),
     pg_temp.part('taxes', 1, 'alpha'),
-    pg_temp.part('levy', 85077, 'alpha', true)))$$,
-  'P0001', 'same category and project twice', 'two normal parts on one category and project are refused');
-select throws_ok(
+    pg_temp.part('levy', 85077, 'alpha', true)), true)$$,
+  'FLOW-1360: two normal parts on one category and project are allowed');
+select lives_ok(
   $$select public.save_line_split((select id from gsc where label = 'txn_pay'), jsonb_build_array(
     pg_temp.part('build', 225025, 'beta'),
     pg_temp.part('taxes', 85077, 'alpha', true),
-    pg_temp.part('taxes', 77, 'alpha', true)))$$,
-  'P0001', 'same category and project twice', 'two gross-up parts on one category and project are refused');
-select throws_ok(
+    pg_temp.part('taxes', 77, 'alpha', true)), true)$$,
+  'FLOW-1360: two gross-up parts on one category and project are allowed');
+select lives_ok(
   $$select public.save_line_split((select id from gsc where label = 'txn_pay'), jsonb_build_array(
     pg_temp.part('taxes', 24948),
-    pg_temp.part('taxes', 114923, 'beta')))$$,
-  'P0001', 'same category and project twice', 'a part with no project still pairs with the line''s project');
+    pg_temp.part('taxes', 114923, 'beta')), true)$$,
+  'FLOW-1360: a part with no project may repeat the line''s project''s category');
 select is(pg_temp.parts_of('txn_pay'), 'build/beta/200000/false taxes/alpha/24948/false taxes/alpha/85077/true',
-  'the refused saves changed nothing');
--- The writer holds the same key.
+  'the previews changed nothing');
+-- FLOW-1360: the writer takes a second gross-up part on one category and project. The write runs
+-- in a block that then raises 'written', so it is rolled back and the line keeps its parts.
 reset role;
 select throws_ok(
-  format($$select tests.line_split(%L, jsonb_build_array(
+  format($q$do $d$ begin perform tests.line_split(%L, jsonb_build_array(
       jsonb_build_object('category_id', %L, 'project_id', %L, 'amount_minor', 2, 'gross_up', true),
-      jsonb_build_object('category_id', %L, 'project_id', %L, 'amount_minor', 1, 'gross_up', true)))$$,
+      jsonb_build_object('category_id', %L, 'project_id', %L, 'amount_minor', 1, 'gross_up', true)));
+    raise exception 'written'; end $d$$q$,
     (select id from gsc where label = 'txn_pay'),
     (select id from gsc where label = 'taxes'), (select id from gsc where label = 'alpha'),
     (select id from gsc where label = 'taxes'), (select id from gsc where label = 'alpha')),
-  '23505', null, 'the writer refuses a second gross-up part on one category and project');
+  'P0001', 'written', 'the writer takes a second gross-up part on one category and project');
 select tests.authenticate_as('gsc_owner');
 
 -- ===========================================================================
@@ -245,8 +247,10 @@ select is(public.mcp_split_line('gsc-k3', (select id from gsc where label = 'txn
     pg_temp.part('build', 139871, 'beta'),
     pg_temp.part('taxes', 100, 'alpha'),
     pg_temp.part('taxes', 100, 'alpha', false),
-    pg_temp.part('levy', 200, 'alpha', true))) -> 'error' ->> 'message',
-  'same category and project twice', 'MCP names a real duplicate');
+    pg_temp.part('levy', 200, 'alpha', true))) ->> 'ok',
+  'true', 'FLOW-1360: MCP saves two normal parts on one pair');
+select is(public.mcp_undo('gsc-u3', 'line_split', (select id from gsc where label = 'txn_pay')) ->> 'ok', 'true',
+  'and undo puts the prior split back');
 select tests.authenticate_as('gsc_owner');
 
 -- ===========================================================================

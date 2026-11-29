@@ -548,6 +548,30 @@
   color: var(--color-signal-soft);
 }
 
+/* FLOW-1360: a part's own memo, a quiet one-line field under its note. */
+.ui-lsplit-board .ui-lsplit-memo {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--field-height);
+  padding-inline: var(--space-3);
+  border: var(--stroke-strong) solid var(--color-tint-strong);
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-body-size);
+}
+
+.ui-lsplit-board .ui-lsplit-memo::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.ui-lsplit-board .ui-lsplit-memo:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
 .ui-lsplit-add-card {
   display: flex;
   align-items: center;
