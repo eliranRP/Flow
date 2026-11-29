@@ -71,7 +71,8 @@ export function loansAttention(rows: readonly LoanListRow[], loanHref: (id: stri
   const checks: BannerRow[] = open.filter((row) => row.flaggedParts > 0).map((row) => ({
     id: `check:${row.id}`,
     to: loanHref(row.id),
-    title: `${row.flaggedParts === 1 ? "תשלום אחד ממתין" : `${String(row.flaggedParts)} תשלומים ממתינים`} לבדיקה · ${row.name}`,
+    // FLOW-1351: the loan's name first, so two cards are told apart; the count is what a narrow line may cut.
+    title: `${row.name} · ${row.flaggedParts === 1 ? "תשלום אחד" : `${String(row.flaggedParts)} תשלומים`} לבדיקה`,
     // FLOW-1097: under 360px "לבדיקה" and the count; the loan is on the page the card opens.
     short: "לבדיקה",
     tag: countTag(row.flaggedParts, "תשלום אחד", "תשלומים"),
@@ -81,9 +82,9 @@ export function loansAttention(rows: readonly LoanListRow[], loanHref: (id: stri
   const late: BannerRow[] = open.flatMap((row) => row.lateOn == null ? [] : [{
     id: `late:${row.id}`,
     to: loanHref(row.id),
-    // What is wrong first, as the check card does, so a long name is what the line cuts; the date and amount
-    // are on the loan's page. Under 360px the loan and באיחור.
-    title: `תשלום באיחור · ${row.name}`,
+    // FLOW-1351: the loan's name first, as the check card does; the state is what a narrow line may cut. The date and
+    // amount are on the loan's page. Under 360px the loan and באיחור.
+    title: `${row.name} · תשלום באיחור`,
     short: row.name,
     tag: "באיחור",
     icon: <AlertIcon size={20} />,
