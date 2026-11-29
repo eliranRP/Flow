@@ -15,9 +15,9 @@ const ROWS: BannerRow[] = [
 
 /** FLOW-1097: the owner's choice B, one card of each kind the pages build. */
 const ONE_LINE: BannerRow[] = [
-  { id: "check-2", to: "/loans/1", title: "2 תשלומים ממתינים לבדיקה · משכנתא אלון", short: "לבדיקה", tag: "2 תשלומים", icon: <AlertIcon size={20} />, dismissKey: "check:2" },
-  { id: "check-1", to: "/loans/2", title: "תשלום אחד ממתין לבדיקה · הלוואת ציוד", short: "לבדיקה", tag: "תשלום אחד", icon: <AlertIcon size={20} />, dismissKey: "check:1" },
-  { id: "late", to: "/loans/2", title: "תשלום באיחור · הלוואת ציוד", short: "הלוואת ציוד", tag: "באיחור", icon: <AlertIcon size={20} />, dismissKey: "late:2026-10-01" },
+  { id: "check-2", to: "/loans/1", title: "משכנתא אלון · 2 תשלומים לבדיקה", short: "לבדיקה", tag: "2 תשלומים", icon: <AlertIcon size={20} />, dismissKey: "check:2" },
+  { id: "check-1", to: "/loans/2", title: "הלוואת ציוד · תשלום אחד לבדיקה", short: "לבדיקה", tag: "תשלום אחד", icon: <AlertIcon size={20} />, dismissKey: "check:1" },
+  { id: "late", to: "/loans/2", title: "הלוואת ציוד · תשלום באיחור", short: "הלוואת ציוד", tag: "באיחור", icon: <AlertIcon size={20} />, dismissKey: "late:2026-10-01" },
   ...ROWS.filter((row) => row.short != null),
 ];
 
@@ -85,7 +85,7 @@ export const OneLine393: Story = {
   globals: { viewport: { value: "flow393", isRotated: false } },
   play: async ({ canvasElement }) => {
     for (const short of canvasElement.querySelectorAll(".ui-attn-short")) await expect(getComputedStyle(short).display).toBe("none");
-    await expect(within(canvasElement).getByText("2 תשלומים ממתינים לבדיקה · משכנתא אלון")).toBeVisible();
+    await expect(within(canvasElement).getByText("משכנתא אלון · 2 תשלומים לבדיקה")).toBeVisible();
   },
 };
 

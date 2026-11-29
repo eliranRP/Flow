@@ -67,8 +67,8 @@ describe("loansAttention", () => {
     ];
     const cards = loansAttention(rows, href);
     expect(cards.map((card) => [card.id, card.title, card.to, card.dismissKey])).toEqual([
-      ["late:b", "תשלום באיחור · גישור", "/loans/b", "late:2026-11-01"],
-      ["check:n", "תשלום אחד ממתין לבדיקה · שטר הזית", "/loans/n", "check:1"],
+      ["late:b", "גישור · תשלום באיחור", "/loans/b", "late:2026-11-01"],
+      ["check:n", "שטר הזית · תשלום אחד לבדיקה", "/loans/n", "check:1"],
     ]);
   });
 
