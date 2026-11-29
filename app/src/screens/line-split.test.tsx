@@ -274,6 +274,26 @@ describe("split by category editor (FLOW-325)", () => {
     expect(await screen.findAllByText("לא נשאר סכום לשאר. הוסיפו חלק או הקטינו את החלק.")).not.toHaveLength(0);
   });
 
+  it("a memo-only edit on a saved split is saved on close (FLOW-1360)", async () => {
+    const split: LineSplitRead = {
+      transactionId: SAMPLE_EXPENSE_LINE.id,
+      currency: "ILS",
+      lineMinor: 480_000n,
+      partsMatch: true,
+      parts: [
+        { category_id: "c-elec", category_name: "חשמל", project_id: "p-herz", project_name: "פרויקט הרצליה", amount_minor: 144_000n, percent: null, rest: false },
+        { category_id: "c-build", category_name: "חומרי בניין", project_id: null, project_name: null, amount_minor: 336_000n, percent: null, rest: true },
+      ],
+    };
+    const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
+    showEditor({ split, api });
+    fireEvent.change(screen.getByRole("textbox", { name: "הערה לחלק 1" }), { target: { value: "Rent" } });
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪3,360"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    await waitFor(() => { expect(saved).toHaveLength(1); }, { timeout: 5000 });
+    expect(saved[0]?.[0]).toEqual({ category_id: "c-elec", project_id: "p-herz", amount_minor: 144_000, memo: "Rent" });
+  });
+
   it("clearing asks first, then ביטול re-sends the saved parts as amounts", async () => {
     const split: LineSplitRead = {
       transactionId: SAMPLE_EXPENSE_LINE.id,

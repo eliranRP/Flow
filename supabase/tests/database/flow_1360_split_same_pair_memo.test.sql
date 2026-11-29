@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(22);
+select plan(26);
 
 do $users$
 begin
@@ -182,6 +182,28 @@ select is(public.mcp_undo('spm-u1', 'line_split', (select id from spm where labe
   'undo of the first write succeeds');
 select tests.authenticate_as('spm_owner');
 select is(pg_temp.cat('rent'), 81650::bigint, 'after undo: the whole deposit is rent again');
+
+-- A category move and its undo keep each part's memo.
+reset role;
+insert into public.categories (company_id, name, kind, sort_order, is_default)
+values ((select id from spm where label = 'co'), 'Rent 2', 'income', 91, false);
+insert into spm (label, id) select 'rent2', id from public.categories
+where name = 'Rent 2' and company_id = (select id from spm where label = 'co');
+create temp table spm_move (body jsonb);
+grant all on spm_move to authenticated;
+select tests.authenticate_as('spm_owner');
+select public.save_line_split((select id from spm where label = 'txn'), pg_temp.parts(), false);
+select lives_ok(
+  $$insert into spm_move select public.move_category_lines((select id from spm where label = 'rent'), (select id from spm where label = 'rent2'))$$,
+  'the rent parts move to Rent 2');
+select is(
+  (select jsonb_agg(x -> 'memo') from jsonb_array_elements(public.get_line_split((select id from spm where label = 'txn')) -> 'parts') x),
+  '["Rent, month 6", "Late fee, month 6", "Fee refund"]'::jsonb, 'the move keeps each part''s memo');
+select lives_ok(format('select public.undo_category_move(%L)', (select body ->> 'move_id' from spm_move)),
+  'the move undoes');
+select is(
+  (select jsonb_agg(x -> 'memo') from jsonb_array_elements(public.get_line_split((select id from spm where label = 'txn')) -> 'parts') x),
+  '["Rent, month 6", "Late fee, month 6", "Fee refund"]'::jsonb, 'and the undo keeps them');
 
 select * from finish();
 rollback;

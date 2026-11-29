@@ -198,7 +198,8 @@ describe("line split refusal copy (FLOW-325)", () => {
     const raised = [...new Set([...body.matchAll(/raise exception '([^']+)'/g)].map((match) => match[1] ?? ""))];
     expect(raised.length).toBeGreaterThan(10);
     const known: readonly string[] = LINE_SPLIT_REFUSALS;
-    // FLOW-1360 (20261128170412) patched the repeated-pair refusal out of the live function.
+    // FLOW-1360 (20261128170412) patches the repeated-pair refusal out of the live function in place,
+    // so the newest migration that defines save_line_split still names it.
     const removed = ["same category and project twice"];
     const missing = raised.filter((reason) => !known.includes(reason) && !removed.includes(reason));
     expect(missing, `no Hebrew copy for: ${missing.join(", ")}`).toEqual([]);

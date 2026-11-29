@@ -67,7 +67,7 @@ type PreviewState = { key: string; parts: ServerPart[] } | { key: string; error:
 
 function sameDraft(left: { parts: PartDraft[]; rest: RestDraft }, right: { parts: PartDraft[]; rest: RestDraft }): boolean {
   const shape = (draft: { parts: PartDraft[]; rest: RestDraft }) => JSON.stringify({
-    parts: draft.parts.map((part) => [part.categoryId, part.projectId, part.unit, part.value.trim()]),
+    parts: draft.parts.map((part) => [part.categoryId, part.projectId, part.unit, part.value.trim(), (part.memo ?? "").trim()]),
     rest: draft.rest,
   });
   return shape(left) === shape(right);
@@ -146,7 +146,12 @@ export function LineSplitEditor({
   const restNoCategory = rest.categoryId == null && line.categoryId == null;
   const formIssue = check.form;
   const payload = buildPayload(parts, rest);
-  const payloadKey = payload ? JSON.stringify(payload) : null;
+  // FLOW-1360: a memo does not change the cents, so typing one does not send a new preview.
+  const payloadKey = payload ? JSON.stringify(payload.map((part) => {
+    if (!("memo" in part)) return part;
+    const { memo: _memo, ...money } = part;
+    return money;
+  })) : null;
   const canPreview = payloadKey != null && formIssue == null && !restNoCategory && !blocked;
   const edited = !sameDraft({ parts, rest }, baseline);
   // A split the bank re-sync left unmatched (split_mismatch) is saved again as it stands, so
@@ -645,13 +650,13 @@ export function LineSplitEditor({
                   <input
                     type="text"
                     id={`lsplit-memo-${part.key}`}
-                    className="ui-lsplit-memo"
+                    className="ui-field-control ui-lsplit-memo"
                     aria-label={partMemoLabel(index + 1)}
                     placeholder={PART_MEMO_PLACEHOLDER}
                     value={part.memo ?? ""}
                     maxLength={PART_MEMO_MAX}
                     autoComplete="off"
-                    enterKeyHint={index === parts.length - 1 ? "done" : "next"}
+                    enterKeyHint="done"
                     onChange={(event) => { update(part.key, { memo: event.currentTarget.value }); }}
                   />
                 </div>

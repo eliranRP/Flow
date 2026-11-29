@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(14);
+select plan(13);
 
 do $users$
 begin
@@ -60,8 +60,6 @@ grant execute on function pg_temp.parts() to authenticated;
 -- MCP passes the new reasons through.
 select is(private_mcp_reason.r, 'line amount is zero', 'MCP passes the zero reason through')
 from (select private.mcp_refused('line amount is zero') -> 'error' ->> 'message' as r) as private_mcp_reason;
-select is(private_mcp_reason.r, 'same category and project twice', 'MCP passes the repeated pair reason through')
-from (select private.mcp_refused('same category and project twice') -> 'error' ->> 'message' as r) as private_mcp_reason;
 
 
 select tests.authenticate_as('lpv_owner');

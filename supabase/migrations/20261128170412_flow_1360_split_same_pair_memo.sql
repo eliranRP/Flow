@@ -10,6 +10,7 @@
 --      private.line_split_parts and line_split_parts_full (memo only when set, so a write stored
 --      before this change still matches its line and undoes as before).
 --   5. Undo of a split, a category move and its undo keep each part's memo.
+--   6. A category move (merge) no longer refuses a line with a part in each category.
 --
 -- The functions are patched in place from their live definitions: each anchor must appear exactly
 -- as often as expected, or the migration aborts.
@@ -22,10 +23,14 @@ set local lock_timeout = '5s';
 -- 1. The memo column.
 -- ---------------------------------------------------------------------------
 alter table public.legs
-  add column part_memo text,
+  add column part_memo text;
+
+-- NOT VALID, then VALIDATE: the scan runs under SHARE UPDATE EXCLUSIVE, not ACCESS EXCLUSIVE.
+alter table public.legs
   add constraint legs_part_memo check (
     part_memo is null or (split_part and char_length(part_memo) between 1 and 200)
-  );
+  ) not valid;
+alter table public.legs validate constraint legs_part_memo;
 
 comment on column public.legs.part_memo is
   'FLOW-1360. The memo the person gave a split part (1 to 200 characters), or null.';
@@ -244,6 +249,28 @@ select pg_temp.patch('private.category_move_undo(uuid,uuid)',
   $n$        'gross_up', s.gross_up,
         'memo', s.memo
       ) order by s.ordinal)$n$);
+
+-- ---------------------------------------------------------------------------
+-- 8. A category move no longer refuses a line whose parts would then repeat a pair.
+-- ---------------------------------------------------------------------------
+select pg_temp.patch('private.category_move(uuid,uuid,uuid)',
+  $a$  -- A line with a part on each category, on one project and both gross-up or both not, cannot
+  -- take the move: the two would be one part.
+  if exists (
+    select 1
+    from private.split_parts f
+    join private.split_parts s
+      on s.transaction_id = f.transaction_id
+      and s.category_id = p_into
+      and s.project_id is not distinct from f.project_id
+      and s.gross_up = f.gross_up
+    where f.company_id = p_company_id and f.category_id = p_from
+  ) then
+    raise exception 'a split line has both categories';
+  end if;
+
+$a$,
+  '');
 
 drop function pg_temp.patch(text, text, text, integer);
 

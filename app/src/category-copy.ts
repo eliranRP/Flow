@@ -17,7 +17,6 @@ export function mergeFailureText(error: Error): string {
   if (error.message.includes("a loan uses this category")) {
     return "אי אפשר למזג: הלוואה משתמשת בקטגוריה הזו לחלק שהקטגוריה השנייה לא מתאימה לו.";
   }
-  if (error.message.includes("a split line has both categories")) return "אי אפשר למזג: שורה מפוצלת משתמשת בשתי הקטגוריות.";
   return "לא הצלחנו למזג.";
 }
 
@@ -86,7 +85,6 @@ export function moveFailureText(error: Error): string {
   if (error.message.includes("a loan uses this category")) {
     return "אי אפשר להעביר: הלוואה משתמשת בקטגוריה הזו לחלק שהיעד לא מתאים לו.";
   }
-  if (error.message.includes("a split line has both categories")) return "אי אפשר להעביר: שורה מפוצלת משתמשת בשתי הקטגוריות.";
   if (error.message.includes("categories must be the same kind")) return "אפשר להעביר רק לקטגוריה מאותו סוג.";
   if (error.message.includes("category not found")) return "הקטגוריה לא נמצאה או מוסתרת.";
   return "לא הצלחנו להעביר את התנועות.";

@@ -284,9 +284,9 @@ select lives_ok(
     pg_temp.part('taxes', 20000, 'alpha', true),
     pg_temp.part('levy', 20000, 'alpha', true)))$$,
   'the line now has a gross-up part in each category on Alpha');
-select throws_ok(
+select lives_ok(
   $$select public.move_category_lines((select id from gsc where label = 'levy'), (select id from gsc where label = 'taxes'))$$,
-  'a split line has both categories', 'two gross-up parts that would share a pair still refuse the merge');
+  'two gross-up parts that share a pair merge (FLOW-1360)');
 
 -- ===========================================================================
 -- A shared line: the project cash keeps two parts of one category apart and sums to the bank line.

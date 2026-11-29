@@ -291,6 +291,7 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-939
 - FLOW-1168
 - FLOW-1360
+- FLOW-1361
 
 ## Transactions and app UX
 
