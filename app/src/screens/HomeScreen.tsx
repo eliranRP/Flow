@@ -175,9 +175,10 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const offline = errorPhase != null ? errorPhase.offline : preview === "error";
   useBandMark(failed || showBooks);
   const online = useOnline();
-  // FLOW-1019 (owner, 2026-11-03): the forecast row and החודש הבא read once Home has drawn its figures.
+  // FLOW-1019 (owner, 2026-11-03) held the forecast row and the two activity lists until Home had drawn its figures.
+  // FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure") starts them at boot (home-early-reads.ts) and at mount.
   const afterPaint = useAfterFirstPaint(showBooks);
-  // FLOW-1346: cash_years waits for first paint too. It only bounds the month picker's earliest month (firstKey).
+  // FLOW-1346: cash_years still waits for first paint. It only bounds the month picker's earliest month (firstKey).
   const years = useCashYearsQuery(afterPaint);
 
   const today = israelToday();
@@ -195,7 +196,8 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   // forecast row (FLOW-1008: the תזרים צפוי screen's own read, so both show one number). Both on the current month only.
   const sameDay = useCashToDayQuery(shiftMonthKey(monthKey, -1), Number(today.slice(8, 10)), isCurrent);
 
-  const monthForecast = useMonthForecastQuery(currentKey, isCurrent && afterPaint);
+  // FLOW-1353: it needs only the month, so it starts at mount (at boot on a cold open: the same key).
+  const monthForecast = useMonthForecastQuery(currentKey, isCurrent);
   // FLOW-403: late recurring bills, a count on the attention box. A failed read just hides the row.
   // FLOW-1248: without the charges taken out of this month, so the overrides are read with the bills.
   // FLOW-1252: the late rows are drawn on the current month only, so another month reads neither of the two.
@@ -226,12 +228,13 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
     peekTimer.current = window.setTimeout(() => { setPeekSeen(true); }, 1600);
   }
   // FLOW-1036: the month's activity: the recurring schedule, and the current month's lines for the one-off group
-  // (after first paint, like the forecast). Both on the current month only.
+  // (FLOW-1353: from the moment the base currency is known, like the forecast). Both on the current month only.
   const schedule = useRecurringScheduleQuery(isCurrent && !previewing);
   // FLOW-1056 (owner): a past month shows its own lines the same way (no schedule: that is the current month's).
   const linesKey = isFuture ? currentKey : monthKey;
-  const linesIn = useCashLinesQuery(linesKey, "in", base, !isFuture && afterPaint, null, HOME_LINES_PAGE);
-  const linesOut = useCashLinesQuery(linesKey, "out", base, !isFuture && afterPaint, null, HOME_LINES_PAGE);
+  const baseKnown = cash.data != null;
+  const linesIn = useCashLinesQuery(linesKey, "in", base, !isFuture && baseKnown, null, HOME_LINES_PAGE);
+  const linesOut = useCashLinesQuery(linesKey, "out", base, !isFuture && baseKnown, null, HOME_LINES_PAGE);
 
   function retry() {
     if (previewing) {

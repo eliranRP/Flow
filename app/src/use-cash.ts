@@ -1,5 +1,5 @@
 import type { CashLinesPage, CashMonths, CashYears } from "@flow/shared";
-import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { CASH_MONTHS, cashMonthKey, type CashListSide } from "./cash";
 import { loadReadSchemas } from "./load-read-schemas";
 import { israelToday } from "./ui/date-math";
@@ -98,7 +98,7 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
   const preview = useHomePreview();
   const client = useQueryClient();
   return useInfiniteQuery({
-    queryKey: cashLinesKey(preview, month, side, currency, projectId, pageSize),
+    ...cashLinesQueryOptions(preview, month, side, currency, projectId, pageSize),
     enabled: active && preview === "off",
     // FLOW-1191: the 200-line read (own key, own pages) paints Home's cached first 20 at once while it runs. It is
     // placeholder data: isPlaceholderData is set, hasNextPage follows the 20-line page's has_more, and no request is added.
@@ -106,6 +106,16 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
       const first = client.getQueryData<InfiniteData<CashLinesPage, number>>(cashLinesKey(preview, month, side, currency, projectId, HOME_LINES_PAGE))?.pages[0];
       return first ? { pages: [first], pageParams: [0] } : undefined;
     } : undefined,
+  });
+}
+
+/**
+ * FLOW-1353: the lines read's key and pages. main.tsx starts Home's two lists (20 a side) before the first render
+ * (home-early-reads.ts); `useCashLinesQuery` shares this key and read.
+ */
+export function cashLinesQueryOptions(preview: HomePreview, month: string, side: CashListSide, currency: string, projectId: string | null, pageSize: number) {
+  return infiniteQueryOptions({
+    queryKey: cashLinesKey(preview, month, side, currency, projectId, pageSize),
     initialPageParam: 0,
     queryFn: async (q): Promise<CashLinesPage> => {
       // FLOW-1346: Home's two lists (20 a side) are first-view; they go ahead of the queued reads in the cap.

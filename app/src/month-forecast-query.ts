@@ -1,13 +1,13 @@
 import type { ForecastBuild, ForecastItem, ForecastOverrideRow } from "@flow/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useHomePreview } from "./preview";
-import { readyClient } from "./ready-client";
+import { useHomePreview, type HomePreview } from "./preview";
+import { readyClient, type Ctx } from "./ready-client";
 import { israelToday } from "./ui/date-math";
 
 /**
  * FLOW-141: the month-end forecast's data. FLOW-1008: Home's forecast row and the תזרים צפוי screen read this same
- * query, so they show one number. It sits apart from the screen's writes (forecast-month.ts). FLOW-1019: Home starts
- * it only once it has drawn its figures.
+ * query, so they show one number. It sits apart from the screen's writes (forecast-month.ts). FLOW-1019: Home started
+ * it once it had drawn its figures; FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"): it starts at boot.
  *
  * FLOW-1314 (plan FLOW-1275, slice 4): one read, `month_forecast` (FLOW-1313), in place of the five the app made and
  * built from (expected months, open invoices, the month's overrides, the projects' edits, the company's currency). The
@@ -115,13 +115,12 @@ export function monthForecastOf(answer: unknown): MonthForecast {
   };
 }
 
-export function useMonthForecastQuery(month: string, active = true) {
-  const preview = useHomePreview();
-  return useQuery({
+/** FLOW-1353: main.tsx starts Home's current-month forecast before the first render (home-early-reads.ts); the hook below shares this key and read. */
+export function monthForecastQueryOptions(preview: HomePreview, month: string) {
+  return {
     // Under "month-forecast", so the forecast's writes refresh it. The preview part comes first after the name, as in the other keys.
     queryKey: ["month-forecast", preview, "answer", month],
-    enabled: active && preview === "off",
-    queryFn: async (q): Promise<MonthForecast> => {
+    queryFn: async (q: Ctx): Promise<MonthForecast> => {
       // FLOW-1346: the forecast row is first-view; it goes ahead of the queued reads in the cap.
       const supabase = await readyClient(q, true);
       // A failed read fails the forecast, as before: the screens show their failed state with its retry.
@@ -129,5 +128,10 @@ export function useMonthForecastQuery(month: string, active = true) {
       if (error) throw error;
       return monthForecastOf(data);
     },
-  });
+  };
+}
+
+export function useMonthForecastQuery(month: string, active = true) {
+  const preview = useHomePreview();
+  return useQuery({ ...monthForecastQueryOptions(preview, month), enabled: active && preview === "off" });
 }
