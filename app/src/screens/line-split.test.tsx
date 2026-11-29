@@ -274,6 +274,26 @@ describe("split by category editor (FLOW-325)", () => {
     expect(await screen.findAllByText("לא נשאר סכום לשאר. הוסיפו חלק או הקטינו את החלק.")).not.toHaveLength(0);
   });
 
+  it("a memo-only edit on a saved split is saved on close (FLOW-1360)", async () => {
+    const split: LineSplitRead = {
+      transactionId: SAMPLE_EXPENSE_LINE.id,
+      currency: "ILS",
+      lineMinor: 480_000n,
+      partsMatch: true,
+      parts: [
+        { category_id: "c-elec", category_name: "חשמל", project_id: "p-herz", project_name: "פרויקט הרצליה", amount_minor: 144_000n, percent: null, rest: false },
+        { category_id: "c-build", category_name: "חומרי בניין", project_id: null, project_name: null, amount_minor: 336_000n, percent: null, rest: true },
+      ],
+    };
+    const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
+    showEditor({ split, api });
+    fireEvent.change(screen.getByRole("textbox", { name: "הערה לחלק 1" }), { target: { value: "Rent" } });
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪3,360"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    await waitFor(() => { expect(saved).toHaveLength(1); }, { timeout: 5000 });
+    expect(saved[0]?.[0]).toEqual({ category_id: "c-elec", project_id: "p-herz", amount_minor: 144_000, memo: "Rent" });
+  });
+
   it("clearing asks first, then ביטול re-sends the saved parts as amounts", async () => {
     const split: LineSplitRead = {
       transactionId: SAMPLE_EXPENSE_LINE.id,
@@ -353,7 +373,7 @@ describe("split by category editor (FLOW-325)", () => {
     expect(amounts[1]).toHaveValue("4,470.09");
   });
 
-  it("a part's project picker is headed for its part and greys the project another part already pairs with its category (FLOW-922)", async () => {
+  it("a part's project picker is headed for its part, and a project another part pairs with its category stays open (FLOW-922, FLOW-1360)", async () => {
     showEditor({
       parts: [
         { key: "a", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "100" },
@@ -362,8 +382,7 @@ describe("split by category editor (FLOW-325)", () => {
       target: { partKey: "b", kind: "project" },
     });
     const sheet = await screen.findByRole("dialog", { name: "פרויקט לחלק 2" });
-    expect(within(sheet).getByRole("radio", { name: "פרויקט הרצליה" })).toBeDisabled();
-    expect(within(sheet).getByText("כבר בפיצול עם חשמל")).toBeInTheDocument();
+    expect(within(sheet).getByRole("radio", { name: "פרויקט הרצליה" })).toBeEnabled();
     expect(within(sheet).getByRole("radio", { name: "פרויקט רעננה" })).toBeEnabled();
   });
 
@@ -405,15 +424,36 @@ describe("split by category editor (FLOW-325)", () => {
     showEditor({
       parts: [
         { key: "a", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "100" },
-        { key: "b", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "200" },
+        { key: "b", categoryId: "c-elec", projectId: null, unit: "amount", value: "" },
       ],
     });
-    // The first part is the one kept; only the later duplicate says so (FLOW-922).
+    // FLOW-1360: a repeated category and project is fine; only the empty amount is flagged.
     expect(screen.getAllByLabelText("סכום, חשמל")[0]).not.toHaveAttribute("aria-describedby");
     const field = screen.getAllByLabelText("סכום, חשמל")[1];
     const id = field?.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(id)).toHaveTextContent("הפרויקט והקטגוריה האלה כבר בפיצול");
+    expect(document.getElementById(id)).toHaveTextContent("השלימו סכום");
     expect(screen.getAllByRole("button", { name: /^חשמל, קטגוריה, שינוי/ })[1]).toHaveAttribute("aria-describedby", id);
+  });
+
+  it("each part has its own memo field, saved with the part (FLOW-1360)", async () => {
+    const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
+    showEditor({
+      parts: [
+        { key: "a", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "100", memo: "Rent" },
+        { key: "b", categoryId: "c-elec", projectId: "p-herz", unit: "amount", value: "200" },
+      ],
+      api,
+    });
+    expect(screen.getByRole("textbox", { name: "הערה לחלק 1" })).toHaveValue("Rent");
+    fireEvent.change(screen.getByRole("textbox", { name: "הערה לחלק 2" }), { target: { value: " Late fee " } });
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪4,500"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("הפיצול נשמר")).toBeInTheDocument();
+    expect(saved[0]).toEqual([
+      { category_id: "c-elec", project_id: "p-herz", amount_minor: 10_000, memo: "Rent" },
+      { category_id: "c-elec", project_id: "p-herz", amount_minor: 20_000, memo: "Late fee" },
+      { rest: true },
+    ]);
   });
 
   it("the rest row's message sits outside its button and describes it", () => {

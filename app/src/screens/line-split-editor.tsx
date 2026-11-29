@@ -11,7 +11,6 @@ import {
   draftFromRead,
   equalSplitParts,
   newPartKey,
-  pairKey,
   percentMinorOf,
   percentOf,
   percentText,
@@ -19,6 +18,7 @@ import {
   reversalNeedsProject,
   shareOfLine,
   writeLineDraft,
+  PART_MEMO_MAX,
   type LineContext,
   type LineSplitRead,
   type PartDraft,
@@ -26,7 +26,7 @@ import {
   type RestDraft,
   type ServerPart,
 } from "../line-split";
-import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, PART_TWICE, lineSplitCopy, partPickTitle, partTakenNote, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
+import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_MEMO_PLACEHOLDER, PART_PICK_PROJECT, lineSplitCopy, partMemoLabel, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
 import { reviewFocusPath } from "../review-paths";
 import { isReversal, reversalChoices, type KindedCategory } from "../reversal";
@@ -67,7 +67,7 @@ type PreviewState = { key: string; parts: ServerPart[] } | { key: string; error:
 
 function sameDraft(left: { parts: PartDraft[]; rest: RestDraft }, right: { parts: PartDraft[]; rest: RestDraft }): boolean {
   const shape = (draft: { parts: PartDraft[]; rest: RestDraft }) => JSON.stringify({
-    parts: draft.parts.map((part) => [part.categoryId, part.projectId, part.unit, part.value.trim()]),
+    parts: draft.parts.map((part) => [part.categoryId, part.projectId, part.unit, part.value.trim(), (part.memo ?? "").trim()]),
     rest: draft.rest,
   });
   return shape(left) === shape(right);
@@ -146,7 +146,12 @@ export function LineSplitEditor({
   const restNoCategory = rest.categoryId == null && line.categoryId == null;
   const formIssue = check.form;
   const payload = buildPayload(parts, rest);
-  const payloadKey = payload ? JSON.stringify(payload) : null;
+  // FLOW-1360: a memo does not change the cents, so typing one does not send a new preview.
+  const payloadKey = payload ? JSON.stringify(payload.map((part) => {
+    if (!("memo" in part)) return part;
+    const { memo: _memo, ...money } = part;
+    return money;
+  })) : null;
   const canPreview = payloadKey != null && formIssue == null && !restNoCategory && !blocked;
   const edited = !sameDraft({ parts, rest }, baseline);
   // A split the bank re-sync left unmatched (split_mismatch) is saved again as it stands, so
@@ -315,23 +320,14 @@ export function LineSplitEditor({
   const pickerProjects = pickerReversal || line.projectId == null || lineRow ? projects : projects.filter((project) => project.id !== line.projectId);
   const pickerProjectId = lineRow ? (pickerProject === "" ? line.projectId ?? "" : pickerProject) : !pickerReversal && pickerProject === line.projectId ? "" : pickerProject;
 
-  // FLOW-922: a split part's picker says which pairs other parts already use, and what the line keeps.
+  // FLOW-922: a split part's picker says what the line keeps. FLOW-1360: parts may repeat a
+  // category and project, so no row is taken.
   const partNo = targetPart != null ? parts.findIndex((part) => part.key === targetPart.key) + 1 : 0;
-  const otherPairs = targetPart != null ? new Set(parts.filter((part) => part.key !== targetPart.key).map((part) => pairKey(part.categoryId, part.projectId, ctx, part.grossUp))) : null;
-  const takenProject = (projectId: string) => targetPart != null && otherPairs != null && otherPairs.has(pairKey(targetPart.categoryId, projectId === "" ? null : projectId, ctx, targetPart.grossUp));
-  const takenCategory = (categoryId: string) => targetPart != null && otherPairs != null && otherPairs.has(pairKey(categoryId, targetPart.projectId, ctx, targetPart.grossUp));
   const pickerNotes = targetPart == null ? undefined : {
-    project: Object.fromEntries<string>([
-      ...(lineRow && line.projectId != null ? [[line.projectId, PART_LINE_PROJECT_NOTE] as [string, string]] : []),
-      ...projects.filter((project) => takenProject(project.id)).map((project): [string, string] => [project.id, partTakenNote(categoryName(targetPart.categoryId) ?? "")]),
-    ]),
-    category: Object.fromEntries<string>(
-      ownCategories.filter((category) => takenCategory(category.id)).map((category): [string, string] => [category.id, partTakenNote(projectName(targetPart.projectId) ?? line.projectName ?? "")]),
+    project: Object.fromEntries<string>(
+      lineRow && line.projectId != null ? [[line.projectId, PART_LINE_PROJECT_NOTE] as [string, string]] : [],
     ),
-  };
-  const pickerDisabled = targetPart == null ? undefined : {
-    project: projects.filter((project) => takenProject(project.id)).map((project) => project.id),
-    category: ownCategories.filter((category) => takenCategory(category.id)).map((category) => category.id),
+    category: {},
   };
 
   function openPicker(next: PickTarget, start: "category" | "project", opener: HTMLElement | null) {
@@ -399,9 +395,8 @@ export function LineSplitEditor({
   const meta = [line.supplier, dateShort, line.direction === "income" && line.categoryId != null && isReversal(categories, line.categoryId, "income") ? "החזר" : null, line.categoryName].filter(Boolean);
   const restCategory = categoryName(rest.categoryId);
   const restProject = rest.projectId == null ? (line.projectName ?? "בלי פרויקט") : (projectName(rest.projectId) ?? "פרויקט");
-  const restDuplicate = check.restDuplicate;
   const restReason = reason != null && LINE_SPLIT_PLACE[reason] === "rest" ? reason : restNoCategory ? "line has no category for the rest" : null;
-  const restMessage = restReason != null ? lineSplitCopy(restReason) : restDuplicate ? lineSplitCopy("same category and project twice") : null;
+  const restMessage = restReason != null ? lineSplitCopy(restReason) : null;
   const restMessageId = "lsplit-rest-msg";
   /** What the rest shows: never negative; an overshoot shows $0. */
   const restShown: bigint | null = restMinor == null ? null : restMinor < 0n ? 0n : restMinor;
@@ -522,12 +517,9 @@ export function LineSplitEditor({
             const cents = resolved?.parts[part.key];
             const fieldError = issue === "percent over" ? localIssueCopy("percent over") : undefined;
             const over = check.overMinor > 0n && !holdIsOver && (lastEdited === part.key || (lastEdited == null && index === parts.length - 1));
-            // The same category and project as an earlier part: only the later one says so (FLOW-922).
-            const twice = part.categoryId !== "" && parts.findIndex((other) => other.categoryId !== "" && pairKey(other.categoryId, other.projectId, ctx, other.grossUp) === pairKey(part.categoryId, part.projectId, ctx, part.grossUp)) < index;
             const missingAmount = issue === "incomplete" && part.categoryId !== "" && part.value.trim() === "";
             // One problem per part, in this order; it replaces the share line (FLOW-922, the board).
-            const problem: ReactNode = twice ? PART_TWICE
-              : over ? <>{"יותר מהסכום ב־"}<Amount minor={check.overMinor} currency={currency} /></>
+            const problem: ReactNode = over ? <>{"יותר מהסכום ב־"}<Amount minor={check.overMinor} currency={currency} /></>
                 : (issue === "a reversal part needs a project" || issue === "a gross-up part needs a project") ? PART_PICK_PROJECT
                   : missingAmount ? PART_FILL_AMOUNT
                     : null;
@@ -654,6 +646,19 @@ export function LineSplitEditor({
                   >
                     {problem ?? note}
                   </p>
+                  {/* FLOW-1360: the part's own memo, kept apart from the line's note. */}
+                  <input
+                    type="text"
+                    id={`lsplit-memo-${part.key}`}
+                    className="ui-field-control ui-lsplit-memo"
+                    aria-label={partMemoLabel(index + 1)}
+                    placeholder={PART_MEMO_PLACEHOLDER}
+                    value={part.memo ?? ""}
+                    maxLength={PART_MEMO_MAX}
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    onChange={(event) => { update(part.key, { memo: event.currentTarget.value }); }}
+                  />
                 </div>
               </SwipeRow>
             );
@@ -725,7 +730,6 @@ export function LineSplitEditor({
         host="overlay"
         title={targetPart ? { project: partPickTitle("project", partNo), category: partPickTitle("category", partNo) } : undefined}
         choiceNotes={pickerNotes}
-        disabledIds={pickerDisabled}
         open={target != null}
         onOpenChange={(open) => { if (!open) closePicker(); }}
         contained

@@ -467,6 +467,8 @@ export async function callWrite(
         ...(part.rest === undefined ? {} : { rest: true }),
         ...(part.gross_up ? { gross_up: true } : {}),
         ...(part.effect === undefined ? {} : { effect: part.effect }),
+        // FLOW-1360: only a memo that is set, so a call without one hashes as before.
+        ...(part.memo == null ? {} : { memo: part.memo }),
       })),
     };
   } else if (name === "set_line_pnl") {

@@ -69,10 +69,10 @@ select is(pg_temp.cat('old'), null::bigint, 'and nothing is left under Old');
 
 select public.save_line_split((select id from lsm where label = 'txn_b'),
   jsonb_build_array(pg_temp.part('spare', 500), pg_temp.part('kept', 1500)));
-select throws_ok(
+select lives_ok(
   $$select public.merge_category((select id from lsm where label = 'spare'), (select id from lsm where label = 'kept'))$$,
-  'a split line has both categories', 'a line with a part in each category is refused');
-select is(pg_temp.cat('spare'), 500::bigint, 'and the refused merge changed nothing');
+  'a line with a part in each category merges (FLOW-1360)');
+select is(pg_temp.cat('spare'), null::bigint, 'and nothing is left under Spare');
 
 select * from finish();
 rollback;

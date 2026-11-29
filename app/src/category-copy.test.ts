@@ -27,7 +27,6 @@ describe("category write refusals (FLOW-134)", () => {
     expect(mergeFailureText(new Error("a loan uses this category for a part the other category cannot take"))).toBe(
       "אי אפשר למזג: הלוואה משתמשת בקטגוריה הזו לחלק שהקטגוריה השנייה לא מתאימה לו.",
     );
-    expect(mergeFailureText(new Error("a split line has both categories"))).toBe("אי אפשר למזג: שורה מפוצלת משתמשת בשתי הקטגוריות.");
     expect(mergeFailureText(new Error("no company"))).toBe("לא הצלחנו למזג.");
   });
 });
@@ -66,7 +65,6 @@ describe("delete and move all lines (FLOW-405)", () => {
     expect(moveFailureText(new Error("a loan uses this category for a part the other category cannot take"))).toBe(
       "אי אפשר להעביר: הלוואה משתמשת בקטגוריה הזו לחלק שהיעד לא מתאים לו.",
     );
-    expect(moveFailureText(new Error("a split line has both categories"))).toBe("אי אפשר להעביר: שורה מפוצלת משתמשת בשתי הקטגוריות.");
     expect(moveFailureText(new Error("categories must be the same kind"))).toBe("אפשר להעביר רק לקטגוריה מאותו סוג.");
     expect(moveFailureText(new Error("category not found"))).toBe("הקטגוריה לא נמצאה או מוסתרת.");
     expect(moveFailureText(new Error("validation"))).toBe("לא הצלחנו להעביר את התנועות.");

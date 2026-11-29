@@ -438,7 +438,6 @@ Deno.test("split_line validates parts and refuses read tokens", async () => {
   if (!denied.structuredContent.ok) assertEquals(denied.structuredContent.error.code, "forbidden");
   const bad: unknown[] = [
     { idempotency_key: "k", transaction_id: TXN, parts: [two[0]] },
-    { idempotency_key: "k", transaction_id: TXN, parts: [two[0], { ...two[0], amount_minor: 5 }] },
     { idempotency_key: "k", transaction_id: TXN, parts: [two[0], { ...two[1], amount_minor: 0 }] },
     { idempotency_key: "k", transaction_id: TXN, parts: [two[0], { ...two[1], amount_minor: 1.5 }] },
     { idempotency_key: "k", transaction_id: TXN, parts: [two[0], { ...two[1], amount_minor: "200" }] },
@@ -1141,7 +1140,6 @@ Deno.test("assign_expenses forwards a parts[] row like split_line and validates 
   const bad = [
     [{ category_id: CATEGORY, amount_minor: 4000 }],
     [{ category_id: CATEGORY, rest: true }, { category_id: PROJECT, rest: true }],
-    [{ category_id: CATEGORY, amount_minor: 1 }, { category_id: CATEGORY, amount_minor: 2 }],
     [{ category_id: CATEGORY, amount_minor: 1, share: 1 }, { category_id: PROJECT, amount_minor: 2 }],
     Array.from({ length: 51 }, (_, i) => ({
       category_id: CATEGORY,

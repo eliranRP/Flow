@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(14);
+select plan(13);
 
 do $users$
 begin
@@ -60,8 +60,6 @@ grant execute on function pg_temp.parts() to authenticated;
 -- MCP passes the new reasons through.
 select is(private_mcp_reason.r, 'line amount is zero', 'MCP passes the zero reason through')
 from (select private.mcp_refused('line amount is zero') -> 'error' ->> 'message' as r) as private_mcp_reason;
-select is(private_mcp_reason.r, 'same category and project twice', 'MCP passes the repeated pair reason through')
-from (select private.mcp_refused('same category and project twice') -> 'error' ->> 'message' as r) as private_mcp_reason;
 
 
 select tests.authenticate_as('lpv_owner');
@@ -71,11 +69,11 @@ select is(
   public.save_line_split((select id from lpv where label = 'txn_bill'), pg_temp.parts(), true),
   jsonb_build_array(
     jsonb_build_object('category_id', (select id from lpv where label = 'repairs'),
-      'project_id', (select id from lpv where label = 'south'), 'amount_minor', 3333, 'percent', 33.33, 'rest', false, 'gross_up', false),
+      'project_id', (select id from lpv where label = 'south'), 'amount_minor', 3333, 'percent', 33.33, 'rest', false, 'gross_up', false, 'memo', null),
     jsonb_build_object('category_id', (select id from lpv where label = 'insurance'),
-      'project_id', (select id from lpv where label = 'north'), 'amount_minor', 1000, 'percent', null, 'rest', false, 'gross_up', false),
+      'project_id', (select id from lpv where label = 'north'), 'amount_minor', 1000, 'percent', null, 'rest', false, 'gross_up', false, 'memo', null),
     jsonb_build_object('category_id', (select id from lpv where label = 'repairs'),
-      'project_id', null, 'amount_minor', 5668, 'percent', null, 'rest', true, 'gross_up', false)),
+      'project_id', null, 'amount_minor', 5668, 'percent', null, 'rest', true, 'gross_up', false, 'memo', null)),
   'a preview returns the parts in cents with percent and rest');
 select is((select count(*)::integer from private.split_parts), 0, 'a preview stores no parts');
 select ok(
@@ -112,11 +110,11 @@ select is(
 select is((select count(*)::integer from private.split_parts), 3, 'and keeps the saved parts');
 
 -- Named refusals.
-select throws_ok(
+select lives_ok(
   $$select public.save_line_split((select id from lpv where label = 'txn_bill'), jsonb_build_array(
     jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 1),
-    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 10000)))$$,
-  'same category and project twice', 'a repeated pair is named');
+    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 10000)), true)$$,
+  'FLOW-1360: a repeated pair previews');
 select throws_ok(
   $$select public.save_line_split((select id from lpv where label = 'txn_zero'), pg_temp.parts())$$,
   'line amount is zero', 'a line of zero is named');

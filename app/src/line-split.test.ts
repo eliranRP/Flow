@@ -64,12 +64,11 @@ describe("line split editor logic (FLOW-325)", () => {
     expect(reversal.parts.a).toBe("a reversal part needs a project");
     // The line's own category is exempt, as on the server.
     expect(checkParts([part("a", { categoryId: "c-build", projectId: "p-herz" })], { categoryId: null, projectId: null }, ctx).form).toBeNull();
-    // No project means the line's project, so it repeats a part naming that project.
+    // FLOW-1360: parts may repeat a category and project, also with the rest.
     const twice = checkParts([part("a", { projectId: null }), part("b", { projectId: "p-givat" })], { categoryId: null, projectId: null }, ctx);
-    expect(twice.parts.a).toBe("same category and project twice");
-    expect(twice.parts.b).toBe("same category and project twice");
+    expect(twice.parts).toEqual({});
     const restTwice = checkParts([part("a", { categoryId: "c-build", projectId: null })], { categoryId: null, projectId: null }, ctx);
-    expect(restTwice.restDuplicate).toBe(true);
+    expect(restTwice.form).toBeNull();
     const over = checkParts([part("a", { unit: "percent", value: "70" }), part("b", { categoryId: "c-ins", value: "2000" })], { categoryId: null, projectId: null }, ctx);
     expect(over.form).toBe("parts exceed the line");
     expect(over.overMinor).toBe(56_000n);
@@ -115,14 +114,15 @@ describe("line split editor logic (FLOW-325)", () => {
     expect(draft.rest).toEqual({ categoryId: null, projectId: null });
   });
 
-  it("matches the preview to the rows by pair, and the rest by its marker", () => {
-    const parts = [part("a", { unit: "percent", value: "30" }), part("b", { categoryId: "c-ins", projectId: "p-raan", value: "500" })];
+  it("matches the preview to the rows by position, and the rest by its marker", () => {
+    // FLOW-1360: two parts on one category and project still get their own cents.
+    const parts = [part("a", { unit: "percent", value: "30" }), part("b", { unit: "percent", value: "10" })];
     const preview = parsePreview([
       { category_id: "c-elec", project_id: "p-herz", amount_minor: 144000, percent: 30, rest: false },
-      { category_id: "c-ins", project_id: "p-raan", amount_minor: 50000, percent: null, rest: false },
-      { category_id: "c-build", project_id: null, amount_minor: 286000, percent: null, rest: true },
+      { category_id: "c-elec", project_id: "p-herz", amount_minor: 48000, percent: 10, rest: false },
+      { category_id: "c-build", project_id: null, amount_minor: 288000, percent: null, rest: true },
     ]);
-    expect(resolvePreview(preview, parts)).toEqual({ parts: { a: 144_000n, b: 50_000n }, rest: 286_000n });
+    expect(resolvePreview(preview, parts)).toEqual({ parts: { a: 144_000n, b: 48_000n }, rest: 288_000n });
     // A rest the server dropped (nothing left) takes 0.
     expect(resolvePreview(preview.slice(0, 2), parts).rest).toBe(0n);
   });
@@ -198,7 +198,10 @@ describe("line split refusal copy (FLOW-325)", () => {
     const raised = [...new Set([...body.matchAll(/raise exception '([^']+)'/g)].map((match) => match[1] ?? ""))];
     expect(raised.length).toBeGreaterThan(10);
     const known: readonly string[] = LINE_SPLIT_REFUSALS;
-    const missing = raised.filter((reason) => !known.includes(reason));
+    // FLOW-1360 (20261128170412) patches the repeated-pair refusal out of the live function in place,
+    // so the newest migration that defines save_line_split still names it.
+    const removed = ["same category and project twice"];
+    const missing = raised.filter((reason) => !known.includes(reason) && !removed.includes(reason));
     expect(missing, `no Hebrew copy for: ${missing.join(", ")}`).toEqual([]);
     for (const reason of LINE_SPLIT_REFUSALS) {
       const copy = lineSplitCopy(reason);
@@ -213,7 +216,6 @@ describe("line split refusal copy (FLOW-325)", () => {
     expect(lineSplitCopy("parts exceed the line")).toBe("החלקים עוברים את השורה. הקטינו חלק.");
     expect(lineSplitCopy("parts must sum to the line", { lineMinor: 480_000n, missingMinor: 1_050n })).toBe("החלקים צריכים להסתכם ב־₪4,800. חסרים ₪10.50.");
     expect(lineSplitCopy("a reversal part needs a project")).toBe("חלק החזר צריך פרויקט.");
-    expect(lineSplitCopy("same category and project twice")).toBe("הפרויקט והקטגוריה האלה כבר בפיצול");
     expect(lineSplitCopy("transaction not found")).toBe(lineSplitCopy("project not found"));
     expect(localIssueCopy("too few parts")).toBe("פיצול צריך לפחות שני חלקים.");
   });
@@ -342,7 +344,7 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
     expect(contra.restMinor).toBe(0n);
   });
 
-  it("lets a normal and a gross-up part share a category and project, not two of one kind (FLOW-949)", () => {
+  it("lets parts share a category and project, of either kind (FLOW-949, FLOW-1360)", () => {
     // A payment of 1398.71: Build 2000, a Taxes cost of 249.48 and an 850.77 Taxes contra credit, one project.
     const payCtx: LineContext = { lineMinor: 139_871n, lineCategoryId: "c-build", lineProjectId: null, isReversal: () => false };
     const build: PartDraft = { key: "a", categoryId: "c-build", projectId: "p-a", unit: "amount", value: "2000" };
@@ -353,9 +355,9 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
     expect(ok.parts).toEqual({});
     expect(ok.restMinor).toBe(0n);
     const normals = checkParts([build, cost, { ...credit, grossUp: false }], { categoryId: null, projectId: null }, payCtx);
-    expect(normals.parts.c).toBe("same category and project twice");
+    expect(normals.parts.c).toBeUndefined();
     const grossUps = checkParts([build, { ...cost, grossUp: true }, credit], { categoryId: null, projectId: null }, payCtx);
-    expect(grossUps.parts.c).toBe("same category and project twice");
+    expect(grossUps.parts.c).toBeUndefined();
     // The sample preview agrees with the server.
     const payload = [
       { category_id: "c-build", project_id: "p-a", amount_minor: 200_000 },
@@ -364,7 +366,7 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
     ];
     expect(samplePreview(139_871n, "c-build", payload).map((r) => r.grossUp)).toEqual([false, false, true]);
     const twoNormals = payload.map(({ category_id, project_id, amount_minor }) => ({ category_id, project_id, amount_minor }));
-    expect(() => samplePreview(139_871n, "c-build", twoNormals)).toThrow("same category and project twice");
+    expect(() => samplePreview(139_871n, "c-build", twoNormals)).toThrow("parts exceed the line");
   });
 
   it("a split that overshoots even after a gross-up part is flagged over the line", () => {
@@ -422,6 +424,33 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
     ], { categoryId: null, projectId: null });
     expect(plain?.[0]).toEqual({ category_id: "c-proceeds", project_id: null, amount_minor: 100_000 });
     expect(plain?.[1]).toEqual({ category_id: "c-rent", project_id: "p-a", amount_minor: 3_000, gross_up: true });
+  });
+
+  it("sends each part's memo trimmed, and reads it back (FLOW-1360)", () => {
+    const payload = buildPayload([
+      { key: "a", categoryId: "c-rent", projectId: "p-a", unit: "amount", value: "729", memo: "  Rent, month 6 " },
+      { key: "b", categoryId: "c-rent", projectId: "p-a", unit: "percent", value: "10", memo: "Late fee" },
+      { key: "c", categoryId: "c-rent", projectId: "p-a", unit: "amount", value: "2.50", memo: "   " },
+    ], { categoryId: null, projectId: null });
+    expect(payload).toEqual([
+      { category_id: "c-rent", project_id: "p-a", amount_minor: 72_900, memo: "Rent, month 6" },
+      { category_id: "c-rent", project_id: "p-a", percent: 10, memo: "Late fee" },
+      { category_id: "c-rent", project_id: "p-a", amount_minor: 250 },
+      { rest: true },
+    ]);
+    const read = parseLineSplit({
+      transaction_id: "t1",
+      line_minor: 81_650,
+      parts: [
+        { category_id: "c-rent", project_id: "p-a", amount_minor: 72_900, percent: null, rest: false, memo: "Rent, month 6" },
+        { category_id: "c-rent", project_id: "p-a", amount_minor: 8_750, percent: null, rest: false, memo: null },
+      ],
+    });
+    const draft = draftFromRead(read, "c-other");
+    expect(draft.parts.map((row) => row.memo)).toEqual(["Rent, month 6", undefined]);
+    expect(amountsPayload(read)[0]).toEqual({ category_id: "c-rent", project_id: "p-a", amount_minor: 72_900, memo: "Rent, month 6" });
+    writeLineDraft("t-memo", draft);
+    expect(readLineDraft("t-memo")?.parts[0]?.memo).toBe("Rent, month 6");
   });
 });
 

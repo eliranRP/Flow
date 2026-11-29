@@ -111,8 +111,6 @@ type Shared = {
   title?: { project?: string; category?: string };
   /** FLOW-922: a row's note by choice id ("" is the none row). Shown under the row's name. */
   choiceNotes?: { project?: Record<string, string>; category?: Record<string, string> };
-  /** FLOW-922: choice ids that cannot be picked; the row shows its choiceNotes entry as the reason. */
-  disabledIds?: { project?: string[]; category?: string[] };
   /** FLOW-333 C3c: the reversal section starts expanded, as on a refund line's split part. */
   reversalsOpen?: boolean;
   loading?: boolean;
@@ -701,7 +699,6 @@ export function ChangeAssignment(props: Props) {
           savingId={savingNow}
           note={pickerKind === "project" ? props.projectNote : undefined}
           choiceNotes={pickerKind === "project" ? props.choiceNotes?.project : props.choiceNotes?.category}
-          disabledIds={pickerKind === "project" ? props.disabledIds?.project : props.disabledIds?.category}
           noneLabel={pickerKind === "project" ? props.noProjectLabel : undefined}
           reversal={pickerKind === "category" && reversalOptions.length > 0 ? {
             heading: REVERSAL_HEADING[props.direction],

@@ -88,18 +88,18 @@ select lives_ok(
 select is(pg_temp.parts_minor('alpha', 'expense'), 4000::bigint, 'parts of the line''s own kind count plus');
 
 -- No project is the line's project.
-select throws_ok(
+select lives_ok(
   format($$select public.save_line_split(%L, %L::jsonb, true)$$, pg_temp.id('expense'),
     jsonb_build_array(
       jsonb_build_object('category_id', pg_temp.id('materials'), 'amount_minor', 4000),
       jsonb_build_object('category_id', pg_temp.id('materials'), 'project_id', pg_temp.id('alpha'), 'amount_minor', 6000))),
-  'P0001', 'same category and project twice', 'no project and the line''s own project are the same pair');
-select throws_ok(
+  'FLOW-1360: no project and the line''s own project may repeat a category');
+select lives_ok(
   format($$select public.save_line_split(%L, %L::jsonb, true)$$, pg_temp.id('loose'),
     jsonb_build_array(
       jsonb_build_object('category_id', pg_temp.id('materials'), 'amount_minor', 4000),
       jsonb_build_object('category_id', pg_temp.id('materials'), 'amount_minor', 6000))),
-  'P0001', 'same category and project twice', 'on a line with no project, two parts with none are the same pair (a guard: refused before too)');
+  'FLOW-1360: on a line with no project, two parts with none may share a category');
 select lives_ok(
   format($$select public.save_line_split(%L, %L::jsonb, true)$$, pg_temp.id('loose'),
     jsonb_build_array(

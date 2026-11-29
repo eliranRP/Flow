@@ -548,6 +548,16 @@
   color: var(--color-signal-soft);
 }
 
+/* FLOW-1360: a part's own memo. The shared .ui-field-control sets the edge, focus and height. */
+.ui-lsplit-board .ui-lsplit-memo {
+  inline-size: 100%;
+}
+
+.ui-lsplit-board .ui-lsplit-memo::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
 .ui-lsplit-add-card {
   display: flex;
   align-items: center;
