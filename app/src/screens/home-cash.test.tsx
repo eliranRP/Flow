@@ -151,8 +151,9 @@ describe("Home's forecast row (FLOW-1008)", () => {
   });
 });
 
-describe("Home's cold load (FLOW-1019)", () => {
-  it("reads list_unpaid once, and starts the forecast's and the month lines' reads only after the figures are drawn", async () => {
+// FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"; was FLOW-1019's wait for first paint): the forecast starts at mount, the lines once the base currency is known.
+describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
+  it("reads list_unpaid once, starts the forecast at mount and the month lines once cash_months is in, each once", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -163,15 +164,13 @@ describe("Home's cold load (FLOW-1019)", () => {
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(true); });
-    // Home's figures are not drawn yet: nothing of the forecast's has gone out (its overrides read is the late bills', at mount: FLOW-1259).
-    for (const name of ["month_forecast", "cash_month_lines"]) {
-      expect(rpc.calls.some((c) => c.name === name)).toBe(false);
-    }
+    // Home's figures are not drawn yet. FLOW-1353: the forecast is already out (it needs only the month); the lines wait for the base currency.
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
+    expect(rpc.calls.some((c) => c.name === "cash_month_lines")).toBe(false);
     releaseCash();
     await screen.findByText("תזרים · עד היום");
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
     // FLOW-1314: the forecast is one request, with the month and today's date.
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     expect(rpc.calls.filter((c) => c.name === "month_forecast").map((c) => c.args)).toEqual([{ p_month: current, p_today: israelToday() }]);
     for (const name of ["expected_months", "company_forecast_edits_for"]) expect(rpc.calls.some((c) => c.name === name)).toBe(false);
     // FLOW-1036: the one-off group's lines, both sides of this month in the base currency.
@@ -184,11 +183,12 @@ describe("Home's cold load (FLOW-1019)", () => {
 });
 
 // FLOW-1346 (owner, 2026-11-28): the attention counts start at mount as before; cash_years waits for first paint; the
-// forecast and the month's two line lists (first view, after paint) are marked priority, so the cap sends them ahead of the queued counts.
+// forecast and the month's two line lists (first view) are marked priority, so the cap sends them ahead of the queued counts.
+// FLOW-1353 (owner, 2026-11-29): the forecast starts at mount, the lists once cash_months is in; only cash_years waits for the figures.
 const ATTENTION_COUNTS = ["list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_unpaid"];
 
-describe("Home's cold read order (FLOW-1346)", () => {
-  it("starts the counts at mount, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
+describe("Home's cold read order (FLOW-1346, FLOW-1353)", () => {
+  it("starts the counts and the forecast at mount, the lists once cash_months is in, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -200,12 +200,18 @@ describe("Home's cold read order (FLOW-1346)", () => {
     };
     const names = () => rpc.calls.map((c) => c.name);
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    // At mount, with the figures held: the counts and the late reads go out; cash_years and the after-paint reads have not.
-    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "forecast_overrides_for"])); });
-    for (const name of ["cash_years", "month_forecast", "cash_month_lines"]) expect(names()).not.toContain(name);
+    // At mount, with cash_months held: the counts, the late reads and the forecast go out; the lists (no base currency yet) and cash_years have not.
+    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "forecast_overrides_for", "month_forecast"])); });
+    for (const name of ["cash_years", "cash_month_lines"]) expect(names()).not.toContain(name);
     releaseCash();
+    // cash_months is in: the two lists start, before the figures need to be drawn. cash_years waits for first paint.
+    await waitFor(() => { expect(names().filter((name) => name === "cash_month_lines")).toHaveLength(2); });
     await screen.findByText("תזרים · עד היום");
-    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining(["cash_years", "month_forecast", "cash_month_lines"])); });
+    await waitFor(() => { expect(names()).toContain("cash_years"); });
+    expect(names().filter((name) => name === "month_forecast")).toHaveLength(1);
+    // The order of issue: the forecast before the lists, the lists before cash_years.
+    expect(names().indexOf("month_forecast")).toBeLessThan(names().indexOf("cash_month_lines"));
+    expect(names().indexOf("cash_month_lines")).toBeLessThan(names().indexOf("cash_years"));
     // Only the forecast and Home's two lists are marked; the counts and the rest are normal reads.
     const marked = rpc.calls.filter((c) => c.priority).map((c) => c.name).sort();
     expect(marked).toEqual(["cash_month_lines", "cash_month_lines", "month_forecast"]);
@@ -299,7 +305,7 @@ describe("Home's late bills by month (FLOW-1252)", () => {
   it("opened on a past month, sends neither missing_bills nor forecast_overrides_for", async () => {
     wrap(0, `/?month=${month(1)}`);
     expect(await screen.findByText("תזרים · חודש סגור")).toBeInTheDocument();
-    // The month's own lines wait for first paint, as the late bills' overrides did: once they went out, the late read had its turn.
+    // The month's own lines go out once cash_months is in (FLOW-1353): once they went out, the late read had its turn.
     await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
     expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(false);
     expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(false);
@@ -327,13 +333,12 @@ describe("Home's late reads at mount (FLOW-1259)", () => {
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
     expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(true);
-    // Home's figures are not drawn yet, and the month forecast has not started.
+    // Home's figures are not drawn yet. FLOW-1353: the month forecast has started too.
     expect(screen.queryByText("תזרים · עד היום")).toBeNull();
-    expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(false);
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     releaseCash();
     await screen.findByText("תזרים · עד היום");
     // FLOW-1314: the month forecast carries its overrides in its own answer, so it asks for none: the late bills' read is the only one.
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     expect(rpc.calls.filter((c) => c.name === "forecast_overrides_for")).toHaveLength(1);
     expect(rpc.calls.filter((c) => c.name === "missing_bills")).toHaveLength(1);
   });
@@ -350,7 +355,7 @@ describe("Home's company currency read (FLOW-1253)", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    // The forecast's read goes out after first paint.
+    // The forecast's read goes out at mount (FLOW-1353).
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     expect(rpc.calls.filter((c) => c.name === "mcp_company_loan_currency")).toHaveLength(1);
   });
