@@ -164,12 +164,27 @@ export async function restoreKeptReads(client: QueryClient, now = Date.now()): P
     // A mounted query whose own read already failed (error, no data) is idle: nothing else reads it until focus or a
     // remount. One that is fetching is left alone.
     const hydrated = client.getQueryCache().find({ queryKey: key, exact: true });
+    if (hydrated?.state.fetchStatus === "fetching") keepStaleThroughRevert(client, hydrated, row.at);
     if (hydrated?.isActive() === true && hydrated.state.fetchStatus !== "fetching") {
       void client.refetchQueries({ queryKey: key, exact: true, type: "active" });
     }
   }
   indexed = true;
   if (drop.length > 0) await store.remove(drop);
+}
+
+/**
+ * FLOW-1352: a query whose read is in flight when the put-back lands keeps the mark "stale" only until that read ends. If the read is
+ * cancelled with a revert (its last observer left, and the read used its signal), React Query restores the state saved when a hand-written
+ * copy last arrived, which is our data without the mark: the figures would show as fresh. Once the query is idle again with the kept data
+ * still in it, mark it stale again. A fresh answer (another time) or a removed query ends the watch.
+ */
+function keepStaleThroughRevert(client: QueryClient, query: Query, at: number): void {
+  const stop = client.getQueryCache().subscribe((event) => {
+    if (event.query !== query || query.state.fetchStatus === "fetching") return;
+    stop();
+    if (query.state.dataUpdatedAt === at && query.state.data !== undefined && !query.state.isInvalidated) query.invalidate();
+  });
 }
 
 function parseKey(json: string): QueryKey | null {

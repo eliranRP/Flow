@@ -22,8 +22,8 @@ export function useCashMonthsQuery(active = true, months = CASH_MONTHS) {
 export function cashMonthsQueryOptions(preview: HomePreview, months: number) {
   return {
     queryKey: ["dashboard", "cash-months", preview, months],
-    queryFn: async (q: Ctx): Promise<CashMonths> => {
-      const supabase = await readyClient(q);
+    queryFn: async (): Promise<CashMonths> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("cash_months", { p_months: months });
       if (error) throw error;
       return (await loadReadSchemas()).cashMonthsSchema.parse(data);

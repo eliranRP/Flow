@@ -74,8 +74,8 @@ function rpcArgs(period: PeriodChoice): { p_from?: string; p_to?: string } {
 export function dashboardQueryOptions(preview: HomePreview, period: PeriodChoice) {
   return {
     queryKey: ["dashboard", preview, period],
-    queryFn: async (q: Ctx): Promise<Dashboard> => {
-      const supabase = await readyClient(q);
+    queryFn: async (): Promise<Dashboard> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("get_dashboard", rpcArgs(period));
       if (error) throw error;
       return (await loadReadSchemas()).dashboardSchema.parse(data);

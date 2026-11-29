@@ -11,6 +11,8 @@ export type Ctx = { signal: AbortSignal };
  * The Supabase client once the session has an access token; a read that needs the signed-in user starts here.
  * FLOW-1348: a queryFn passes its context, and every `rpc` of the client it gets stops when the query is cancelled
  * (so a read nobody waits for leaves the read queue, read-cap.ts). A table read chains `signalled` itself.
+ * FLOW-1352: a read that another screen shares (get_dashboard, cash_months, recurring_schedule, missing_bills) passes none: a query that
+ * used its signal is cancelled, and reverted, when its last observer leaves, and the next screen, mounting in the same commit, sent it again.
  * FLOW-1346: `priority` marks every `rpc` of the client so the read cap sends it ahead of the queued normal reads.
  */
 export async function readyClient(q?: Ctx, priority = false) {

@@ -104,8 +104,8 @@ export function useMissingBillsQuery(active = true) {
   return useQuery({
     queryKey: ["missing-bills", preview],
     enabled: active && preview === "off",
-    queryFn: async (q): Promise<MissingBill[]> => {
-      const supabase = await readyClient(q);
+    queryFn: async (): Promise<MissingBill[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("missing_bills", {});
       if (error) throw error;
       return (await loadReadSchemas()).missingBillsSchema.parse(data);

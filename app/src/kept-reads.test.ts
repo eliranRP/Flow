@@ -456,6 +456,31 @@ describe("kept reads (FLOW-1267)", () => {
     stopSlow();
   });
 
+  it("keeps a put-back read stale when its read in flight is cancelled by the last observer leaving (FLOW-1352)", async () => {
+    const first = newClient();
+    keepReadsOf(first);
+    const unpaid = demoUnpaid();
+    await read(first, UNPAID, unpaid);
+    await flushKeptReads();
+    const client = newClient();
+    // The read Home sends at boot is in flight when the put-back lands; a query that reads its signal is cancelled, with revert, when the last observer leaves.
+    const queryFn = vi.fn(({ signal }: { signal: AbortSignal }) => new Promise<unknown>((_, reject) => { signal.addEventListener("abort", () => { reject(new Error("aborted")); }); }));
+    const observer = new QueryObserver(client, { queryKey: UNPAID, queryFn });
+    const stop = observer.subscribe(() => undefined);
+    await restoreKeptReads(client);
+    expect(client.getQueryState(UNPAID)?.isInvalidated).toBe(true);
+    stop();
+    await vi.waitFor(() => { expect(client.getQueryState(UNPAID)?.fetchStatus).toBe("idle"); });
+    expect(client.getQueryData(UNPAID)).toEqual(unpaid);
+    expect(client.getQueryState(UNPAID)?.isInvalidated).toBe(true);
+    // The next observer reads it again.
+    const again = vi.fn(() => Promise.resolve(unpaid));
+    const next = new QueryObserver(client, { queryKey: UNPAID, queryFn: again, staleTime: 30 * 60_000 });
+    const stopNext = next.subscribe(() => undefined);
+    await vi.waitFor(() => { expect(again).toHaveBeenCalledTimes(1); });
+    stopNext();
+  });
+
   it("counts a row's size in bytes (Hebrew is two a letter), and counts rows it did not put back", async () => {
     const client = newClient();
     keepReadsOf(client);
