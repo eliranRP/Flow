@@ -183,8 +183,9 @@ export function useProjectsCashMonth(month?: string, projectId?: string, options
 export function projectsCashMonthOptions(month?: string, projectId?: string) {
   return {
     queryKey: ["projects-cash", month, projectId] as const,
-    queryFn: async (q: Ctx) => {
-      const supabase = await readyClient(q);
+    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async () => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("projects_cash_month", {
         p_month: month == null ? undefined : `${month}-01`,
         p_today: israelToday(),
