@@ -43,6 +43,13 @@ describe("readyClient (FLOW-1348)", () => {
     expect(seen.map((s) => s.priority)).toEqual([true, false]);
   });
 
+  it("a priority read with no signal still carries the cap's marker (FLOW-1363)", async () => {
+    await (await readyClient(undefined, true)).rpc("month_forecast" as never);
+    await (await readyClient()).rpc("list_unpaid" as never);
+    expect(seen.map((s) => s.priority)).toEqual([true, false]);
+    expect(seen.every((s) => s.signal == null)).toBe(true);
+  });
+
   it("without a signal it is the client itself", async () => {
     expect(await readyClient()).toBe(client);
   });

@@ -931,6 +931,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1357"></a>[FLOW-1357](tasks/FLOW-1357.md) | CI: a timed-out test database start leaves no container behind for the next attempt | SMALL (CI) |
 | <a id="flow-1358"></a>[FLOW-1358](tasks/FLOW-1358.md) | CI: the control sweep waits for the route's screen, not two equal reads, before listing its controls | SMALL (CI, test) |
 | <a id="flow-1359"></a>[FLOW-1359](tasks/FLOW-1359.md) | Perf tooling: the sweep names its requests, and four small guard gaps from the 11-28 reviews | SMALL (tooling, tests) |
+| <a id="flow-1363"></a>[FLOW-1363](tasks/FLOW-1363.md) | Perf: the rest of the reads two screens share stop passing the signal, and a priority read needs no signal | MEDIUM (perf; part of FLOW-1300) |
 | <a id="flow-1364"></a>[FLOW-1364](tasks/FLOW-1364.md) | Perf: cold Home starts its attention reads at boot, behind the figures and the priority reads | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1365"></a>[FLOW-1365](tasks/FLOW-1365.md) | Perf: saving a split leaves the editor without waiting for three refetches | SMALL (perf) |
 | <a id="flow-1366"></a>[FLOW-1366](tasks/FLOW-1366.md) | Perf: the split preview and get_line_split send a part's memo only when it has one | SMALL (perf) |
