@@ -931,6 +931,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1357"></a>[FLOW-1357](tasks/FLOW-1357.md) | CI: a timed-out test database start leaves no container behind for the next attempt | SMALL (CI) |
 | <a id="flow-1358"></a>[FLOW-1358](tasks/FLOW-1358.md) | CI: the control sweep waits for the route's screen, not two equal reads, before listing its controls | SMALL (CI, test) |
 | <a id="flow-1359"></a>[FLOW-1359](tasks/FLOW-1359.md) | Perf tooling: the sweep names its requests, and four small guard gaps from the 11-28 reviews | SMALL (tooling, tests) |
+| <a id="flow-1362"></a>[FLOW-1362](tasks/FLOW-1362.md) | Perf: cold Home stops reading what month_forecast already returns, and its two lists start without waiting for the currency | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
