@@ -25,11 +25,12 @@ vi.mock("./lib/supabase", () => ({
   getSupabase: () => ({
     rpc: (name: string) => {
       db.calls.push(name);
-      const ok = (data: unknown) => Promise.resolve({ data, error: null });
+      type Answer = { data: unknown; error: { message: string } | null };
+      const ok = (data: unknown): Promise<Answer> => Promise.resolve({ data, error: null });
       if (name === "missing_bills") return ok([late("s-a"), late("s-b")]);
       if (name === "set_forecast_item") { db.skipped = true; return ok(null); }
       if (name === "month_forecast") {
-        const answer = db.forecastFails
+        const answer: Promise<Answer> = db.forecastFails
           ? Promise.resolve({ data: null, error: { message: "down" } })
           : ok({
             month, base: "ILS", overrides: db.skipped ? [skipA] : [],
