@@ -245,7 +245,9 @@ export function LineSplitEditor({
     }
     clearLineDraft(draftId);
     const previous = amountsPayload(split);
-    await invalidate(LINE_SPLIT_KEYS);
+    // Marks the reads stale without awaiting their refetch: the page leaves now, and the screen it
+    // lands on reads the saved split (fresh, or stale and refetched on mount) (FLOW-1365).
+    void invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
     // Parts that no longer sum to the line, or a line the server will not split (a clear on a
     // loan split or an open review), cannot be sent back, so there is no ביטול for them.
     const undoable = split?.partsMatch !== false && !blocked;
@@ -273,7 +275,7 @@ export function LineSplitEditor({
       return;
     }
     clearLineDraft(draftId);
-    await invalidate(LINE_SPLIT_KEYS);
+    void invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
     toast.show({ message: "אושר בלי פיצול" });
     leaving.current = true;
     goBack(fallback);
