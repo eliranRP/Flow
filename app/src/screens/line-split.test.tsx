@@ -91,7 +91,7 @@ function renderWithSplitRead(fail?: Error) {
   const { api, saved } = recordingApi(line, fail);
   const refetches = { count: 0 };
   let release: () => void = () => undefined;
-  const held = new Promise<void>((resolve) => { release = () => resolve(); });
+  const held = new Promise<void>((resolve) => { release = () => { resolve(); }; });
   const load = async () => {
     refetches.count += 1;
     await held;
