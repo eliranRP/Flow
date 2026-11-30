@@ -18,7 +18,7 @@ import { useAfterFirstPaint } from "../after-paint";
 import { useMonthForecastQuery } from "../month-forecast-query";
 import { FutureForecastRow, HomeBandActions, HomeCompactBar, HomeFigures, HomeFutureFigures, HomeMonthPill, HomeSwipeFigures, ForecastRow, homeMonthLabel, monthName, type HomeFigureRows, type HomeMonthNav } from "./home-parts";
 import { ActivityFilterControl, HomeActivity, HomeFutureActivity, type ActivityFilter, type ActivitySkip, type HomeActivityData, type HomeFuture } from "./home-activity";
-import { markSkipPeekSeen, skipPeekSeen, useForecastSkip, useLateBillsQuery } from "../forecast-skip";
+import { markSkipPeekSeen, skipPeekSeen, useForecastSkip, useHomeLateBillsQuery } from "../forecast-skip";
 import { useHoldWrites } from "../use-is-viewer";
 import { useRecurringScheduleQuery } from "../recurring-schedule";
 import { AttentionCards } from "../ui/attention-cards";
@@ -203,7 +203,8 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   // FLOW-1252: the late rows are drawn on the current month only, so another month reads neither of the two.
   // FLOW-1254: the late row waits for those overrides, so it draws once, at its final count.
   // FLOW-1259: on the current month both reads start at mount, not after first paint.
-  const missing = useLateBillsQuery(isCurrent);
+  // FLOW-1362: the overrides and the currency come with the month forecast's answer (month_forecast), so neither is read again.
+  const missing = useHomeLateBillsQuery(monthForecast, isCurrent);
   const late = lateCounts(missing.data ?? []);
   // FLOW-1079: a charge in נותר לשלם swipes out of this month's forecast (the forecast's own "לא החודש"). An editor may; a viewer not.
   const holdForecast = useHoldWrites();
@@ -228,13 +229,13 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
     peekTimer.current = window.setTimeout(() => { setPeekSeen(true); }, 1600);
   }
   // FLOW-1036: the month's activity: the recurring schedule, and the current month's lines for the one-off group
-  // (FLOW-1353: from the moment the base currency is known, like the forecast). Both on the current month only.
+  // (FLOW-1353: at boot, like the forecast; FLOW-1362: without the currency). Both on the current month only.
   const schedule = useRecurringScheduleQuery(isCurrent && !previewing);
   // FLOW-1056 (owner): a past month shows its own lines the same way (no schedule: that is the current month's).
   const linesKey = isFuture ? currentKey : monthKey;
-  const baseKnown = cash.data != null;
-  const linesIn = useCashLinesQuery(linesKey, "in", base, !isFuture && baseKnown, null, HOME_LINES_PAGE);
-  const linesOut = useCashLinesQuery(linesKey, "out", base, !isFuture && baseKnown, null, HOME_LINES_PAGE);
+  // FLOW-1362: in the books currency (null: the server's default), so they start without waiting for the months' base.
+  const linesIn = useCashLinesQuery(linesKey, "in", null, !isFuture, null, HOME_LINES_PAGE);
+  const linesOut = useCashLinesQuery(linesKey, "out", null, !isFuture, null, HOME_LINES_PAGE);
 
   function retry() {
     if (previewing) {

@@ -17,9 +17,10 @@ import { cashLinesQueryOptions, cashMonthsQueryOptions, HOME_LINES_PAGE } from "
  * signed-out start reads nothing) and only on Home itself, not in a preview (`?preview=`).
  *
  * FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"; replaces FLOW-1019's wait for first paint and an idle
- * callback): on the current month the month forecast starts with those two reads (it needs only the month), and the
- * two 20-line activity lists start as soon as the month's base currency is known: at once from a kept
- * `cash_months`, else when the fresh one answers. A cold Home sends each once: the screen's queries share these keys.
+ * callback): on the current month the month forecast starts with those two reads (it needs only the month), and so do
+ * the two 20-line activity lists. FLOW-1362: the lists no longer wait for the books currency (the kept put-back lands
+ * about 300 ms after the first render, so they waited for the fresh `cash_months`): they are keyed on the books
+ * currency, which the server defaults to. A cold Home sends each once: the screen's queries share these keys.
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -29,23 +30,16 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     if (data.session == null) return;
     // FLOW-1273: the schemas' chunk goes out with the reads (one shared fetch), so it is there when the first answer is parsed.
     preloadReadSchemas();
-    const months = cashMonthsQueryOptions("off", CASH_MONTHS);
-    const kept = client.getQueryData<{ base_currency?: unknown }>(months.queryKey)?.base_currency;
-    const fresh = client.query(months);
-    fresh.catch(() => undefined);
+    client.query(cashMonthsQueryOptions("off", CASH_MONTHS)).catch(() => undefined);
     client.query(dashboardQueryOptions("off", defaultPeriod())).catch(() => undefined);
     // Another month (`?month=`) is not the forecast's or the lists' current one: Home reads those itself.
     const today = israelToday();
     const current = today.slice(0, 7);
     if (homeMonthKey(location.search, today, null, true) !== current) return;
     client.query(monthForecastQueryOptions("off", current)).catch(() => undefined);
-    const startLines = (base: unknown) => {
-      if (typeof base !== "string") return;
-      for (const side of ["in", "out"] as const) {
-        client.infiniteQuery(cashLinesQueryOptions("off", current, side, base, null, HOME_LINES_PAGE)).catch(() => undefined);
-      }
-    };
-    if (kept != null) startLines(kept);
-    else void fresh.then((answer) => { startLines(answer?.base_currency); }, () => undefined);
+    // FLOW-1362: the lists are read in the books currency (null, the server's default), so they need no answer to start.
+    for (const side of ["in", "out"] as const) {
+      client.infiniteQuery(cashLinesQueryOptions("off", current, side, null, null, HOME_LINES_PAGE)).catch(() => undefined);
+    }
   }, () => undefined);
 }

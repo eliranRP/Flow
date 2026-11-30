@@ -59,7 +59,7 @@ const CASES: Case[] = [
   { name: "utility refund count", key: ["utility-refund-count", "off"], good: { notRefunded: 2, totals: [{ currency: "ILS", minor: 12300n }] }, bad: { notRefunded: 2, totals: [{ currency: "ILS" }] }, preview: ["utility-refund-count", "empty"] },
   { name: "cash to day", key: ["dashboard", "cash-to-day", "off", "2026-10", 23], good: cashToDaySchema.parse([{ currency: "ILS", in_minor: 1000, out_minor: 500 }]), bad: [{ currency: "ILS" }], preview: ["dashboard", "cash-to-day", "empty", "2026-10", 23] },
   { name: "weekly summary", key: ["dashboard", "weekly-summary", "2026-11-15"], good: weekly, bad: { ...weekly, lines: "4" }, preview: ["dashboard", "weekly-summary", null] },
-  { name: "home cash lines", key: ["breakdown-lines", "cash", "off", "2026-11", "out", "ILS", null, 20], good: { pages: [linesPage], pageParams: [0] }, bad: { pages: [{ rows: [{ ...line, doc_date: undefined }], has_more: true }], pageParams: [0] }, preview: ["breakdown-lines", "cash", "empty", "2026-11", "out", "ILS", null, 20] },
+  { name: "home cash lines", key: ["breakdown-lines", "cash", "off", "2026-11", "out", null, null, 20], good: { pages: [linesPage], pageParams: [0] }, bad: { pages: [{ rows: [{ ...line, doc_date: undefined }], has_more: true }], pageParams: [0] }, preview: ["breakdown-lines", "cash", "empty", "2026-11", "out", null, null, 20] },
   { name: "project month lines", key: ["breakdown-lines", "project-cash-month", "off", "p1", "2026-11", ""], good: projectLines, bad: { ...projectLines, counted: [{ transaction_id: "t1" }] }, preview: ["breakdown-lines", "project-cash-month", "empty", "p1", "2026-11", ""] },
   { name: "utility payers", key: ["utility-payers", "off", "p1"], good: payers, bad: [{ supplier_id: "s1", payer: "nobody", currency: "ILS", bill_count: 1, usual_minor: null }], preview: ["utility-payers", "empty", "p1"] },
   { name: "project category months", key: ["project", "category-months", "off", "p1", "2026-11-23"], good: categoryMonths, bad: { ...categoryMonths, categories: "none" }, preview: ["project", "category-months", "empty", "p1", "2026-11-23"] },
@@ -127,10 +127,10 @@ describe("the first views' kept reads (FLOW-1292)", () => {
     const client = newClient();
     keepReadsOf(client);
     const twoPages = { pages: [linesPage, linesPage], pageParams: [0, 20] };
-    await read(client, ["breakdown-lines", "cash", "off", "2026-11", "out", "ILS", null, 20], twoPages);
+    await read(client, ["breakdown-lines", "cash", "off", "2026-11", "out", null, null, 20], twoPages);
     await read(client, ["breakdown-lines", "cash", "off", "2026-11", "out", "ILS", null, 200], { pages: [linesPage], pageParams: [0] });
     await read(client, ["breakdown-lines", "cash", "off", "2026-11", "out", "ILS", "p1", 20], { pages: [linesPage], pageParams: [0] });
-    await read(client, ["breakdown-lines", "cash", "off", "2026-11", "kept", "ILS", null, 20], { pages: [linesPage], pageParams: [0] });
+    await read(client, ["breakdown-lines", "cash", "off", "2026-11", "kept", null, null, 20], { pages: [linesPage], pageParams: [0] });
     await flushKeptReads();
     expect(await store.all()).toEqual([]);
   });

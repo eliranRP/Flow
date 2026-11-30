@@ -85,7 +85,7 @@ const CASH_LINES_PAGE = 200;
 /** FLOW-1189: the lines per call on Home's two lists. */
 export const HOME_LINES_PAGE = 20;
 
-function cashLinesKey(preview: HomePreview, month: string, side: CashListSide, currency: string, projectId: string | null, pageSize: number) {
+function cashLinesKey(preview: HomePreview, month: string, side: CashListSide, currency: string | null, projectId: string | null, pageSize: number) {
   return ["breakdown-lines", "cash", preview, month, side, currency, projectId, pageSize] as const;
 }
 
@@ -93,8 +93,11 @@ function cashLinesKey(preview: HomePreview, month: string, side: CashListSide, c
  * One month's נכנס, יצא or לא נספר ברווח lines in one currency, newest first. FLOW-1111: with a project, that
  * project's lines (project_cash_month_lines, the same rows; a shared line at the project's share). `pageSize` is the
  * lines per call (FLOW-1189: Home reads 20 a side; the month's lines screen keeps the server's cap of 200).
+ *
+ * FLOW-1362: `currency` null is the company's books currency, the server's default (`p_currency` left out), as in the
+ * project page's lines (FLOW-1270). Home reads its two lists that way, so they start at boot without the currency.
  */
-export function useCashLinesQuery(month: string, side: CashListSide, currency: string, active = true, projectId: string | null = null, pageSize = CASH_LINES_PAGE) {
+export function useCashLinesQuery(month: string, side: CashListSide, currency: string | null, active = true, projectId: string | null = null, pageSize = CASH_LINES_PAGE) {
   const preview = useHomePreview();
   const client = useQueryClient();
   return useInfiniteQuery({
@@ -103,7 +106,10 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
     // FLOW-1191: the 200-line read (own key, own pages) paints Home's cached first 20 at once while it runs. It is
     // placeholder data: isPlaceholderData is set, hasNextPage follows the 20-line page's has_more, and no request is added.
     placeholderData: pageSize === CASH_LINES_PAGE ? (): InfiniteData<CashLinesPage, number> | undefined => {
-      const first = client.getQueryData<InfiniteData<CashLinesPage, number>>(cashLinesKey(preview, month, side, currency, projectId, HOME_LINES_PAGE))?.pages[0];
+      const cached = (key: string | null) => client.getQueryData<InfiniteData<CashLinesPage, number>>(cashLinesKey(preview, month, side, key, projectId, HOME_LINES_PAGE))?.pages[0];
+      // FLOW-1362: Home's pages are under the null (books) currency; the screen's own currency is the books' when the months say so.
+      const base = client.getQueryData<CashMonths>(cashMonthsQueryOptions(preview, CASH_MONTHS).queryKey)?.base_currency;
+      const first = cached(currency) ?? (currency != null && currency === base ? cached(null) : undefined);
       return first ? { pages: [first], pageParams: [0] } : undefined;
     } : undefined,
   });
@@ -113,7 +119,7 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
  * FLOW-1353: the lines read's key and pages. main.tsx starts Home's two lists (20 a side) before the first render
  * (home-early-reads.ts); `useCashLinesQuery` shares this key and read.
  */
-export function cashLinesQueryOptions(preview: HomePreview, month: string, side: CashListSide, currency: string, projectId: string | null, pageSize: number) {
+export function cashLinesQueryOptions(preview: HomePreview, month: string, side: CashListSide, currency: string | null, projectId: string | null, pageSize: number) {
   return infiniteQueryOptions({
     queryKey: cashLinesKey(preview, month, side, currency, projectId, pageSize),
     initialPageParam: 0,
@@ -123,7 +129,7 @@ export function cashLinesQueryOptions(preview: HomePreview, month: string, side:
       const range = {
         p_month: `${month}-01`,
         p_side: side === "kept" ? "not_in_profit" : side,
-        p_currency: currency,
+        ...(currency == null ? {} : { p_currency: currency }),
         p_limit: pageSize,
         p_offset: q.pageParam,
       };
