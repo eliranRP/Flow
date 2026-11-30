@@ -90,12 +90,13 @@ function renderWithSplitRead(fail?: Error) {
   client.setQueryData(["line-split", line.id], { lines: 0 });
   const { api, saved } = recordingApi(line, fail);
   const refetches = { count: 0 };
-  let release = () => undefined;
-  const held = new Promise<void>((resolve) => { release = resolve; });
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => { release = () => resolve(); });
   const load = async () => {
     refetches.count += 1;
     await held;
-    return { lines: saved.length === 0 ? 0 : saved[saved.length - 1].length };
+    const last = saved[saved.length - 1];
+    return { lines: last === undefined ? 0 : last.length };
   };
   renderWithProviders(
     <>
