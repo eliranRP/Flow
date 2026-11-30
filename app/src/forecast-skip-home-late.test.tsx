@@ -1,15 +1,18 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useForecastSkip, useHomeLateBillsQuery } from "./forecast-skip";
+import { useCompanyCurrency } from "./company-currency";
+import { useForecastOverrides, useForecastSkip, useHomeLateBillsQuery, useLateBillsQuery } from "./forecast-skip";
 import { useMonthForecastQuery } from "./month-forecast-query";
+import { createQueryClient } from "./query-client";
 import { renderWithProviders } from "./test-render";
 import { israelToday } from "./ui/date-math";
 
 // FLOW-1362: Home's late row is the missing bills less the skips in month_forecast's own answer (its overrides and its base currency).
 const month = israelToday().slice(0, 7);
-const late = (party: string) => ({
-  supplier_id: party, supplier_name: party, party_id: party, party_name: party, direction: "expense", currency: "ILS",
+const late = (party: string, currency = "ILS") => ({
+  supplier_id: party, supplier_name: party, party_id: party, party_name: party, direction: "expense", currency,
   typical_amount_minor: 10_000, typical_day: 5, expected_by: `${month}-05`, months_seen: 3, project_id: null,
 });
 const skipA = { item_key: "party:expense:s-a:ILS", amount_minor: null, due_on: null, moved_out: true };
@@ -19,6 +22,8 @@ const db = vi.hoisted(() => ({
   skipped: false,
   forecastHeld: null as Promise<void> | null,
   forecastFails: false,
+  base: "ILS",
+  skippedKey: "party:expense:s-a:ILS",
 }));
 
 vi.mock("./lib/supabase", () => ({
@@ -27,13 +32,14 @@ vi.mock("./lib/supabase", () => ({
       db.calls.push(name);
       type Answer = { data: unknown; error: { message: string } | null };
       const ok = (data: unknown): Promise<Answer> => Promise.resolve({ data, error: null });
-      if (name === "missing_bills") return ok([late("s-a"), late("s-b")]);
+      if (name === "missing_bills") return ok([late("s-a", db.base), late("s-b", db.base)]);
       if (name === "set_forecast_item") { db.skipped = true; return ok(null); }
+      if (name === "forecast_overrides_for") return ok(db.skipped ? [{ ...skipA, item_key: db.skippedKey }] : []);
       if (name === "month_forecast") {
         const answer: Promise<Answer> = db.forecastFails
           ? Promise.resolve({ data: null, error: { message: "down" } })
           : ok({
-            month, base: "ILS", overrides: db.skipped ? [skipA] : [],
+            month, base: db.base, overrides: db.skipped ? [{ ...skipA, item_key: db.skippedKey }] : [],
             build: { items: [], income: [], expense: [], moved: [], small: [], incomeTotal: 0, expenseTotal: 0, changed: 0 },
           });
         return db.forecastHeld == null ? answer : db.forecastHeld.then(() => answer);
@@ -69,6 +75,8 @@ beforeEach(() => {
   db.skipped = false;
   db.forecastHeld = null;
   db.forecastFails = false;
+  db.base = "ILS";
+  db.skippedKey = "party:expense:s-a:ILS";
   draws.length = 0;
 });
 afterEach(() => { onlineManager.setOnline(true); });
@@ -115,5 +123,64 @@ describe("useHomeLateBillsQuery (FLOW-1362)", () => {
     await waitFor(() => { expect(shown()).toBe("s-b"); }, { timeout: 5000 });
     expect(db.calls).not.toContain("forecast_overrides_for");
     expect(db.calls.filter((name) => name === "month_forecast")).toHaveLength(2);
+  });
+
+  // The screens after Home (recurring, the charge's skip switch, the project page) read the month's overrides and the
+  // company currency through their own hooks, and found both warm in the cache after Home on main.
+  function NextScreen() {
+    const overrides = useForecastOverrides(month, true);
+    const base = useCompanyCurrency();
+    const lateBills = useLateBillsQuery(true);
+    const firstDraw = `${overrides.data == null ? "none" : skippedKeysOf(overrides.data)}|${base}|${lateBills.data == null ? "none" : lateBills.data.map((bill) => bill.party_id).join(",")}`;
+    nextDraws.push(firstDraw);
+    return <p data-testid="next">{firstDraw}</p>;
+  }
+  const skippedKeysOf = (rows: readonly { item_key: string; moved_out: boolean }[]) => rows.filter((row) => row.moved_out).map((row) => row.item_key).join(";");
+  const nextDraws: string[] = [];
+  function HomeThenNext() {
+    const [next, setNext] = useState(false);
+    return (
+      <>
+        <HomeLate />
+        <button type="button" onClick={() => { setNext(true); }}>next</button>
+        {next ? <NextScreen /> : null}
+      </>
+    );
+  }
+  const openNext = async (expected: string) => {
+    renderWithProviders(<HomeThenNext />, { client: createQueryClient() });
+    await waitFor(() => { expect(shown()).toBe(expected); });
+    nextDraws.length = 0;
+    db.calls = [];
+    fireEvent.click(screen.getByRole("button", { name: "next" }));
+    await screen.findByTestId("next");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+  };
+
+  it("after a cold Home, the next screen finds the month's overrides and the currency in the cache: a skipped charge is quiet on its first draw, with no read of its own", async () => {
+    db.skipped = true;
+    await openNext("s-b");
+    expect(nextDraws[0]).toBe("party:expense:s-a:ILS|ILS|s-b");
+    expect(nextDraws).toEqual([nextDraws[0]]);
+    expect(db.calls).not.toContain("forecast_overrides_for");
+    expect(db.calls).not.toContain("mcp_company_loan_currency");
+  });
+
+  it("seeds the company's currency from the answer's base, so a USD company's skip is matched in USD", async () => {
+    db.base = "USD";
+    db.skipped = true;
+    db.skippedKey = "party:expense:s-a:USD";
+    await openNext("s-b");
+    expect(nextDraws[0]).toBe("party:expense:s-a:USD|USD|s-b");
+    expect(nextDraws).toEqual([nextDraws[0]]);
+    expect(db.calls).not.toContain("forecast_overrides_for");
+    expect(db.calls).not.toContain("mcp_company_loan_currency");
+  });
+
+  it("puts a newer answer over the seeded overrides, so a skip's refresh reaches the next screen too", async () => {
+    await openNext("s-a,s-b");
+    expect(nextDraws[0]).toBe("|ILS|s-a,s-b");
+    fireEvent.click(screen.getByRole("button", { name: "skip" }));
+    await waitFor(() => { expect(screen.getByTestId("next").textContent).toBe("party:expense:s-a:ILS|ILS|s-b"); }, { timeout: 5000 });
   });
 });

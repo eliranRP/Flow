@@ -1,8 +1,8 @@
 import type { ForecastOverrideRow, MissingBill } from "@flow/shared";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { priorPatch, useSetForecastItem } from "./forecast-month";
-import { useCompanyCurrencyQuery } from "./company-currency";
+import { companyCurrencyQueryOptions, useCompanyCurrencyQuery } from "./company-currency";
 import { useMissingBillsQuery } from "./forecast";
 import type { MonthForecast } from "./month-forecast-query";
 import { overridesQuery } from "./forecast-overrides-query";
@@ -82,12 +82,35 @@ export function useLateBillsQuery(active = true) {
  * forecast draws the whole list, since an error never hides an alert. A skip's write refreshes that answer
  * (forecast-month-settle.ts), so the row follows it. The project page keeps `useLateBillsQuery`.
  */
-export function useHomeLateBillsQuery(forecast: Pick<UseQueryResult<MonthForecast>, "data" | "isPending" | "fetchStatus">, active = true) {
+export function useHomeLateBillsQuery(forecast: Pick<UseQueryResult<MonthForecast>, "data" | "isPending" | "fetchStatus" | "dataUpdatedAt">, active = true) {
   const bills = useMissingBillsQuery(active);
+  useSeedFromForecast(forecast.data, forecast.dataUpdatedAt, active);
   const waits = active && forecast.isPending && forecast.fetchStatus !== "paused";
   const skipped = forecast.data == null ? undefined : skippedKeys(forecast.data.overrides);
   const data = bills.data == null || waits ? undefined : withoutSkippedLate(bills.data, skipped, forecast.data?.base ?? "ILS");
   return { ...bills, data };
+}
+
+/**
+ * FLOW-1362: Home no longer reads the month's overrides or the company's currency of its own, but the recurring screen, the
+ * charge's skip switch and the project page find both warm in the cache after Home (so a skipped charge draws quiet on
+ * their first frame, FLOW-1248). So when the month forecast's answer lands, its `overrides` and `base` are put under the
+ * keys those screens read (the same builders), stamped with the answer's own time so they go stale when it does. An entry
+ * already as new as the answer stays; an older one (a skip's write invalidated it) is replaced. No request.
+ */
+function useSeedFromForecast(data: MonthForecast | undefined, updatedAt: number, active: boolean) {
+  const client = useQueryClient();
+  const preview = useHomePreview();
+  useEffect(() => {
+    if (!active || data == null || preview !== "off") return;
+    const seed = (queryKey: readonly unknown[], value: unknown) => {
+      const state = client.getQueryState(queryKey);
+      if (state?.data !== undefined && state.dataUpdatedAt >= updatedAt) return;
+      client.setQueryData(queryKey, value, { updatedAt });
+    };
+    seed(overridesQuery(data.month, preview, true).queryKey, data.overrides);
+    seed(companyCurrencyQueryOptions(preview).queryKey, data.base);
+  }, [client, preview, active, data, updatedAt]);
 }
 
 /** The keys of the month's items taken out of the forecast. */

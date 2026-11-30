@@ -109,7 +109,7 @@ export function useCashLinesQuery(month: string, side: CashListSide, currency: s
       const cached = (key: string | null) => client.getQueryData<InfiniteData<CashLinesPage, number>>(cashLinesKey(preview, month, side, key, projectId, HOME_LINES_PAGE))?.pages[0];
       // FLOW-1362: Home's pages are under the null (books) currency; the screen's own currency is the books' when the months say so.
       const base = client.getQueryData<CashMonths>(cashMonthsQueryOptions(preview, CASH_MONTHS).queryKey)?.base_currency;
-      const first = cached(currency) ?? (currency != null && currency === base ? cached(null) : undefined);
+      const first = currency != null && currency === base ? cached(null) : undefined;
       return first ? { pages: [first], pageParams: [0] } : undefined;
     } : undefined,
   });
