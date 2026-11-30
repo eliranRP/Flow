@@ -1,11 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "./auth";
 import { MY_COMPANIES_KEY, writeRoleCache } from "./company-role-cache";
 import { keepKeptCompaniesFor } from "./kept-reads";
 import { setShownCompany, shownCompanyFor } from "./lib/company-header";
 import { pinReviewLine } from "./review-pin";
-import { useTeamApi, type MyCompanies } from "./team-api";
+import { useTeamApi, type MyCompanies, type TeamApi } from "./team-api";
 
 export { MY_COMPANIES_KEY };
 export const TEAM_KEY = "team";
@@ -23,26 +23,12 @@ export function useTeamUser(): { userId: string | null; signedIn: boolean; sampl
 }
 
 /**
- * `list_my_companies` for the signed-in user. The answer names the company this request opened
- * (the `x-flow-company` header when the user still belongs to it, else the last one opened), and
- * the app shows that one from then on. A switch made while this read was out wins over its answer.
+ * FLOW-1364: the read's key and options, shared by the hook below and home-early-reads.ts (a cold Home starts it at boot, with the
+ * session's user, so the role checks find it). The hook adds `enabled`.
  */
-export function useMyCompaniesQuery(active = true, retry: false | number = false) {
-  const { userId, signedIn, sample } = useTeamUser();
-  const client = useQueryClient();
-  const api = useTeamApi();
-  const previousUser = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    const previous = previousUser.current;
-    if (previous !== undefined && previous !== userId && previous != null) {
-      client.removeQueries({ queryKey: [MY_COMPANIES_KEY, previous] });
-    }
-    previousUser.current = userId;
-  }, [client, userId]);
-  const canRead = api.ready();
-  const query = useQuery({
+export function myCompaniesQueryOptions(client: QueryClient, api: TeamApi, userId: string | null, sample: boolean, retry: false | number = false) {
+  return {
     queryKey: [MY_COMPANIES_KEY, userId],
-    enabled: active && signedIn && userId != null && canRead,
     // A screen that waits on this read for its company (Loans) retries once, as its old read did.
     retry,
     // FLOW-804: read once a minute at most, not on every screen that asks for the role. A switch,
@@ -72,6 +58,30 @@ export function useMyCompaniesQuery(active = true, retry: false | number = false
       }
       return data;
     },
+  };
+}
+
+/**
+ * `list_my_companies` for the signed-in user. The answer names the company this request opened
+ * (the `x-flow-company` header when the user still belongs to it, else the last one opened), and
+ * the app shows that one from then on. A switch made while this read was out wins over its answer.
+ */
+export function useMyCompaniesQuery(active = true, retry: false | number = false) {
+  const { userId, signedIn, sample } = useTeamUser();
+  const client = useQueryClient();
+  const api = useTeamApi();
+  const previousUser = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const previous = previousUser.current;
+    if (previous !== undefined && previous !== userId && previous != null) {
+      client.removeQueries({ queryKey: [MY_COMPANIES_KEY, previous] });
+    }
+    previousUser.current = userId;
+  }, [client, userId]);
+  const canRead = api.ready();
+  const query = useQuery({
+    ...myCompaniesQueryOptions(client, api, userId, sample, retry),
+    enabled: active && signedIn && userId != null && canRead,
   });
   return { ...query, canRead, userId, signedIn };
 }
