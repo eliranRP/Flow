@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { missingBillsQueryOptions } from "./forecast";
 import { useCompanyCurrency } from "./company-currency";
 import { useForecastOverrides, useForecastSkip, useHomeLateBillsQuery, useLateBillsQuery } from "./forecast-skip";
 import { useMonthForecastQuery } from "./month-forecast-query";
@@ -99,6 +100,24 @@ describe("useHomeLateBillsQuery (FLOW-1362)", () => {
     expect(db.calls).not.toContain("forecast_overrides_for");
     expect(db.calls).not.toContain("mcp_company_loan_currency");
     expect(db.calls.filter((name) => name === "month_forecast")).toHaveLength(1);
+  });
+
+  it("FLOW-1364: missing_bills already answered at boot (before the forecast) still draws the late row once, at its final count", async () => {
+    let release: () => void = () => undefined;
+    db.forecastHeld = new Promise<void>((resolve) => { release = resolve; });
+    db.skipped = true;
+    const client = createQueryClient();
+    // The boot's own read, started the way home-early-reads.ts starts it, and answered before Home mounts.
+    await client.query(missingBillsQueryOptions("off"));
+    expect(db.calls.filter((name) => name === "missing_bills")).toHaveLength(1);
+    renderWithProviders(<HomeLate />, { client });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+    expect(shown()).toBe("none");
+    await act(async () => { release(); await Promise.resolve(); });
+    await waitFor(() => { expect(shown()).toBe("s-b"); });
+    expect(draws.filter((entry) => entry !== "none")).toEqual(["s-b"]);
+    // One request: Home's hook took the boot read.
+    expect(db.calls.filter((name) => name === "missing_bills")).toHaveLength(1);
   });
 
   it("gives every late item when month_forecast fails (an error never hides an alert)", async () => {

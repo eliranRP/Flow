@@ -7,6 +7,7 @@ import { getSupabase } from "./lib/supabase";
 import { preloadReadSchemas } from "./load-read-schemas";
 import { monthForecastQueryOptions } from "./month-forecast-query";
 import { defaultPeriod, shiftMonthKey } from "./period";
+import { readyClient } from "./ready-client";
 import { recurringScheduleQueryOptions } from "./recurring-schedule";
 import { liveTeamApi } from "./team-api";
 import { myCompaniesQueryOptions } from "./team-queries";
@@ -74,6 +75,12 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       start(client.query(recurringScheduleQueryOptions()));
       start(client.query(cashToDayQueryOptions("off", shiftMonthKey(current, -1), Number(today.slice(8, 10)))));
     }
-    start(client.query(myCompaniesQueryOptions(client, liveTeamApi, data.session.user.id, false)));
+    // The team API sends its request at once, without the wait for the token every other read has (readyClient), which would put it
+    // ahead of the figures in the read queue. So it waits there too, and is sent in its place, last.
+    // Its key names the session's user: a session that carries none (it is not the shape the auth client returns) is left to Home's own read.
+    const userId = (data.session.user as { id?: string } | undefined)?.id;
+    if (userId == null) return;
+    const companies = myCompaniesQueryOptions(client, liveTeamApi, userId, false);
+    start(client.query({ ...companies, queryFn: async () => { await readyClient(); return companies.queryFn(); } }));
   }, () => undefined);
 }
