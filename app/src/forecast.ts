@@ -139,8 +139,9 @@ export function useProjectRecurringChangesQuery(projectId: string, active = true
   return useQuery({
     queryKey: ["recurring-changes", preview, "project", projectId],
     enabled: active && preview === "off" && projectId !== "",
-    queryFn: async (q): Promise<RecurringChange[]> => {
-      const supabase = await readyClient(q);
+    // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<RecurringChange[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("project_recurring_changes", { p_project: projectId });
       if (error) throw error;
       // Null: the project is not this company's.
