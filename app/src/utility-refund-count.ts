@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useHomePreview } from "./preview";
-import { readyClient } from "./ready-client";
+import { useHomePreview, type HomePreview } from "./preview";
+import { readyClient, type Ctx } from "./ready-client";
 
 /** Home's row: the bills not refunded, a count and a sum per currency (FLOW-1143: Flow suggests nothing). */
 export type UtilityRefundCount = {
@@ -33,17 +33,21 @@ export function parseUtilityRefundCount(data: unknown): UtilityRefundCount {
 /**
  * FLOW-1135 (decision 0265): Home's "N חשבונות לא הוחזרו" row. Its own small file, so Home's first load takes
  * neither the list's schema nor the screen's code (as transfer-match-count.ts). A failed read just hides the row.
+ * FLOW-1364: the options are a builder, so home-early-reads.ts starts the same read at boot.
  */
-export function useUtilityRefundCountQuery() {
-  const preview = useHomePreview();
-  return useQuery({
+export function utilityRefundCountQueryOptions(preview: HomePreview) {
+  return {
     queryKey: ["utility-refund-count", preview],
-    enabled: preview === "off",
-    queryFn: async (q): Promise<UtilityRefundCount> => {
+    queryFn: async (q: Ctx): Promise<UtilityRefundCount> => {
       const supabase = await readyClient(q);
       const { data, error } = await supabase.rpc("count_utility_refunds", {});
       if (error) throw error;
       return parseUtilityRefundCount(data);
     },
-  });
+  };
+}
+
+export function useUtilityRefundCountQuery() {
+  const preview = useHomePreview();
+  return useQuery({ ...utilityRefundCountQueryOptions(preview), enabled: preview === "off" });
 }

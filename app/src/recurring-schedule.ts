@@ -118,10 +118,9 @@ export function changePercentOf(minor: bigint, usual: bigint): number {
 }
 
 /** The schedule of the signed-in company, in the server's order (arrived, late, soon, later). */
-export function useRecurringScheduleQuery(enabled = true) {
-  return useQuery({
+export function recurringScheduleQueryOptions() {
+  return {
     queryKey: ["recurring-schedule"],
-    enabled,
     queryFn: async (): Promise<ScheduleRow[]> => {
       const supabase = await readyClient();
       const { data, error } = await supabase.rpc("recurring_schedule", {});
@@ -129,5 +128,10 @@ export function useRecurringScheduleQuery(enabled = true) {
       if (!Array.isArray(data)) throw new Error("recurring_schedule");
       return data as ScheduleRow[];
     },
-  });
+  };
+}
+
+/** FLOW-1364: the options are a builder, so home-early-reads.ts starts the same read at boot (Home's current month). */
+export function useRecurringScheduleQuery(enabled = true) {
+  return useQuery({ ...recurringScheduleQueryOptions(), enabled });
 }

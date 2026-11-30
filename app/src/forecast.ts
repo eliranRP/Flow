@@ -1,7 +1,7 @@
 import { formatAmountText, type MissingBill, type PaymentRecurring, type RecurringChange } from "@flow/shared";
 import { useQuery } from "@tanstack/react-query";
 import { loadReadSchemas } from "./load-read-schemas";
-import { useHomePreview } from "./preview";
+import { useHomePreview, type HomePreview } from "./preview";
 import { readyClient } from "./ready-client";
 
 /**
@@ -99,26 +99,28 @@ export function chargeChangeViews(rows: readonly RecurringChange[], search: stri
   });
 }
 
-export function useMissingBillsQuery(active = true) {
-  const preview = useHomePreview();
-  return useQuery({
+/** FLOW-1364: Home's late bills; home-early-reads.ts starts this same read at boot. */
+export function missingBillsQueryOptions(preview: HomePreview) {
+  return {
     queryKey: ["missing-bills", preview],
-    enabled: active && preview === "off",
     queryFn: async (): Promise<MissingBill[]> => {
       const supabase = await readyClient();
       const { data, error } = await supabase.rpc("missing_bills", {});
       if (error) throw error;
       return (await loadReadSchemas()).missingBillsSchema.parse(data);
     },
-  });
+  };
+}
+
+export function useMissingBillsQuery(active = true) {
+  const preview = useHomePreview();
+  return useQuery({ ...missingBillsQueryOptions(preview), enabled: active && preview === "off" });
 }
 
 /** FLOW-415: Home's big changes. A failed read just hides the rows. */
-export function useRecurringChangesQuery(active = true) {
-  const preview = useHomePreview();
-  return useQuery({
+export function recurringChangesQueryOptions(preview: HomePreview) {
+  return {
     queryKey: ["recurring-changes", preview],
-    enabled: active && preview === "off",
     // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
     queryFn: async (): Promise<RecurringChange[]> => {
       const supabase = await readyClient();
@@ -126,7 +128,12 @@ export function useRecurringChangesQuery(active = true) {
       if (error) throw error;
       return (await loadReadSchemas()).recurringChangesSchema.parse(data);
     },
-  });
+  };
+}
+
+export function useRecurringChangesQuery(active = true) {
+  const preview = useHomePreview();
+  return useQuery({ ...recurringChangesQueryOptions(preview), enabled: active && preview === "off" });
 }
 
 /**
