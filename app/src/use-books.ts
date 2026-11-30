@@ -98,8 +98,9 @@ export function useDashboardQuery(active = true) {
 export function unpaidQueryOptions(preview: string) {
   return {
     queryKey: ["unpaid", preview],
-    queryFn: async (q: Ctx): Promise<UnpaidRow[]> => {
-      const supabase = await readyClient(q);
+    // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<UnpaidRow[]> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("list_unpaid");
       if (error) throw error;
       return (await loadReadSchemas()).unpaidRowSchema.array().parse(data);
@@ -291,8 +292,9 @@ export function useProfitMonthsQuery(projectId: string, period: PeriodChoice) {
   return useQuery({
     queryKey: ["profit-months", preview, projectId, range?.p_from ?? null, range?.p_to ?? null],
     enabled: preview === "off" && projectId !== "",
-    queryFn: async (q): Promise<ProfitMonths> => {
-      const supabase = await readyClient(q);
+    // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<ProfitMonths> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("get_profit_months", {
         p_project_id: projectId,
         ...(range ?? {}),

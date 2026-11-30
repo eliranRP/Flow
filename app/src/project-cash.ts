@@ -10,7 +10,7 @@ import { useHomePreview } from "./preview";
 import { israelToday } from "./ui/date-math";
 import { withPeriodSearch } from "./project-period";
 import type { CashRow } from "./ui/cash-rows";
-import { readyClient, type Ctx } from "./ready-client";
+import { readyClient } from "./ready-client";
 
 /**
  * FLOW-419 (owner's option A "Like Home", decision 0176). A project opens on its cash: this
@@ -89,8 +89,9 @@ export function projectCashSummaryRows(
 export function projectCashMonthsOptions(preview: string, projectId: string) {
   return {
     queryKey: ["dashboard", "project-cash-months", preview, projectId, PROJECT_CASH_MONTHS] as const,
-    queryFn: async (q: Ctx): Promise<CashMonths> => {
-      const supabase = await readyClient(q);
+    // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<CashMonths> => {
+      const supabase = await readyClient();
       const { data, error } = await supabase.rpc("project_cash_months", { p_project: projectId, p_months: PROJECT_CASH_MONTHS });
       if (error) throw error;
       return (await loadReadSchemas()).cashMonthsSchema.parse(data);
@@ -122,8 +123,9 @@ export function useProjectCashMonthLinesQuery(projectId: string, month: string, 
   return useQuery({
     queryKey: ["breakdown-lines", "project-cash-month", preview, projectId, month, currency ?? ""],
     enabled: active && preview === "off" && projectId !== "" && currency !== "",
-    queryFn: async (q): Promise<ProjectCashMonthLines> => {
-      const supabase = await readyClient(q);
+    // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
+    queryFn: async (): Promise<ProjectCashMonthLines> => {
+      const supabase = await readyClient();
       const schemas = await loadReadSchemas();
       const read = async (side: "in_profit" | "not_in_profit") => {
         const { data, error } = await supabase.rpc("project_cash_month_lines", {

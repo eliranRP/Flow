@@ -1,7 +1,7 @@
 import type { ForecastBuild, ForecastItem, ForecastOverrideRow } from "@flow/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useHomePreview, type HomePreview } from "./preview";
-import { readyClient, type Ctx } from "./ready-client";
+import { readyClient } from "./ready-client";
 import { israelToday } from "./ui/date-math";
 
 /**
@@ -120,9 +120,10 @@ export function monthForecastQueryOptions(preview: HomePreview, month: string) {
   return {
     // Under "month-forecast", so the forecast's writes refresh it. The preview part comes first after the name, as in the other keys.
     queryKey: ["month-forecast", preview, "answer", month],
-    queryFn: async (q: Ctx): Promise<MonthForecast> => {
+    // FLOW-1363: no signal (Home and the forecast screen share it); the priority mark needs none.
+    queryFn: async (): Promise<MonthForecast> => {
       // FLOW-1346: the forecast row is first-view; it goes ahead of the queued reads in the cap.
-      const supabase = await readyClient(q, true);
+      const supabase = await readyClient(undefined, true);
       // A failed read fails the forecast, as before: the screens show their failed state with its retry.
       const { data, error } = await supabase.rpc("month_forecast", { p_month: month, p_today: israelToday() });
       if (error) throw error;
