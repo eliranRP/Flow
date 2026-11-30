@@ -200,8 +200,8 @@ describe("Cash lines", () => {
       return Promise.resolve({ data: null, error: null });
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    // Home's key: the same month, side and currency, with the page size 20 at its end.
-    client.setQueryData(["breakdown-lines", "cash", "off", earlier, "out", "ILS", null, 20], { pages: [{ rows: [{ ...lines.rows[0], amount_minor: 120_000n }], has_more: true }], pageParams: [0] });
+    // Home's key (FLOW-1362): the same month and side, the books currency as null, with the page size 20 at its end.
+    client.setQueryData(["breakdown-lines", "cash", "off", earlier, "out", null, null, 20], { pages: [{ rows: [{ ...lines.rows[0], amount_minor: 120_000n }], has_more: true }], pageParams: [0] });
     renderWithProviders(
       <Routes><Route path="/cash/:month/:side/:currency" element={<CashLinesScreen />} /></Routes>,
       { route: `/cash/${earlier}/out/ILS`, client },
@@ -224,7 +224,7 @@ describe("Cash lines", () => {
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     // Home's page says it has no more, but it is a placeholder: the count waits for the real read.
-    client.setQueryData(["breakdown-lines", "cash", "off", earlier, "out", "ILS", null, 20], { pages: [{ rows: [{ ...lines.rows[0], amount_minor: 120_000n }], has_more: false }], pageParams: [0] });
+    client.setQueryData(["breakdown-lines", "cash", "off", earlier, "out", null, null, 20], { pages: [{ rows: [{ ...lines.rows[0], amount_minor: 120_000n }], has_more: false }], pageParams: [0] });
     renderWithProviders(
       <Routes><Route path="/cash/:month/:side/:currency" element={<CashLinesScreen />} /></Routes>,
       { route: `/cash/${earlier}/out/ILS`, client },

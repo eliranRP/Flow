@@ -15,8 +15,8 @@ type Db = {
   session: boolean;
   calls: Array<{ name: string; args: unknown }>;
   sessionReads: number;
-  /** A cash_months answer's base currency; null leaves it out. */
-  base: string | null;
+  /** A cash_months answer's base currency. */
+  base: string;
   /** Holds the cash_months answer until it settles. */
   hold: Promise<void> | null;
 };
@@ -72,46 +72,39 @@ beforeEach(() => {
 });
 
 describe("startHomeReads (FLOW-1115)", () => {
-  it("sends Home's cash months, P&L and month forecast reads at once, then the two lists once the base currency is known (FLOW-1353)", async () => {
+  it("sends Home's cash months, P&L, month forecast and the two lists at once, without waiting for the base currency (FLOW-1362)", async () => {
     const queryClient = client();
-    let release: () => void = () => undefined;
-    db.hold = new Promise<void>((resolve) => { release = resolve; });
+    // cash_months is held and nothing is kept: the lists would have waited for it before FLOW-1362.
+    db.hold = new Promise<void>(() => undefined);
     startHomeReads(queryClient, { pathname: "/", search: "" });
     await waitFor(() => {
-      expect(db.calls.map((call) => call.name)).toEqual(["cash_months", "get_dashboard", "month_forecast"]);
+      expect(db.calls.map((call) => call.name)).toEqual(["cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines"]);
     });
-    // cash_months has not answered: no base currency, so no lists yet.
-    await new Promise((resolve) => { setTimeout(resolve, 20); });
-    expect(db.calls.some((call) => call.name === "cash_month_lines")).toBe(false);
-    release();
-    await waitFor(() => {
-      expect(db.calls.filter((call) => call.name === "cash_month_lines")).toHaveLength(2);
-    });
-    await settled(queryClient);
     const month = israelToday().slice(0, 7);
     expect(db.calls).toEqual(expect.arrayContaining([
       { name: "cash_months", args: { p_months: CASH_MONTHS } },
       expect.objectContaining({ name: "get_dashboard" }),
       { name: "month_forecast", args: { p_month: month, p_today: israelToday() } },
     ]));
+    // One request a side, in the books currency: p_currency is left out, the server's default.
     expect(db.calls.filter((call) => call.name === "cash_month_lines").map((call) => call.args)).toEqual([
-      { p_month: `${month}-01`, p_side: "in", p_currency: "ILS", p_limit: HOME_LINES_PAGE, p_offset: 0 },
-      { p_month: `${month}-01`, p_side: "out", p_currency: "ILS", p_limit: HOME_LINES_PAGE, p_offset: 0 },
+      { p_month: `${month}-01`, p_side: "in", p_limit: HOME_LINES_PAGE, p_offset: 0 },
+      { p_month: `${month}-01`, p_side: "out", p_limit: HOME_LINES_PAGE, p_offset: 0 },
     ]);
+  });
+
+  it("sends the five reads once each, and keeps the answers under Home's keys", async () => {
+    const queryClient = client();
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => {
+      expect(db.calls).toHaveLength(5);
+    });
+    await settled(queryClient);
     expect(db.calls).toHaveLength(5);
     expect(queryClient.getQueryData(["dashboard", "cash-months", "off", CASH_MONTHS])).toMatchObject({ read: "cash_months" });
     expect(queryClient.getQueryData(["dashboard", "off", defaultPeriod()])).toEqual({ read: "get_dashboard" });
-  });
-
-  it("starts the lists at once from a kept cash_months, in its currency, without waiting for the fresh answer", async () => {
-    const queryClient = client();
-    queryClient.setQueryData(["dashboard", "cash-months", "off", CASH_MONTHS], { read: "kept", base_currency: "USD" }, { updatedAt: Date.now() - 3_600_000 });
-    db.hold = new Promise<void>(() => undefined);
-    startHomeReads(queryClient, { pathname: "/", search: "" });
-    await waitFor(() => {
-      expect(db.calls.filter((call) => call.name === "cash_month_lines")).toHaveLength(2);
-    });
-    expect(db.calls.filter((call) => call.name === "cash_month_lines").map((call) => (call.args as { p_currency: string }).p_currency)).toEqual(["USD", "USD"]);
+    const month = israelToday().slice(0, 7);
+    expect(queryClient.getQueryData(["breakdown-lines", "cash", "off", month, "in", null, null, HOME_LINES_PAGE])).toBeDefined();
   });
 
   it("sends the forecast and the lists once each when Home's own queries mount (no second request)", async () => {
@@ -131,8 +124,8 @@ describe("startHomeReads (FLOW-1115)", () => {
     );
     const { result } = renderHook(() => ({
       forecast: useMonthForecastQuery(month),
-      linesIn: useCashLinesQuery(month, "in", "ILS", true, null, HOME_LINES_PAGE),
-      linesOut: useCashLinesQuery(month, "out", "ILS", true, null, HOME_LINES_PAGE),
+      linesIn: useCashLinesQuery(month, "in", null, true, null, HOME_LINES_PAGE),
+      linesOut: useCashLinesQuery(month, "out", null, true, null, HOME_LINES_PAGE),
     }), { wrapper });
     await waitFor(() => {
       expect(result.current.forecast.data?.month).toBe("m");
@@ -142,21 +135,13 @@ describe("startHomeReads (FLOW-1115)", () => {
     expect(db.calls).toHaveLength(5);
   });
 
-  it("reads neither the forecast nor the lists at boot on another month (?month=), and no lists without a base currency", async () => {
+  it("reads neither the forecast nor the lists at boot on another month (?month=)", async () => {
     startHomeReads(client(), { pathname: "/", search: "?month=2020-01" });
     await waitFor(() => {
       expect(db.calls).toHaveLength(2);
     });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
     expect(db.calls.map((call) => call.name)).toEqual(["cash_months", "get_dashboard"]);
-    db.calls = [];
-    db.base = null;
-    startHomeReads(client(), { pathname: "/", search: "" });
-    await waitFor(() => {
-      expect(db.calls.map((call) => call.name)).toEqual(["cash_months", "get_dashboard", "month_forecast"]);
-    });
-    await new Promise((resolve) => { setTimeout(resolve, 20); });
-    expect(db.calls).toHaveLength(3);
   });
 
   it("Home's own queries pick the early reads up and send none of their own", async () => {

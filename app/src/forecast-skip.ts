@@ -1,9 +1,10 @@
 import type { ForecastOverrideRow, MissingBill } from "@flow/shared";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { priorPatch, useSetForecastItem } from "./forecast-month";
-import { useCompanyCurrencyQuery } from "./company-currency";
+import { companyCurrencyQueryOptions, useCompanyCurrencyQuery } from "./company-currency";
 import { useMissingBillsQuery } from "./forecast";
+import type { MonthForecast } from "./month-forecast-query";
 import { overridesQuery } from "./forecast-overrides-query";
 import { useHomePreview } from "./preview";
 import type { ScheduleRow } from "./recurring-schedule";
@@ -71,6 +72,45 @@ export function useLateBillsQuery(active = true) {
   const waitsForCurrency = skipped != null && skipped.size > 0 && currency.isPending && currency.fetchStatus !== "paused";
   const data = bills.data == null || waitsForOverrides || waitsForCurrency ? undefined : withoutSkippedLate(bills.data, skipped, base);
   return { ...bills, data };
+}
+
+/**
+ * FLOW-1362: Home's late charges, from the month forecast's own answer. `month_forecast` returns the month's overrides and
+ * the company's currency (`base`), so Home reads neither `forecast_overrides_for` nor `mcp_company_loan_currency` for the
+ * same month: two requests fewer on a cold open. Same rule as FLOW-1254 and FLOW-1259: no list (`data` undefined, so no
+ * late row draws) until the forecast has answered, so the row draws once, at its final count and name; a failed or paused
+ * forecast draws the whole list, since an error never hides an alert. A skip's write refreshes that answer
+ * (forecast-month-settle.ts), so the row follows it. The project page keeps `useLateBillsQuery`.
+ */
+export function useHomeLateBillsQuery(forecast: Pick<UseQueryResult<MonthForecast>, "data" | "isPending" | "fetchStatus" | "dataUpdatedAt">, active = true) {
+  const bills = useMissingBillsQuery(active);
+  useSeedFromForecast(forecast.data, forecast.dataUpdatedAt, active);
+  const waits = active && forecast.isPending && forecast.fetchStatus !== "paused";
+  const skipped = forecast.data == null ? undefined : skippedKeys(forecast.data.overrides);
+  const data = bills.data == null || waits ? undefined : withoutSkippedLate(bills.data, skipped, forecast.data?.base ?? "ILS");
+  return { ...bills, data };
+}
+
+/**
+ * FLOW-1362: Home no longer reads the month's overrides or the company's currency of its own, but the recurring screen, the
+ * charge's skip switch and the project page find both warm in the cache after Home (so a skipped charge draws quiet on
+ * their first frame, FLOW-1248). So when the month forecast's answer lands, its `overrides` and `base` are put under the
+ * keys those screens read (the same builders), stamped with the answer's own time so they go stale when it does. An entry
+ * already as new as the answer stays; an older one (a skip's write invalidated it) is replaced. No request.
+ */
+function useSeedFromForecast(data: MonthForecast | undefined, updatedAt: number, active: boolean) {
+  const client = useQueryClient();
+  const preview = useHomePreview();
+  useEffect(() => {
+    if (!active || data == null || preview !== "off") return;
+    const seed = (queryKey: readonly unknown[], value: unknown) => {
+      const state = client.getQueryState(queryKey);
+      if (state?.data !== undefined && state.dataUpdatedAt >= updatedAt) return;
+      client.setQueryData(queryKey, value, { updatedAt });
+    };
+    seed(overridesQuery(data.month, preview, true).queryKey, data.overrides);
+    seed(companyCurrencyQueryOptions(preview).queryKey, data.base);
+  }, [client, preview, active, data, updatedAt]);
 }
 
 /** The keys of the month's items taken out of the forecast. */

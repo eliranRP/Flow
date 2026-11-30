@@ -107,7 +107,7 @@ export const KEPT_RULES: readonly KeptRule[] = [
   // The key has no preview segment: a preview never reads it (Home passes no week while previewing, and the sheet reads
   // only the signed-in company's weeks), so every row here is a real answer.
   rule("weekly summary", (k) => k.length === 3 && k[0] === "dashboard" && k[1] === "weekly-summary" && typeof k[2] === "string", bySchema((s) => s.weeklySummarySchema)),
-  rule("home cash lines", (k) => k.length === 8 && k[0] === "breakdown-lines" && k[1] === "cash" && off(k, 2) && (k[4] === "in" || k[4] === "out") && k[6] === null && k[7] === 20, (s, json) => s != null && onePage(json) && isRecord((json as { pages: unknown[] }).pages[0]) && s.cashLinesSchema.safeParse((json as { pages: unknown[] }).pages[0]).success, { keep: onePage }),
+  rule("home cash lines", (k) => k.length === 8 && k[0] === "breakdown-lines" && k[1] === "cash" && off(k, 2) && (k[4] === "in" || k[4] === "out") && k[5] === null && k[6] === null && k[7] === 20, (s, json) => s != null && onePage(json) && isRecord((json as { pages: unknown[] }).pages[0]) && s.cashLinesSchema.safeParse((json as { pages: unknown[] }).pages[0]).success, { keep: onePage }),
   rule("company currency", (k) => k[0] === "company-currency" && off(k, 1), (_s, json) => typeof json === "string" && /^[A-Z]{3}$/.test(json)),
   // The project page.
   rule("project", (k) => k[0] === "project" && off(k, 1) && typeof k[2] === "string", bySchema((s) => s.projectDetailSchema), { keep: (data) => data != null }),

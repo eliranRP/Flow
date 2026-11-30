@@ -151,9 +151,9 @@ describe("Home's forecast row (FLOW-1008)", () => {
   });
 });
 
-// FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"; was FLOW-1019's wait for first paint): the forecast starts at mount, the lines once the base currency is known.
+// FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"; was FLOW-1019's wait for first paint): the forecast starts at mount. FLOW-1362: so do the lines, in the books currency (no p_currency), without waiting for cash_months.
 describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
-  it("reads list_unpaid once, starts the forecast at mount and the month lines once cash_months is in, each once", async () => {
+  it("reads list_unpaid once, starts the forecast and the month lines at mount, each once, and not the overrides or currency month_forecast returns (FLOW-1362)", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -164,18 +164,21 @@ describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(true); });
-    // Home's figures are not drawn yet. FLOW-1353: the forecast is already out (it needs only the month); the lines wait for the base currency.
+    // Home's figures are not drawn yet. FLOW-1353: the forecast is already out (it needs only the month); FLOW-1362: so are the lines (the books currency is the server's default).
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
-    expect(rpc.calls.some((c) => c.name === "cash_month_lines")).toBe(false);
+    await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
     releaseCash();
     await screen.findByText("תזרים · עד היום");
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
+    // FLOW-1362: the late row takes the month's overrides and the currency from month_forecast: neither is read again.
+    for (const name of ["forecast_overrides_for", "mcp_company_loan_currency"]) expect(rpc.calls.some((c) => c.name === name)).toBe(false);
     // FLOW-1314: the forecast is one request, with the month and today's date.
     expect(rpc.calls.filter((c) => c.name === "month_forecast").map((c) => c.args)).toEqual([{ p_month: current, p_today: israelToday() }]);
     for (const name of ["expected_months", "company_forecast_edits_for"]) expect(rpc.calls.some((c) => c.name === name)).toBe(false);
-    // FLOW-1036: the one-off group's lines, both sides of this month in the base currency.
-    await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
-    expect(rpc.calls.find((c) => c.name === "cash_month_lines")?.args).toMatchObject({ p_month: `${current}-01`, p_currency: "ILS" });
+    // FLOW-1036: the one-off group's lines, both sides of this month, once each, in the books currency (FLOW-1362: no p_currency, the server's default).
+    expect(rpc.calls.filter((c) => c.name === "cash_month_lines").map((c) => c.args)).toEqual([
+      { p_month: `${current}-01`, p_side: "in", p_limit: 20, p_offset: 0 },
+      { p_month: `${current}-01`, p_side: "out", p_limit: 20, p_offset: 0 },
+    ]);
     expect(rpc.calls.filter((c) => c.name === "list_unpaid")).toHaveLength(1);
     // FLOW-1056: next month's forecast is read on next month only.
     expect(rpc.calls.some((c) => c.name === "company_next_month_inputs")).toBe(false);
@@ -184,11 +187,11 @@ describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
 
 // FLOW-1346 (owner, 2026-11-28): the attention counts start at mount as before; cash_years waits for first paint; the
 // forecast and the month's two line lists (first view) are marked priority, so the cap sends them ahead of the queued counts.
-// FLOW-1353 (owner, 2026-11-29): the forecast starts at mount, the lists once cash_months is in; only cash_years waits for the figures.
+// FLOW-1353 (owner, 2026-11-29): the forecast starts at mount; only cash_years waits for the figures. FLOW-1362: the lists start at mount too.
 const ATTENTION_COUNTS = ["list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_unpaid"];
 
 describe("Home's cold read order (FLOW-1346, FLOW-1353)", () => {
-  it("starts the counts and the forecast at mount, the lists once cash_months is in, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
+  it("starts the counts, the forecast and the lists at mount, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -200,12 +203,13 @@ describe("Home's cold read order (FLOW-1346, FLOW-1353)", () => {
     };
     const names = () => rpc.calls.map((c) => c.name);
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    // At mount, with cash_months held: the counts, the late reads and the forecast go out; the lists (no base currency yet) and cash_years have not.
-    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "forecast_overrides_for", "month_forecast"])); });
-    for (const name of ["cash_years", "cash_month_lines"]) expect(names()).not.toContain(name);
-    releaseCash();
-    // cash_months is in: the two lists start, before the figures need to be drawn. cash_years waits for first paint.
+    // At mount, with cash_months held: the counts, the late bills, the forecast and the two lists go out; cash_years has not.
+    await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "month_forecast"])); });
     await waitFor(() => { expect(names().filter((name) => name === "cash_month_lines")).toHaveLength(2); });
+    expect(names()).not.toContain("cash_years");
+    // FLOW-1362: the overrides and the currency come with month_forecast, so a cold Home sends neither read.
+    for (const name of ["forecast_overrides_for", "mcp_company_loan_currency"]) expect(names()).not.toContain(name);
+    releaseCash();
     await screen.findByText("תזרים · עד היום");
     await waitFor(() => { expect(names()).toContain("cash_years"); });
     expect(names().filter((name) => name === "month_forecast")).toHaveLength(1);
@@ -290,7 +294,7 @@ describe("Home on next month (FLOW-1056)", () => {
   it("reads the forecast from the first render when Home is opened again with its data cached", async () => {
     const { client, unmount } = wrap();
     await screen.findByText("תזרים · עד היום");
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     unmount();
     rpc.calls = [];
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/", client });
@@ -302,26 +306,27 @@ describe("Home on next month (FLOW-1056)", () => {
 
 // FLOW-1252: the late rows are drawn on the current month only, so another month reads neither the late bills nor this month's overrides.
 describe("Home's late bills by month (FLOW-1252)", () => {
-  it("opened on a past month, sends neither missing_bills nor forecast_overrides_for", async () => {
+  it("opened on a past month, sends none of missing_bills, forecast_overrides_for and month_forecast", async () => {
     wrap(0, `/?month=${month(1)}`);
     expect(await screen.findByText("תזרים · חודש סגור")).toBeInTheDocument();
-    // The month's own lines go out once cash_months is in (FLOW-1353): once they went out, the late read had its turn.
+    // The month's own lines go out at mount (FLOW-1362): once they went out, the late read had its turn.
     await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
-    expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(false);
-    expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(false);
+    for (const name of ["missing_bills", "forecast_overrides_for", "month_forecast"]) expect(rpc.calls.some((c) => c.name === name)).toBe(false);
   });
 
-  it("on the current month, reads the late bills and this month's overrides", async () => {
+  it("on the current month, reads the late bills, and this month's overrides from month_forecast alone (FLOW-1362)", async () => {
     wrap(0, "/");
     await screen.findByText("תזרים · עד היום");
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(true); });
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
+    expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(false);
   });
 });
 
 // FLOW-1259: on the current month the late bills and this month's overrides start at mount, while Home's figures are still held.
-describe("Home's late reads at mount (FLOW-1259)", () => {
-  it("starts missing_bills and forecast_overrides_for before the figures draw, and the forecast reads none of its own", async () => {
+// FLOW-1362: the overrides come with month_forecast (and so does the currency), so there is no read of their own.
+describe("Home's late reads at mount (FLOW-1259, FLOW-1362)", () => {
+  it("starts missing_bills and month_forecast before the figures draw, and sends neither forecast_overrides_for nor mcp_company_loan_currency", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -331,33 +336,35 @@ describe("Home's late reads at mount (FLOW-1259)", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "forecast_overrides_for")).toBe(true); });
-    expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(true);
-    // Home's figures are not drawn yet. FLOW-1353: the month forecast has started too.
-    expect(screen.queryByText("תזרים · עד היום")).toBeNull();
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "missing_bills")).toBe(true); });
+    // Home's figures are not drawn yet.
+    expect(screen.queryByText("תזרים · עד היום")).toBeNull();
     releaseCash();
     await screen.findByText("תזרים · עד היום");
-    // FLOW-1314: the month forecast carries its overrides in its own answer, so it asks for none: the late bills' read is the only one.
-    expect(rpc.calls.filter((c) => c.name === "forecast_overrides_for")).toHaveLength(1);
+    // FLOW-1314, FLOW-1362: month_forecast carries the overrides and the currency in its own answer, so the late row asks for neither.
+    for (const name of ["forecast_overrides_for", "mcp_company_loan_currency"]) expect(rpc.calls.some((c) => c.name === name)).toBe(false);
     expect(rpc.calls.filter((c) => c.name === "missing_bills")).toHaveLength(1);
+    expect(rpc.calls.filter((c) => c.name === "month_forecast")).toHaveLength(1);
   });
 });
 
-// FLOW-1253: the late bills' currency read is keyed. FLOW-1314: the month forecast gets the currency inside month_forecast, so a cold Home still sends it once.
-describe("Home's company currency read (FLOW-1253)", () => {
-  it("a cold Home sends mcp_company_loan_currency once, beside the month forecast's one read", async () => {
+// FLOW-1253, FLOW-1362: a cold Home's request set on the current month. month_forecast returns the overrides and the company's currency, so the late row
+// reads neither forecast_overrides_for nor mcp_company_loan_currency: two requests fewer.
+describe("Home's cold request set (FLOW-1253, FLOW-1362)", () => {
+  it("sends each read once, with no forecast_overrides_for and no mcp_company_loan_currency", async () => {
     rpc.impl = (name) => {
-      if (name === "mcp_company_loan_currency") return Promise.resolve({ data: "ILS", error: null });
       if (name === "cash_months") return Promise.resolve({ data: cash, error: null });
       if (name === "get_dashboard") return Promise.resolve({ data: dashboard(0), error: null });
       if (name === "list_unpaid" || name === "missing_bills" || name === "recurring_schedule") return Promise.resolve({ data: [], error: null });
       return Promise.resolve({ data: null, error: null });
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    // The forecast's read goes out at mount (FLOW-1353).
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
-    expect(rpc.calls.filter((c) => c.name === "mcp_company_loan_currency")).toHaveLength(1);
+    await screen.findByText("תזרים · עד היום");
+    await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
+    const names = rpc.calls.map((c) => c.name);
+    for (const name of ["forecast_overrides_for", "mcp_company_loan_currency"]) expect(names).not.toContain(name);
+    for (const name of ["month_forecast", "missing_bills", "cash_months", "get_dashboard"]) expect(names.filter((n) => n === name)).toHaveLength(1);
   });
 });
 
