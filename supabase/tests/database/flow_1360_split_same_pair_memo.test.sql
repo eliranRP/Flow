@@ -90,11 +90,11 @@ select tests.authenticate_as('spm_owner');
 
 select is(pg_temp.cat('rent'), 81650::bigint, 'before: the whole deposit is rent');
 
--- A preview of the three parts stores nothing and keeps each memo, trimmed.
+-- A preview of the three parts stores nothing and names no memo (FLOW-1366).
 select is(
-  (select jsonb_agg(x ->> 'memo') from jsonb_array_elements(public.save_line_split(
+  (select jsonb_agg(x ? 'memo') from jsonb_array_elements(public.save_line_split(
     (select id from spm where label = 'txn'), pg_temp.parts(), true)) x),
-  '["Rent, month 6", "Late fee, month 6", "Fee refund"]'::jsonb, 'the preview returns each memo, trimmed');
+  '[false, false, false]'::jsonb, 'the preview names no memo');
 select is((select count(*)::integer from private.split_parts), 0, 'a preview stores nothing');
 
 -- The MCP write.
@@ -150,7 +150,7 @@ select is(
     (select id from spm where label = 'txn'), jsonb_build_array(
       jsonb_build_object('category_id', (select id from spm where label = 'rent'), 'amount_minor', 80000),
       jsonb_build_object('category_id', (select id from spm where label = 'rent'), 'amount_minor', 1650)), true)) x),
-  '[true, true]'::jsonb, 'the preview always names memo');
+  '[false, false]'::jsonb, 'the preview names no memo, with or without one');
 reset role;
 select is(
   (select jsonb_agg(x ? 'memo') from jsonb_array_elements(private.line_split_parts((select id from spm where label = 'txn'))) x),

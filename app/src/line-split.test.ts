@@ -443,7 +443,7 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
       line_minor: 81_650,
       parts: [
         { category_id: "c-rent", project_id: "p-a", amount_minor: 72_900, percent: null, rest: false, memo: "Rent, month 6" },
-        { category_id: "c-rent", project_id: "p-a", amount_minor: 8_750, percent: null, rest: false, memo: null },
+        { category_id: "c-rent", project_id: "p-a", amount_minor: 8_750, percent: null, rest: false },
       ],
     });
     const draft = draftFromRead(read, "c-other");
