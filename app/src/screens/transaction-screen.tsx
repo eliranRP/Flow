@@ -707,7 +707,7 @@ export function TransactionScreen({
             }} />
           )}
         </List>
-        <SplitPartsList read={splitByCategory ? lineSplit : null} />
+        <SplitPartsList read={splitByCategory ? lineSplit : null} categories={categories.data ?? []} direction={txn.direction === "income" ? "income" : "expense"} lineCategoryId={txn.category_id} />
         {openJournal ? <TxnJournal journal={openJournal} bankName={meta?.account ?? null} editTo={journalEdit} /> : null}
         {lineMeta.isError && lineMeta.data == null ? (
           <LoanReadError label="פרטי הבנק" busy={lineMeta.isFetching} onRetry={() => { void lineMeta.refetch(); }} />
