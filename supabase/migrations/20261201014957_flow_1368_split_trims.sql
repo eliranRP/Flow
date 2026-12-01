@@ -1,15 +1,15 @@
 -- FLOW-1368. The split answers send only the fields a reader uses.
 --
---   1. save_line_split, preview: each part names its amount in cents, and rest: true on the rest part
---      only. The app reads those two (resolvePreview). private.book_line_core was the one SQL caller
---      that read the preview as parts input; it now keeps its own parts for set_line_parts (4 below),
---      and it calls the preview only to check them, as it always did.
+--   1. save_line_split, preview: each part names its category and its amount in cents, and rest: true
+--      on the rest part only. The app reads the amount and the rest marker (resolvePreview); category_id
+--      stays for the app build that is still live during a deploy (its schema requires it). private.
+--      book_line_core was the one SQL caller that read the preview as parts input; it now keeps its own
+--      parts for set_line_parts (4 below), and it calls the preview only to check them, as it always did.
 --   2. save_line_split, preview: the line is read without the row lock a save takes. A preview writes
 --      nothing, and book_line_core already holds the lock on an existing line. A save keeps its lock.
 --   3. get_line_split: each part carries percent, project_id, project_name, rest and gross_up only
---      when set (or true, for rest and gross_up). The answer drops transaction_id, which the caller
---      sent and the app never read. A part's memo and effect keep their rules (memo when set, effect
---      on a gross-up part).
+--      when set (or true, for rest and gross_up). transaction_id stays: the app build that is still
+--      live during a deploy requires it in its schema. A part's memo and effect keep their rules.
 --   4. book_line_core: the split's parts are the ones it built (the same category, project, sign and
 --      amount the preview would have returned, in the same order); the preview is a check only.
 --
@@ -55,13 +55,13 @@ select pg_temp.patch('public.save_line_split(uuid,jsonb,boolean)',
         'rest', coalesce(u.i = rest_at, false),
         'gross_up', gross_ups[u.i]
       ) order by u.i)$a$,
-  $n$  -- A preview writes nothing and returns each part's amount in cents, with rest: true on the rest
-  -- part only (FLOW-1368). The app reads those two.
+  $n$  -- A preview writes nothing and returns each part's category and amount in cents, with rest: true
+  -- on the rest part only (FLOW-1368). The app reads the amount and the rest marker.
   if p_preview then
     return coalesce((
       select jsonb_agg(case when u.i = rest_at
-          then jsonb_build_object('amount_minor', amounts[u.i], 'rest', true)
-          else jsonb_build_object('amount_minor', amounts[u.i]) end
+          then jsonb_build_object('category_id', categories[u.i], 'amount_minor', amounts[u.i], 'rest', true)
+          else jsonb_build_object('category_id', categories[u.i], 'amount_minor', amounts[u.i]) end
         order by u.i)$n$);
 
 -- ---------------------------------------------------------------------------
@@ -88,13 +88,8 @@ select pg_temp.patch('public.save_line_split(uuid,jsonb,boolean)',
   end if;$n$);
 
 -- ---------------------------------------------------------------------------
--- 3. get_line_split: no transaction_id, and each part's optional keys only when set.
+-- 3. get_line_split: each part's optional keys only when set.
 -- ---------------------------------------------------------------------------
-select pg_temp.patch('public.get_line_split(uuid)',
-  $a$    'transaction_id', t.id,
-$a$,
-  '');
-
 select pg_temp.patch('public.get_line_split(uuid)',
   $a$        'project_id', s.project_id,
         'project_name', p.name,

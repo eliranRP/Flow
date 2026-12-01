@@ -1,7 +1,8 @@
 -- FLOW-1368. The split answers name only the keys a part has.
--- The preview answer of save_line_split names a part's percent, project and rest and gross_up only
--- when set; get_line_split names a part's percent, project, project name, rest and gross_up only when
--- set (rest and gross_up as true), and no transaction_id. A save stores the same parts as before.
+-- The preview answer of save_line_split names each part's category and amount, and rest on the rest
+-- part only. get_line_split names a part's percent, project, project name, rest and gross_up only when
+-- set (rest and gross_up as true), and keeps transaction_id for the app build live during a deploy.
+-- A save stores the same parts as before.
 -- Invented data only; amounts are cents.
 
 begin;
@@ -42,7 +43,7 @@ insert into f68 (label, id) select 'txn', id from public.transactions where idem
 
 select tests.authenticate_as('f68_owner');
 
--- A preview names each part's amount, and rest on the rest part only (FLOW-1368).
+-- A preview names each part's category and amount, and rest on the rest part only (FLOW-1368).
 select is(
   (select jsonb_agg(keys order by ord) from (
     select p.ord, (select jsonb_agg(k order by k) from jsonb_object_keys(p.x) k) as keys
@@ -54,10 +55,10 @@ select is(
       jsonb_build_object('category_id', (select id from f68 where label = 'rent'),
         'project_id', (select id from f68 where label = 'oak'), 'rest', true)), true)) with ordinality as p(x, ord)
   ) s),
-  '[["amount_minor"],
-    ["amount_minor"],
-    ["amount_minor","rest"]]'::jsonb,
-  'a preview part names its amount, and rest only on the rest part');
+  '[["amount_minor","category_id"],
+    ["amount_minor","category_id"],
+    ["amount_minor","category_id","rest"]]'::jsonb,
+  'a preview part names its category and amount, and rest only on the rest part');
 select is(
   (select jsonb_agg(x -> 'amount_minor') from jsonb_array_elements(public.save_line_split((select id from f68 where label = 'txn'), jsonb_build_array(
       jsonb_build_object('category_id', (select id from f68 where label = 'rent'),
@@ -69,7 +70,7 @@ select is(
   '[20000, 10000, 20000]'::jsonb, 'the preview amounts are the cents a save would store');
 select is((select count(*)::integer from private.split_parts), 0, 'a preview stores nothing');
 
--- A save of the same parts: get_line_split names only the keys each part has, and no transaction_id.
+-- A save of the same parts: get_line_split names only the keys each part has.
 select lives_ok(
   $$select public.save_line_split((select id from f68 where label = 'txn'), jsonb_build_array(
       jsonb_build_object('category_id', (select id from f68 where label = 'rent'),
@@ -93,8 +94,8 @@ select is((public.get_line_split((select id from f68 where label = 'txn')) -> 'p
   'the rest part is marked true');
 select is((public.get_line_split((select id from f68 where label = 'txn')) -> 'parts' -> 0 -> 'percent'), '40'::jsonb,
   'the percent part keeps its percent');
-select ok(not (public.get_line_split((select id from f68 where label = 'txn')) ? 'transaction_id'),
-  'get_line_split no longer echoes transaction_id');
+select is((public.get_line_split((select id from f68 where label = 'txn')) ->> 'transaction_id'),
+  (select id::text from f68 where label = 'txn'), 'get_line_split keeps transaction_id for the live app build');
 select is((public.get_line_split((select id from f68 where label = 'txn')) ->> 'parts_match')::boolean, true,
   'the saved parts still match the line');
 

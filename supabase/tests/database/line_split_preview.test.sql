@@ -68,9 +68,9 @@ select tests.authenticate_as('lpv_owner');
 select is(
   public.save_line_split((select id from lpv where label = 'txn_bill'), pg_temp.parts(), true),
   jsonb_build_array(
-    jsonb_build_object('amount_minor', 3333),
-    jsonb_build_object('amount_minor', 1000),
-    jsonb_build_object('amount_minor', 5668, 'rest', true)),
+    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 3333),
+    jsonb_build_object('category_id', (select id from lpv where label = 'insurance'), 'amount_minor', 1000),
+    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 5668, 'rest', true)),
   'a preview returns the parts in cents, with rest on the rest part only (FLOW-1368)');
 select is((select count(*)::integer from private.split_parts), 0, 'a preview stores no parts');
 select ok(

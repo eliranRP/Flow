@@ -41,7 +41,7 @@ export type PayloadPart =
   | { category_id: string; project_id: string | null; percent: number; memo?: string }
   | { rest: true; category_id?: string; project_id?: string | null };
 
-/** A part the server returns, from `get_line_split` or a preview. */
+/** A part `get_line_split` returns. A preview part is `PreviewPart`. */
 export type ServerPart = {
   category_id: string;
   category_name?: string | null;
