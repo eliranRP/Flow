@@ -1,5 +1,5 @@
 import { formatAmountText } from "@flow/shared";
-import { type PartUnit, type PayloadPart, type ServerPart } from "../line-split";
+import { type PartUnit, type PayloadPart, type PreviewPart } from "../line-split";
 import { SegmentedControl } from "../ui/segmented-control";
 
 /** What every split write refreshes: the parts, the line, and every P&L figure. */
@@ -37,7 +37,7 @@ export type LineInfo = {
 
 /** The server calls the editor makes. Stories and tests pass their own. */
 export type LineSplitApi = {
-  preview: (parts: PayloadPart[]) => Promise<ServerPart[]>;
+  preview: (parts: PayloadPart[]) => Promise<PreviewPart[]>;
   save: (parts: PayloadPart[]) => Promise<void>;
   /** A shared expense approved with no split: the whole line on one project, which closes its review. */
   approveWhole?: (projectId: string) => Promise<void>;

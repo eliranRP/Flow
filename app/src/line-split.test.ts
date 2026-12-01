@@ -78,7 +78,6 @@ describe("line split editor logic (FLOW-325)", () => {
 
   it("reopens a saved split: percent in %, amount in ₪, the rest as the rest row", () => {
     const read = parseLineSplit({
-      transaction_id: "t1",
       currency: "ILS",
       line_minor: 480000,
       parts: [
@@ -100,7 +99,6 @@ describe("line split editor logic (FLOW-325)", () => {
 
   it("a split restored by undo has no markers: the line's own category with no project becomes the rest", () => {
     const read = parseLineSplit({
-      transaction_id: "t1",
       line_minor: "480000",
       parts: [
         { category_id: "c-elec", project_id: "p-herz", amount_minor: 144000 },
@@ -117,11 +115,9 @@ describe("line split editor logic (FLOW-325)", () => {
   it("matches the preview to the rows by position, and the rest by its marker", () => {
     // FLOW-1360: two parts on one category and project still get their own cents.
     const parts = [part("a", { unit: "percent", value: "30" }), part("b", { unit: "percent", value: "10" })];
-    const preview = parsePreview([
-      { category_id: "c-elec", project_id: "p-herz", amount_minor: 144000, percent: 30, rest: false },
-      { category_id: "c-elec", project_id: "p-herz", amount_minor: 48000, percent: 10, rest: false },
-      { category_id: "c-build", project_id: null, amount_minor: 288000, percent: null, rest: true },
-    ]);
+    // FLOW-1368: a preview part names its amount, and rest on the rest part only; a missing rest reads as false.
+    const preview = parsePreview([{ amount_minor: 144000 }, { amount_minor: 48000 }, { amount_minor: 288000, rest: true }]);
+    expect(preview.map((row) => row.rest)).toEqual([false, false, true]);
     expect(resolvePreview(preview, parts)).toEqual({ parts: { a: 144_000n, b: 48_000n }, rest: 288_000n });
     // A rest the server dropped (nothing left) takes 0.
     expect(resolvePreview(preview.slice(0, 2), parts).rest).toBe(0n);
@@ -153,7 +149,6 @@ describe("line split review fixes (FLOW-325)", () => {
 
   it("a saved percent with more than two decimals reopens in ₪ with its saved cents", () => {
     const read = parseLineSplit({
-      transaction_id: "t1",
       line_minor: 480000,
       parts: [
         { category_id: "c-elec", project_id: "p-herz", amount_minor: 160000, percent: "33.3333", rest: false },
@@ -287,7 +282,7 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
 
   it("reopens a saved gross-up part in the editor", () => {
     const read = parseLineSplit({
-      transaction_id: "t", currency: "USD", line_minor: 97_000,
+      currency: "USD", line_minor: 97_000,
       parts: [
         { category_id: "c-proceeds", project_id: null, amount_minor: 100_000, gross_up: false },
         { category_id: "c-cost", project_id: "p-a", amount_minor: 3_000, gross_up: true },
@@ -364,7 +359,7 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
       { category_id: "c-taxes", project_id: "p-a", amount_minor: 24_948 },
       { category_id: "c-taxes", project_id: "p-a", amount_minor: 85_077, gross_up: true as const },
     ];
-    expect(samplePreview(139_871n, "c-build", payload).map((r) => r.grossUp)).toEqual([false, false, true]);
+    expect(samplePreview(139_871n, "c-build", payload).map((r) => r.amount_minor)).toEqual([200_000n, 24_948n, 85_077n]);
     const twoNormals = payload.map(({ category_id, project_id, amount_minor }) => ({ category_id, project_id, amount_minor }));
     expect(() => samplePreview(139_871n, "c-build", twoNormals)).toThrow("parts exceed the line");
   });
@@ -385,19 +380,13 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
       { category_id: "c-proceeds", project_id: null, amount_minor: 100_000 },
       { category_id: "c-cost", project_id: "p-a", amount_minor: 3_000, gross_up: true },
     ], (id) => id === "c-cost");
-    expect(preview.map((r) => [r.category_id, r.amount_minor, r.grossUp])).toEqual([
-      ["c-proceeds", 100_000n, false],
-      ["c-cost", 3_000n, true],
-    ]);
+    expect(preview.map((r) => r.amount_minor)).toEqual([100_000n, 3_000n]);
     // A same-kind gross-up part (contra) is accepted; the preview nets it the same way.
     const contra = samplePreview(97_000n, "c-rent", [
       { category_id: "c-proceeds", project_id: null, amount_minor: 100_000 },
       { category_id: "c-rent", project_id: "p-a", amount_minor: 3_000, gross_up: true },
     ], (id) => id === "c-cost");
-    expect(contra.map((r) => [r.category_id, r.amount_minor, r.grossUp])).toEqual([
-      ["c-proceeds", 100_000n, false],
-      ["c-rent", 3_000n, true],
-    ]);
+    expect(contra.map((r) => r.amount_minor)).toEqual([100_000n, 3_000n]);
     // Only the project is still required on a gross-up part.
     expect(() =>
       samplePreview(97_000n, "c-rent", [
@@ -439,7 +428,6 @@ describe("gross-up split parts (FLOW-946, decision 0206)", () => {
       { rest: true },
     ]);
     const read = parseLineSplit({
-      transaction_id: "t1",
       line_minor: 81_650,
       parts: [
         { category_id: "c-rent", project_id: "p-a", amount_minor: 72_900, percent: null, rest: false, memo: "Rent, month 6" },

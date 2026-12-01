@@ -1,4 +1,4 @@
-import type { PayloadPart, ServerPart } from "./line-split";
+import type { PayloadPart, PreviewPart } from "./line-split";
 import type { LineSplitApi } from "./screens/line-split-parts";
 
 /**
@@ -14,7 +14,7 @@ export function samplePreview(
   isReversal: (categoryId: string) => boolean = () => false,
   /** A kept-out reversal part needs no project unless the line is in the P&L (0138). */
   keptOut: (categoryId: string) => boolean = () => false,
-): ServerPart[] {
+): PreviewPart[] {
   if (parts.length === 0) return [];
   if (lineMinor === 0n) throw new Error("line amount is zero");
   let restAt = -1;
@@ -80,7 +80,7 @@ export function samplePreview(
     if (restRow) restRow.amount_minor = restMinor;
     if (restMinor === 0n && rows.length - 1 < 2) throw new Error("nothing is left for the rest");
   }
-  return rows.filter((row) => row.amount_minor > 0n);
+  return rows.filter((row) => row.amount_minor > 0n).map((row) => ({ amount_minor: row.amount_minor, rest: row.rest }));
 }
 
 /** The line fields a sample api reads: the amount's sign gives the side, the category its rest. */

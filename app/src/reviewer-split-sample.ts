@@ -73,7 +73,6 @@ function splitSample({ id, supplier, docDate, amount, categoryId, projects, line
 export function leasingSplitSample(onSave: (parts: PayloadPart[]) => void | Promise<void>): LineSplitSample {
   const category = "c-haul";
   const split: LineSplitRead = {
-    transactionId: "t-leasing",
     currency: "ILS",
     lineMinor: unsplitNet,
     partsMatch: true,

@@ -106,7 +106,6 @@ export const BOARD_REVIEW_SPLIT_LINE: SampleLine = { ...BOARD_SPLIT_LINE, id: "t
 
 /** The board's saved split: Birch Lane $6,000 and Sable Ct $2,000, the rest on Elm Row. */
 export const BOARD_SPLIT_READ: LineSplitRead = {
-  transactionId: "t-board-split",
   currency: "USD",
   lineMinor: 894_017n,
   partsMatch: true,

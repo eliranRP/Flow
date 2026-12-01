@@ -45,7 +45,6 @@ function stepSample(n: number): NonNullable<TransactionDetail> {
 function longSplit(n: number): LineSplitRead {
   const names = ["חומרים", "עבודה", "הובלה", "ציוד והשכרה", "חשמל", "אינסטלציה", "צבע", "ניקיון"];
   return {
-    transactionId: `t-step-${String(n)}`,
     currency: "ILS",
     lineMinor: BigInt(-n * 10_000),
     partsMatch: true,

@@ -330,7 +330,7 @@ Deno.test("get_expense adds line_split parts only when the line is split", async
   const { calls, rpc } = rpcOf((name) => {
     if (name === "get_transaction") return { status: 200, json: { id: TXN, amount_net: -300 } };
     if (name === "get_line_split") {
-      return { status: 200, json: { transaction_id: TXN, currency: "USD", line_minor: 300, parts, parts_match: false } };
+      return { status: 200, json: { currency: "USD", line_minor: 300, parts, parts_match: false } };
     }
     if (name === "get_loan_split") return { status: 200, json: null };
     if (name === "get_line_meta") return { status: 200, json: [] };
@@ -1176,7 +1176,7 @@ Deno.test("get_expense on a split line moves the old shares to allocations_super
   const { rpc } = rpcOf((name) => {
     if (name === "get_transaction") return { status: 200, json: { id, direction: "income", allocations: [share] } };
     if (name === "get_line_meta") return { status: 200, json: [] };
-    if (name === "get_line_split") return { status: 200, json: { transaction_id: id, parts: [part] } };
+    if (name === "get_line_split") return { status: 200, json: { parts: [part] } };
     return { status: 500, json: null };
   });
   const split = await callTool("get_expense", { transaction_id: id }, ["read"], rpc);

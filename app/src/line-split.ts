@@ -60,7 +60,6 @@ export type ServerPart = {
 };
 
 export type LineSplitRead = {
-  transactionId: string;
   currency: string;
   lineMinor: bigint;
   parts: ServerPart[];
@@ -86,7 +85,6 @@ const serverPartSchema = z.object({
 }).transform((part) => ({ ...part, grossUp: part.gross_up }));
 
 const readSchema = z.object({
-  transaction_id: z.string(),
   currency: z.string().optional(),
   line_minor: minorSchema,
   parts: z.array(serverPartSchema),
@@ -107,7 +105,6 @@ export function parseLineSplit(data: unknown): LineSplitRead | null {
   if (data == null) return null;
   const parsed = readSchema.parse(data);
   return {
-    transactionId: parsed.transaction_id,
     currency: parsed.currency ?? "ILS",
     lineMinor: parsed.line_minor,
     parts: parsed.parts,
@@ -115,9 +112,17 @@ export function parseLineSplit(data: unknown): LineSplitRead | null {
   };
 }
 
-/** `save_line_split(..., p_preview => true)`: the parts a save would store. */
-export function parsePreview(data: unknown): ServerPart[] {
-  return z.array(serverPartSchema).parse(data ?? []);
+/** A part of a preview answer: its amount in cents, and rest on the rest part only (FLOW-1368). */
+export type PreviewPart = { amount_minor: bigint; rest: boolean };
+
+const previewPartSchema = z.object({
+  amount_minor: minorSchema,
+  rest: z.boolean().nullable().optional().transform((value) => value === true),
+});
+
+/** `save_line_split(..., p_preview => true)`: the cents a save would store, in the request's order. */
+export function parsePreview(data: unknown): PreviewPart[] {
+  return z.array(previewPartSchema).parse(data ?? []);
 }
 
 /** 0.01–100 with at most two decimals, else null. The field already drops a third decimal. */
@@ -386,7 +391,7 @@ export type Resolved = {
  * and drops only a rest with nothing left, so the parts match by position; parts may repeat a
  * category and project (FLOW-1360). The rest is found by its marker.
  */
-export function resolvePreview(preview: readonly ServerPart[], parts: readonly PartDraft[]): Resolved {
+export function resolvePreview(preview: readonly PreviewPart[], parts: readonly PartDraft[]): Resolved {
   const out: Record<string, bigint> = {};
   const rows = preview.filter((row) => !row.rest);
   parts.forEach((part, index) => {

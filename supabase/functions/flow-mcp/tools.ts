@@ -758,7 +758,7 @@ export async function callTool(
   const parts = (split.json as { parts?: unknown } | null)?.parts;
   let out: Record<string, unknown> = row;
   if (Array.isArray(parts) && parts.length > 0 && typeof row === "object" && !Array.isArray(row)) {
-    const { transaction_id: _id, ...lineSplit } = split.json as Record<string, unknown>;
+    const lineSplit = split.json as Record<string, unknown>;
     // FLOW-212: the parts are what count, so the percent shares kept from before the split move
     // to allocations_superseded and allocations reads empty, as on a line with no shares.
     const { allocations: before, ...rest } = row;
