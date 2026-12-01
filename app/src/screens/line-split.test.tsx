@@ -170,29 +170,37 @@ describe("split by category editor (FLOW-325)", () => {
     expect(saved[1]).toEqual([]);
   });
 
-  it("leaves while the books are still refreshing, and sends one save (FLOW-1164, FLOW-1365)", async () => {
+  it("sends one save for a second ✕ while the books are still refreshing after the save resolved (FLOW-1164, FLOW-1373)", async () => {
     books.gate = new Promise<void>(() => undefined);
     const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
     showEditor({ parts: expenseParts, api });
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
-    expect(books.waiting).toBe(1);
+    await waitFor(() => { expect(books.waiting).toBe(1); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(screen.queryByText("פרטי התנועה")).toBeNull();
     expect(saved).toHaveLength(1);
   });
 
-  it("the screen it lands on shows the saved split once its read refetches (FLOW-1365)", async () => {
-    const probe = renderWithSplitRead();
+  it("waits for the books' refresh before it leaves, so the screen it lands on reads the saved split (FLOW-1373)", async () => {
+    let refreshed: () => void = () => undefined;
+    books.gate = new Promise<void>((resolve) => { refreshed = resolve; });
+    const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
+    showEditor({ parts: expenseParts, api });
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    // The page shows the cached read while its refetch is held, then the saved split once it answers.
-    expect(await screen.findByText("0 שורות בפיצול")).toBeInTheDocument();
-    probe.release();
-    expect(await screen.findByText("3 שורות בפיצול")).toBeInTheDocument();
-    expect(probe.saved).toHaveLength(1);
+    // The write answered; while the refresh is out the editor stays and "saved" is not said yet.
+    await waitFor(() => { expect(books.waiting).toBe(1); });
+    expect(saved).toHaveLength(1);
+    expect(screen.queryByText("פרטי התנועה")).toBeNull();
+    expect(screen.queryByText("הפיצול נשמר")).toBeNull();
+    refreshed();
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
   });
 
-  it("a failed write keeps the editor open and refetches no split read (FLOW-1365)", async () => {
+  it("a failed write keeps the editor open and refetches no split read (FLOW-1365, FLOW-1373)", async () => {
     const probe = renderWithSplitRead(new Error("Failed to fetch"));
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
