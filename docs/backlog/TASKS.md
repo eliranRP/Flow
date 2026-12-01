@@ -940,7 +940,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1366"></a>[FLOW-1366](tasks/FLOW-1366.md) | Perf: the split preview and get_line_split send a part's memo only when it has one | SMALL (perf) |
 | <a id="flow-1368"></a>[FLOW-1368](tasks/FLOW-1368.md) | Perf: the split preview and get_line_split send only the fields the app reads | SMALL (perf) |
 | <a id="flow-1370"></a>[FLOW-1370](tasks/FLOW-1370.md) | Perf: drop get_line_split's transaction_id and the preview parts' category_id once FLOW-1368 has been live a release | SMALL (perf) |
-| <a id="flow-1371"></a>[FLOW-1371](tasks/FLOW-1371.md) | The split editor's memo field says what it is and locks while saving | SMALL UI |
+| <a id="flow-1371"></a>[FLOW-1371](tasks/FLOW-1371.md) | The split editor's memo field says what it is | SMALL UI |
 | <a id="flow-1372"></a>[FLOW-1372](tasks/FLOW-1372.md) | Marking a line recurring says when it removed a past end date | SMALL UI |
 | <a id="flow-1373"></a>[FLOW-1373](tasks/FLOW-1373.md) | After a split is saved the line shows the old split until its refetch answers | PLAN FIRST |
 | <a id="flow-1374"></a>[FLOW-1374](tasks/FLOW-1374.md) | A split part's memo shows somewhere outside the editor | PLAN FIRST |
