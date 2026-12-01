@@ -10,6 +10,8 @@ import { useTeamApi, type MyCompanies, type TeamApi } from "./team-api";
 export { MY_COMPANIES_KEY };
 export const TEAM_KEY = "team";
 export const MY_INVITES_KEY = "my-invites";
+/** FLOW-1367: how long an answer with no company counts as fresh. */
+const NO_COMPANY_FRESH_MS = 5_000;
 
 /**
  * Who the team reads answer for: the session's user, or an in-memory team's sample user (a story
@@ -33,9 +35,10 @@ export function myCompaniesQueryOptions(client: QueryClient, api: TeamApi, userI
     retry,
     // FLOW-804: read once a minute at most, not on every screen that asks for the role. A switch,
     // an accepted invite and sign-out start every read over; the server checks each write anyway.
-    // An answer with no company yet stays stale: an invite accepted in another tab makes this user
-    // a viewer, and "no company" must not keep showing them an owner's controls.
-    staleTime: (cached: { state: { data?: MyCompanies } }) => (cached.state.data?.role == null ? 0 : 60_000),
+    // An answer with no company yet goes stale almost at once: an invite accepted in another tab makes this user
+    // a viewer, and "no company" must not keep showing them an owner's controls. FLOW-1367: not at once (0), but after a few seconds, so a
+    // boot answer that lands before the screen mounts is the one that mount uses, not a second request for the same data.
+    staleTime: (cached: { state: { data?: MyCompanies } }) => (cached.state.data?.role == null ? NO_COMPANY_FRESH_MS : 60_000),
     // FLOW-1352: no signal. Every role check shares this read, and a query that used its signal is cancelled when its last observer leaves, so
     // a tab change sent it again. A sign-out clears the cache instead, and a late answer then finds its query gone and saves nothing.
     queryFn: async (): Promise<MyCompanies> => {
