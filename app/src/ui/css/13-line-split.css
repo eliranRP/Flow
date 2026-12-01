@@ -548,7 +548,20 @@
   color: var(--color-signal-soft);
 }
 
-/* FLOW-1360: a part's own memo. The shared .ui-field-control sets the edge, focus and height. */
+/* FLOW-1360: a part's own memo. The shared .ui-field-control sets the edge, focus and height.
+   FLOW-1371: its caption label sits above it, in the part note's muted caption style. */
+.ui-lsplit-board .ui-lsplit-memo-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-lsplit-board .ui-lsplit-memo-label {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-body-line);
+}
+
 .ui-lsplit-board .ui-lsplit-memo {
   inline-size: 100%;
 }

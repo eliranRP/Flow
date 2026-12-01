@@ -55,7 +55,9 @@ export const PART_FILL_AMOUNT = "השלימו סכום";
 export const partPickTitle = (kind: "project" | "category", no: number) => (kind === "project" ? `פרויקט לחלק ${String(no)}` : `קטגוריה לחלק ${String(no)}`);
 export const PART_LINE_PROJECT_NOTE = "הפרויקט של השורה · מקבל את השאר";
 /** FLOW-1360: the memo field on a part. */
-export const PART_MEMO_PLACEHOLDER = "הערה לחלק";
+/** FLOW-1371: the memo's visible label, which stays once the box is filled. */
+export const PART_MEMO_LABEL = "הערה";
+export const PART_MEMO_PLACEHOLDER = "לא חובה";
 export const partMemoLabel = (no: number) => `הערה לחלק ${String(no)}`;
 export const LINE_SPLIT_CHANGED = "משהו השתנה בינתיים. טענו מחדש ונסו שוב.";
 /** FLOW-333 C8. "מפוצל · N חלקים", and "מפוצל · חלק אחד" for one. */

@@ -18,7 +18,7 @@ import { EmptyState } from "../ui/empty-state";
 import { BandOfflineLine, PageLoadFailed, useOnline } from "../ui/band-states";
 import { DetailSkeleton } from "../ui/screen-skeletons";
 import { DelayedSkeleton, Skeleton } from "../ui/skeleton";
-import { paceSheetCopy, paceToast, type PaceChoice } from "../ui/pace";
+import { paceSheetCopy, paceToast, withClearedEnd, type PaceChoice } from "../ui/pace";
 import { PartyChargesHistory, PartyChargesSheet } from "../ui/related-charges";
 import { ChargeBanner, ChargeCard, ChargeHead, ChargeIgnored, RecurringRow } from "../ui/recurring-charge-parts";
 import { RecurringAskBox, RecurringMatchBox } from "../ui/recurring-match-box";
@@ -323,7 +323,7 @@ function ChargeBody({
       done.close?.();
       if (done.undo) return;
       const clearedEnd = cleared.current;
-      const message = done.toast ?? (done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next));
+      const message = withClearedEnd(done.toast ?? (done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next)), clearedEnd);
       toast.show(topToast({ message, action: "ביטול", onAction: () => {
         undoPace(done, clearedEnd);
       } }));
