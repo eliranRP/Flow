@@ -934,6 +934,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1362"></a>[FLOW-1362](tasks/FLOW-1362.md) | Perf: cold Home stops reading what month_forecast already returns, and its two lists start without waiting for the currency | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1363"></a>[FLOW-1363](tasks/FLOW-1363.md) | Perf: the rest of the reads two screens share stop passing the signal, and a priority read needs no signal | MEDIUM (perf; part of FLOW-1300) |
 | <a id="flow-1364"></a>[FLOW-1364](tasks/FLOW-1364.md) | Perf: cold Home starts its attention reads at boot, behind the figures and the priority reads | SMALL (perf; part of FLOW-1300) |
+| <a id="flow-1367"></a>[FLOW-1367](tasks/FLOW-1367.md) | Perf: cold Home sends list_my_companies early again, and no attention reads when no company is known | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1365"></a>[FLOW-1365](tasks/FLOW-1365.md) | Perf: saving a split leaves the editor without waiting for three refetches | SMALL (perf) |
 | <a id="flow-1366"></a>[FLOW-1366](tasks/FLOW-1366.md) | Perf: the split preview and get_line_split send a part's memo only when it has one | SMALL (perf) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
