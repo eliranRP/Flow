@@ -71,7 +71,9 @@ test("next month in the drawer picks like any month: the drawer closes on Home f
   const next = drawer.locator(".ui-month-cell-forecast");
   // December's drawer reaches January's forecast a year on.
   if ((await next.count()) === 0) await drawer.getByRole("button", { name: "שנה הבאה" }).click();
-  await drawer.locator(".ui-month-cell-forecast").click();
+  // Every month of the forecast (next month to 12 ahead) is a forecast cell, January first, so next month is the
+  // first one: one cell only in November, twelve in December's next year.
+  await next.first().click();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(/^תזרים צפוי · /u)).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
