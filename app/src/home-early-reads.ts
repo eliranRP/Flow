@@ -3,6 +3,7 @@ import { CASH_MONTHS } from "./cash";
 import { missingBillsQueryOptions, recurringChangesQueryOptions } from "./forecast";
 import { homeMonthKey } from "./home-month";
 import { jevBookingsQueryOptions } from "./jev-booking-count";
+import { shownCompanyFor } from "./lib/company-header";
 import { getSupabase } from "./lib/supabase";
 import { preloadReadSchemas } from "./load-read-schemas";
 import { monthForecastQueryOptions } from "./month-forecast-query";
@@ -40,6 +41,9 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * boot read is for a preview), and a month other than the current one for the current-month reads. No read depends on the viewer
  * role (`list_my_companies` is what answers it, and it starts here). `cash_years` (the month picker's earliest month) stays after
  * first paint (FLOW-1346), and the weekly summary card is its own chunk.
+ *
+ * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
+ * A phone that knows no company for the user starts only `get_dashboard` and `list_my_companies`: that user is sent to /setup/welcome.
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -49,8 +53,22 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     if (data.session == null) return;
     // FLOW-1273: the schemas' chunk goes out with the reads (one shared fetch), so it is there when the first answer is parsed.
     preloadReadSchemas();
-    client.query(cashMonthsQueryOptions("off", CASH_MONTHS)).catch(() => undefined);
-    client.query(dashboardQueryOptions("off", defaultPeriod())).catch(() => undefined);
+    const start = (read: Promise<unknown>) => { read.catch(() => undefined); };
+    const userId = (data.session.user as { id?: string } | undefined)?.id;
+    const startCompanies = (user: string) => {
+      const companies = myCompaniesQueryOptions(client, liveTeamApi, user, false);
+      start(client.query({ ...companies, queryFn: async () => { await readyClient(); return companies.queryFn(); } }));
+    };
+    // FLOW-1367: this phone knows no company for the user, so Home is about to send them to /setup/welcome (setup/route.tsx, model.ts decideEntry): only the
+    // two reads that decide it are used (the company id in the P&L's answer, and the company list). The rest would be thrown away, and some raise
+    // `forbidden` without a company and are retried. A phone that knows a company starts everything: an open setup run is not told apart here.
+    if (userId != null && shownCompanyFor(userId) == null) {
+      start(client.query(dashboardQueryOptions("off", defaultPeriod())));
+      startCompanies(userId);
+      return;
+    }
+    start(client.query(cashMonthsQueryOptions("off", CASH_MONTHS)));
+    start(client.query(dashboardQueryOptions("off", defaultPeriod())));
     // Another month (`?month=`) is not the forecast's or the lists' current one: Home reads those itself.
     const today = israelToday();
     const current = today.slice(0, 7);
@@ -62,8 +80,12 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
         client.infiniteQuery(cashLinesQueryOptions("off", current, side, null, null, HOME_LINES_PAGE)).catch(() => undefined);
       }
     }
-    // FLOW-1364: the attention reads, behind the figures and the priority reads (the order of the calls is the order of the requests).
-    const start = (read: Promise<unknown>) => { read.catch(() => undefined); };
+    // FLOW-1367: list_my_companies goes right behind the figures and the two lists, not last: the role stays "loading" until it answers, which holds
+    // Home's write controls and the setup resume. The attention reads follow it. The team API sends its request at once, without the wait for the
+    // token every other read has (readyClient), which would put it ahead of the figures in the read queue, so it waits there too.
+    // Its key names the session's user: a session that carries none (it is not the shape the auth client returns) is left to Home's own read.
+    if (userId != null) startCompanies(userId);
+    // FLOW-1364: the attention reads, behind the figures, the priority reads and the company list (the order of the calls is the order of the requests).
     start(client.query(unpaidQueryOptions("off")));
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
@@ -75,12 +97,5 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       start(client.query(recurringScheduleQueryOptions()));
       start(client.query(cashToDayQueryOptions("off", shiftMonthKey(current, -1), Number(today.slice(8, 10)))));
     }
-    // The team API sends its request at once, without the wait for the token every other read has (readyClient), which would put it
-    // ahead of the figures in the read queue. So it waits there too, and is sent in its place, last.
-    // Its key names the session's user: a session that carries none (it is not the shape the auth client returns) is left to Home's own read.
-    const userId = (data.session.user as { id?: string } | undefined)?.id;
-    if (userId == null) return;
-    const companies = myCompaniesQueryOptions(client, liveTeamApi, userId, false);
-    start(client.query({ ...companies, queryFn: async () => { await readyClient(); return companies.queryFn(); } }));
   }, () => undefined);
 }
