@@ -505,7 +505,7 @@ describe("split by category editor (FLOW-325)", () => {
     });
     expect(screen.getByRole("textbox", { name: "הערה לחלק 1" })).toHaveValue("Rent");
     // FLOW-1371: the memo keeps a visible label once filled, and its text sets its own direction.
-    expect(screen.getAllByText("הערה", { selector: "label" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("הערה", { selector: "label" })).toHaveLength(2);
     expect(screen.getByRole("textbox", { name: "הערה לחלק 1" })).toHaveAttribute("dir", "auto");
     fireEvent.change(screen.getByRole("textbox", { name: "הערה לחלק 2" }), { target: { value: " Late fee " } });
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪4,500"); });

@@ -54,8 +54,7 @@ export const PART_FILL_AMOUNT = "השלימו סכום";
 /** The part picker's heading and row notes (FLOW-922, the board's SplitPicker). */
 export const partPickTitle = (kind: "project" | "category", no: number) => (kind === "project" ? `פרויקט לחלק ${String(no)}` : `קטגוריה לחלק ${String(no)}`);
 export const PART_LINE_PROJECT_NOTE = "הפרויקט של השורה · מקבל את השאר";
-/** FLOW-1360: the memo field on a part. */
-/** FLOW-1371: the memo's visible label, which stays once the box is filled. */
+/** FLOW-1360: the memo field on a part. FLOW-1371: its visible label stays once the box is filled. */
 export const PART_MEMO_LABEL = "הערה";
 export const PART_MEMO_PLACEHOLDER = "לא חובה";
 export const partMemoLabel = (no: number) => `הערה לחלק ${String(no)}`;
