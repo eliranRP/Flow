@@ -39,6 +39,7 @@ import { isReversal, reversalChoices } from "../reversal";
 import { ReversalTag } from "../ui/suggest-tag";
 import { splitHeldByReview, type LineSplitRead } from "../line-split";
 import { lineSplitRowHint, useLineSplitQuery, useLoanSplitFlag } from "./line-split";
+import { SplitPartsList } from "../ui/split-parts-list";
 import { ReservedMenuSlot, saveNewProject, useBlockedPreview, withChoice } from "./screen-shared";
 import { BackButton } from "../ui/back";
 import { CompactBar } from "../ui/compact-bar";
@@ -706,6 +707,7 @@ export function TransactionScreen({
             }} />
           )}
         </List>
+        <SplitPartsList read={splitByCategory ? lineSplit : null} />
         {openJournal ? <TxnJournal journal={openJournal} bankName={meta?.account ?? null} editTo={journalEdit} /> : null}
         {lineMeta.isError && lineMeta.data == null ? (
           <LoanReadError label="פרטי הבנק" busy={lineMeta.isFetching} onRetry={() => { void lineMeta.refetch(); }} />

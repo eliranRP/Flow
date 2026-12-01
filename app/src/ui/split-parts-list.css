@@ -1,0 +1,44 @@
+/* FLOW-1374: a split line's parts on the line's screen. One card; a hairline between parts. */
+.ui-split-list {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-card-tight);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+.ui-split-list-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ui-split-list-part + .ui-split-list-part {
+  border-block-start: 1px solid var(--color-line);
+}
+
+.ui-split-list-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* The name wraps at its own spaces; the amount keeps its width and is never cut. */
+.ui-split-list-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-split-list-amount {
+  flex: none;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ui-split-list-memo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
