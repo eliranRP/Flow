@@ -18,7 +18,6 @@ import {
   reversalNeedsProject,
   shareOfLine,
   writeLineDraft,
-  PART_MEMO_MAX,
   type LineContext,
   type LineSplitRead,
   type PartDraft,
@@ -26,7 +25,8 @@ import {
   type PreviewPart,
   type RestDraft,
 } from "../line-split";
-import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_MEMO_PLACEHOLDER, PART_PICK_PROJECT, lineSplitCopy, partMemoLabel, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
+import { PartMemo } from "./line-split-memo";
+import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, lineSplitCopy, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
 import { reviewFocusPath } from "../review-paths";
 import { isReversal, reversalChoices, type KindedCategory } from "../reversal";
@@ -648,19 +648,7 @@ export function LineSplitEditor({
                   >
                     {problem ?? note}
                   </p>
-                  {/* FLOW-1360: the part's own memo, kept apart from the line's note. */}
-                  <input
-                    type="text"
-                    id={`lsplit-memo-${part.key}`}
-                    className="ui-field-control ui-lsplit-memo"
-                    aria-label={partMemoLabel(index + 1)}
-                    placeholder={PART_MEMO_PLACEHOLDER}
-                    value={part.memo ?? ""}
-                    maxLength={PART_MEMO_MAX}
-                    autoComplete="off"
-                    enterKeyHint="done"
-                    onChange={(event) => { update(part.key, { memo: event.currentTarget.value }); }}
-                  />
+                  <PartMemo partKey={part.key} no={index + 1} value={part.memo} onChange={(memo) => { update(part.key, { memo }); }} />
                 </div>
               </SwipeRow>
             );

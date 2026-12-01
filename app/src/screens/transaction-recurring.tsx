@@ -10,7 +10,7 @@ import { ChoiceSheet } from "../ui/choice-sheet";
 import { RepeatIcon } from "../ui/icons";
 import { Skeleton } from "../ui/skeleton";
 import { IconRow } from "../ui/icon-row";
-import { PACE_LABEL, paceSheetCopy, paceToast, type PaceChoice } from "../ui/pace";
+import { PACE_LABEL, paceSheetCopy, paceToast, withClearedEnd, type PaceChoice } from "../ui/pace";
 import { PartyChargesHistory, PartyChargesSheet } from "../ui/related-charges";
 import { useToast } from "../ui/toast";
 import { useBlockedPreview } from "./screen-shared";
@@ -93,7 +93,7 @@ export function TxnRecurring({
       if (done.undo) return;
       const clearedEnd = cleared.current;
       toast.show({
-        message: done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next),
+        message: withClearedEnd(done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next), clearedEnd),
         action: "ביטול",
         onAction: () => {
           write.mutate({
