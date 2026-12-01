@@ -23,8 +23,8 @@ import {
   type LineSplitRead,
   type PartDraft,
   type PayloadPart,
+  type PreviewPart,
   type RestDraft,
-  type ServerPart,
 } from "../line-split";
 import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_MEMO_PLACEHOLDER, PART_PICK_PROJECT, lineSplitCopy, partMemoLabel, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
@@ -63,7 +63,7 @@ import { useSaveOnBack } from "./split-back";
 
 type PickTarget = { kind: "part"; key: string } | { kind: "rest" };
 
-type PreviewState = { key: string; parts: ServerPart[] } | { key: string; error: unknown };
+type PreviewState = { key: string; parts: PreviewPart[] } | { key: string; error: unknown };
 
 function sameDraft(left: { parts: PartDraft[]; rest: RestDraft }, right: { parts: PartDraft[]; rest: RestDraft }): boolean {
   const shape = (draft: { parts: PartDraft[]; rest: RestDraft }) => JSON.stringify({

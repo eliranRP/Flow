@@ -938,6 +938,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1367"></a>[FLOW-1367](tasks/FLOW-1367.md) | Perf: cold Home sends list_my_companies early again, and no attention reads when no company is known | SMALL (perf; part of FLOW-1300) |
 | <a id="flow-1365"></a>[FLOW-1365](tasks/FLOW-1365.md) | Perf: saving a split leaves the editor without waiting for three refetches | SMALL (perf) |
 | <a id="flow-1366"></a>[FLOW-1366](tasks/FLOW-1366.md) | Perf: the split preview and get_line_split send a part's memo only when it has one | SMALL (perf) |
+| <a id="flow-1368"></a>[FLOW-1368](tasks/FLOW-1368.md) | Perf: the split preview and get_line_split send only the fields the app reads | SMALL (perf) |
+| <a id="flow-1370"></a>[FLOW-1370](tasks/FLOW-1370.md) | Perf: drop get_line_split's transaction_id and the preview parts' category_id once FLOW-1368 has been live a release | SMALL (perf) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |

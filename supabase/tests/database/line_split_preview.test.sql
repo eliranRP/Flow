@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(13);
+select plan(14);
 
 do $users$
 begin
@@ -68,13 +68,10 @@ select tests.authenticate_as('lpv_owner');
 select is(
   public.save_line_split((select id from lpv where label = 'txn_bill'), pg_temp.parts(), true),
   jsonb_build_array(
-    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'),
-      'project_id', (select id from lpv where label = 'south'), 'amount_minor', 3333, 'percent', 33.33, 'rest', false, 'gross_up', false),
-    jsonb_build_object('category_id', (select id from lpv where label = 'insurance'),
-      'project_id', (select id from lpv where label = 'north'), 'amount_minor', 1000, 'percent', null, 'rest', false, 'gross_up', false),
-    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'),
-      'project_id', null, 'amount_minor', 5668, 'percent', null, 'rest', true, 'gross_up', false)),
-  'a preview returns the parts in cents with percent and rest');
+    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 3333),
+    jsonb_build_object('category_id', (select id from lpv where label = 'insurance'), 'amount_minor', 1000),
+    jsonb_build_object('category_id', (select id from lpv where label = 'repairs'), 'amount_minor', 5668, 'rest', true)),
+  'a preview returns the parts in cents, with rest on the rest part only (FLOW-1368)');
 select is((select count(*)::integer from private.split_parts), 0, 'a preview stores no parts');
 select ok(
   (select not t.user_assigned from public.transactions t
@@ -96,10 +93,20 @@ select lives_ok(
 select is(
   (select jsonb_agg(jsonb_build_object('amount_minor', x -> 'amount_minor', 'percent', x -> 'percent', 'rest', x -> 'rest'))
    from jsonb_array_elements(public.get_line_split((select id from lpv where label = 'txn_bill')) -> 'parts') x),
-  '[{"amount_minor": 3333, "percent": 33.33, "rest": false},
-    {"amount_minor": 1000, "percent": null, "rest": false},
+  '[{"amount_minor": 3333, "percent": 33.33, "rest": null},
+    {"amount_minor": 1000, "percent": null, "rest": null},
     {"amount_minor": 5668, "percent": null, "rest": true}]'::jsonb,
   'get_line_split marks the percent part and the rest');
+select is(
+  (select jsonb_agg(keys order by ord) from (
+    select p.ord, (select jsonb_agg(k order by k) from jsonb_object_keys(p.x) k) as keys
+    from jsonb_array_elements(public.get_line_split((select id from lpv where label = 'txn_bill')) -> 'parts')
+      with ordinality as p(x, ord)
+  ) s),
+  '[["amount_minor","category_id","category_name","percent","project_id","project_name"],
+    ["amount_minor","category_id","category_name","project_id","project_name"],
+    ["amount_minor","category_id","category_name","rest"]]'::jsonb,
+  'get_line_split names a part''s percent, project and rest only when set (FLOW-1368)');
 select ok(
   (select t.user_assigned and not t.category_suggested from public.transactions t
    where t.id = (select id from lpv where label = 'txn_bill')),

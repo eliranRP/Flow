@@ -338,7 +338,6 @@ describe("split by category editor (FLOW-325)", () => {
 
   it("a memo-only edit on a saved split is saved on close (FLOW-1360)", async () => {
     const split: LineSplitRead = {
-      transactionId: SAMPLE_EXPENSE_LINE.id,
       currency: "ILS",
       lineMinor: 480_000n,
       partsMatch: true,
@@ -358,7 +357,6 @@ describe("split by category editor (FLOW-325)", () => {
 
   it("clearing asks first, then ביטול re-sends the saved parts as amounts", async () => {
     const split: LineSplitRead = {
-      transactionId: SAMPLE_EXPENSE_LINE.id,
       currency: "ILS",
       lineMinor: 480_000n,
       partsMatch: true,
@@ -395,7 +393,6 @@ describe("split by category editor (FLOW-325)", () => {
 
   it("a split_mismatch line saves its parts again on ✕ with no edit, and offers no ביטול", async () => {
     const mismatch: LineSplitRead = {
-      transactionId: SAMPLE_EXPENSE_LINE.id,
       currency: "ILS",
       lineMinor: 500_000n,
       partsMatch: false,
@@ -542,7 +539,6 @@ describe("split by category editor (FLOW-325)", () => {
 
   it("הסרת הפיצול stays open on a line the server will not split, and clearing offers no ביטול", async () => {
     const split: LineSplitRead = {
-      transactionId: SAMPLE_EXPENSE_LINE.id,
       currency: "ILS",
       lineMinor: 480_000n,
       partsMatch: true,

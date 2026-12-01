@@ -109,7 +109,6 @@ export const BlockedByLoan: Story = loanBlocked;
 
 /** The saved split the read view and the reopened editor show: 30%, ₪500, and the rest. */
 const savedSplit: LineSplitRead = {
-  transactionId: SAMPLE_EXPENSE_LINE.id,
   currency: "ILS",
   lineMinor: 480_000n,
   partsMatch: true,

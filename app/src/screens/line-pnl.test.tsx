@@ -166,7 +166,6 @@ describe("one line out of the P&L", () => {
   it("locks a mixed split, and its פיצול row stays open (FLOW-124)", async () => {
     // The line's own category counts, but some of its parts are kept out.
     const split: LineSplitRead = {
-      transactionId: "t-1",
       currency: "ILS",
       lineMinor: 120_000n,
       partsMatch: true,
