@@ -136,6 +136,8 @@ describe("the recurring row, live", () => {
     showLive();
     fireEvent.click(await screen.findByRole("button", { name: /לא קבוע/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "כל חודש" }));
+    // FLOW-1372: the toast says the past end date was removed.
+    expect(await screen.findByText("נשמר: כל חודש · תאריך הסיום שעבר הוסר")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "ביטול" }));
     await waitFor(() => {
       expect(rpc.calls.filter((call) => call.name === "set_payment_end").map((call) => call.args)).toEqual([

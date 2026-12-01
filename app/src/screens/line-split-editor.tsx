@@ -18,7 +18,6 @@ import {
   reversalNeedsProject,
   shareOfLine,
   writeLineDraft,
-  PART_MEMO_MAX,
   type LineContext,
   type LineSplitRead,
   type PartDraft,
@@ -26,7 +25,8 @@ import {
   type PreviewPart,
   type RestDraft,
 } from "../line-split";
-import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_MEMO_PLACEHOLDER, PART_PICK_PROJECT, lineSplitCopy, partMemoLabel, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
+import { PartMemo } from "./line-split-memo";
+import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, lineSplitCopy, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
 import { reviewFocusPath } from "../review-paths";
 import { isReversal, reversalChoices, type KindedCategory } from "../reversal";
@@ -245,9 +245,9 @@ export function LineSplitEditor({
     }
     clearLineDraft(draftId);
     const previous = amountsPayload(split);
-    // Marks the reads stale without awaiting their refetch: the page leaves now, and the screen it
-    // lands on reads the saved split (fresh, or stale and refetched on mount) (FLOW-1365).
-    void invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    // FLOW-1373 (the owner's pick, 2026-12-01): waits for the refetch, so the screen it lands on
+    // shows the saved split, never the old one under "הפיצול נשמר". A failed refetch does not undo the save.
+    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
     // Parts that no longer sum to the line, or a line the server will not split (a clear on a
     // loan split or an open review), cannot be sent back, so there is no ביטול for them.
     const undoable = split?.partsMatch !== false && !blocked;
@@ -275,7 +275,7 @@ export function LineSplitEditor({
       return;
     }
     clearLineDraft(draftId);
-    void invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
     toast.show({ message: "אושר בלי פיצול" });
     leaving.current = true;
     goBack(fallback);
@@ -648,19 +648,7 @@ export function LineSplitEditor({
                   >
                     {problem ?? note}
                   </p>
-                  {/* FLOW-1360: the part's own memo, kept apart from the line's note. */}
-                  <input
-                    type="text"
-                    id={`lsplit-memo-${part.key}`}
-                    className="ui-field-control ui-lsplit-memo"
-                    aria-label={partMemoLabel(index + 1)}
-                    placeholder={PART_MEMO_PLACEHOLDER}
-                    value={part.memo ?? ""}
-                    maxLength={PART_MEMO_MAX}
-                    autoComplete="off"
-                    enterKeyHint="done"
-                    onChange={(event) => { update(part.key, { memo: event.currentTarget.value }); }}
-                  />
+                  <PartMemo partKey={part.key} no={index + 1} value={part.memo} onChange={(memo) => { update(part.key, { memo }); }} />
                 </div>
               </SwipeRow>
             );

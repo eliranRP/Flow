@@ -48,3 +48,8 @@ export function paceSheetCopy(detected: RecurringPace | null, party?: string): C
 export function paceToast(pace: RecurringPace): string {
   return `נשמר: ${PACE_LABEL[pace]}`;
 }
+
+/** FLOW-1372: a pace toast says when the switch removed an end date that had passed (FLOW-865). */
+export function withClearedEnd(message: string, clearedEnd: string | null): string {
+  return clearedEnd == null ? message : `${message} · תאריך הסיום שעבר הוסר`;
+}
