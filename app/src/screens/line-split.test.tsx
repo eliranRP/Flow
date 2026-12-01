@@ -73,45 +73,38 @@ function recordingApi(line: LineInfo, fail?: Error) {
   return { api, saved };
 }
 
-/** A split read on the screen behind the editor: `show` draws it on the screen the editor leaves for. */
-function SplitRead({ id, load, show }: { id: string; load: () => Promise<{ lines: number }>; show: boolean }) {
+/** An active split read behind the editor, as the screen it leaves for keeps one. */
+function SplitRead({ id, load }: { id: string; load: () => Promise<{ lines: number }> }) {
   // The app's 30-minute freshness (query-client.ts): an invalidation still refetches it. A static read (Infinity) would not.
-  const read = useQuery({ queryKey: ["line-split", id], queryFn: load, staleTime: 30 * 60_000 });
-  return show ? <p>{read.data?.lines ?? 0} שורות בפיצול</p> : null;
+  useQuery({ queryKey: ["line-split", id], queryFn: load, staleTime: 30 * 60_000 });
+  return null;
 }
 
-/**
- * FLOW-1365: the editor over an active split read, as the screen behind it keeps one. A save refetches
- * that read; its refetch answers only after `release`, and `refetches` counts the calls it gets.
- */
+/** FLOW-1365: the editor over an active split read; `refetches` counts the refetches a save sends it. */
 function renderWithSplitRead(fail?: Error) {
   const line = SAMPLE_EXPENSE_LINE;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["line-split", line.id], { lines: 0 });
-  const { api, saved } = recordingApi(line, fail);
+  const { api } = recordingApi(line, fail);
   const refetches = { count: 0 };
-  let release: () => void = () => undefined;
-  const held = new Promise<void>((resolve) => { release = () => { resolve(); }; });
-  const load = async () => {
+  const load = () => {
     refetches.count += 1;
-    await held;
-    const last = saved[saved.length - 1];
-    return { lines: last === undefined ? 0 : last.length };
+    return Promise.resolve({ lines: 0 });
   };
   renderWithProviders(
     <>
-      <SplitRead id={line.id} load={load} show={false} />
+      <SplitRead id={line.id} load={load} />
       <Routes>
         <Route
           path="/transactions/:transactionId/split-category"
           element={<LineSplitScreen sample={{ line, categories: SAMPLE_SPLIT_CATEGORIES, projects: SAMPLE_SPLIT_PROJECTS, api, parts: expenseParts }} />}
         />
-        <Route path="/transactions/:transactionId" element={<><p>פרטי התנועה</p><SplitRead id={line.id} load={load} show /></>} />
+        <Route path="/transactions/:transactionId" element={<p>פרטי התנועה</p>} />
       </Routes>
     </>,
     { route: `/transactions/${line.id}/split-category`, client },
   );
-  return { refetches, release: () => { release(); }, saved };
+  return { refetches };
 }
 
 const expenseParts: PartDraft[] = [
@@ -170,29 +163,37 @@ describe("split by category editor (FLOW-325)", () => {
     expect(saved[1]).toEqual([]);
   });
 
-  it("leaves while the books are still refreshing, and sends one save (FLOW-1164, FLOW-1365)", async () => {
+  it("sends one save for a second ✕ while the books are still refreshing after the save resolved (FLOW-1164, FLOW-1373)", async () => {
     books.gate = new Promise<void>(() => undefined);
     const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
     showEditor({ parts: expenseParts, api });
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
-    expect(books.waiting).toBe(1);
+    await waitFor(() => { expect(books.waiting).toBe(1); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(screen.queryByText("פרטי התנועה")).toBeNull();
     expect(saved).toHaveLength(1);
   });
 
-  it("the screen it lands on shows the saved split once its read refetches (FLOW-1365)", async () => {
-    const probe = renderWithSplitRead();
+  it("waits for the books' refresh before it leaves, so the screen it lands on reads the saved split (FLOW-1373)", async () => {
+    let refreshed: () => void = () => undefined;
+    books.gate = new Promise<void>((resolve) => { refreshed = resolve; });
+    const { api, saved } = recordingApi(SAMPLE_EXPENSE_LINE);
+    showEditor({ parts: expenseParts, api });
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    // The page shows the cached read while its refetch is held, then the saved split once it answers.
-    expect(await screen.findByText("0 שורות בפיצול")).toBeInTheDocument();
-    probe.release();
-    expect(await screen.findByText("3 שורות בפיצול")).toBeInTheDocument();
-    expect(probe.saved).toHaveLength(1);
+    // The write answered; while the refresh is out the editor stays and "saved" is not said yet.
+    await waitFor(() => { expect(books.waiting).toBe(1); });
+    expect(saved).toHaveLength(1);
+    expect(screen.queryByText("פרטי התנועה")).toBeNull();
+    expect(screen.queryByText("הפיצול נשמר")).toBeNull();
+    refreshed();
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
   });
 
-  it("a failed write keeps the editor open and refetches no split read (FLOW-1365)", async () => {
+  it("a failed write keeps the editor open and refetches no split read (FLOW-1365, FLOW-1373)", async () => {
     const probe = renderWithSplitRead(new Error("Failed to fetch"));
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
