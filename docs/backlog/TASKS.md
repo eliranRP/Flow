@@ -944,6 +944,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1372"></a>[FLOW-1372](tasks/FLOW-1372.md) | Marking a line recurring says when it removed a past end date | SMALL UI |
 | <a id="flow-1373"></a>[FLOW-1373](tasks/FLOW-1373.md) | After a split is saved the line shows the old split until its refetch answers | PLAN FIRST |
 | <a id="flow-1374"></a>[FLOW-1374](tasks/FLOW-1374.md) | A split part's memo shows somewhere outside the editor | PLAN FIRST |
+| <a id="flow-1375"></a>[FLOW-1375](tasks/FLOW-1375.md) | A split saved while its refetch fails says the figures may be out of date | SMALL UI |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
