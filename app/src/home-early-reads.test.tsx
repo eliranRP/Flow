@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CASH_MONTHS } from "./cash";
 import { startHomeReads } from "./home-early-reads";
+import { resetShownCompanyForTests, setShownCompany } from "./lib/company-header";
 import { defaultPeriod } from "./period";
 import { BooksProvider, useDashboardQuery, useUnpaidQuery } from "./use-books";
 import { useMissingBillsQuery, useRecurringChangesQuery } from "./forecast";
@@ -29,17 +30,21 @@ type Db = {
   base: string;
   /** Holds the cash_months answer until it settles. */
   hold: Promise<void> | null;
+  /** The role list_my_companies answers with. */
+  role: string | null;
 };
-const db = vi.hoisted((): Db => ({ session: true, noUser: false, calls: [], sessionReads: 0, base: "ILS", hold: null }));
+const COMPANY = vi.hoisted(() => "11111111-1111-4111-8111-111111111111");
+const db = vi.hoisted((): Db => ({ session: true, noUser: false, calls: [], sessionReads: 0, base: "ILS", hold: null, role: "owner" }));
 
 // The session's user: list_my_companies is keyed on it, at boot and in Home's own role checks.
 vi.mock("./auth", () => ({ useAuth: () => ({ status: "authed", session: { user: { id: "u-1" } } }) }));
 
-/** Every read the boot starts on a cold current month, in the order it must send them (FLOW-1364). */
+/** Every read the boot starts on a cold current month, in the order it must send them (FLOW-1364, FLOW-1367: the company list is the sixth). */
 const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
+  "list_my_companies",
   "list_unpaid", "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
-  "recurring_schedule", "cash_month_to_day", "list_my_companies",
+  "recurring_schedule", "cash_month_to_day",
 ];
 
 vi.mock("./lib/supabase", () => ({
@@ -57,7 +62,7 @@ vi.mock("./lib/supabase", () => ({
         : name === "cash_month_lines" ? { read: name, lines: [], has_more: false }
         : name === "count_transfer_matches" ? 0
         : name === "count_utility_refunds" ? { not_refunded_count: 0, not_refunded_by_currency: [] }
-        : name === "list_my_companies" ? { active_id: null, role: "owner", companies: [] }
+        : name === "list_my_companies" ? { active_id: COMPANY, role: db.role, companies: [] }
         : ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
         : { read: name };
       const answer = Promise.resolve({ data, error: null });
@@ -98,6 +103,10 @@ beforeEach(() => {
   db.sessionReads = 0;
   db.base = "ILS";
   db.hold = null;
+  db.role = "owner";
+  // The phone knows a company for the user, as on any start after the first one.
+  resetShownCompanyForTests();
+  setShownCompany("u-1", COMPANY);
 });
 
 describe("startHomeReads (FLOW-1115)", () => {
@@ -173,7 +182,7 @@ describe("startHomeReads (FLOW-1115)", () => {
     await new Promise((resolve) => { setTimeout(resolve, 20); });
     // The reads Home sends whatever the month still start, behind the figures.
     expect(db.calls.map((call) => call.name)).toEqual([
-      "cash_months", "get_dashboard", "list_unpaid", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "list_my_companies",
+      "cash_months", "get_dashboard", "list_my_companies", "list_unpaid", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
     ]);
   });
 
@@ -249,6 +258,77 @@ describe("startHomeReads (FLOW-1115)", () => {
     });
     await settled(queryClient);
     expect(db.calls.map((call) => call.name)).toEqual(BOOT_ORDER.filter((name) => name !== "list_my_companies"));
+  });
+
+  it("sends list_my_companies before every attention read, and after the figures and the two lists, never ahead of cash_months or get_dashboard (FLOW-1367)", async () => {
+    const queryClient = client();
+    db.hold = new Promise<void>(() => undefined);
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => {
+      expect(db.calls).toHaveLength(BOOT_ORDER.length);
+    });
+    const names = db.calls.map((call) => call.name);
+    const companies = names.indexOf("list_my_companies");
+    expect(companies).toBe(5);
+    for (const early of ["cash_months", "get_dashboard", "month_forecast", "cash_month_lines"]) expect(names.lastIndexOf(early)).toBeLessThan(companies);
+    for (const late of ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
+  });
+
+  it("a phone that knows no company for the user starts only get_dashboard and list_my_companies (FLOW-1367)", async () => {
+    setShownCompany("u-1", null);
+    const queryClient = client();
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => {
+      expect(db.calls).toHaveLength(2);
+    });
+    await settled(queryClient);
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(db.calls.map((call) => call.name)).toEqual(["get_dashboard", "list_my_companies"]);
+  });
+
+  it("a boot answer of list_my_companies is not read again when a screen mounts, for a user with a company or none (FLOW-1367)", async () => {
+    for (const role of ["owner", null]) {
+      db.role = role;
+      db.calls = [];
+      const queryClient = client();
+      startHomeReads(queryClient, { pathname: "/", search: "" });
+      await waitFor(() => {
+        expect(db.calls).toHaveLength(BOOT_ORDER.length);
+      });
+      await settled(queryClient);
+      // A client default of 0 makes every mount stale, as the app's does not: the read's own staleTime decides.
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 0 } });
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+      const { result, unmount } = renderHook(() => useMyCompaniesQuery(), { wrapper });
+      await waitFor(() => {
+        expect(result.current.data?.role).toBe(role);
+      });
+      await settled(queryClient);
+      expect(db.calls.filter((call) => call.name === "list_my_companies")).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it("an answer with no company is read again once a few seconds have passed (an invite accepted elsewhere shows up)", async () => {
+    db.role = null;
+    const queryClient = client();
+    const { result } = renderHook(() => useMyCompaniesQuery(), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+    await waitFor(() => {
+      expect(result.current.data?.companies).toEqual([]);
+    });
+    const later = Date.now() + 6_000;
+    vi.useFakeTimers({ toFake: ["Date"], now: later });
+    try {
+      const again = renderHook(() => useMyCompaniesQuery(), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+      await waitFor(() => {
+        expect(db.calls.filter((call) => call.name === "list_my_companies")).toHaveLength(2);
+      });
+      again.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads nothing off Home, in a preview, or without a session", async () => {

@@ -379,7 +379,7 @@ describe("useIsViewer", () => {
     expect(screen.queryByText("loading")).not.toBeInTheDocument();
   });
 
-  it("reads again on the next mount after a no-company answer, so a just-joined viewer loses the owner's controls", async () => {
+  it("reads again on a mount a few seconds after a no-company answer, so a just-joined viewer loses the owner's controls (FLOW-1367: not at once)", async () => {
     state.ownerId = null;
     const { client, unmount } = renderProbe();
     await waitFor(() => {
@@ -387,8 +387,10 @@ describe("useIsViewer", () => {
       expect(screen.getByText("owner")).toBeInTheDocument();
     });
     unmount();
-    // An invite accepted in another tab: this user now only reads the company.
+    // An invite accepted in another tab: this user now only reads the company. FLOW-1367: an answer of no company is fresh for 5 s, so a boot answer
+    // is not read again by the mount that follows it; this mount is 6 s later.
     state.ownerId = ownerId;
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6_000 });
     render(
       <QueryClientProvider client={client}>
         <AuthProvider>
@@ -401,6 +403,7 @@ describe("useIsViewer", () => {
       expect(screen.getByText("viewer")).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: "הוספה" })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("clears the owner key when the session signs out", async () => {
