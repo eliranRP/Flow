@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(18);
+select plan(23);
 
 select tests.create_supabase_user('f1386_owner', 'owner1386@example.com');
 select tests.create_supabase_user('f1386_other', 'other1386@example.com');
@@ -171,12 +171,37 @@ select is(
    where f.company_id = pg_temp.id('company') and d.period between '2026-01-01' and '2026-12-01')::bigint,
   'the 2026 schedule is the asset''s 2026 months, posted and planned'
 );
+select cmp_ok(
+  jsonb_array_length(pg_temp.mcp(format('select public.mcp_journal(%L::date, %L::date, null, 200, 0)', '2026-01-01', current_date)) -> 'entries'),
+  '>', 2,
+  'the owner reads the journal (the control for the next checks)'
+);
+select is(
+  jsonb_array_length(pg_temp.mcp(format('select public.mcp_journal(%L::date, %L::date, null, 1, 0)', '2026-01-01', current_date)) -> 'entries'),
+  1,
+  'and it pages'
+);
 select tests.authenticate_as('f1386_other');
 select public.create_company('Example Bystander Co', true);
 select is(
   jsonb_array_length(public.mcp_journal('2026-01-01', current_date, null, 200, 0) -> 'entries'),
   0,
-  'another company reads none of it'
+  'another company reads none of the journal'
+);
+select is(
+  public.mcp_general_ledger('2026-01-01', current_date, pg_temp.id('accum'), null, null, 10, 0),
+  null,
+  'nor the general ledger of the owner''s account'
+);
+select is(
+  jsonb_array_length(public.mcp_trial_balance(current_date, null, null) -> 'currencies'),
+  0,
+  'nor the owner''s balances in its trial balance'
+);
+select is(
+  jsonb_array_length(public.mcp_depreciation_schedule(2026, null) -> 'assets'),
+  0,
+  'nor the owner''s fixed assets'
 );
 reset role;
 

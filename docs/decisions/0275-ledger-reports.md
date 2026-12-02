@@ -24,4 +24,6 @@ The app has two reports, the P&L and the balance sheet (FLOW-1045). For US compa
 
 ## Consequences
 
+- The cash flow puts a person's own asset accounts under investing and their liability and equity accounts under financing; Flow keeps no receivables or payables, so no working capital is misfiled. Revisit if receivables or payables arrive.
+- The depreciation schedule lists a disposed asset in its year with the depreciation up to its disposal and its book value at year end, as the ledger has it; the disposal itself is reported by dispose_fixed_asset.
 - A report narrowed to one project can read unbalanced when a journal entry spans projects; the trial balance's `balanced` and the cash flow's `reconciles` say so.

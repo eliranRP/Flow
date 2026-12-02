@@ -237,41 +237,52 @@ begin
   if p_from is null or p_to is null or p_from > p_to then
     raise exception 'validation';
   end if;
+  -- The page is chosen from the lines first (one more than the limit tells has_more), and only the
+  -- page's legs are read, by line, through legs_txn_idx.
   return (
-    with legs as (
-      select * from private.report_legs(cid, p_from, p_to, null)
-    ), lines as (
-      select l.transaction_id, min(l.doc_date) as doc_date, min(l.created_at) as created_at, min(l.currency) as currency
-      from legs l
-      where p_project_id is null or exists (
-        select 1 from legs k where k.transaction_id = l.transaction_id and k.project_id = p_project_id)
-      group by l.transaction_id
-    ), page as (
-      select x.*, row_number() over (order by x.doc_date, x.created_at, x.transaction_id) as rn from lines x
+    with page as (
+      select t.id, t.doc_date, t.created_at, coalesce(t.currency, 'ILS') as currency, t.description, t.source
+      from public.transactions t
+      where t.company_id = cid and t.removed_at is null and t.line_status = 'posted'
+        and t.doc_date between p_from and p_to
+        and exists (
+          select 1 from public.legs l
+          where l.company_id = cid and l.transaction_id = t.id and not l.draft
+            and (p_project_id is null or l.project_id = p_project_id))
+      order by t.doc_date, t.created_at, t.id
+      limit lim + 1 offset off
+    ), shown as (
+      select p.*, row_number() over (order by p.doc_date, p.created_at, p.id) as rn from page p
+    ), legs as (
+      select l.transaction_id, l.id, l.account_id, a.name as account_name, a.type::text as account_type, a.is_bank,
+        l.project_id, l.amount_minor, l.ordinal
+      from shown s
+      join public.legs l on l.company_id = cid and l.transaction_id = s.id and not l.draft
+      join public.accounts a on a.id = l.account_id and a.company_id = l.company_id
+      where s.rn <= lim
     )
     select jsonb_build_object(
       'from', p_from, 'to', p_to, 'project_id', p_project_id,
       'entries', coalesce((
         select jsonb_agg(jsonb_build_object(
-            'transaction_id', p.transaction_id, 'date', p.doc_date, 'currency', p.currency,
-            'description', t.description, 'source', t.source,
+            'transaction_id', s.id, 'date', s.doc_date, 'currency', s.currency,
+            'description', s.description, 'source', s.source,
             'kind', case when j.transaction_id is not null then 'journal_entry'
-              when exists (select 1 from legs k where k.transaction_id = p.transaction_id and k.is_bank) then 'bank'
+              when exists (select 1 from legs k where k.transaction_id = s.id and k.is_bank) then 'bank'
               else 'other' end,
             'reference', j.reference,
             'legs', (select jsonb_agg(jsonb_build_object(
                 'account_id', k.account_id, 'account_name', k.account_name, 'account_type', k.account_type,
                 'project_id', k.project_id,
                 'debit_minor', greatest(k.amount_minor, 0), 'credit_minor', greatest(-k.amount_minor, 0))
-              order by case when k.amount_minor > 0 then 0 else 1 end, k.ordinal, k.leg_id)
-              from legs k where k.transaction_id = p.transaction_id),
-            'balanced', (select sum(k.amount_minor) = 0 from legs k where k.transaction_id = p.transaction_id))
-          order by p.rn)
-        from page p
-        join public.transactions t on t.id = p.transaction_id
-        left join public.journal_entries j on j.transaction_id = p.transaction_id
-        where p.rn > off and p.rn <= off + lim), '[]'::jsonb),
-      'has_more', (select count(*) from page) > off + lim,
+              order by case when k.amount_minor > 0 then 0 else 1 end, k.ordinal, k.id)
+              from legs k where k.transaction_id = s.id),
+            'balanced', (select sum(k.amount_minor) = 0 from legs k where k.transaction_id = s.id))
+          order by s.rn)
+        from shown s
+        left join public.journal_entries j on j.transaction_id = s.id
+        where s.rn <= lim), '[]'::jsonb),
+      'has_more', (select count(*) from shown) > lim,
       'limit', lim, 'offset', off)
   );
 end;
