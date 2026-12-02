@@ -7,6 +7,12 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const TODAY = "2026-10-17";
 
+// FLOW-1378: a page reached by a tap (the list's row, the summary's band) has no ?today=, so the clock itself is the
+// board's day: the next payment and "this year" read the same in every month.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00+03:00`));
+});
+
 function toast(page: Page, text: string | RegExp) {
   return page.getByRole("status").filter({ hasText: text });
 }

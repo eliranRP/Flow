@@ -15,6 +15,7 @@ import { CategoriesScreen, ProjectDetailScreen, ProjectsScreen, ChangeForm, Revi
 import { LineSplitScreen } from "./line-split";
 import { HomeScreen } from "./HomeScreen";
 import { reviewPage } from "./review-page-test-support";
+import { israelToday } from "../ui/date-math";
 
 const rpc = vi.hoisted(() => ({
   handlers: [] as Array<(event: string, session: Session | null) => void>,
@@ -78,7 +79,7 @@ const cashMonths = {
   base_currency: "ILS",
   months: [
     {
-      month: `${new Date().toISOString().slice(0, 7)}-01`,
+      month: `${israelToday().slice(0, 7)}-01`,
       by_currency: [
         { currency: "ILS", in_minor: 100, out_minor: 0, net_minor: 100, profit_minor: 100, excluded_count: 0, excluded_in_minor: 0, excluded_out_minor: 0 },
       ],
