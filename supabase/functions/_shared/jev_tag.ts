@@ -286,7 +286,8 @@ export async function tagWork(
         await markFailed(expense);
         continue;
       }
-      // A loan payment Jev filed under a loan category: the one loan it pays, and its split.
+      // A line Jev reads as a loan payment (FLOW-1382: its loan categories together): the one loan
+      // whose payment is exactly the line, and its split.
       const loanFill = plan.loanConfidence != null && store.prefillLoan && expense.currency
           && expense.amountOriginal != null && expense.amountGross < 0
         ? planLoanFill({

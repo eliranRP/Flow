@@ -2,6 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { JEV_MODEL } from "./jev.ts";
 import { createTagStore, tagWork } from "./jev_tag.ts";
+import { loanPaymentEvidence } from "./jev_tag_plan.ts";
 import { loanFromRow, loanSplit, matchLoan, planLoanFill, type TagLoan } from "./jev_tag_loan.ts";
 import { company, COMPANY, expense, EXPENSE, memoryStore, PROJECT, projects, txnRow } from "./jev_tag_test_support.ts";
 
@@ -9,6 +10,7 @@ const MORTGAGE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const SECOND = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const INTEREST = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const PLAIN = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+const PRINCIPAL = "abababab-abab-4bab-8bab-abababababab";
 
 /** 120,000.00 at 6 percent over 360 months, 100.00 escrow: 819.46 a month. */
 function loanRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -206,11 +208,11 @@ Deno.test("the store reads loans in auto mode, keeps tagging when that read fail
   });
 });
 
-Deno.test("a loan category below the threshold, in shadow, on a set line, or with no loan writes nothing", async () => {
+Deno.test("a loan category below the evidence floor, in shadow, on a set line, or with no loan writes nothing", async () => {
   const call = (confidence: number) => () =>
     Promise.resolve({ model: JEV_MODEL, answers: loanAnswers(confidence), usage: null });
   const cases: Array<[string, Parameters<typeof company>[0], number]> = [
-    ["below the threshold", { expenses: [loanLine()] }, 0.8],
+    ["below the evidence floor", { expenses: [loanLine()] }, 0.45],
     ["shadow", { mode: "shadow", expenses: [loanLine()] }, 0.97],
     ["owner set the category", { expenses: [loanLine({ categoryAssigned: true })] }, 0.97],
     ["no loan matches", { expenses: [loanLine({ amountOriginal: 70000, amountGross: -70000 })] }, 0.97],
@@ -229,4 +231,103 @@ Deno.test("a loan category below the threshold, in shadow, on a set line, or wit
     assertEquals(report.prefilled, 0, name);
     assertEquals(report.tagged, 1, name);
   }
+});
+
+// FLOW-1382 (decision 0272): Jev spread its answer over the loan's parts (principal 0.66, interest
+// 0.11) and a plain category (0.19), so no one category reached the threshold and the recurring
+// payment waited unsplit. The loan categories together are the evidence; the exact amount decides.
+const partCategories = [...loanCategories, { id: PRINCIPAL, name: "Principal", loanPart: "principal" }];
+
+function spreadAnswers(principal: number, interest: number, plain: number) {
+  return {
+    project: { type: "choice", choice: PROJECT, confidence: 0.5, probabilities: null },
+    category: {
+      type: "choice",
+      choice: principal >= plain ? PRINCIPAL : PLAIN,
+      confidence: Math.max(principal, plain),
+      probabilities: { [PRINCIPAL]: principal, [INTEREST]: interest, [PLAIN]: plain },
+    },
+  };
+}
+
+Deno.test("loanPaymentEvidence adds up the loan categories, and falls back to a loan pick", () => {
+  const spread = spreadAnswers(0.66, 0.11, 0.19).category;
+  assertEquals(loanPaymentEvidence(spread, { id: PRINCIPAL, confidence: 0.66 }, partCategories), 0.77);
+  // No probabilities: the pick's confidence when it is a loan category, else nothing.
+  assertEquals(loanPaymentEvidence({ choice: PRINCIPAL }, { id: PRINCIPAL, confidence: 0.6 }, partCategories), 0.6);
+  assertEquals(loanPaymentEvidence({ choice: PLAIN }, { id: PLAIN, confidence: 0.9 }, partCategories), 0);
+  // Never above 1, and junk in the probabilities counts for nothing.
+  const junk = { probabilities: { [PRINCIPAL]: 0.8, [INTEREST]: 0.5, [PLAIN]: "x" } };
+  assertEquals(loanPaymentEvidence(junk, null, partCategories), 1);
+  assertEquals(loanPaymentEvidence({ probabilities: { [INTEREST]: -1, [PLAIN]: 1 } }, null, partCategories), 0);
+});
+
+Deno.test("auto splits a recurring loan payment Jev spread over the loan's parts, below the threshold", async () => {
+  const store = memoryStore();
+  const report = await tagWork(
+    [company({ categories: partCategories, loans: [loan()], expenses: [loanLine()] })],
+    store,
+    () => Promise.resolve({ model: JEV_MODEL, answers: spreadAnswers(0.66, 0.11, 0.19), usage: null }),
+    "jev-test-key",
+  );
+  assertEquals(report.prefilled, 1);
+  assertEquals(store.writes.length, 0);
+  assertEquals(store.loanWrites.length, 1);
+  assertEquals(store.loanWrites[0].loanId, MORTGAGE);
+  assertEquals(store.loanWrites[0].confidence, 0.77);
+  assertEquals(store.loanWrites[0].parts.map((part) => part.amountMinor), [60000n, 10000n, 11946n]);
+});
+
+Deno.test("below the evidence floor, or with no exact loan match, nothing is split", async () => {
+  for (const [answers, loans] of [
+    // Jev reads it as something else more than as a loan payment.
+    [spreadAnswers(0.3, 0.1, 0.6), [loan()]],
+    // A loan payment, but no loan's payment is this amount.
+    [spreadAnswers(0.66, 0.11, 0.19), [loan({ payment_minor: 90000 })]],
+    // Two loans with this payment: not sure which, so none.
+    [spreadAnswers(0.66, 0.11, 0.19), [loan(), loan({ id: SECOND })]],
+  ] as const) {
+    const store = memoryStore();
+    await tagWork(
+      [company({ categories: partCategories, loans: [...loans], expenses: [loanLine()] })],
+      store,
+      () => Promise.resolve({ model: JEV_MODEL, answers, usage: null }),
+      "jev-test-key",
+    );
+    assertEquals(store.loanWrites.length, 0);
+  }
+});
+
+Deno.test("a spread answer still writes nothing in shadow, on an owner-set line or on a refund", async () => {
+  const cases: Array<[string, Parameters<typeof company>[0]]> = [
+    ["shadow", { mode: "shadow", expenses: [loanLine()] }],
+    ["owner set the line", { expenses: [loanLine({ userAssigned: true })] }],
+    ["owner set the category", { expenses: [loanLine({ categoryAssigned: true })] }],
+    ["a refund", { expenses: [loanLine({ amountGross: 81946 })] }],
+  ];
+  for (const [name, overrides] of cases) {
+    const store = memoryStore();
+    await tagWork(
+      [company({ categories: partCategories, loans: [loan()], ...overrides })],
+      store,
+      () => Promise.resolve({ model: JEV_MODEL, answers: spreadAnswers(0.66, 0.11, 0.19), usage: null }),
+      "jev-test-key",
+    );
+    assertEquals(store.loanWrites.length, 0, name);
+    assertEquals(store.writes.length, 0, name);
+  }
+});
+
+Deno.test("a plain pick with the loan parts together at the floor still splits on an exact match", async () => {
+  const store = memoryStore();
+  // Plain 0.45 is the pick; principal 0.3 and interest 0.25 make 0.55 on the loan.
+  await tagWork(
+    [company({ categories: partCategories, loans: [loan()], expenses: [loanLine()] })],
+    store,
+    () => Promise.resolve({ model: JEV_MODEL, answers: spreadAnswers(0.3, 0.25, 0.45), usage: null }),
+    "jev-test-key",
+  );
+  assertEquals(store.loanWrites.length, 1);
+  assertEquals(store.loanWrites[0].confidence, 0.55);
+  assertEquals(store.writes.length, 0, "the plain pick is under the threshold, so no whole-line category either");
 });
