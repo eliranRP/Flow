@@ -44,7 +44,26 @@ export type BalancePart = { kind: "balance"; sheet: BalanceSheet };
  * FLOW-991: a report with a column per project or per period, one grid per currency. `when` is the period or
  * the date as text, `scope` the projects as text, and `fileWhen` the dates for the file's name.
  */
-export type GridPart = { kind: "grid"; report: "pnl" | "balance"; by: GridBy; when: string; fileWhen: string; scope: string; basis: string | null; grids: ReportGrid[] };
+/**
+ * A grid. FLOW-1388: an accounting report from the ledger (trial balance, general ledger, journal, cash flow,
+ * depreciation schedule) is a grid too, with its own `title`, `empty` line and `fileKind` (the file name's
+ * first word); `report` then only says whether it is dated (balance) or a period (pnl).
+ */
+export type GridPart = {
+  kind: "grid";
+  report: "pnl" | "balance";
+  by: GridBy;
+  when: string;
+  fileWhen: string;
+  scope: string;
+  basis: string | null;
+  grids: ReportGrid[];
+  title?: string;
+  empty?: string;
+  fileKind?: string;
+  /** The report's name in format json (trial_balance, general_ledger, journal, cash_flow, depreciation_schedule). */
+  key?: string;
+};
 export type ReportPart = PnlPart | BalancePart | GridPart;
 /** One file: the company, when it was made (Israel time, as text), and its reports in order. */
 export type ReportFile = { company: string; createdAt: string; parts: ReportPart[] };
@@ -199,7 +218,7 @@ export function marginPercent(row: Pick<StatementCurrency, "income_minor" | "net
 export function reportFileName(file: ReportFile, extension: "pdf" | "csv" | "xlsx"): string {
   const first = file.parts[0];
   const isBalance = first?.kind === "balance" || (first?.kind === "grid" && first.report === "balance");
-  const kind = file.parts.length > 1 ? "דוחות" : isBalance ? "מאזן" : "רווח-והפסד";
+  const kind = file.parts.length > 1 ? "דוחות" : first?.kind === "grid" && first.fileKind != null ? first.fileKind : isBalance ? "מאזן" : "רווח-והפסד";
   let when = "";
   let scope = "כל-הפרויקטים";
   if (first?.kind === "pnl") {

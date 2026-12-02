@@ -19,7 +19,7 @@ The app has two reports, the P&L and the balance sheet (FLOW-1045). For US compa
 
 ## Alternatives rejected
 
-- **Exporting these reports as files now**: `export_report` stays the P&L and the balance sheet for now; the new reports are JSON for the assistant to present ([FLOW-1388](../backlog/tasks/FLOW-1388.md) follows).
+- **Exporting these reports as files now**: done since in [FLOW-1388](../backlog/tasks/FLOW-1388.md) (2026-12-02, the owner: "make the reports available"): `export_report` builds each as a grid, so the PDF, Excel and CSV renderers draw them as they draw the P&L.
 - **A fiscal year other than the calendar year** as a setting: `year_start` is an argument instead.
 
 ## Consequences

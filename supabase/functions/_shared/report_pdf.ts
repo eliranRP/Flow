@@ -371,13 +371,13 @@ function gridTable(layout: Layout, grid: ReportGrid) {
 }
 
 function gridPages(layout: Layout, part: GridPart) {
-  const title = `${part.report === "pnl" ? "רווח והפסד" : "מאזן"} לפי ${BY_WORD[part.by]}`;
+  const title = part.title ?? `${part.report === "pnl" ? "רווח והפסד" : "מאזן"} לפי ${BY_WORD[part.by]}`;
   const currencies = part.grids.map((grid) => grid.currency).join(", ") || "—";
   const meta = [part.when, part.scope, part.basis == null ? null : basisLabel(part.basis), currencies].filter((item) => item != null).join(" · ");
   const amountColumns = Math.max(0, ...part.grids.map((grid) => grid.columns.length + (grid.hasTotal ? 1 : 0)));
   layout.start({ title, meta, footer: `${title} · ${part.when} · ${part.scope}` }, amountColumns > 4);
   if (part.grids.length === 0) {
-    draw(layout.page, layout.fonts, part.report === "pnl" ? "אין תנועות בתקופה הזאת." : "אין עדיין יתרות עד התאריך הזה.", layout.right, layout.y - 20, 10, { color: SECONDARY });
+    draw(layout.page, layout.fonts, part.empty ?? (part.report === "pnl" ? "אין תנועות בתקופה הזאת." : "אין עדיין יתרות עד התאריך הזה."), layout.right, layout.y - 20, 10, { color: SECONDARY });
     layout.y -= 30;
     return;
   }
@@ -468,7 +468,7 @@ export async function renderReportPdf(file: ReportFile): Promise<Uint8Array> {
     else balancePages(layout, part);
   }
   layout.finish(file.company, file.createdAt);
-  const title = file.parts.map((part) => (part.kind === "pnl" || (part.kind === "grid" && part.report === "pnl") ? "רווח והפסד" : "מאזן")).join(" ו");
+  const title = file.parts.map((part) => (part.kind === "grid" && part.title != null ? part.title : part.kind === "pnl" || (part.kind === "grid" && part.report === "pnl") ? "רווח והפסד" : "מאזן")).join(" ו");
   doc.setTitle(`${title} · ${file.company}`);
   doc.setAuthor("Flow");
   doc.setCreator("Flow");

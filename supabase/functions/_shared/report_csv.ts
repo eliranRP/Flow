@@ -77,7 +77,7 @@ function pnlNotes(statement: PnlPart["statement"], rows: string[][]) {
 /** FLOW-991: a grid, a column per project or period, the total last; a sub-category is indented. */
 function gridRows(part: GridPart, rows: string[][]) {
   const by = { total: "סה״כ", project: "לפי פרויקט", month: "לפי חודש", quarter: "לפי רבעון", year: "לפי שנה" }[part.by];
-  rows.push([part.report === "pnl" ? "רווח והפסד" : "מאזן", by, part.when, part.scope, ...(part.basis == null ? [] : [basisLabel(part.basis)])]);
+  rows.push([part.title ?? (part.report === "pnl" ? "רווח והפסד" : "מאזן"), by, part.when, part.scope, ...(part.basis == null ? [] : [basisLabel(part.basis)])]);
   for (const grid of part.grids) {
     rows.push(["חשבון", "מטבע", ...grid.columns, ...(grid.hasTotal ? ["סה״כ"] : [])]);
     for (const item of grid.rows) {
