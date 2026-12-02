@@ -125,4 +125,25 @@ drop function private.sumit_connection_rows();
 drop function private.sumit_connections_write();
 drop function private.sumit_refresh_requests_write();
 
+-- A refresh asks only for a connector that still exists: SUMIT is refused, so no member can queue a
+-- request the drain would send to a removed function.
+do $refresh$
+declare
+  def text;
+  anchor constant text := $a$  cid := private.current_company_id();
+  if cid is null then
+    raise exception 'no company';
+  end if;$a$;
+begin
+  def := pg_get_functiondef('public.request_connector_refresh(public.connector_provider)'::regprocedure);
+  if (length(def) - length(replace(def, anchor, ''))) / length(anchor) <> 1 then
+    raise exception 'request_connector_refresh is not the expected definition';
+  end if;
+  execute replace(def, anchor, anchor || $n$
+  if p_provider = 'sumit' then
+    raise exception 'SUMIT is no longer supported';
+  end if;$n$);
+end
+$refresh$;
+
 commit;

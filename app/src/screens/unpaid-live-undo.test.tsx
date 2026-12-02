@@ -17,7 +17,6 @@ const db = vi.hoisted(() => ({
 vi.mock("../use-books", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../use-books")>()),
   useUnpaidQuery: () => useQuery({ queryKey: ["unpaid", "off"], queryFn: () => Promise.resolve(db.rows) }),
-  useSumitStatusQuery: () => ({ data: undefined }),
 }));
 
 vi.mock("../lib/supabase", () => ({
