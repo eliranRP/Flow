@@ -218,7 +218,9 @@ export function LineSplitEditor({
   // FLOW-1375: `invalidateQueries` resolves even when a refetch fails, so the split read's own state says
   // whether the landing screen still holds the old split. The write stays a success; the toast adds a note.
   async function refreshAfterWrite(): Promise<string> {
-    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    // FLOW-1380: waits for the split and the line ("txn" is get_transaction); the rest refetch behind the leave.
+    void invalidate(LINE_SPLIT_KEYS.filter((key) => key !== "line-split" && key !== "txn")).catch(() => undefined);
+    await invalidate(["line-split", "txn"]).catch(() => undefined);
     return queryClient.getQueryState(lineSplitQueryKey(line.id))?.status === "error" ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
   }
 
