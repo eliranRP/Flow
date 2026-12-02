@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { loadReadSchemas } from "../load-read-schemas";
 import { createQueryClient } from "../query-client";
 import { ToastProvider } from "../ui/toast";
-import { BooksProvider } from "../use-books";
+import { BooksProvider, transactionQueryOptions } from "../use-books";
 import { TransactionScreen } from "./flow-screens";
 import { lineSplitQueryKey } from "../line-split";
 import { LineSplitScreen } from "./line-split";
@@ -25,6 +25,8 @@ const server = vi.hoisted(() => ({
   parts: new Map<string, unknown[]>(),
   /** The memo the next save keeps on the first part, as the saved parts changed it. */
   saves: [] as unknown[],
+  /** Holds get_transaction's answer while set, to answer it after another read. */
+  gate: null as Promise<void> | null,
 }));
 
 function lineAnswer(id: string) {
@@ -128,7 +130,11 @@ vi.mock("../lib/supabase", () => ({
       getSession: () => Promise.resolve({ data: { session: { access_token: "t" } }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
     },
-    rpc: (name: string, args?: Record<string, unknown>) => Promise.resolve(answer(name, args)),
+    rpc: async (name: string, args?: Record<string, unknown>) => {
+      const result = answer(name, args);
+      if (name === "get_transaction" && server.gate != null) await server.gate;
+      return result;
+    },
     from: () => ({ select: () => ({ eq: () => ({ not: () => Promise.resolve({ count: 0, error: null }) }) }) }),
   }),
 }));
@@ -173,6 +179,7 @@ beforeEach(() => {
   server.calls.length = 0;
   server.saves.length = 0;
   server.parts.clear();
+  server.gate = null;
 });
 
 afterEach(() => {
@@ -264,5 +271,39 @@ describe("a split line's parts come with the transaction (FLOW-1377)", () => {
     const list = await screen.findByRole("list", { name: "חלקי הפיצול" });
     expect(within(list).getByText("Fixed wiring")).toBeInTheDocument();
     expect(within(list).queryByText("Wiring")).toBeNull();
+  });
+});
+
+describe("a seed never outranks a newer read of the split (FLOW-1377 review)", () => {
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const fresh = { currency: "ILS", lineMinor: 480000n, partsMatch: true, parts: [] };
+
+  it("a get_transaction sent before a line-split refetch and answered after it does not overwrite it", async () => {
+    // The answer carries the pre-save parts; the split was saved and re-read while the request was out.
+    server.parts.set("t1", [herzPart, restPart]);
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => { release = resolve; });
+    const client = createQueryClient();
+    const sent = client.query(transactionQueryOptions("off", "t1"));
+    await tick();
+    client.setQueryData(lineSplitQueryKey("t1"), fresh);
+    await tick();
+    release();
+    await sent;
+    expect(client.getQueryData(lineSplitQueryKey("t1"))).toBe(fresh);
+  });
+
+  it("a cancelled get_transaction seeds nothing", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => { release = resolve; });
+    const client = createQueryClient();
+    const sent = client.query(transactionQueryOptions("off", "t1")).catch(() => undefined);
+    await tick();
+    await client.cancelQueries({ queryKey: ["txn", "off", "t1"] });
+    release();
+    await sent;
+    await tick();
+    expect(client.getQueryData(lineSplitQueryKey("t1"))).toBeUndefined();
   });
 });

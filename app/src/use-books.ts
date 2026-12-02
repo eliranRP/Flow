@@ -323,13 +323,15 @@ export function useProjectWaitingQuery(projectId: string) {
 export function transactionQueryOptions(preview: HomePreview, transactionId: string) {
   return {
     queryKey: ["txn", preview, transactionId],
-    queryFn: async ({ client }: QueryFunctionContext): Promise<TransactionDetail> => {
+    queryFn: async ({ client, signal }: QueryFunctionContext): Promise<TransactionDetail> => {
       const supabase = await readyClient();
+      // The seed is stamped with when the request was sent: it reflects the books as of then, so a read of
+      // the split that started later must win over it. A cancelled request seeds nothing.
+      const sentAt = Date.now();
       const { data, error } = await supabase.rpc("get_transaction", { p_id: transactionId });
       if (error) throw error;
-      const answeredAt = Date.now();
       const detail = (await loadReadSchemas()).transactionDetailSchema.parse(data);
-      if (detail != null) await seedLineSplit(client, detail, answeredAt);
+      if (detail != null && !signal.aborted) await seedLineSplit(client, detail, sentAt);
       return detail;
     },
   };
@@ -340,9 +342,9 @@ export function transactionQueryOptions(preview: HomePreview, transactionId: str
  * filled and sends no `get_line_split`. Loaded on demand (it reads the parts with zod, which Home's
  * first load does not carry). A seed that fails leaves the editor to read the parts itself.
  */
-async function seedLineSplit(client: QueryClient, detail: NonNullable<TransactionDetail>, answeredAt: number): Promise<void> {
+async function seedLineSplit(client: QueryClient, detail: NonNullable<TransactionDetail>, sentAt: number): Promise<void> {
   try {
-    (await import("./txn-line-split")).seedLineSplit(client, detail, answeredAt);
+    (await import("./txn-line-split")).seedLineSplit(client, detail, sentAt);
   } catch {
     // Not a failed read: the card is fine without it.
   }

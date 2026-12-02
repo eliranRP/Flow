@@ -32,15 +32,15 @@ export function lineSplitOf(txn: NonNullable<TransactionDetail>): LineSplitRead 
 
 /**
  * Put the answer's split under `["line-split", id]`, as if `get_line_split` had answered, stamped with the
- * time the answer arrived. A read already cached that arrived at that time or later is left alone, so a
+ * time the request was sent (the books as of then). A read already cached that arrived at that time or later is left alone, so a
  * seed is never fresher than a real read; the query client's stale time then keeps the editor from
  * asking again.
  */
-export function seedLineSplit(client: QueryClient, txn: NonNullable<TransactionDetail>, answeredAt: number): void {
+export function seedLineSplit(client: QueryClient, txn: NonNullable<TransactionDetail>, sentAt: number): void {
   const read = lineSplitOf(txn);
   if (read == null) return;
   const key = lineSplitQueryKey(txn.id);
   const state = client.getQueryState(key);
-  if (state?.data !== undefined && state.dataUpdatedAt >= answeredAt) return;
-  client.setQueryData(key, read, { updatedAt: answeredAt });
+  if (state?.data !== undefined && state.dataUpdatedAt >= sentAt) return;
+  client.setQueryData(key, read, { updatedAt: sentAt });
 }
