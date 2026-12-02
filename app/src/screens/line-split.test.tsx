@@ -25,7 +25,8 @@ vi.mock("../use-books", async (importOriginal) => {
     useInvalidateBooks: () => {
       const invalidate = actual.useInvalidateBooks();
       return async (keys?: readonly string[]) => {
-        if (books.gate != null) {
+        // FLOW-1380: the gate holds only the wait for the split and the line; the company figures refetch behind the leave.
+        if (books.gate != null && keys?.includes("line-split")) {
           books.waiting += 1;
           await books.gate;
         }
@@ -105,6 +106,54 @@ function renderWithSplitRead(fail?: Error) {
     { route: `/transactions/${line.id}/split-category`, client },
   );
   return { refetches };
+}
+
+/** FLOW-1380: an active company-figures read (get_dashboard) whose refetch the test holds open. */
+function DashboardRead({ load }: { load: () => Promise<{ figures: string }> }) {
+  useQuery({ queryKey: ["dashboard"], queryFn: load, staleTime: 30 * 60_000 });
+  return null;
+}
+
+/**
+ * FLOW-1380: the editor over an active split read and an active dashboard read. The dashboard's
+ * refetch answers only when `release` is called; `reads` counts the refetches each read got.
+ */
+function renderWithHeldDashboard() {
+  const line = SAMPLE_EXPENSE_LINE;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["line-split", line.id], { lines: 0 });
+  client.setQueryData(["dashboard"], { figures: "old" });
+  const { api } = recordingApi(line);
+  const reads = { split: 0, dashboard: 0 };
+  let release: () => void = () => undefined;
+  const held = new Promise<{ figures: string }>((resolve) => {
+    release = () => { resolve({ figures: "new" }); };
+  });
+  const loadSplit = () => {
+    reads.split += 1;
+    return Promise.resolve({ lines: 2 });
+  };
+  const loadDashboard = () => {
+    reads.dashboard += 1;
+    return held;
+  };
+  renderWithProviders(
+    <>
+      <SplitRead id={line.id} load={loadSplit} />
+      <DashboardRead load={loadDashboard} />
+      <Routes>
+        <Route
+          path="/transactions/:transactionId/split-category"
+          element={<LineSplitScreen sample={{ line, categories: SAMPLE_SPLIT_CATEGORIES, projects: SAMPLE_SPLIT_PROJECTS, api, parts: expenseParts }} />}
+        />
+        <Route path="/transactions/:transactionId" element={<p>פרטי התנועה</p>} />
+      </Routes>
+    </>,
+    { route: `/transactions/${line.id}/split-category`, client },
+  );
+  // As in renderWithSplitRead: the refetch must run this read, not the screen's disabled sample observer's.
+  client.getQueryCache().find({ queryKey: ["line-split", line.id] })?.setOptions({ queryKey: ["line-split", line.id], queryFn: loadSplit, retry: false });
+  return { client, reads, release: () => { release(); }, lineId: line.id };
 }
 
 const expenseParts: PartDraft[] = [
@@ -191,6 +240,31 @@ describe("split by category editor (FLOW-325)", () => {
     refreshed();
     expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
     expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
+  });
+
+  it("leaves once the split answers while a held get_dashboard refetch is still open (FLOW-1380)", async () => {
+    const probe = renderWithHeldDashboard();
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    // The save does not wait for the company figures: the editor leaves and "saved" is said.
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    // get_dashboard is still invalidated: its refetch started behind the leave and has not answered.
+    await waitFor(() => { expect(probe.reads.dashboard).toBe(1); });
+    expect(probe.client.getQueryState(["dashboard"])?.fetchStatus).toBe("fetching");
+    expect(probe.client.getQueryData(["dashboard"])).toEqual({ figures: "old" });
+    probe.release();
+    await waitFor(() => { expect(probe.client.getQueryData(["dashboard"])).toEqual({ figures: "new" }); });
+  });
+
+  it("the landing page reads the saved split, not the one the editor opened on (FLOW-1380)", async () => {
+    const probe = renderWithHeldDashboard();
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    expect(probe.reads.split).toBe(1);
+    expect(probe.client.getQueryData(["line-split", probe.lineId])).toEqual({ lines: 2 });
+    expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
+    probe.release();
   });
 
   it("a failed write keeps the editor open and refetches no split read (FLOW-1365, FLOW-1373)", async () => {

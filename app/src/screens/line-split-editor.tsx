@@ -104,6 +104,18 @@ export function LineSplitEditor({
   const toast = useToast();
   const goBack = useGoBack();
   const invalidate = useInvalidateBooks();
+  /**
+   * FLOW-1380 (the owner's pick, 2026-12-02: narrow the wait): a save waits for the split and the
+   * line only, so the screen it lands on shows the saved split. `"txn"` is the get_transaction
+   * family: only this line's read is active on the editor, so only it refetches inside the wait.
+   * The company figures (get_dashboard and the rest of LINE_SPLIT_KEYS) go stale and refetch
+   * behind the leave.
+   */
+  async function refreshAfterSave() {
+    const splitWaitKeys = ["line-split", "txn"];
+    void invalidate(LINE_SPLIT_KEYS.filter((key) => !splitWaitKeys.includes(key)));
+    await invalidate(splitWaitKeys);
+  }
   const search = usePreviewSearch();
   const [parts, setParts] = useState<PartDraft[]>(initial.parts);
   const [rest, setRest] = useState<RestDraft>(initial.rest);
@@ -247,7 +259,7 @@ export function LineSplitEditor({
     const previous = amountsPayload(split);
     // FLOW-1373 (the owner's pick, 2026-12-01): waits for the refetch, so the screen it lands on
     // shows the saved split, never the old one under "הפיצול נשמר". A failed refetch does not undo the save.
-    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    await refreshAfterSave();
     // Parts that no longer sum to the line, or a line the server will not split (a clear on a
     // loan split or an open review), cannot be sent back, so there is no ביטול for them.
     const undoable = split?.partsMatch !== false && !blocked;
@@ -275,7 +287,7 @@ export function LineSplitEditor({
       return;
     }
     clearLineDraft(draftId);
-    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    await refreshAfterSave();
     toast.show({ message: "אושר בלי פיצול" });
     leaving.current = true;
     goBack(fallback);
