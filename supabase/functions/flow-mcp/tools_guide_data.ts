@@ -70,6 +70,10 @@ export const TOOL_GROUPS: GuideGroup[] = [
     ],
   },
   {
+    id: "reconcile", title: "Bank reconciliation", summary: "Tie a bank account's lines to its statement, then lock them.",
+    tools: ["start_reconciliation", "clear_reconciliation_lines", "set_reconciliation", "list_reconciliations", "get_reconciliation"],
+  },
+  {
     id: "statements", title: "Accounting statements", summary: "Trial balance, general ledger, journal, cash flow, depreciation schedule and period comparisons.",
     tools: ["get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison"],
   },

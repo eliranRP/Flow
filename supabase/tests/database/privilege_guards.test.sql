@@ -205,6 +205,12 @@ insert into pg_allowed (sig) values
     ('mcp_journal(date,date,uuid,integer,integer)'),
     ('mcp_cash_flow_statement(date,date,uuid)'),
     ('mcp_depreciation_schedule(integer,uuid)'),
+    -- FLOW-1387: bank reconciliation.
+    ('mcp_start_reconciliation(text,text,date,bigint,bigint,boolean)'),
+    ('mcp_clear_reconciliation_lines(text,uuid,uuid[],boolean)'),
+    ('mcp_set_reconciliation(text,uuid,text,text)'),
+    ('mcp_list_reconciliations(text)'),
+    ('mcp_get_reconciliation(uuid)'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),

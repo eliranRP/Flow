@@ -93,6 +93,56 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"bank_reconciliation_lines": {
+                  Row: {
+                    "amount_minor": number,"cash_date": string,"company_id": string,"reconciliation_id": string,"transaction_id": string
+                  }
+                  Insert: {
+                    "amount_minor": number,"cash_date": string,"company_id": string,"reconciliation_id": string,"transaction_id": string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"cash_date"?: string,"company_id"?: string,"reconciliation_id"?: string,"transaction_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_reconciliation_lines_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_reconciliation_lines_line_fkey"
+      columns: ["company_id","transaction_id"]
+isOneToOne: true
+      referencedRelation: "transactions"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "bank_reconciliation_lines_rec_fkey"
+      columns: ["company_id","reconciliation_id"]
+isOneToOne: false
+      referencedRelation: "bank_reconciliations"
+      referencedColumns: ["company_id","id"]
+    }
+                  ]
+                },"bank_reconciliations": {
+                  Row: {
+                    "bank_account_id": string,"company_id": string,"created_at": string,"created_by": string | null,"currency": string,"ending_balance_minor": number,"finished_at": string | null,"finished_by": string | null,"id": string,"opening_balance_minor": number,"statement_date": string,"status": string
+                  }
+                  Insert: {
+                    "bank_account_id": string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"currency": string,"ending_balance_minor": number,"finished_at"?: string | null,"finished_by"?: string | null,"id"?: string,"opening_balance_minor": number,"statement_date": string,"status"?: string
+                  }
+                  Update: {
+                    "bank_account_id"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"ending_balance_minor"?: number,"finished_at"?: string | null,"finished_by"?: string | null,"id"?: string,"opening_balance_minor"?: number,"statement_date"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_reconciliations_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "company_id": string,"created_at": string,"excluded_from_pnl": boolean,"group_name": string | null,"hidden": boolean,"id": string,"in_cash": boolean,"is_default": boolean,"kind": Database["public"]['Enums']["category_kind"],"ledger_account_id": string | null,"loan_part": Database["public"]['Enums']["loan_split_part"] | null,"name": string,"parent_id": string | null,"rehab": boolean | null,"sort_order": number,"updated_at": string
@@ -2291,6 +2341,9 @@ isOneToOne: false
 "mcp_changes_after_close":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: Json
                            },
+"mcp_clear_reconciliation_lines":
+{ Args: { "p_cleared": boolean,"p_idempotency_key": string,"p_reconciliation_id": string,"p_transaction_ids": (string)[] }; Returns: Json
+                           },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -2371,6 +2424,9 @@ isOneToOne: false
 "mcp_get_prepaid_schedule":
 { Args: { "p_schedule_id": string }; Returns: Json
                            },
+"mcp_get_reconciliation":
+{ Args: { "p_reconciliation_id": string }; Returns: Json
+                           },
 "mcp_hide_category":
 { Args: { "p_category_id": string,"p_idempotency_key": string }; Returns: Json
                            },
@@ -2406,6 +2462,9 @@ isOneToOne: false
                            },
 "mcp_list_prepaid_schedules":
 { Args: { "p_status"?: string }; Returns: Json
+                           },
+"mcp_list_reconciliations":
+{ Args: { "p_bank_account_id"?: string }; Returns: Json
                            },
 "mcp_loan_payments":
 { Args: { "p_loan_id": string }; Returns: Json
@@ -2581,6 +2640,9 @@ isOneToOne: false
 "mcp_set_project_investment":
 { Args: { "p_idempotency_key": string,"p_patch": Json,"p_project_id": string }; Returns: Json
                            },
+"mcp_set_reconciliation":
+{ Args: { "p_action": string,"p_idempotency_key": string,"p_reason"?: string,"p_reconciliation_id": string }; Returns: Json
+                           },
 "mcp_set_tax_bracket":
 { Args: { "p_bp": number,"p_idempotency_key": string }; Returns: Json
                            },
@@ -2589,6 +2651,9 @@ isOneToOne: false
                            },
 "mcp_split_line":
 { Args: { "p_idempotency_key": string,"p_parts": Json,"p_transaction_id": string }; Returns: Json
+                           },
+"mcp_start_reconciliation":
+{ Args: { "p_bank_account_id": string,"p_clear_all"?: boolean,"p_ending_balance_minor": number,"p_idempotency_key": string,"p_opening_balance_minor"?: number,"p_statement_date": string }; Returns: Json
                            },
 "mcp_sync_bank_begin":
 { Args: { "p_idempotency_key": string }; Returns: Json

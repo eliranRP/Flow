@@ -558,6 +558,50 @@ Owner only. Moving the date back, or `null`, reopens closed months and needs `re
 
 [FLOW-1166](../backlog/tasks/FLOW-1166.md). Owner or editor. Keeps a line in the closed period as it is: the held bank or SUMIT change becomes left and the line's `closed_month_change` item is approved. The same change does not open the item again; a different change from a later sync does. A left change stays set aside, also after the closed date moves back: the next sync does not apply it, and the provider sending the same change again does not bring it in either ([FLOW-1197](../backlog/tasks/FLOW-1197.md)). A different change the provider sends later is applied as usual and replaces the left one. To take the change instead, undo the leave first (`undo` `held_change_left`, which puts it back to held), then move the closed date back with `set_books_closed_through`: the next sync applies it. Refused: `review item not found` (no held change on the line, another company's line, or a review id in place of the line's). Output `data`: `{ "transaction_id", "review_id", "state": "left", "undo_kind": "held_change_left" }`; undo `held_change_left` takes the line's id and puts the change back to held with its item open, while the change still reads as left (`conflict` once a newer change replaced it).
 
+## Bank reconciliation · FLOW-1387
+
+Decision [0276](../decisions/0276-bank-reconciliation.md). A Mercury account's statement: `bank_account_id` is an account id from `list_bank_connections`. Writes need owner or editor and an `idempotency_key`; reads any member. A finished statement locks its cleared lines' money against a person (`the line is reconciled`); their category and project stay free, and a bank sync's later change shows in `changed_since`.
+
+### start_reconciliation
+
+```json
+{ "idempotency_key": "rec-1", "bank_account_id": "<account id>", "statement_date": "2026-03-31", "ending_balance_minor": 350000, "opening_balance_minor": 100000, "clear_all": true }
+```
+
+`opening_balance_minor` is required for the account's first statement and is the previous statement's ending balance afterwards. `clear_all` (default true) clears every line on the statement. Refused: `bank account not found`, `a reconciliation of this account is open`, `the statement date is after today`, `the statement date is not after the last reconciliation`, `the first reconciliation needs opening_balance_minor`, `opening_balance_minor must be the last reconciliation's ending balance`. Output `data`: the reconciliation (`reconciliation_id`, `bank_account_id`, `currency`, `statement_date`, `status`, `opening_balance_minor`, `cleared_minor`, `cleared_count`, `ending_balance_minor`, `difference_minor`, `finished_at`, `finished_by_name`, `changed_since`, `created_at`) and `undo_kind` `reconcile_start`.
+
+### clear_reconciliation_lines
+
+```json
+{ "idempotency_key": "rec-2", "reconciliation_id": "<id>", "transaction_ids": ["<line>"], "cleared": false }
+```
+
+Refused: `reconciliation not found`, `the reconciliation is finished`, `a line is not on this account's statement`. Undo `reconcile_clear`.
+
+### set_reconciliation
+
+```json
+{ "idempotency_key": "rec-3", "reconciliation_id": "<id>", "action": "reopen", "reason": "Example bank corrected a fee" }
+```
+
+`action` `finish` (refused while `difference_minor` is not 0: `the reconciliation does not balance`), `reopen` (the latest finished statement only, `reason` 3 to 200 characters required: `reopen the later reconciliation first`) or `delete` (an open one). Undo `reconcile_finish`, `reconcile_reopen` or `reconcile_delete`.
+
+### list_reconciliations
+
+```json
+{ "bank_account_id": "<optional>" }
+```
+
+`reconciliations[]` and `unreconciled_before_last[]` (lines on or before an account's last finished statement that no statement cleared).
+
+### get_reconciliation
+
+```json
+{ "reconciliation_id": "<id>" }
+```
+
+The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`). `not_found` for another company's or an unknown id.
+
 ## Accounting statements · FLOW-1386
 
 Decision [0275](../decisions/0275-ledger-reports.md). MCP only; any member reads. Every report reads the ledger legs of posted lines that are not removed, by each line's date (as `get_balance_sheet`), per currency, never converted. `debit_minor` and `credit_minor` are both positive. A report narrowed to one project can read unbalanced when a journal entry spans projects.

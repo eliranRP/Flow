@@ -56,14 +56,14 @@ export const READ_TOOL_NAMES = [
   "get_cash_years",
   "get_cash_lines",
   "get_started", "match_lines", "get_forecast", ...FORECAST_READS, "get_project_forecast_edits", "get_company_next_month_inputs", "list_bank_connections", "list_transfer_matches",
-  "list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", "list_prepaid_schedules", "get_prepaid_schedule", "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset", "get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison", "get_weekly_summary", "get_transaction_thread",
+  "list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", "list_prepaid_schedules", "get_prepaid_schedule", "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset", "get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison", "list_reconciliations", "get_reconciliation", "get_weekly_summary", "get_transaction_thread",
 ] as const;
 
 /** Read tool that a write-only token may also call: it polls that token's own sync job. */
 export const SYNC_STATUS_TOOL = "get_sync_status";
 
 export const WRITE_TOOL_NAMES = [
-  "create_manual_entry", "book_line", "create_journal_entry", "update_journal_entry", "set_journal_entry_leg_project", "set_category_account", "create_account", "update_account", "archive_account", "restore_account", "merge_account", "create_prepaid_schedule", "attach_prepaid_refund", "update_prepaid_schedule", "end_prepaid_schedule", "delete_prepaid_schedule", "set_books_closed_through", "reverse_journal_entry", "create_fixed_asset", "update_fixed_asset", "dispose_fixed_asset", "delete_fixed_asset",
+  "create_manual_entry", "book_line", "create_journal_entry", "update_journal_entry", "set_journal_entry_leg_project", "set_category_account", "create_account", "update_account", "archive_account", "restore_account", "merge_account", "create_prepaid_schedule", "attach_prepaid_refund", "update_prepaid_schedule", "end_prepaid_schedule", "delete_prepaid_schedule", "set_books_closed_through", "reverse_journal_entry", "create_fixed_asset", "update_fixed_asset", "dispose_fixed_asset", "delete_fixed_asset", "start_reconciliation", "clear_reconciliation_lines", "set_reconciliation",
   "attach_document",
   "add_transaction_note", "edit_transaction_note", "remove_transaction_note", "remove_transaction_file",
   "assign_expense",
