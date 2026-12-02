@@ -305,6 +305,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
 | <a id="flow-1388"></a>[FLOW-1388](tasks/FLOW-1388.md) | The extended reports as files in export_report | MCP |
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
+| <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
 
 ## Transactions and app UX
 

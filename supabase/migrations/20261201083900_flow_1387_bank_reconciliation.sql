@@ -63,6 +63,8 @@ create table public.bank_reconciliation_lines (
     references public.transactions (company_id, id) on delete cascade
 );
 
+create index bank_reconciliation_lines_rec_idx on public.bank_reconciliation_lines (company_id, reconciliation_id);
+
 comment on table public.bank_reconciliation_lines is
   'FLOW-1387: a line cleared on a statement, with its amount and cash date as cleared (a later sync change shows against them).';
 
