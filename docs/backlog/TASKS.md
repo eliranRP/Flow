@@ -303,6 +303,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1385"></a>[FLOW-1385](tasks/FLOW-1385.md) | Depreciation tracking: fixed assets that post their own depreciation | MCP + DB |
 | <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
+| <a id="flow-1388"></a>[FLOW-1388](tasks/FLOW-1388.md) | The extended reports as files in export_report | MCP |
 
 ## Transactions and app UX
 

@@ -199,6 +199,12 @@ insert into pg_allowed (sig) values
     ('mcp_delete_fixed_asset(text,uuid)'),
     ('mcp_list_fixed_assets(text,uuid)'),
     ('mcp_get_fixed_asset(uuid)'),
+    -- FLOW-1386: the extended reports.
+    ('mcp_trial_balance(date,date,uuid)'),
+    ('mcp_general_ledger(date,date,uuid,uuid,text,integer,integer)'),
+    ('mcp_journal(date,date,uuid,integer,integer)'),
+    ('mcp_cash_flow_statement(date,date,uuid)'),
+    ('mcp_depreciation_schedule(integer,uuid)'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),

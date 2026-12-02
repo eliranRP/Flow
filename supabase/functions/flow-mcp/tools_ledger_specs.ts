@@ -4,6 +4,7 @@
 // set_journal_entry_leg_project, listed in tools_specs.ts. Split out of it to keep it under the file-size limit.
 import { AUDIT_READ_SPECS, AUDIT_WRITE_SPECS } from "./tools_audit_specs.ts";
 import { DEPRECIATION_READ_SPECS, DEPRECIATION_WRITE_SPECS } from "./tools_depreciation_specs.ts";
+import { REPORT_EXT_SPECS } from "./tools_reports_ext_specs.ts";
 import { PREPAID_READ_SPECS, PREPAID_WRITE_SPECS } from "./tools_prepaid_specs.ts";
 
 function spec(name: string, description: string, properties: Record<string, unknown>, write: boolean) {
@@ -61,6 +62,7 @@ export const LEDGER_READ_SPECS = [
   ...PREPAID_READ_SPECS,
   ...AUDIT_READ_SPECS,
   ...DEPRECIATION_READ_SPECS,
+  ...REPORT_EXT_SPECS,
 ];
 
 export const LEDGER_WRITE_SPECS = [

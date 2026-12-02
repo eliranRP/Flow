@@ -70,6 +70,10 @@ export const TOOL_GROUPS: GuideGroup[] = [
     ],
   },
   {
+    id: "statements", title: "Accounting statements", summary: "Trial balance, general ledger, journal, cash flow, depreciation schedule and period comparisons.",
+    tools: ["get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison"],
+  },
+  {
     id: "depreciation", title: "Fixed assets and depreciation", summary: "Depreciate buildings, improvements and equipment by the US tax schedules, posted monthly.",
     tools: ["create_fixed_asset", "update_fixed_asset", "dispose_fixed_asset", "delete_fixed_asset", "list_fixed_assets", "get_fixed_asset"],
   },

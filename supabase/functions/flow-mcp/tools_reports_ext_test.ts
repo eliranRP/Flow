@@ -1,0 +1,116 @@
+// Flow MCP tests: the extended reports (FLOW-1386, decision 0275) map their arguments, refuse bad
+// periods before any read, and compose the period comparisons from the existing statements.
+import { assertEquals } from "jsr:@std/assert@1";
+import { callTool } from "./tools.ts";
+import type { ToolResult } from "./tools_args.ts";
+import { monthsOf } from "./tools_reports_ext.ts";
+import { rpcOf } from "./tools_test_support.ts";
+
+const okOf = (r: ToolResult) => r.structuredContent.ok;
+const dataOf = (r: ToolResult) => (r.structuredContent.ok ? r.structuredContent.data : null) as Record<string, unknown>;
+const errorOf = (r: ToolResult) => r.structuredContent.ok ? null : r.structuredContent.error;
+
+function pnl(income: number, expense: number, repairs: number) {
+  return {
+    basis: "cash",
+    projects: [],
+    currencies: [{
+      currency: "USD",
+      income_minor: income,
+      expense_minor: expense,
+      net_minor: income - expense,
+      income: [{ id: "c-rent", name: "Example rent", amount_minor: income }],
+      expense: [{ id: "c-repairs", name: "Example repairs", amount_minor: repairs }, { id: "c-tax", name: "Example tax", amount_minor: expense - repairs }],
+    }],
+  };
+}
+
+Deno.test("the SQL reports map their arguments and refuse a bad period before any read", async () => {
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: { currencies: [] } }));
+  await callTool("get_trial_balance", { as_of: "2026-06-30" }, ["read"], rpc);
+  assertEquals(calls.at(-1), { name: "mcp_trial_balance", body: { p_as_of: "2026-06-30", p_year_start: null, p_project_id: null } });
+  await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30", currency: "USD", limit: 10 }, ["read"], rpc);
+  assertEquals(calls.at(-1), {
+    name: "mcp_general_ledger",
+    body: { p_from: "2026-01-01", p_to: "2026-06-30", p_account_id: null, p_project_id: null, p_currency: "USD", p_limit: 10, p_offset: 0 },
+  });
+  await callTool("get_cash_flow_statement", { from: "2026-01-01", to: "2026-06-30" }, ["read"], rpc);
+  assertEquals(calls.at(-1)?.name, "mcp_cash_flow_statement");
+  await callTool("get_depreciation_schedule", { year: 2026 }, ["read"], rpc);
+  assertEquals(calls.at(-1), { name: "mcp_depreciation_schedule", body: { p_year: 2026, p_project_id: null } });
+  const before = calls.length;
+  for (
+    const [name, args] of [
+      ["get_general_ledger", { from: "2026-06-30", to: "2026-01-01" }],
+      ["get_journal", { from: "2026-01-01" }],
+      ["get_cash_flow_statement", { from: "2026-02-30", to: "2026-03-01" }],
+      ["get_trial_balance", { as_of: "2026-01-01", year_start: "2026-02-01" }],
+      ["get_depreciation_schedule", { year: 1900 }],
+      ["get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "quarters" }],
+    ] as const
+  ) {
+    assertEquals(errorOf(await callTool(name, args as Record<string, unknown>, ["read"], rpc))?.code, "validation", name);
+  }
+  assertEquals(calls.length, before);
+});
+
+Deno.test("get_general_ledger: an unknown account is not_found", async () => {
+  const { rpc } = rpcOf(() => ({ status: 200, json: null }));
+  const r = await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30", account_id: "44444444-4444-4444-8444-444444444444" }, ["read"], rpc);
+  assertEquals(errorOf(r)?.code, "not_found");
+});
+
+Deno.test("get_pnl_comparison: previous_year reads the same dates a year earlier and gives each change", async () => {
+  const { calls, rpc } = rpcOf((_name, body) => ({ status: 200, json: body.p_from === "2026-01-01" ? pnl(300000, 100000, 40000) : pnl(200000, 120000, 70000) }));
+  const r = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "previous_year" }, ["read"], rpc);
+  assertEquals(okOf(r), true);
+  assertEquals(calls.map((c) => [c.body.p_from, c.body.p_to]), [["2026-01-01", "2026-03-31"], ["2025-01-01", "2025-03-31"]]);
+  const usd = (dataOf(r).currencies as Record<string, unknown>[])[0];
+  assertEquals(usd.net, { current_minor: 200000, previous_minor: 80000, change_minor: 120000, change_percent: 150 });
+  const lines = usd.lines as Record<string, unknown>[];
+  assertEquals(lines[0], { kind: "income", category_id: "c-rent", name: "Example rent", current_minor: 300000, previous_minor: 200000, change_minor: 100000, change_percent: 50 });
+  assertEquals(lines.find((l) => l.name === "Example repairs")?.change_minor, -30000);
+});
+
+Deno.test("get_pnl_comparison: previous_period is the same number of days just before", async () => {
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: pnl(1, 0, 0) }));
+  await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-03-31", compare: "previous_period" }, ["read"], rpc);
+  assertEquals(calls.map((c) => [c.body.p_from, c.body.p_to]), [["2026-03-01", "2026-03-31"], ["2026-01-29", "2026-02-28"]]);
+});
+
+Deno.test("get_pnl_comparison: months gives one column per month, clipped to the period", async () => {
+  assertEquals(monthsOf("2026-01-15", "2026-03-10"), [
+    { from: "2026-01-15", to: "2026-01-31", month: "2026-01" },
+    { from: "2026-02-01", to: "2026-02-28", month: "2026-02" },
+    { from: "2026-03-01", to: "2026-03-10", month: "2026-03" },
+  ]);
+  const { rpc } = rpcOf((_name, body) => ({ status: 200, json: pnl(body.p_from === "2026-02-01" ? 500 : 100, 0, 0) }));
+  const r = await callTool("get_pnl_comparison", { from: "2026-01-15", to: "2026-03-10", compare: "months" }, ["read"], rpc);
+  const usd = (dataOf(r).currencies as Record<string, unknown>[])[0];
+  assertEquals(usd.income_minor, [100, 500, 100]);
+  assertEquals(errorOf(await callTool("get_pnl_comparison", { from: "2024-01-01", to: "2026-03-10", compare: "months" }, ["read"], rpc))?.code, "validation");
+});
+
+Deno.test("get_balance_sheet_comparison gives each account's change", async () => {
+  const sheet = (property: number) => ({
+    currencies: [{
+      currency: "USD",
+      assets: { total_minor: property, accounts: [{ account_id: "a-prop", name: "Property", balance_minor: property }] },
+      liabilities: { total_minor: 0, accounts: [] },
+      equity: { total_minor: 0, accounts: [] },
+      retained_earnings_minor: property,
+    }],
+  });
+  const { rpc } = rpcOf((_name, body) => ({ status: 200, json: sheet(body.p_as_of === "2026-06-30" ? 300 : 200) }));
+  const r = await callTool("get_balance_sheet_comparison", { as_of: "2026-06-30", compare_as_of: "2025-12-31" }, ["read"], rpc);
+  const usd = (dataOf(r).currencies as Record<string, unknown>[])[0];
+  assertEquals((usd.accounts as Record<string, unknown>[])[0], {
+    section: "assets",
+    account_id: "a-prop",
+    name: "Property",
+    current_minor: 300,
+    previous_minor: 200,
+    change_minor: 100,
+    change_percent: 50,
+  });
+});
