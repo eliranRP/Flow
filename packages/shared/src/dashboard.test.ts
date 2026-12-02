@@ -7,6 +7,7 @@ import {
   projectDetailSchema,
   projectGroupDetailSchema,
   reviewRowSchema,
+  transactionDetailSchema,
 } from "./dashboard";
 import type { Database } from "./database.types.ts";
 
@@ -325,5 +326,42 @@ describe("mercuryStatusSchema", () => {
       skip_account_ids: null,
     };
     expect(Object.keys(mercuryStatusSchema.shape).sort()).toEqual(Object.keys(row).sort());
+  });
+});
+
+describe("transactionDetailSchema line_split (FLOW-1377)", () => {
+  const line = {
+    id: "t1",
+    description: "Rent deposit",
+    direction: "income",
+    doc_date: "2026-06-27",
+    amount_gross: 50000,
+    amount_net: 50000,
+    vat_amount: 0,
+    vat_status: "source",
+    source: "manual",
+    project_name: null,
+    category_name: null,
+    supplier_name: null,
+    customer_name: null,
+  };
+
+  it("is missing for a line with no split parts", () => {
+    expect(transactionDetailSchema.parse(line)?.line_split).toBeUndefined();
+  });
+
+  it("carries a split line's parts and whether they add up", () => {
+    const parsed = transactionDetailSchema.parse({
+      ...line,
+      line_split: { parts: [{ category_id: "c1", amount_minor: 10000 }, { category_id: "c1", amount_minor: 40000, rest: true }], parts_match: true },
+    });
+    expect(parsed?.line_split?.parts).toHaveLength(2);
+    expect(parsed?.line_split?.parts_match).toBe(true);
+  });
+
+  it("reads an unreadable line_split as null (unknown), and keeps the rest of the line", () => {
+    const parsed = transactionDetailSchema.parse({ ...line, line_split: { parts: "nope" } });
+    expect(parsed?.line_split).toBeNull();
+    expect(parsed?.description).toBe("Rent deposit");
   });
 });

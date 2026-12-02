@@ -10,7 +10,7 @@ import type {
   TransactionDetail,
   UnpaidRow,
 } from "@flow/shared";
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { createContext, createElement, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { loadReadSchemas } from "./load-read-schemas";
 import { readyClient, type Ctx } from "./ready-client";
@@ -323,13 +323,29 @@ export function useProjectWaitingQuery(projectId: string) {
 export function transactionQueryOptions(preview: HomePreview, transactionId: string) {
   return {
     queryKey: ["txn", preview, transactionId],
-    queryFn: async (): Promise<TransactionDetail> => {
+    queryFn: async ({ client }: QueryFunctionContext): Promise<TransactionDetail> => {
       const supabase = await readyClient();
       const { data, error } = await supabase.rpc("get_transaction", { p_id: transactionId });
       if (error) throw error;
-      return (await loadReadSchemas()).transactionDetailSchema.parse(data);
+      const answeredAt = Date.now();
+      const detail = (await loadReadSchemas()).transactionDetailSchema.parse(data);
+      if (detail != null) await seedLineSplit(client, detail, answeredAt);
+      return detail;
     },
   };
+}
+
+/**
+ * FLOW-1377: the answer carries a split line's parts, so the split editor finds `["line-split", id]`
+ * filled and sends no `get_line_split`. Loaded on demand (it reads the parts with zod, which Home's
+ * first load does not carry). A seed that fails leaves the editor to read the parts itself.
+ */
+async function seedLineSplit(client: QueryClient, detail: NonNullable<TransactionDetail>, answeredAt: number): Promise<void> {
+  try {
+    (await import("./txn-line-split")).seedLineSplit(client, detail, answeredAt);
+  } catch {
+    // Not a failed read: the card is fine without it.
+  }
 }
 
 export function useTransactionQuery(transactionId: string) {
