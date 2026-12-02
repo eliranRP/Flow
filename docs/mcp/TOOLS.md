@@ -162,7 +162,7 @@ An argument the tool does not take is `validation` with the message `<field>: un
 
 `code` is `forbidden`, `validation`, `not_found`, `conflict`, `already_closed`, `refused`, or `unavailable`. `forbidden` is a token whose scope does not allow the tool. `conflict` has three causes: an `idempotency_key` already used with another tool or other input; an undo of a row that changed since the write (its project, category, `pnl_role`, shares, parts, name or flag differ from the snapshot in `private.mcp_writes`); and an undo that would delete a project or category something still points at (see `create_project`). An undo of `reassign` is also `conflict`, with the message `line changed since`, when the line's filing (its provenance flags, shares or overhead as well) changed since the filing (FLOW-1166); a `loan_split` undo then leaves the line's project as it is (`project_restored` false). An undo of `loan_detach` is also `conflict` when the line was matched again, its parts no longer fit, or a demand loan has a later payment matched (see `detach_loan_payment`). Nothing is written, and the message is `conflict`. `unavailable` with message `retry` is a deadlock, serialization failure or lock timeout. It is not stored, so the same idempotency key can be sent again. In a batch tool (`create_categories`, `create_projects`, `set_lines_pnl`, `assign_expenses`, `undo_batch`) such a row reads code `unavailable` inside the stored batch response, so send that row again under a new key. `stale` is not a tool code. It is the app's אישור path only, when the shown project or category differs from the stored row.
 
-`refused` messages are only the `resolve_review` refusals: `no company`, `unknown review action`, `review item not found`, `shared costs are split, not assigned to one project`, `category is required`, `project or category not found`, `category kind must match the direction`, `project and category are required`, plus `transaction not found`, `category not found`, `project name is too short`, `project already exists`, `category name is too short`, `category already exists`, `unknown category kind`, `in use`, `loan category is fixed`, `project not found`, `parts must sum to the line`, `line has a loan split`, `line has a split by category`, `line has an open review`, `category does not fit the loan part`, `attach_loan_payment`'s `parts don't add up`, `not enough schedule rows`, `fees exceed the line` and `fees category required` ([0130](../decisions/0130-loan-fees-installments.md)), `rate before the loan start`, `rate not found`, `a demand loan has no schedule rows`, `payment before the loan start` and `a later payment is already attached` ([0132](../decisions/0132-loan-kinds-rates.md)), `line has no loan split` ([0136](../decisions/0136-loan-unmatch.md)), `payment has no such part`, `switch before the loan start`, `switch not found` and `a loan payment is an expense line` ([0227](../decisions/0227-loan-part-category-override.md)), `journal entry is fixed`, `a journal entry has no bank leg`, `a journal entry takes category and balance-sheet accounts`, `a journal entry needs a leg in the P&L` and `a journal entry must change the P&L` ([0228](../decisions/0228-journal-entries.md)), `the category posts to Suspense`, `the category is counted in the P&L`, `a loan part category posts by its part` and `a category posts only to a balance-sheet account` ([0231](../decisions/0231-journal-income-category-account.md)), and `The write was refused.` The database's own loan split checks come out in these words too: a part's category that does not fit is `category does not fit the loan part`, parts that do not add up or are not interest, escrow and principal once each `invalid loan parts`, another currency `loan currency mismatch`, and principal past the balance `loan balance exceeded` (before 0227 they were `The write was refused.`) An undo id that is not in `private.mcp_writes` for this user is `not_found`. A row that is missing or belongs to another company is answered the same way on every tool: write tools return `refused` with a `... not found` message, and read tools and `undo` return `not_found`. Neither says whether the id exists in another company.
+`refused` messages are only the `resolve_review` refusals: `no company`, `unknown review action`, `review item not found`, `shared costs are split, not assigned to one project`, `category is required`, `project or category not found`, `category kind must match the direction`, `project and category are required`, plus `transaction not found`, `category not found`, `project name is too short`, `project already exists`, `category name is too short`, `category already exists`, `unknown category kind`, `in use`, `loan category is fixed`, `project not found`, `parts must sum to the line`, `line has a loan split`, `line has a split by category`, `line has an open review`, `category does not fit the loan part`, `attach_loan_payment`'s `parts don't add up`, `not enough schedule rows`, `fees exceed the line` and `fees category required` ([0130](../decisions/0130-loan-fees-installments.md)), `rate before the loan start`, `rate not found`, `a demand loan has no schedule rows`, `payment before the loan start` and `a later payment is already attached` ([0132](../decisions/0132-loan-kinds-rates.md)), `line has no loan split` ([0136](../decisions/0136-loan-unmatch.md)), `payment has no such part`, `switch before the loan start`, `switch not found` and `a loan payment is an expense line` ([0227](../decisions/0227-loan-part-category-override.md)), `journal entry is fixed`, `a journal entry has no bank leg`, `a journal entry takes category and balance-sheet accounts`, `a journal entry needs a leg in the P&L` and `a journal entry must change the P&L` ([0228](../decisions/0228-journal-entries.md)), `a reason is required to reopen closed books`, `the entry is already reversed` and `not a journal entry` ([0272](../decisions/0272-audit-trail.md)), `the category posts to Suspense`, `the category is counted in the P&L`, `a loan part category posts by its part` and `a category posts only to a balance-sheet account` ([0231](../decisions/0231-journal-income-category-account.md)), and `The write was refused.` The database's own loan split checks come out in these words too: a part's category that does not fit is `category does not fit the loan part`, parts that do not add up or are not interest, escrow and principal once each `invalid loan parts`, another currency `loan currency mismatch`, and principal past the balance `loan balance exceeded` (before 0227 they were `The write was refused.`) An undo id that is not in `private.mcp_writes` for this user is `not_found`. A row that is missing or belongs to another company is answered the same way on every tool: write tools return `refused` with a `... not found` message, and read tools and `undo` return `not_found`. Neither says whether the id exists in another company.
 
 Writes take `idempotency_key` (1–128 characters). The token id on the audit row comes from the JWT claim `mcp_tid`, not from this object.
 
@@ -545,9 +545,10 @@ Removes every posted entry and the schedule, and restores the payment and refund
 
 ```json
 { "idempotency_key": "close-1", "date": "2026-03-31" }
+{ "idempotency_key": "open-1", "date": "2026-02-28", "reason": "Example late bank fee for March" }
 ```
 
-Owner only. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
+Owner only. Moving the date back, or `null`, reopens closed months and needs `reason` (3 to 200 characters), kept in the audit trail ([FLOW-1383](../decisions/0272-audit-trail.md)); on a close it is optional. Refused without one: `a reason is required to reopen closed books`. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "reason" (only when given), "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
 
 ### leave_held_change
 
@@ -556,6 +557,52 @@ Owner only. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that 
 ```
 
 [FLOW-1166](../backlog/tasks/FLOW-1166.md). Owner or editor. Keeps a line in the closed period as it is: the held bank or SUMIT change becomes left and the line's `closed_month_change` item is approved. The same change does not open the item again; a different change from a later sync does. A left change stays set aside, also after the closed date moves back: the next sync does not apply it, and the provider sending the same change again does not bring it in either ([FLOW-1197](../backlog/tasks/FLOW-1197.md)). A different change the provider sends later is applied as usual and replaces the left one. To take the change instead, undo the leave first (`undo` `held_change_left`, which puts it back to held), then move the closed date back with `set_books_closed_through`: the next sync applies it. Refused: `review item not found` (no held change on the line, another company's line, or a review id in place of the line's). Output `data`: `{ "transaction_id", "review_id", "state": "left", "undo_kind": "held_change_left" }`; undo `held_change_left` takes the line's id and puts the change back to held with its item open, while the change still reads as left (`conflict` once a newer change replaced it).
+
+## Audit trail · FLOW-1383
+
+Decision [0272](../decisions/0272-audit-trail.md). Every change to the books is logged: by whom (`actor_kind` `user` for the app, `mcp` for a token with `source` `mcp:<credential id>`, `system` for the bank sync, a scheduled job or a migration, with `source` such as `service_role` or `pg_cron`), when, and from which value to which. An update keeps only the changed columns (`old_values`, `new_values`); an insert the whole new row; a delete the whole old row. Encrypted keys are never stored. The log is append-only for every role, kept 7 years (also after the company is deleted), and sealed every 5 minutes into a sha256 chain per company. Reads: any member. Rows logged before 2026-12-02 have no values.
+
+Each entry: `{ "id", "at", "actor_kind", "actor_id", "actor_name", "source", "action", "entity", "entity_id", "reason", "closed_period", "old_values", "new_values", "sealed", "chain_seq" }`.
+
+### get_audit_log
+
+```json
+{ "entity": "transactions", "entity_id": "<optional row id>", "actor_kind": "system", "action": "update", "from": "2026-11-01", "to": "2026-11-30", "limit": 50, "offset": 0 }
+```
+
+Every filter is optional. `from` and `to` are the day of the change, inclusive. `limit` 1 to 200 (default 50). Output `data`: `{ "entries", "has_more", "limit", "offset" }`, newest first.
+
+### get_record_history
+
+```json
+{ "transaction_id": "<line id>", "limit": 200 }
+```
+
+The line and every row that points at it (split and loan parts, its journal entry, files, notes, invoice links, transfer matches, review rows), oldest first. `limit` 1 to 1000. Output `data`: `{ "transaction_id", "entries", "truncated" }`. `not_found` for another company's line or an id with no history.
+
+### verify_audit_trail
+
+```json
+{}
+```
+
+Recomputes the company's chain. Output `data`: `{ "ok", "checked", "first_seq", "last_seq", "unsealed", "first_bad_seq", "first_bad_id", "company_id" }`. `ok` false means an entry was changed or removed outside the app: tell the owner at once.
+
+### get_changes_after_close
+
+```json
+{ "limit": 50, "offset": 0 }
+```
+
+Writes to rows dated on or before the books-closed date at the time (`closed_period` true), and every move of the books-closed date (entity `companies`, with the reason of a reopen), newest first. Output `data`: `{ "books_closed_through", "entries", "has_more", "limit", "offset" }`.
+
+### reverse_journal_entry
+
+```json
+{ "idempotency_key": "rev-1", "journal_entry_id": "<entry line id>", "date": "2026-02-01", "reason": "Example booked on the wrong property" }
+```
+
+Owner or editor. Posts the entry's legs with the opposite sign as a new journal entry on `date` (default today, after the books-closed date), so the two net to zero; the original stays. The reversal keeps the original's direction (a reversed expense is a negative expense). Its description is `Reversal: ` and the original's, its reference `REV ` and the original's. One reversal per entry. Refused: `transaction not found`, `not a journal entry`, `the entry belongs to a prepaid schedule`, `the entry is already reversed`, and `create_journal_entry`'s refusals (`the books are closed through YYYY-MM-DD`). Output `data`: `create_journal_entry`'s fields for the new entry plus `{ "reverses_id", "reason", "undo_kind": "journal_entry" }`; undo `journal_entry` takes the reversal's id.
 
 ## Lines from the add sheet · FLOW-369
 

@@ -82,22 +82,16 @@ isOneToOne: false
                   ]
                 },"audit_log": {
                   Row: {
-                    "action": string,"actor_id": string,"company_id": string,"created_at": string,"entity": string,"entity_id": string | null,"id": number,"meta": NonNullable<Json>
+                    "action": string,"actor_id": string | null,"actor_kind": string,"chain_seq": number | null,"company_id": string,"created_at": string,"entity": string,"entity_id": string | null,"id": number,"meta": NonNullable<Json>,"new_values": Json | null,"old_values": Json | null,"prev_hash": string | null,"row_hash": string | null,"sealed_at": string | null,"source": string | null
                   }
                   Insert: {
-                    "action": string,"actor_id": string,"company_id": string,"created_at"?: string,"entity": string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>
+                    "action": string,"actor_id"?: string | null,"actor_kind"?: string,"chain_seq"?: number | null,"company_id": string,"created_at"?: string,"entity": string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>,"new_values"?: Json | null,"old_values"?: Json | null,"prev_hash"?: string | null,"row_hash"?: string | null,"sealed_at"?: string | null,"source"?: string | null
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string,"company_id"?: string,"created_at"?: string,"entity"?: string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>
+                    "action"?: string,"actor_id"?: string | null,"actor_kind"?: string,"chain_seq"?: number | null,"company_id"?: string,"created_at"?: string,"entity"?: string,"entity_id"?: string | null,"id"?: never,"meta"?: NonNullable<Json>,"new_values"?: Json | null,"old_values"?: Json | null,"prev_hash"?: string | null,"row_hash"?: string | null,"sealed_at"?: string | null,"source"?: string | null
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "audit_log_company_id_fkey"
-      columns: ["company_id"]
-isOneToOne: false
-      referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"categories": {
                   Row: {
@@ -565,13 +559,13 @@ isOneToOne: false
                   ]
                 },"journal_entries": {
                   Row: {
-                    "company_id": string,"created_at": string,"created_by": string | null,"reason": string | null,"reference": string | null,"transaction_id": string,"updated_at": string | null,"updated_by": string | null,"version": number
+                    "company_id": string,"created_at": string,"created_by": string | null,"reason": string | null,"reference": string | null,"reverses_id": string | null,"transaction_id": string,"updated_at": string | null,"updated_by": string | null,"version": number
                   }
                   Insert: {
-                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"reason"?: string | null,"reference"?: string | null,"transaction_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"version"?: number
+                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"reason"?: string | null,"reference"?: string | null,"reverses_id"?: string | null,"transaction_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"reason"?: string | null,"reference"?: string | null,"transaction_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"version"?: number
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"reason"?: string | null,"reference"?: string | null,"reverses_id"?: string | null,"transaction_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -2211,6 +2205,9 @@ isOneToOne: false
 "mcp_attach_prepaid_refund":
 { Args: { "p_amount_minor"?: number,"p_idempotency_key": string,"p_schedule_id": string,"p_transaction_id": string }; Returns: Json
                            },
+"mcp_audit_log":
+{ Args: { "p_action"?: string,"p_actor_kind"?: string,"p_entity"?: string,"p_entity_id"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: Json
+                           },
 "mcp_balance_sheet":
 { Args: { "p_as_of"?: string,"p_project_id"?: string }; Returns: Json
                            },
@@ -2219,6 +2216,9 @@ isOneToOne: false
                            },
 "mcp_book_line":
 { Args: { "p_currency": string,"p_description": string,"p_direction": string,"p_doc_date": string,"p_idempotency_key": string,"p_legs": Json,"p_project_id"?: string,"p_transaction_id"?: string }; Returns: Json
+                           },
+"mcp_changes_after_close":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: Json
                            },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2327,6 +2327,9 @@ isOneToOne: false
 "mcp_reassign_recurring_charge":
 { Args: { "p_category_id": string,"p_charge_project_id": string,"p_currency": string,"p_direction": string,"p_idempotency_key": string,"p_party_id": string,"p_project_id": string }; Returns: Json
                            },
+"mcp_record_history":
+{ Args: { "p_limit"?: number,"p_transaction_id": string }; Returns: Json
+                           },
 "mcp_refile_utility_refund":
 { Args: { "p_bill_transaction_id": string,"p_idempotency_key": string,"p_payment_transaction_id": string }; Returns: Json
                            },
@@ -2369,6 +2372,9 @@ isOneToOne: false
 "mcp_restore_project_forecast_row":
 { Args: { "p_idempotency_key": string,"p_month": string,"p_project_id": string,"p_row_key": string }; Returns: Json
                            },
+"mcp_reverse_journal_entry":
+{ Args: { "p_doc_date"?: string,"p_idempotency_key": string,"p_journal_entry_id": string,"p_reason"?: string }; Returns: Json
+                           },
 "mcp_review_anomalies":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2376,7 +2382,7 @@ isOneToOne: false
 { Args: { "p_account_ids": (string)[],"p_from"?: string,"p_idempotency_key": string,"p_slot": number }; Returns: Json
                            },
 "mcp_set_books_closed_through":
-{ Args: { "p_date": string,"p_idempotency_key": string }; Returns: Json
+{ Args: { "p_date": string,"p_idempotency_key": string,"p_reason"?: string }; Returns: Json
                            },
 "mcp_set_cash_basis":
 { Args: { "p_basis": string,"p_idempotency_key": string }; Returns: Json
@@ -2521,6 +2527,9 @@ isOneToOne: false
                            },
 "mcp_update_project":
 { Args: { "p_id": string,"p_idempotency_key": string,"p_patch": Json }; Returns: Json
+                           },
+"mcp_verify_audit_trail":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merge_category":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined

@@ -321,7 +321,7 @@ Deno.test("set_books_closed_through takes a real date, or null to open the books
   );
   assertEquals(calls.at(-1), {
     name: "mcp_set_books_closed_through",
-    body: { p_idempotency_key: "bc-1", p_date: "2026-03-31" },
+    body: { p_idempotency_key: "bc-1", p_date: "2026-03-31", p_reason: null },
   });
   await callTool(
     "set_books_closed_through",
@@ -329,7 +329,7 @@ Deno.test("set_books_closed_through takes a real date, or null to open the books
     ["write"],
     rpc,
   );
-  assertEquals(calls.at(-1)?.body, { p_idempotency_key: "bc-2", p_date: null });
+  assertEquals(calls.at(-1)?.body, { p_idempotency_key: "bc-2", p_date: null, p_reason: null });
   const before = calls.length;
   for (
     const bad of [

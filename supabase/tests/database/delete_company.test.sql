@@ -145,6 +145,8 @@ begin
       and not a.attisdropped
       and cl.relkind in ('r', 'p')
       and ns.nspname in ('public', 'private')
+      -- FLOW-1383: the audit log outlives its company (decision 0272); checked on its own below.
+      and format('%I.%I', ns.nspname, cl.relname) <> 'public.audit_log'
     order by 1
   loop
     rel := t.name;
@@ -322,10 +324,11 @@ select is(
   'no category outlives its company'
 );
 select is(
-  (select count(*)::integer from public.audit_log l
-   where l.company_id not in (select id from public.companies)),
-  0,
-  'the company''s audit rows are gone, and the delete wrote none'
+  (select array_agg(l.action || ':' || l.entity || ':' || l.actor_kind order by l.id)
+   from public.audit_log l
+   where l.company_id = pg_temp.id('doomed') and l.entity = 'companies' and l.action = 'delete'),
+  array['delete:companies:user'],
+  'the company''s audit rows are kept (FLOW-1383), and the delete wrote one row: the company''s'
 );
 
 -- 22-24. The bystander's company is untouched, and the user keeps their own rows.

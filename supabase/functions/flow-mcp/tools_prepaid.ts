@@ -65,7 +65,7 @@ export const PREPAID_ALLOWED: Record<string, Set<string>> = {
     "remaining",
   ]),
   delete_prepaid_schedule: new Set(["idempotency_key", "schedule_id"]),
-  set_books_closed_through: new Set(["idempotency_key", "date"]),
+  set_books_closed_through: new Set(["idempotency_key", "date", "reason"]),
 };
 
 // Not imported from tools_schemas.ts: that file imports this one through tools_ledger.ts.
@@ -123,6 +123,7 @@ const deleteSchema = z.object({ idempotency_key: KEY, schedule_id: ID })
 const closedSchema = z.object({
   idempotency_key: KEY,
   date: z.string().refine(isCalendarDate).nullable(),
+  reason: z.string().trim().min(3).max(200).nullish(),
 }).strict();
 
 const LIST_SCHEMA = z.object({
@@ -219,7 +220,7 @@ export async function prepaidWrite(
     const p = closedSchema.safeParse(args);
     if (!p.success) return fail("validation", "validation");
     rpcName = "mcp_set_books_closed_through";
-    body = { p_idempotency_key: p.data.idempotency_key, p_date: p.data.date };
+    body = { p_idempotency_key: p.data.idempotency_key, p_date: p.data.date, p_reason: p.data.reason ?? null };
   }
   const result = await rpc(rpcName, body);
   if (result.status >= 400) return fail("refused", WRITE_REFUSED);
