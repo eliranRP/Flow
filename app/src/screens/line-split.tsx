@@ -4,7 +4,7 @@ import { type TransactionDetail } from "@flow/shared";
 import { useMemo, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
-import { draftFromRead, parseLineSplit, parsePreview, readLineDraft, splitHeldByReview, type LineSplitRead, type PartDraft, type RestDraft } from "../line-split";
+import { draftFromRead, lineSplitQueryKey, parseLineSplit, parsePreview, readLineDraft, splitHeldByReview, type LineSplitRead, type PartDraft, type RestDraft } from "../line-split";
 import { lineSplitPartsLabel, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch, useHomePreview } from "../preview";
 import { screenPhase, type ScreenPhase } from "../query-phase";
@@ -22,10 +22,6 @@ import { projectChoices } from "../project-groups";
 
 // Moved to their own files (FLOW-807). Import from those files in new code.
 export { LINE_SPLIT_KEYS, LINE_SPLIT_MAX_PARTS, type LineInfo, type LineSplitApi } from "./line-split-parts";
-
-export function lineSplitQueryKey(transactionId: string) {
-  return ["line-split", transactionId] as const;
-}
 
 /** `get_line_split` for one line. A viewer reads it too. No read in preview or sample. */
 export function useLineSplitQuery(transactionId: string, enabled = true) {

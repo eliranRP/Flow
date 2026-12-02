@@ -80,8 +80,11 @@ function SplitRead({ id, load }: { id: string; load: () => Promise<{ lines: numb
   return null;
 }
 
-/** FLOW-1365: the editor over an active split read; `refetches` counts the refetches a save sends it. */
-function renderWithSplitRead(fail?: Error) {
+/**
+ * FLOW-1365: the editor over an active split read; `refetches` counts the refetches a save sends it.
+ * FLOW-1375: `refetchFails` makes that read's refetch reject, through the real invalidation.
+ */
+function renderWithSplitRead(fail?: Error, refetchFails = false) {
   const line = SAMPLE_EXPENSE_LINE;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["line-split", line.id], { lines: 0 });
@@ -89,7 +92,7 @@ function renderWithSplitRead(fail?: Error) {
   const refetches = { count: 0 };
   const load = () => {
     refetches.count += 1;
-    return Promise.resolve({ lines: 0 });
+    return refetchFails ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve({ lines: 0 });
   };
   renderWithProviders(
     <>
@@ -104,6 +107,11 @@ function renderWithSplitRead(fail?: Error) {
     </>,
     { route: `/transactions/${line.id}/split-category`, client },
   );
+  // The screen's own observer (disabled in a sample) holds the same key with the real read, which answers
+  // "supabase" here, and a refetch runs the query's latest options. Pin the harness's read on the query:
+  // it stands in for production, where the screen's read and the editor's state check share one queryFn
+  // (production retries once first; that only delays when the refetch settles).
+  client.getQueryCache().find({ queryKey: ["line-split", line.id] })?.setOptions({ queryKey: ["line-split", line.id], queryFn: load, retry: false });
   return { refetches };
 }
 
@@ -191,6 +199,25 @@ describe("split by category editor (FLOW-325)", () => {
     refreshed();
     expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
     expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
+  });
+
+  it("a good write whose split read fails to refetch says the figures update on the next load (FLOW-1375)", async () => {
+    const probe = renderWithSplitRead(undefined, true);
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    // The write is saved, and the toast says the figures update on the next load, not a failure.
+    expect(screen.getByText("הפיצול נשמר · הנתונים יתעדכנו בטעינה הבאה")).toBeInTheDocument();
+    expect(screen.queryByText("הפיצול לא נשמר")).toBeNull();
+    expect(probe.refetches.count).toBe(1);
+  });
+
+  it("a good write whose split read refetches keeps the plain saved toast (FLOW-1375)", async () => {
+    const probe = renderWithSplitRead();
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("הפיצול נשמר")).toBeInTheDocument();
+    expect(probe.refetches.count).toBe(1);
   });
 
   it("a failed write keeps the editor open and refetches no split read (FLOW-1365, FLOW-1373)", async () => {
@@ -590,6 +617,31 @@ describe("a shared expense from לאישור", () => {
     fireEvent.click(await screen.findByRole("button", { name: "לאשר בלי פיצול" }));
     await waitFor(() => { expect(approved).toEqual(["p-herz"]); });
     expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+  });
+
+  it("approving the line says the figures update on the next load when the split read fails to refetch (FLOW-1375)", async () => {
+    const line = { ...SAMPLE_EXPENSE_LINE, projectId: "p-herz", projectName: "פרויקט הרצליה", sharedReview: true };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["line-split", line.id], { lines: 0 });
+    const api: LineSplitApi = { ...sampleSplitApi(line), approveWhole: () => Promise.resolve() };
+    const load = () => Promise.reject(new Error("Failed to fetch"));
+    renderWithProviders(
+      <>
+        <SplitRead id={line.id} load={load} />
+        <Routes>
+          <Route
+            path="/transactions/:transactionId/split-category"
+            element={<LineSplitScreen sample={{ line, categories: SAMPLE_SPLIT_CATEGORIES, projects: SAMPLE_SPLIT_PROJECTS, api, parts: [] }} />}
+          />
+          <Route path="/transactions/:transactionId" element={<p>פרטי התנועה</p>} />
+        </Routes>
+      </>,
+      { route: `/transactions/${line.id}/split-category`, client },
+    );
+    // As in renderWithSplitRead: the refetch must run this read, not the screen's real one.
+    client.getQueryCache().find({ queryKey: ["line-split", line.id] })?.setOptions({ queryKey: ["line-split", line.id], queryFn: load, retry: false });
+    fireEvent.click(await screen.findByRole("button", { name: "לאשר בלי פיצול" }));
+    expect(await screen.findByText("אושר בלי פיצול · הנתונים יתעדכנו בטעינה הבאה")).toBeInTheDocument();
   });
 
   it("asks for a project when the line has none, and a part brings back the split's save", async () => {

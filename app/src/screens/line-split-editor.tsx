@@ -17,6 +17,7 @@ import {
   resolvePreview,
   reversalNeedsProject,
   shareOfLine,
+  lineSplitQueryKey,
   writeLineDraft,
   type LineContext,
   type LineSplitRead,
@@ -32,6 +33,7 @@ import { reviewFocusPath } from "../review-paths";
 import { isReversal, reversalChoices, type KindedCategory } from "../reversal";
 import { saveFlow } from "../save-flow";
 import { useInvalidateBooks } from "../use-books";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMachine } from "../use-machine";
 import { assertNoError } from "../use-write";
 import { useGoBack } from "../ui/back";
@@ -104,6 +106,7 @@ export function LineSplitEditor({
   const toast = useToast();
   const goBack = useGoBack();
   const invalidate = useInvalidateBooks();
+  const queryClient = useQueryClient();
   const search = usePreviewSearch();
   const [parts, setParts] = useState<PartDraft[]>(initial.parts);
   const [rest, setRest] = useState<RestDraft>(initial.rest);
@@ -212,6 +215,13 @@ export function LineSplitEditor({
     goBack(fallback);
   }
 
+  // FLOW-1375: `invalidateQueries` resolves even when a refetch fails, so the split read's own state says
+  // whether the landing screen still holds the old split. The write stays a success; the toast adds a note.
+  async function refreshAfterWrite(): Promise<string> {
+    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    return queryClient.getQueryState(lineSplitQueryKey(line.id))?.status === "error" ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
+  }
+
   async function undoTo(previous: PayloadPart[], message: string) {
     try {
       await api.save(previous);
@@ -247,12 +257,12 @@ export function LineSplitEditor({
     const previous = amountsPayload(split);
     // FLOW-1373 (the owner's pick, 2026-12-01): waits for the refetch, so the screen it lands on
     // shows the saved split, never the old one under "הפיצול נשמר". A failed refetch does not undo the save.
-    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
+    const stale = await refreshAfterWrite();
     // Parts that no longer sum to the line, or a line the server will not split (a clear on a
     // loan split or an open review), cannot be sent back, so there is no ביטול for them.
     const undoable = split?.partsMatch !== false && !blocked;
     toast.show({
-      message: kind === "clear" ? "הפיצול הוסר" : "הפיצול נשמר",
+      message: `${kind === "clear" ? "הפיצול הוסר" : "הפיצול נשמר"}${stale}`,
       ...(undoable ? {
         action: "ביטול",
         onAction: () => { void undoTo(previous, kind === "clear" ? "הפיצול חזר" : "הפיצול הקודם חזר"); },
@@ -275,8 +285,8 @@ export function LineSplitEditor({
       return;
     }
     clearLineDraft(draftId);
-    await invalidate(LINE_SPLIT_KEYS).catch(() => undefined);
-    toast.show({ message: "אושר בלי פיצול" });
+    const stale = await refreshAfterWrite();
+    toast.show({ message: `אושר בלי פיצול${stale}` });
     leaving.current = true;
     goBack(fallback);
     flow.send("done");
