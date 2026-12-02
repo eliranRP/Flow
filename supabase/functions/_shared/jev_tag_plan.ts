@@ -164,8 +164,9 @@ export type TagPlan = {
   answers: Record<string, unknown>;
   write: PrefillWrite | null;
   /**
-   * Set when auto mode may split this line onto a loan: Jev's category is a loan category at or
-   * above the threshold, on an expense the owner has not set. The job then looks for the loan.
+   * Set when auto mode may split this line onto a loan: Jev's weight on the loan categories together
+   * (`loanPaymentEvidence`) is at least the lower of the threshold and `LOAN_EVIDENCE_FLOOR`, on an
+   * expense the owner has not set. The job then looks for the one loan whose payment is the line.
    */
   loanConfidence: number | null;
 };
@@ -482,6 +483,34 @@ function readChoice(value: unknown, allowed: ReadonlySet<string>): { id: string;
   return { id: choice, confidence };
 }
 
+/**
+ * The least weight Jev must put on the loan categories together before the job looks for the
+ * line's loan (FLOW-1382). More likely a loan payment than not; the exact amount match decides.
+ */
+export const LOAN_EVIDENCE_FLOOR = 0.5;
+
+/**
+ * How sure Jev is that a line is a loan payment: the sum of its probabilities on the loan-part
+ * categories (interest, escrow, principal, fees), at most 1. Without probabilities, the confidence
+ * of its pick when that pick is a loan category, else 0.
+ */
+export function loanPaymentEvidence(
+  answer: unknown,
+  pick: { id: string; confidence: number } | null | undefined,
+  categories: readonly TagCategory[],
+): number {
+  const loanIds = new Set(categories.filter((row) => row.loanPart != null).map((row) => row.id));
+  const pickWeight = pick != null && loanIds.has(pick.id) ? pick.confidence : 0;
+  const probabilities = isObject(answer) && isObject(answer.probabilities) ? answer.probabilities : null;
+  if (probabilities == null) return pickWeight;
+  let sum = 0;
+  for (const id of loanIds) {
+    const value = probabilities[id];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) sum += value;
+  }
+  return Math.min(1, Math.max(sum, pickWeight));
+}
+
 function projectBlocked(expense: TagExpense): boolean {
   return expense.userAssigned
     || expense.projectAssigned
@@ -547,9 +576,13 @@ export function planTag(
   if (gate && category && !loanCategory && !expense.userAssigned && !expense.categoryAssigned) {
     write.categoryId = category.id;
   }
-  const loanConfidence = mode === "auto" && loanCategory && category.confidence >= threshold
+  // FLOW-1382 (decision 0272): how sure Jev is that this is a loan payment at all is the weight on
+  // every loan category together, not on the one part it picked; which part is the split's job. The
+  // job then writes only on an exact match to one loan's payment, so this bar is lower than the threshold.
+  const loanEvidence = loanPaymentEvidence(given.category, category, categories);
+  const loanConfidence = mode === "auto" && loanEvidence >= Math.min(threshold, LOAN_EVIDENCE_FLOOR)
       && lineDirection(expense) === "expense" && !expense.userAssigned && !expense.categoryAssigned
-    ? category.confidence
+    ? loanEvidence
     : null;
   const hasWrite = write.projectId !== undefined || write.categoryId !== undefined;
   return {
