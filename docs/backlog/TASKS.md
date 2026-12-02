@@ -304,6 +304,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
 | <a id="flow-1388"></a>[FLOW-1388](tasks/FLOW-1388.md) | The extended reports as files in export_report | MCP |
+| <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 
 ## Transactions and app UX
 
