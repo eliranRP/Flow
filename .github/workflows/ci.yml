@@ -689,6 +689,12 @@ jobs:
           supabase functions deploy mercury-connect --project-ref sxqpnetmtufkzowutduq
           supabase functions deploy mercury-sync --project-ref sxqpnetmtufkzowutduq
 
+      # FLOW-1391: SUMIT is gone (decision 0273); remove its functions and key where they are still deployed.
+      - name: Retire the SUMIT functions and key
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: bash scripts/cd-retire-sumit.sh
+
       - name: Read-only preflight and migration push
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

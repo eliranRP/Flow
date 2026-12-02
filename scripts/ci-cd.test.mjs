@@ -313,6 +313,9 @@ test("deploy runs only after CI on a push to main, and the bundle is checked bef
   assert.ok(probe < preflightStep && preflightStep < mercuryConnect && mercuryConnect < mercurySync && mercurySync < migrate);
   // FLOW-1384: SUMIT is gone; no SUMIT function is deployed.
   assert.equal(deploy.includes("functions deploy sumit-"), false);
+  // FLOW-1391: the deploy retires what is left of SUMIT, after the Mercury functions and before the migration.
+  const retire = deploy.indexOf("bash scripts/cd-retire-sumit.sh");
+  assert.ok(mercurySync < retire && retire < migrate);
   assert.equal(deploy.slice(probe, migrate).includes("mktemp"), false);
   assert.equal(deploy.slice(probe, migrate).includes("FLOW_MCP_PEPPER"), false);
   assert.equal(deploy.slice(probe, migrate).includes("functions deploy flow-mcp"), false);

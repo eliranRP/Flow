@@ -31,3 +31,7 @@ Keeping SUMIT costs three edge functions, a connector module, a key format, a cr
 - A company that had SUMIT sees only Mercury under חיבורים; its SUMIT lines stay in the books, and an open SUMIT invoice leaves Unpaid by a mark or a matched Mercury deposit, since no sync closes it.
 - The `SUMIT_KEK` Edge secret and the deployed SUMIT functions are left for the owner to remove by hand (`supabase functions delete`); the deploy no longer updates them.
 - The envelope formats 1 and 2, which only SUMIT keys used, stay readable in `_shared/envelope.ts` for now.
+
+## Retirement on the hosted project
+
+The owner approved removing what was left on the hosted project on 2026-12-02. The deploy runs `scripts/cd-retire-sumit.sh` after the Mercury functions: it deletes the `sumit-connect`, `sumit-sync` and `sumit-reseal` functions and unsets `SUMIT_KEK` where they are still there, and does nothing on later runs (FLOW-1391).
