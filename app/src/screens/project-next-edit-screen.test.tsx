@@ -8,6 +8,10 @@ import { draftOf } from "../project-next-edit";
 import { renderWithProviders } from "../test-render";
 import { loanOutlook } from "./loan-outlook";
 import { ProjectNextEditScreen, type ProjectNextEditSample } from "./project-next-edit-screen";
+import { pinDate } from "../test-clock";
+
+// FLOW-1378: the sample is of October 2026; a month or a date outside the real clock's year reads with its year.
+pinDate("2026-10-20T09:00:00+03:00");
 
 const rpc = vi.hoisted(() => vi.fn((_name: string, _args?: unknown) => Promise.resolve<{ data: unknown; error: null }>({ data: null, error: null })));
 vi.mock("../lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));

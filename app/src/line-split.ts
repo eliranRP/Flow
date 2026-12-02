@@ -8,6 +8,11 @@ import { LINE_SPLIT_DRAFT_PREFIX } from "./split-drafts";
  * client copy of the rounding; this module only shapes, checks and reads the parts.
  */
 
+/** The `get_line_split` read of one line. The split editor checks it after a write (FLOW-1375). */
+export function lineSplitQueryKey(transactionId: string) {
+  return ["line-split", transactionId] as const;
+}
+
 export type PartUnit = "percent" | "amount";
 
 /** One part as the editor holds it. `value` is what the owner typed. */

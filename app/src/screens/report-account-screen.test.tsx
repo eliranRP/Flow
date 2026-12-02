@@ -12,6 +12,10 @@ import { REPORTS_BALANCE, REPORTS_TODAY } from "../dev/reports-sample";
 import { renderWithProviders } from "../test-render";
 import { ReportAccountScreen } from "./report-account-screen";
 import { BalanceReportScreen } from "./reports-balance-screen";
+import { pinDate } from "../test-clock";
+
+// FLOW-1378: the sample is of October 2026; a month or a date outside the real clock's year reads with its year.
+pinDate("2026-10-20T09:00:00+03:00");
 
 const rpc = vi.hoisted(() => ({
   calls: [] as Array<{ name: string; args: unknown }>,

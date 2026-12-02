@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../test-render";
 import { shiftMonthKey } from "../period";
 import { HEBREW_MONTHS, israelToday } from "../ui/date-math";
@@ -16,8 +16,17 @@ vi.mock("../lib/supabase", () => ({
   }),
 }));
 
-const year = Number(israelToday().slice(0, 4));
-const currentKey = israelToday().slice(0, 7);
+// FLOW-1378: the drawer reads today, and its cells depend on the month (the months after today, a March
+// that must already have passed). Every test runs on the same pinned day, in a month with months on both sides
+// of it, so the file passes in any month; a test that needs another day pins its own with `pinClock`.
+const NOW = "2026-10-15T09:00:00+03:00";
+const year = 2026;
+const currentKey = "2026-10";
+
+function pinClock(iso = NOW) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(iso));
+}
 
 // Invented figures only: two months with data this year, one before the books' first month.
 function yearMonths(y: number) {
@@ -49,7 +58,12 @@ function renderDrawer(props: Partial<Parameters<typeof MonthDrawer>[0]> = {}, im
 }
 
 beforeEach(() => {
+  pinClock();
   rpc.impl = () => Promise.resolve({ data: null, error: null });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("MonthDrawer (FLOW-364)", () => {
@@ -83,10 +97,13 @@ describe("MonthDrawer (FLOW-364)", () => {
     expect(onPick).toHaveBeenCalledWith(`${String(year)}-03`);
   });
 
-  it("picks next month like any month, and shows it as צפי once picked (FLOW-1056)", async () => {
-    const nextKey = shiftMonthKey(currentKey, 1);
+  // FLOW-1378: next month is in this year, and in December and January it is the next year's January and February.
+  it.each(["2026-10-15T09:00:00+03:00", "2026-12-15T09:00:00+02:00", "2027-01-01T00:30:00+02:00"])("picks next month like any month, and shows it as צפי once picked (FLOW-1056), on %s", async (day) => {
+    pinClock(day);
+    const today = israelToday().slice(0, 7);
+    const nextKey = shiftMonthKey(today, 1);
     const nextName = HEBREW_MONTHS[Number(nextKey.slice(5, 7)) - 1] ?? "";
-    const { onPick } = renderDrawer({ withForecast: true, selectedKey: currentKey, initialYear: Number(nextKey.slice(0, 4)) });
+    const { onPick } = renderDrawer({ withForecast: true, selectedKey: today, initialYear: Number(nextKey.slice(0, 4)) });
     await screen.findByRole("dialog", { name: "בחירת חודש" });
     const next = screen.getByRole("button", { name: `${nextName}, תחזית` });
     expect(next).toHaveClass("ui-month-cell-forecast");

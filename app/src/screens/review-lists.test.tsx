@@ -5,6 +5,10 @@ import { SAMPLE_JEV_BOOKINGS } from "../dev/journal-composer-sample";
 import { renderWithProviders } from "../test-render";
 import { FiledTodayScreen } from "./filed-today-screen";
 import { ProjectWaitingList, ReviewAllList, reviewAllSubtitle } from "./review-lists";
+import { pinDate } from "../test-clock";
+
+// FLOW-1378: the sample is of October 2026; a month or a date outside the real clock's year reads with its year.
+pinDate("2026-10-20T09:00:00+03:00");
 
 /** FLOW-971 (Review lists v2): the lists' heads, states and one filled button. Invented data. */
 

@@ -274,16 +274,15 @@ describe("startHomeReads (FLOW-1115)", () => {
     for (const late of ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
   });
 
-  it("a phone that knows no company for the user starts only get_dashboard and list_my_companies (FLOW-1367)", async () => {
+  it("a phone that knows no company for the user starts the full boot set, in the same order as with a company (FLOW-1376)", async () => {
     setShownCompany("u-1", null);
     const queryClient = client();
     startHomeReads(queryClient, { pathname: "/", search: "" });
     await waitFor(() => {
-      expect(db.calls).toHaveLength(2);
+      expect(db.calls).toHaveLength(BOOT_ORDER.length);
     });
     await settled(queryClient);
-    await new Promise((resolve) => { setTimeout(resolve, 20); });
-    expect(db.calls.map((call) => call.name)).toEqual(["get_dashboard", "list_my_companies"]);
+    expect(db.calls.map((call) => call.name)).toEqual(BOOT_ORDER);
   });
 
   it("a boot answer of list_my_companies is not read again when a screen mounts, for a user with a company or none (FLOW-1367)", async () => {
