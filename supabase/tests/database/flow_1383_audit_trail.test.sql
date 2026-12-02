@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(50);
+select plan(55);
 
 do $users$
 begin
@@ -249,6 +249,11 @@ select is(
   'an id that is not a line is not found'
 );
 select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1383-undo-0', 'journal_entry', pg_temp.id('je'))) -> 'error' ->> 'message',
+  'the entry is reversed: undo the reversal first',
+  'the reversed entry cannot be undone while its reversal stands'
+);
+select is(
   pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1383-undo-1', 'journal_entry', pg_temp.id('rev'))) ->> 'ok',
   'true',
   'undo (kind journal_entry, the reversal''s id) removes the reversal'
@@ -285,15 +290,21 @@ select is(
   'moving the date back without a reason is refused'
 );
 select is(
-  pg_temp.mcp(format('select public.mcp_set_books_closed_through(%L, null, %L)', 'f1383-open-2', 'no')) -> 'error' ->> 'message',
-  'a reason is required to reopen closed books',
-  'clearing it with a reason under 3 characters is refused too'
+  pg_temp.mcp(format('select public.mcp_set_books_closed_through(%L, null, %L)', 'f1383-open-2', 'no')) -> 'error' ->> 'code',
+  'validation',
+  'a reason under 3 characters is a validation error'
 );
 select is(
   pg_temp.mcp(format('select public.mcp_set_books_closed_through(%L, %L::date, %L)', 'f1383-open-3', '2025-12-31',
     'Example late bank fee for January')) -> 'data' ->> 'reason',
   'Example late bank fee for January',
   'with a reason it reopens, and answers the reason'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_set_books_closed_through(%L, %L::date, %L)', 'f1383-open-3', '2025-12-31',
+    'Example another reason')) -> 'error' ->> 'code',
+  'conflict',
+  'the same key with another reason is a conflict, not a replay'
 );
 select is(
   (select jsonb_agg(e -> 'reason' order by e ->> 'id') from jsonb_array_elements(
@@ -362,6 +373,27 @@ select is(
   (pg_temp.mcp('select public.mcp_verify_audit_trail()') ->> 'first_bad_id')::bigint,
   (select a.id from public.audit_log a where a.entity = 'projects' and a.entity_id = pg_temp.id('elm') and a.action = 'insert'),
   'at the row that was changed'
+);
+
+-- The 7-year purge removes only a prefix of a chain: an old row sealed after a newer one stays.
+insert into public.audit_log (company_id, action, entity, created_at)
+values ('00000000-0000-4000-8000-000000001383', 'test', 'old-a', now() - interval '8 years');
+insert into public.audit_log (company_id, action, entity) values ('00000000-0000-4000-8000-000000001383', 'test', 'new-b');
+select private.audit_seal();
+insert into public.audit_log (company_id, action, entity, created_at)
+values ('00000000-0000-4000-8000-000000001383', 'test', 'old-c', now() - interval '8 years');
+select private.audit_seal();
+select cmp_ok(private.audit_purge(), '>=', 1, 'the purge removes rows older than 7 years');
+select is(
+  (select array_agg(a.entity order by a.chain_seq) from public.audit_log a
+   where a.company_id = '00000000-0000-4000-8000-000000001383'),
+  array['new-b', 'old-c'],
+  'but only the chain''s prefix: the old row sealed after a newer one stays'
+);
+select is(
+  private.audit_verify('00000000-0000-4000-8000-000000001383') ->> 'ok',
+  'true',
+  'and the rest still verifies'
 );
 
 -- ---------------------------------------------------------------------------------------------

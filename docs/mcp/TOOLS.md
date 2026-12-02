@@ -548,7 +548,7 @@ Removes every posted entry and the schedule, and restores the payment and refund
 { "idempotency_key": "open-1", "date": "2026-02-28", "reason": "Example late bank fee for March" }
 ```
 
-Owner only. Moving the date back, or `null`, reopens closed months and needs `reason` (3 to 200 characters), kept in the audit trail ([FLOW-1383](../decisions/0272-audit-trail.md)); on a close it is optional. Refused without one: `a reason is required to reopen closed books`. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "reason" (only when given), "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
+Owner only. Moving the date back, or `null`, reopens closed months and needs `reason` (3 to 200 characters; a shorter or longer one is `validation`), kept in the audit trail; a reused `idempotency_key` with another reason is `conflict` ([FLOW-1383](../decisions/0272-audit-trail.md)); on a close it is optional. Refused without one: `a reason is required to reopen closed books`. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "reason" (only when given), "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
 
 ### leave_held_change
 
@@ -570,7 +570,7 @@ Each entry: `{ "id", "at", "actor_kind", "actor_id", "actor_name", "source", "ac
 { "entity": "transactions", "entity_id": "<optional row id>", "actor_kind": "system", "action": "update", "from": "2026-11-01", "to": "2026-11-30", "limit": 50, "offset": 0 }
 ```
 
-Every filter is optional. `from` and `to` are the day of the change, inclusive. `limit` 1 to 200 (default 50). Output `data`: `{ "entries", "has_more", "limit", "offset" }`, newest first.
+Every filter is optional. `from` and `to` are the day of the change (UTC), inclusive. `limit` 1 to 200 (default 50). Output `data`: `{ "entries", "has_more", "limit", "offset" }`, newest first.
 
 ### get_record_history
 
@@ -602,7 +602,7 @@ Writes to rows dated on or before the books-closed date at the time (`closed_per
 { "idempotency_key": "rev-1", "journal_entry_id": "<entry line id>", "date": "2026-02-01", "reason": "Example booked on the wrong property" }
 ```
 
-Owner or editor. Posts the entry's legs with the opposite sign as a new journal entry on `date` (default today, after the books-closed date), so the two net to zero; the original stays. The reversal keeps the original's direction (a reversed expense is a negative expense). Its description is `Reversal: ` and the original's, its reference `REV ` and the original's. One reversal per entry. Refused: `transaction not found`, `not a journal entry`, `the entry belongs to a prepaid schedule`, `the entry is already reversed`, and `create_journal_entry`'s refusals (`the books are closed through YYYY-MM-DD`). Output `data`: `create_journal_entry`'s fields for the new entry plus `{ "reverses_id", "reason", "undo_kind": "journal_entry" }`; undo `journal_entry` takes the reversal's id.
+Owner or editor. Posts the entry's legs with the opposite sign as a new journal entry on `date` (default today, after the books-closed date), so the two net to zero; the original stays. The reversal keeps the original's direction (a reversed expense is a negative expense). Its description is `Reversal: ` and the original's, its reference `REV ` and the original's. One reversal per entry; while it stands, the original cannot be undone, deleted or changed (`the entry is reversed: undo the reversal first`). Refused: `transaction not found`, `not a journal entry`, `the entry belongs to a prepaid schedule`, `the entry is already reversed`, and `create_journal_entry`'s refusals (`the books are closed through YYYY-MM-DD`). Output `data`: `create_journal_entry`'s fields for the new entry plus `{ "reverses_id", "reason", "undo_kind": "journal_entry" }`; undo `journal_entry` takes the reversal's id.
 
 ## Lines from the add sheet · FLOW-369
 

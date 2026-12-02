@@ -172,6 +172,17 @@ begin
     n := private.audit_clean(to_jsonb(new));
   end if;
 
+  -- A connection logs only what the person sets (clients read only granted columns, and the sync's
+  -- bookkeeping columns change on every run).
+  if tg_table_name = 'connector_connections' then
+    o := (select jsonb_object_agg(e.key, e.value) from jsonb_each(o) e where e.key = any(array[
+      'company_id', 'provider', 'slot', 'org_label', 'import_from', 'account_labels', 'card_labels',
+      'accounts_chosen_at', 'sync_account_ids', 'skip_account_ids', 'account_from']));
+    n := (select jsonb_object_agg(e.key, e.value) from jsonb_each(n) e where e.key = any(array[
+      'company_id', 'provider', 'slot', 'org_label', 'import_from', 'account_labels', 'card_labels',
+      'accounts_chosen_at', 'sync_account_ids', 'skip_account_ids', 'account_from']));
+  end if;
+
   if tg_argv[1] = 'parts' and not (
     coalesce((n ->> 'split_part')::boolean, false) or coalesce((o ->> 'split_part')::boolean, false)
     or n ->> 'loan_id' is not null or o ->> 'loan_id' is not null
@@ -450,7 +461,15 @@ declare
   n integer;
 begin
   perform set_config('flow.audit_purge', 'on', true);
-  delete from public.audit_log a where a.created_at < now() - interval '7 years';
+  -- Only a prefix of each company's chain goes, so the rows left stay one unbroken chain.
+  delete from public.audit_log a
+  where a.created_at < now() - interval '7 years'
+    and a.chain_seq is not null
+    and a.chain_seq < coalesce((
+      select min(b.chain_seq) from public.audit_log b
+      where b.company_id = a.company_id and b.chain_seq is not null
+        and b.created_at >= now() - interval '7 years'
+    ), 9223372036854775807);
   get diagnostics n = row_count;
   perform set_config('flow.audit_purge', 'off', true);
   return n;
@@ -489,14 +508,26 @@ declare
 $a$;
   a_prior constant text := $a$jsonb_build_object('before', before, 'after', p_date)$a$;
   a_resp constant text := $a$'previous', before, 'undo_kind', 'books_closed'$a$;
+  a_hash constant text := $a$hash := 'books_closed|' || coalesce(p_date::text, '');$a$;
+  a_update constant text := $a$    update public.companies c set books_closed_through = p_date where c.id = cid;
+$a$;
 begin
   def := pg_get_functiondef('public.mcp_set_books_closed_through(text,date)'::regprocedure);
   if pg_temp.anchor_count(def, a_args) <> 1 or pg_temp.anchor_count(def, a_check) <> 1
     or pg_temp.anchor_count(def, a_prior) <> 1 or pg_temp.anchor_count(def, a_resp || ')') <> 1
+    or pg_temp.anchor_count(def, a_hash) <> 1 or pg_temp.anchor_count(def, a_update) <> 1
   then
     raise exception 'mcp_set_books_closed_through is not the expected definition';
   end if;
   def := replace(def, a_args, 'p_date date, p_reason text DEFAULT NULL)');
+  -- A reused key with another reason is a conflict; a call with no reason hashes as before.
+  def := replace(def, a_hash, $n$hash := 'books_closed|' || coalesce(p_date::text, '')
+    || case when p_reason is null then '' else '|' || btrim(p_reason) end;
+  if p_reason is not null and char_length(btrim(p_reason)) not between 3 and 200 then
+    return private.mcp_error('validation', 'validation');
+  end if;$n$);
+  def := replace(def, a_update, a_update || $n$    perform set_config('flow.audit_reason', '', true);
+$n$);
   def := replace(def, a_check, a_check || $n$    -- FLOW-1383: moving the date back reopens closed months; the reason goes into the audit log.
     if before is not null and (p_date is null or p_date < before)
       and (p_reason is null or char_length(btrim(p_reason)) not between 3 and 200)
@@ -597,6 +628,7 @@ begin
 
     perform set_config('flow.audit_reason', coalesce(btrim(p_reason), 'reversal'), true);
     perform set_config('flow.journal_direction', t.direction::text, true);
+    begin
     inner_resp := public.mcp_create_journal_entry(
       'reverse:' || md5(token::text || ':' || p_idempotency_key),
       on_date,
@@ -615,6 +647,13 @@ begin
     else
       response := inner_resp;
     end if;
+    exception
+      when unique_violation then
+        -- Two reversals of one entry at once: the other one won.
+        response := private.mcp_refused('the entry is already reversed');
+    end;
+    perform set_config('flow.audit_reason', '', true);
+    perform set_config('flow.journal_direction', '', true);
   end if;
 
   perform private.mcp_idempotency_store(token, p_idempotency_key, hash, response);
@@ -664,12 +703,36 @@ begin
       when p_message in (
         'a reason is required to reopen closed books',
         'the entry is already reversed',
+        'the entry is reversed: undo the reversal first',
         'not a journal entry'
       ) then p_message
 $n$ || anchor);
   execute def;
 end
 $refused$;
+
+-- An entry with a live reversal is held: no undo, delete or change of what it books, so the two
+-- keep netting to zero. Undo the reversal first. (The holds are prepaid's, 0233, which every write
+-- path already asks.)
+do $held$
+declare
+  def text;
+  anchor constant text := $a$    when exists (select 1 from public.prepaid_rows r where r.company_id = p_company and r.entry_id = p_txn)
+      then 'the entry belongs to a prepaid schedule'$a$;
+begin
+  def := pg_get_functiondef('private.prepaid_line_held(uuid,uuid)'::regprocedure);
+  if pg_temp.anchor_count(def, anchor) <> 1 then
+    raise exception 'prepaid_line_held is not the expected definition';
+  end if;
+  execute replace(def, anchor, anchor || $n$
+    -- FLOW-1383: a reversed entry, while its reversal is on the books.
+    when exists (
+      select 1 from public.journal_entries j
+      join public.transactions r on r.company_id = j.company_id and r.id = j.transaction_id and r.removed_at is null
+      where j.company_id = p_company and j.reverses_id = p_txn
+    ) then 'the entry is reversed: undo the reversal first'$n$);
+end
+$held$;
 
 -- ---------------------------------------------------------------------------
 -- 9. MCP reads. Any member of the company reads, as audit_log_select allows.
