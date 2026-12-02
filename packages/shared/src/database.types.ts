@@ -301,6 +301,74 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"depreciation_rows": {
+                  Row: {
+                    "amount_minor": number,"asset_id": string,"company_id": string,"due_date": string,"entry_id": string | null,"id": string,"kind": string,"period": string,"seq": number
+                  }
+                  Insert: {
+                    "amount_minor": number,"asset_id": string,"company_id": string,"due_date": string,"entry_id"?: string | null,"id"?: string,"kind"?: string,"period": string,"seq": number
+                  }
+                  Update: {
+                    "amount_minor"?: number,"asset_id"?: string,"company_id"?: string,"due_date"?: string,"entry_id"?: string | null,"id"?: string,"kind"?: string,"period"?: string,"seq"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "depreciation_rows_asset_fkey"
+      columns: ["company_id","asset_id"]
+isOneToOne: false
+      referencedRelation: "fixed_assets"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "depreciation_rows_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "depreciation_rows_entry_fkey"
+      columns: ["company_id","entry_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["company_id","id"]
+    }
+                  ]
+                },"fixed_assets": {
+                  Row: {
+                    "accum_account_id": string,"asset_class": string,"company_id": string,"cost_basis_minor": number,"created_at": string,"created_by": string | null,"currency": string,"description": string | null,"disposal_kind": string | null,"disposal_proceeds_minor": number | null,"disposed_on": string | null,"expense_category_id": string,"id": string,"land_minor": number,"name": string,"placed_in_service": string,"prior_depreciation_minor": number,"prior_through": string | null,"project_id": string | null,"recovery_years": number,"salvage_minor": number
+                  }
+                  Insert: {
+                    "accum_account_id": string,"asset_class": string,"company_id": string,"cost_basis_minor": number,"created_at"?: string,"created_by"?: string | null,"currency": string,"description"?: string | null,"disposal_kind"?: string | null,"disposal_proceeds_minor"?: number | null,"disposed_on"?: string | null,"expense_category_id": string,"id"?: string,"land_minor"?: number,"name": string,"placed_in_service": string,"prior_depreciation_minor"?: number,"prior_through"?: string | null,"project_id"?: string | null,"recovery_years": number,"salvage_minor"?: number
+                  }
+                  Update: {
+                    "accum_account_id"?: string,"asset_class"?: string,"company_id"?: string,"cost_basis_minor"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"description"?: string | null,"disposal_kind"?: string | null,"disposal_proceeds_minor"?: number | null,"disposed_on"?: string | null,"expense_category_id"?: string,"id"?: string,"land_minor"?: number,"name"?: string,"placed_in_service"?: string,"prior_depreciation_minor"?: number,"prior_through"?: string | null,"project_id"?: string | null,"recovery_years"?: number,"salvage_minor"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fixed_assets_account_fkey"
+      columns: ["company_id","accum_account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "fixed_assets_category_fkey"
+      columns: ["company_id","expense_category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "fixed_assets_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fixed_assets_project_fkey"
+      columns: ["company_id","project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["company_id","id"]
+    }
+                  ]
                 },"forecast_line_matches": {
                   Row: {
                     "company_id": string,"edit_id": string,"expected_minor": number,"id": string,"matched_at": string,"month": string,"transaction_id": string
@@ -2234,6 +2302,9 @@ isOneToOne: false
                            } |
 { Args: { "p_idempotency_key": string,"p_kind": string,"p_name": string,"p_parent_id": string }; Returns: Json
                            },
+"mcp_create_fixed_asset":
+{ Args: { "p_asset_class": string,"p_cost_basis_minor": number,"p_currency"?: string,"p_description"?: string,"p_expense_category_id"?: string,"p_idempotency_key": string,"p_land_minor"?: number,"p_name": string,"p_placed_in_service": string,"p_prior_depreciation_minor"?: number,"p_prior_through"?: string,"p_project_id"?: string,"p_recovery_years"?: number,"p_salvage_minor"?: number }; Returns: Json
+                           },
 "mcp_create_journal_entry":
 { Args: { "p_currency": string,"p_description": string,"p_doc_date": string,"p_idempotency_key": string,"p_legs": Json,"p_reference": string }; Returns: Json
                            },
@@ -2258,6 +2329,9 @@ isOneToOne: false
 "mcp_delete_category":
 { Args: { "p_category_id": string,"p_idempotency_key": string }; Returns: Json
                            },
+"mcp_delete_fixed_asset":
+{ Args: { "p_asset_id": string,"p_idempotency_key": string }; Returns: Json
+                           },
 "mcp_delete_loan":
 { Args: { "p_idempotency_key": string,"p_loan_id": string }; Returns: Json
                            },
@@ -2273,11 +2347,17 @@ isOneToOne: false
 "mcp_dismiss_invoice_match":
 { Args: { "p_idempotency_key": string,"p_invoice_id": string,"p_transaction_id": string }; Returns: Json
                            },
+"mcp_dispose_fixed_asset":
+{ Args: { "p_asset_id": string,"p_disposed_on": string,"p_idempotency_key": string,"p_kind": string,"p_proceeds_minor"?: number }; Returns: Json
+                           },
 "mcp_edit_transaction_note":
 { Args: { "p_body": string,"p_idempotency_key": string,"p_note_id": string }; Returns: Json
                            },
 "mcp_end_prepaid_schedule":
 { Args: { "p_from_month": string,"p_idempotency_key": string,"p_remaining": string,"p_schedule_id": string }; Returns: Json
+                           },
+"mcp_get_fixed_asset":
+{ Args: { "p_asset_id": string }; Returns: Json
                            },
 "mcp_get_prepaid_schedule":
 { Args: { "p_schedule_id": string }; Returns: Json
@@ -2305,6 +2385,9 @@ isOneToOne: false
                            },
 "mcp_link_invoice_payment":
 { Args: { "p_idempotency_key": string,"p_invoice_id": string,"p_transaction_id": string }; Returns: Json
+                           },
+"mcp_list_fixed_assets":
+{ Args: { "p_project_id"?: string,"p_status"?: string }; Returns: Json
                            },
 "mcp_list_loans":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2515,6 +2598,9 @@ isOneToOne: false
                            },
 "mcp_update_account":
 { Args: { "p_account_id": string,"p_description"?: string,"p_idempotency_key": string,"p_name"?: string,"p_type"?: string }; Returns: Json
+                           },
+"mcp_update_fixed_asset":
+{ Args: { "p_asset_id": string,"p_changes": Json,"p_idempotency_key": string }; Returns: Json
                            },
 "mcp_update_journal_entry":
 { Args: { "p_description"?: string,"p_doc_date"?: string,"p_expected_version": string,"p_idempotency_key": string,"p_journal_entry_id": string,"p_legs"?: Json,"p_reason": string,"p_reference"?: string,"p_set_reference"?: boolean }; Returns: Json

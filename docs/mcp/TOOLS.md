@@ -162,7 +162,7 @@ An argument the tool does not take is `validation` with the message `<field>: un
 
 `code` is `forbidden`, `validation`, `not_found`, `conflict`, `already_closed`, `refused`, or `unavailable`. `forbidden` is a token whose scope does not allow the tool. `conflict` has three causes: an `idempotency_key` already used with another tool or other input; an undo of a row that changed since the write (its project, category, `pnl_role`, shares, parts, name or flag differ from the snapshot in `private.mcp_writes`); and an undo that would delete a project or category something still points at (see `create_project`). An undo of `reassign` is also `conflict`, with the message `line changed since`, when the line's filing (its provenance flags, shares or overhead as well) changed since the filing (FLOW-1166); a `loan_split` undo then leaves the line's project as it is (`project_restored` false). An undo of `loan_detach` is also `conflict` when the line was matched again, its parts no longer fit, or a demand loan has a later payment matched (see `detach_loan_payment`). Nothing is written, and the message is `conflict`. `unavailable` with message `retry` is a deadlock, serialization failure or lock timeout. It is not stored, so the same idempotency key can be sent again. In a batch tool (`create_categories`, `create_projects`, `set_lines_pnl`, `assign_expenses`, `undo_batch`) such a row reads code `unavailable` inside the stored batch response, so send that row again under a new key. `stale` is not a tool code. It is the app's אישור path only, when the shown project or category differs from the stored row.
 
-`refused` messages are only the `resolve_review` refusals: `no company`, `unknown review action`, `review item not found`, `shared costs are split, not assigned to one project`, `category is required`, `project or category not found`, `category kind must match the direction`, `project and category are required`, plus `transaction not found`, `category not found`, `project name is too short`, `project already exists`, `category name is too short`, `category already exists`, `unknown category kind`, `in use`, `loan category is fixed`, `project not found`, `parts must sum to the line`, `line has a loan split`, `line has a split by category`, `line has an open review`, `category does not fit the loan part`, `attach_loan_payment`'s `parts don't add up`, `not enough schedule rows`, `fees exceed the line` and `fees category required` ([0130](../decisions/0130-loan-fees-installments.md)), `rate before the loan start`, `rate not found`, `a demand loan has no schedule rows`, `payment before the loan start` and `a later payment is already attached` ([0132](../decisions/0132-loan-kinds-rates.md)), `line has no loan split` ([0136](../decisions/0136-loan-unmatch.md)), `payment has no such part`, `switch before the loan start`, `switch not found` and `a loan payment is an expense line` ([0227](../decisions/0227-loan-part-category-override.md)), `journal entry is fixed`, `a journal entry has no bank leg`, `a journal entry takes category and balance-sheet accounts`, `a journal entry needs a leg in the P&L` and `a journal entry must change the P&L` ([0228](../decisions/0228-journal-entries.md)), `a reason is required to reopen closed books`, `the entry is already reversed` and `not a journal entry` ([0272](../decisions/0272-audit-trail.md)), `the category posts to Suspense`, `the category is counted in the P&L`, `a loan part category posts by its part` and `a category posts only to a balance-sheet account` ([0231](../decisions/0231-journal-income-category-account.md)), and `The write was refused.` The database's own loan split checks come out in these words too: a part's category that does not fit is `category does not fit the loan part`, parts that do not add up or are not interest, escrow and principal once each `invalid loan parts`, another currency `loan currency mismatch`, and principal past the balance `loan balance exceeded` (before 0227 they were `The write was refused.`) An undo id that is not in `private.mcp_writes` for this user is `not_found`. A row that is missing or belongs to another company is answered the same way on every tool: write tools return `refused` with a `... not found` message, and read tools and `undo` return `not_found`. Neither says whether the id exists in another company.
+`refused` messages are only the `resolve_review` refusals: `no company`, `unknown review action`, `review item not found`, `shared costs are split, not assigned to one project`, `category is required`, `project or category not found`, `category kind must match the direction`, `project and category are required`, plus `transaction not found`, `category not found`, `project name is too short`, `project already exists`, `category name is too short`, `category already exists`, `unknown category kind`, `in use`, `loan category is fixed`, `project not found`, `parts must sum to the line`, `line has a loan split`, `line has a split by category`, `line has an open review`, `category does not fit the loan part`, `attach_loan_payment`'s `parts don't add up`, `not enough schedule rows`, `fees exceed the line` and `fees category required` ([0130](../decisions/0130-loan-fees-installments.md)), `rate before the loan start`, `rate not found`, `a demand loan has no schedule rows`, `payment before the loan start` and `a later payment is already attached` ([0132](../decisions/0132-loan-kinds-rates.md)), `line has no loan split` ([0136](../decisions/0136-loan-unmatch.md)), `payment has no such part`, `switch before the loan start`, `switch not found` and `a loan payment is an expense line` ([0227](../decisions/0227-loan-part-category-override.md)), `journal entry is fixed`, `a journal entry has no bank leg`, `a journal entry takes category and balance-sheet accounts`, `a journal entry needs a leg in the P&L` and `a journal entry must change the P&L` ([0228](../decisions/0228-journal-entries.md)), `a reason is required to reopen closed books`, `the entry is already reversed` and `not a journal entry` ([0272](../decisions/0272-audit-trail.md)), the fixed asset refusals of [0274](../decisions/0274-depreciation.md), `the category posts to Suspense`, `the category is counted in the P&L`, `a loan part category posts by its part` and `a category posts only to a balance-sheet account` ([0231](../decisions/0231-journal-income-category-account.md)), and `The write was refused.` The database's own loan split checks come out in these words too: a part's category that does not fit is `category does not fit the loan part`, parts that do not add up or are not interest, escrow and principal once each `invalid loan parts`, another currency `loan currency mismatch`, and principal past the balance `loan balance exceeded` (before 0227 they were `The write was refused.`) An undo id that is not in `private.mcp_writes` for this user is `not_found`. A row that is missing or belongs to another company is answered the same way on every tool: write tools return `refused` with a `... not found` message, and read tools and `undo` return `not_found`. Neither says whether the id exists in another company.
 
 Writes take `idempotency_key` (1–128 characters). The token id on the audit row comes from the JWT claim `mcp_tid`, not from this object.
 
@@ -557,6 +557,60 @@ Owner only. Moving the date back, or `null`, reopens closed months and needs `re
 ```
 
 [FLOW-1166](../backlog/tasks/FLOW-1166.md). Owner or editor. Keeps a line in the closed period as it is: the held bank or SUMIT change becomes left and the line's `closed_month_change` item is approved. The same change does not open the item again; a different change from a later sync does. A left change stays set aside, also after the closed date moves back: the next sync does not apply it, and the provider sending the same change again does not bring it in either ([FLOW-1197](../backlog/tasks/FLOW-1197.md)). A different change the provider sends later is applied as usual and replaces the left one. To take the change instead, undo the leave first (`undo` `held_change_left`, which puts it back to held), then move the closed date back with `set_books_closed_through`: the next sync applies it. Refused: `review item not found` (no held change on the line, another company's line, or a review id in place of the line's). Output `data`: `{ "transaction_id", "review_id", "state": "left", "undo_kind": "held_change_left" }`; undo `held_change_left` takes the line's id and puts the change back to held with its item open, while the change still reads as left (`conflict` once a newer change replaced it).
+
+## Fixed assets and depreciation · FLOW-1385
+
+Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates itself by the US tax schedules (IRS Pub 946): `residential_rental` (27.5 years) and `nonresidential_real` (39 years), straight-line mid-month; `macrs_3`, `macrs_5`, `macrs_7` (200% declining balance) and `macrs_15` (150%), half-year; `straight_line` with `recovery_years` (1 to 50, whole or half years) and an optional `salvage_minor`. Each month is a journal entry dated the month's last day: the expense category (default `Depreciation`) on the asset's project, to Accumulated depreciation. A daily job posts each month when due; a write posts what is already due. The months add up to the depreciable basis (cost less land less salvage) to the cent. A posted month is locked (`the entry belongs to a depreciation schedule`); nothing posts, changes or goes on or before the books-closed date, and a close waits for the due months (`post the due depreciation first`). Writes need owner or editor and an `idempotency_key`; reads any member.
+
+### create_fixed_asset
+
+```json
+{ "idempotency_key": "fa-1", "name": "Example Maple House building", "asset_class": "residential_rental", "placed_in_service": "2025-01-15", "cost_basis_minor": 30000000, "land_minor": 5000000, "project_id": "<property>", "prior_depreciation_minor": 909100, "prior_through": "2025-12-31" }
+```
+
+Optional: `project_id`, `land_minor`, `salvage_minor` (straight_line only), `recovery_years` (straight_line only, required there), `expense_category_id` (an expense category counted in the P&L), `prior_depreciation_minor` with `prior_through` (both or neither: depreciation already booked through that day; those months post nothing), `currency` (default the company's base currency), `description`. Refused: `placed_in_service is after today`, `land and salvage must be below the cost basis`, `salvage is only for straight_line`, `prior_through is before placed_in_service`, `prior_through is before the first month of depreciation`, `prior depreciation is above the depreciable basis`, `project not found`, `the category must be an expense category counted in the P&L`, `the books are closed through YYYY-MM-DD`. Output `data`: the asset (below) and `undo_kind` `fixed_asset_create`.
+
+The asset: `{ "asset_id", "name", "description", "project_id", "project_name", "asset_class", "method", "recovery_years", "placed_in_service", "currency", "cost_basis_minor", "land_minor", "salvage_minor", "depreciable_minor", "expense_category_id", "expense_category_name", "accum_account_id", "prior_depreciation_minor", "prior_through", "posted_minor", "planned_minor", "accumulated_minor", "net_book_value_minor", "months_posted", "next_date", "last_period", "status", "disposed_on", "disposal_kind", "disposal_proceeds_minor", "created_at" }`; `status` is `active`, `fully_depreciated` or `disposed`.
+
+### update_fixed_asset
+
+```json
+{ "idempotency_key": "fa-2", "asset_id": "<asset>", "changes": { "cost_basis_minor": 32000000 } }
+```
+
+`changes` takes `name`, `description`, `project_id`, `cost_basis_minor`, `land_minor`, `salvage_minor`, `recovery_years`, `expense_category_id`, `prior_depreciation_minor`, `prior_through`, and, while no month is posted, `asset_class` and `placed_in_service`. Posted months stay; the rest is spread again. Refused: `asset not found`, `the asset is disposed`, `depreciation is already posted`, and create's refusals. Undo `fixed_asset_update`.
+
+### dispose_fixed_asset
+
+```json
+{ "idempotency_key": "fa-3", "asset_id": "<asset>", "disposed_on": "2026-06-30", "kind": "sold", "proceeds_minor": 150000 }
+```
+
+Stops the schedule in the month of disposal (half the month for the mid-month classes, half the year's for MACRS, none in its first year). Months after it go, with their entries. It does not book the sale. Output `data`: the asset, `disposal` `{ "disposed_on", "kind", "proceeds_minor", "depreciation_taken_minor", "adjusted_basis_minor", "gain_minor", "recapture_kind", "recapture_minor" }` (`recapture_kind` `unrecaptured_section_1250` for real property, `section_1245` otherwise) and `undo_kind` `fixed_asset_dispose`.
+
+### delete_fixed_asset
+
+```json
+{ "idempotency_key": "fa-4", "asset_id": "<asset>" }
+```
+
+Removes the asset and every posted entry. Output `data`: `{ "asset_id", "entries_removed", "undo_kind": "fixed_asset_delete" }`; undo creates it again and posts the due months.
+
+### list_fixed_assets
+
+```json
+{ "status": "active", "project_id": "<optional>" }
+```
+
+Output `data`: `{ "assets" }`.
+
+### get_fixed_asset
+
+```json
+{ "asset_id": "<asset>" }
+```
+
+The asset with `rows` (`seq`, `period` YYYY-MM, `due_date`, `amount_minor`, `kind` `depreciation` or `prior`, `state` `posted`, `planned` or `prior`, `entry_id`) and `disposal` (null until disposed). `not_found` for another company's or an unknown id.
 
 ## Audit trail · FLOW-1383
 
