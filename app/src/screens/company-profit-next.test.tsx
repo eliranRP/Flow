@@ -6,12 +6,15 @@ import { COMPANY_PROFIT_SAMPLE } from "../dev/company-profit-sample";
 import { applyForecastEdits, nextMonthForecast } from "../project-next-month";
 import { renderWithProviders } from "../test-render";
 import { CompanyProfitScreen } from "./company-profit-screen";
+import { pinDate } from "../test-clock";
+
+// FLOW-1378: the sample is of October 2026; a month or a date outside the real clock's year reads with its year.
+pinDate("2026-10-20T09:00:00+03:00");
 
 /** FLOW-143 (canvas note spec-fcwide, items 0 and 2): the company profit page's summary rows, next month's card and the chart. */
 
 const NEXT = COMPANY_PROFIT_SAMPLE.next;
 if (NEXT == null) throw new Error("the sample has no next month");
-const november = cashMonthName("2026-11");
 
 function renderPage(sample = COMPANY_PROFIT_SAMPLE) {
   return renderWithProviders(<CompanyProfitScreen sample={sample} />, { route: "/profit" });
@@ -78,7 +81,7 @@ describe("the company's next month (spec-fcwide, item 2)", () => {
     if (!(card instanceof HTMLElement)) throw new Error("no card");
     expect(card.tagName).toBe("DIV");
     expect(card.querySelector("a")).toBeNull();
-    expect(within(card).getByText(november)).toBeInTheDocument();
+    expect(within(card).getByText(cashMonthName("2026-11"))).toBeInTheDocument();
     expect(within(card).getByText("5 פרויקטים וכללי")).toBeInTheDocument();
     expect(within(card).getByText("רווח צפוי")).toBeInTheDocument();
     expect(within(card).getByText("6 שכירויות ו־2 הכנסות")).toBeInTheDocument();

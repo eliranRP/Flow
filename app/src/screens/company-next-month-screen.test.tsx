@@ -10,6 +10,10 @@ import type { ForecastLoan } from "../project-next-loans";
 import { renderWithProviders } from "../test-render";
 import { ViewerPreview } from "../use-is-viewer";
 import { CompanyNextMonthScreen } from "./company-next-month-screen";
+import { pinDate } from "../test-clock";
+
+// FLOW-1378: the sample is of October 2026; a month or a date outside the real clock's year reads with its year.
+pinDate("2026-10-20T09:00:00+03:00");
 
 const reads = HOME_NEXT_MONTH_SAMPLE.next;
 const FORECAST = companyCashForecast(companyNextMonthForecast({ currency: "USD", today: NEXT_MONTH_TODAY, recurring: reads.recurring, loans: reads.loans, categories: reads.categories, inputs: reads.inputs }));

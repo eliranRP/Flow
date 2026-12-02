@@ -8,6 +8,7 @@ import { lateItemName, lateTarget } from "./forecast";
 import { attentionRows } from "./screens/attention-rows";
 import { futureForecastKey, projectRowForecastKey } from "./forecast-future-keys";
 import type { ScheduleRow } from "./recurring-schedule";
+import { israelToday } from "./ui/date-math";
 
 // The write fails: its onError runs, as useWrite's does after the server refuses.
 const writes = vi.hoisted(() => ({ fail: true }));
@@ -140,7 +141,7 @@ describe("a late charge taken out of this month (FLOW-1248)", () => {
 
 // FLOW-1254, FLOW-1249, FLOW-1259: the late list waits for the month's skips, falls back to the whole list when that read fails, and is not held by a read that will not run.
 describe("useLateBillsQuery (FLOW-1254)", () => {
-  const month = new Date().toISOString().slice(0, 7);
+  const month = israelToday().slice(0, 7);
   const late = (party: string, name: string) => ({
     supplier_id: party, supplier_name: name, party_id: party, party_name: name, direction: "expense", currency: "ILS",
     typical_amount_minor: 10_000, typical_day: 5, expected_by: `${month}-05`, months_seen: 3, project_id: null,

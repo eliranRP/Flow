@@ -21,6 +21,10 @@ test("the four tabs open their screens, and the old paths still land", async ({ 
 });
 
 test("the drawer opens, a future month is disabled, and a pick replaces the month at the top", async ({ page }) => {
+  // FLOW-1378: the dev route's books start three months back and the drawer greys the months before them, so the
+  // test needs a day in the second half of the year (a January to March run has no month before the books, and
+  // January no past month with data). October is the fixture's own month.
+  await page.clock.setFixedTime(new Date("2026-10-15T09:00:00+03:00"));
   await page.goto("/e2e/cash?preview=1");
   // The pill's name opens the drawer; the drawer's title is בחירת חודש.
   await page.locator(".ui-band-month-name").click();
@@ -63,21 +67,28 @@ test("the later arrow goes on through the forecast's months, to its last and no 
   await expect(page.getByText("תזרים צפוי · ספטמבר")).toBeVisible();
 });
 
-test("next month in the drawer picks like any month: the drawer closes on Home for next month (FLOW-1056)", async ({ page }) => {
-  await page.goto("/e2e/cash?preview=1");
-  await page.locator(".ui-band-month-name").click();
-  const drawer = page.getByRole("dialog", { name: "בחירת חודש" });
-  await expect(drawer).toBeVisible();
-  const next = drawer.locator(".ui-month-cell-forecast");
-  // December's drawer reaches January's forecast a year on.
-  if ((await next.count()) === 0) await drawer.getByRole("button", { name: "שנה הבאה" }).click();
-  // Every month of the forecast (next month to 12 ahead) is a forecast cell, January first, so next month is the
-  // first one: one cell only in November, twelve in December's next year.
-  await next.first().click();
-  await expect(drawer).toHaveCount(0);
-  await expect(page.getByText(/^תזרים צפוי · /u)).toBeVisible();
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});
+// FLOW-1378: next month is a cell in this year's drawer until December, where it is January a year on; both run.
+for (const [today, nextKey] of [
+  ["2026-10-15T09:00:00+03:00", "2026-11"],
+  ["2026-12-15T09:00:00+02:00", "2027-01"],
+] as const) {
+  test(`next month in the drawer picks like any month: the drawer closes on Home for next month (FLOW-1056), on ${today.slice(0, 10)}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(today));
+    await page.goto("/e2e/cash?preview=1");
+    await page.locator(".ui-band-month-name").click();
+    const drawer = page.getByRole("dialog", { name: "בחירת חודש" });
+    await expect(drawer).toBeVisible();
+    const next = drawer.locator(".ui-month-cell-forecast");
+    // In December the forecast is next year's: step to it with the year arrow.
+    if (today.startsWith("2026-12")) await drawer.getByRole("button", { name: "שנה הבאה" }).click();
+    // Every month of the forecast (next month to 12 ahead) is a forecast cell, next month first.
+    await next.first().click();
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`month=${nextKey}$`, "u"));
+    await expect(page.getByText(/^תזרים צפוי · /u)).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}
 
 test("the month's filter docks into the bar once it reaches it (FLOW-1036)", async ({ page }) => {
   await page.goto("/e2e/cash?preview=1");
