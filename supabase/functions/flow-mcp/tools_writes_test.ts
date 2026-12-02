@@ -200,7 +200,7 @@ Deno.test("write tools are listed only for a write scope", () => {
     "export_report",
     "list_prepaid_schedules",
     "get_prepaid_schedule",
-    "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset",
+    "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset", "get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison",
     "get_line_legs",
     "get_transaction_thread",
     "assign_expense",

@@ -558,6 +558,66 @@ Owner only. Moving the date back, or `null`, reopens closed months and needs `re
 
 [FLOW-1166](../backlog/tasks/FLOW-1166.md). Owner or editor. Keeps a line in the closed period as it is: the held bank or SUMIT change becomes left and the line's `closed_month_change` item is approved. The same change does not open the item again; a different change from a later sync does. A left change stays set aside, also after the closed date moves back: the next sync does not apply it, and the provider sending the same change again does not bring it in either ([FLOW-1197](../backlog/tasks/FLOW-1197.md)). A different change the provider sends later is applied as usual and replaces the left one. To take the change instead, undo the leave first (`undo` `held_change_left`, which puts it back to held), then move the closed date back with `set_books_closed_through`: the next sync applies it. Refused: `review item not found` (no held change on the line, another company's line, or a review id in place of the line's). Output `data`: `{ "transaction_id", "review_id", "state": "left", "undo_kind": "held_change_left" }`; undo `held_change_left` takes the line's id and puts the change back to held with its item open, while the change still reads as left (`conflict` once a newer change replaced it).
 
+## Accounting statements · FLOW-1386
+
+Decision [0275](../decisions/0275-ledger-reports.md). MCP only; any member reads. Every report reads the ledger legs of posted lines that are not removed, by each line's date (as `get_balance_sheet`), per currency, never converted. `debit_minor` and `credit_minor` are both positive. A report narrowed to one project can read unbalanced when a journal entry spans projects.
+
+### get_trial_balance
+
+```json
+{ "as_of": "2026-06-30", "year_start": "2026-01-01", "project_id": "<optional>" }
+```
+
+Per currency: `accounts[]` (`account_id`, `name`, `type`, `debit_minor`, `credit_minor`; balance-sheet accounts from the start, income and expense from `year_start`, default 1 January of `as_of`'s year), a `Retained earnings (prior periods)` line for the P&L before `year_start`, `total_debit_minor`, `total_credit_minor`, `balanced`.
+
+### get_general_ledger
+
+```json
+{ "from": "2026-01-01", "to": "2026-06-30", "account_id": "<optional>", "project_id": "<optional>", "currency": "USD", "limit": 100, "offset": 0 }
+```
+
+Without `account_id`: `accounts[]` per currency with `opening_minor`, `debit_minor`, `credit_minor`, `closing_minor` (debit positive) and `lines`. With it: `account`, `opening[]` per currency and `lines[]` oldest first (`date`, `transaction_id`, `description`, `reference`, `project_id`, `project_name`, `currency`, `debit_minor`, `credit_minor`, `balance_minor` running), `has_more`, `limit` (1 to 500), `offset`. An unknown account is `not_found`.
+
+### get_journal
+
+```json
+{ "from": "2026-01-01", "to": "2026-01-31", "project_id": "<optional>", "limit": 50, "offset": 0 }
+```
+
+`entries[]` oldest first: `transaction_id`, `date`, `currency`, `description`, `source`, `kind` (`journal_entry`, `bank` or `other`), `reference`, `legs[]` (`account_id`, `account_name`, `account_type`, `project_id`, `debit_minor`, `credit_minor`), `balanced`; `has_more`, `limit` (1 to 200), `offset`.
+
+### get_cash_flow_statement
+
+```json
+{ "from": "2026-01-01", "to": "2026-06-30", "project_id": "<optional>" }
+```
+
+The indirect method, per currency: `net_income_minor`, `depreciation_minor` (added back), `operating`, `investing` and `financing` (`total_minor`, `changes[]` of `{ account_id, name, amount_minor }`: an account's change as its cash effect), `net_change_minor`, `cash_opening_minor`, `cash_change_minor`, `cash_closing_minor` (the bank accounts) and `reconciles`.
+
+### get_depreciation_schedule
+
+```json
+{ "year": 2026, "project_id": "<optional>" }
+```
+
+The fixed assets' year ([FLOW-1385](../decisions/0274-depreciation.md)): `assets[]` (cost, `accumulated_start_minor`, `depreciation_minor` with `posted_minor`, `planned_minor` and `prior_minor`, `accumulated_end_minor`, `net_book_value_end_minor`), `by_project[]` (for Schedule E) and `placed_in_service_this_year[]` (for Form 4562).
+
+### get_pnl_comparison
+
+```json
+{ "from": "2026-01-01", "to": "2026-03-31", "compare": "previous_year", "project_id": "<optional>", "basis": "cash" }
+```
+
+`compare` is `previous_period` (the same number of days just before `from`), `previous_year` (the same dates a year earlier) or `months` (one column per month, at most 24). From `get_pnl_statement`'s numbers. Output: `previous_from` and `previous_to`, and per currency `income`, `expense`, `net` and `lines[]` (per category), each `{ current_minor, previous_minor, change_minor, change_percent }`; for `months`, `months[]` and arrays of values per month.
+
+### get_balance_sheet_comparison
+
+```json
+{ "as_of": "2026-06-30", "compare_as_of": "2025-12-31", "project_id": "<optional>" }
+```
+
+From `get_balance_sheet`'s numbers: per currency `totals` (assets, liabilities, equity, retained_earnings) and `accounts[]` (section, account_id, name), each `{ current_minor, previous_minor, change_minor, change_percent }`.
+
 ## Fixed assets and depreciation · FLOW-1385
 
 Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates itself by the US tax schedules (IRS Pub 946): `residential_rental` (27.5 years) and `nonresidential_real` (39 years), straight-line mid-month; `macrs_3`, `macrs_5`, `macrs_7` (200% declining balance) and `macrs_15` (150%), half-year; `straight_line` with `recovery_years` (1 to 50, whole or half years) and an optional `salvage_minor`. Each month is a journal entry dated the month's last day: the expense category (default `Depreciation`) on the asset's project, to Accumulated depreciation. A daily job posts each month when due; a write posts what is already due. The months add up to the depreciable basis (cost less land less salvage) to the cent. A posted month is locked (`the entry belongs to a depreciation schedule`); nothing posts, changes or goes on or before the books-closed date, and a close waits for the due months (`post the due depreciation first`). Writes need owner or editor and an `idempotency_key`; reads any member.

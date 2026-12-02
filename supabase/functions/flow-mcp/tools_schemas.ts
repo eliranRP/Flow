@@ -56,7 +56,7 @@ export const READ_TOOL_NAMES = [
   "get_cash_years",
   "get_cash_lines",
   "get_started", "match_lines", "get_forecast", ...FORECAST_READS, "get_project_forecast_edits", "get_company_next_month_inputs", "list_bank_connections", "list_transfer_matches",
-  "list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", "list_prepaid_schedules", "get_prepaid_schedule", "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset", "get_weekly_summary", "get_transaction_thread",
+  "list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", "list_prepaid_schedules", "get_prepaid_schedule", "get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "list_fixed_assets", "get_fixed_asset", "get_trial_balance", "get_general_ledger", "get_journal", "get_cash_flow_statement", "get_depreciation_schedule", "get_pnl_comparison", "get_balance_sheet_comparison", "get_weekly_summary", "get_transaction_thread",
 ] as const;
 
 /** Read tool that a write-only token may also call: it polls that token's own sync job. */

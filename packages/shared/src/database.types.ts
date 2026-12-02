@@ -2285,6 +2285,9 @@ isOneToOne: false
 "mcp_book_line":
 { Args: { "p_currency": string,"p_description": string,"p_direction": string,"p_doc_date": string,"p_idempotency_key": string,"p_legs": Json,"p_project_id"?: string,"p_transaction_id"?: string }; Returns: Json
                            },
+"mcp_cash_flow_statement":
+{ Args: { "p_from": string,"p_project_id"?: string,"p_to": string }; Returns: Json
+                           },
 "mcp_changes_after_close":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: Json
                            },
@@ -2341,6 +2344,9 @@ isOneToOne: false
 "mcp_delete_project":
 { Args: { "p_id": string,"p_idempotency_key": string }; Returns: Json
                            },
+"mcp_depreciation_schedule":
+{ Args: { "p_project_id"?: string,"p_year"?: number }; Returns: Json
+                           },
 "mcp_detach_loan_payment":
 { Args: { "p_idempotency_key": string,"p_transaction_id": string }; Returns: Json
                            },
@@ -2355,6 +2361,9 @@ isOneToOne: false
                            },
 "mcp_end_prepaid_schedule":
 { Args: { "p_from_month": string,"p_idempotency_key": string,"p_remaining": string,"p_schedule_id": string }; Returns: Json
+                           },
+"mcp_general_ledger":
+{ Args: { "p_account_id"?: string,"p_currency"?: string,"p_from": string,"p_limit"?: number,"p_offset"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
 "mcp_get_fixed_asset":
 { Args: { "p_asset_id": string }; Returns: Json
@@ -2373,6 +2382,9 @@ isOneToOne: false
                            },
 "mcp_jev_suggestions":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mcp_journal":
+{ Args: { "p_from": string,"p_limit"?: number,"p_offset"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
 "mcp_journal_entry_history":
 { Args: { "p_journal_entry_id": string }; Returns: Json
@@ -2586,6 +2598,9 @@ isOneToOne: false
                            },
 "mcp_sync_status":
 { Args: { "p_job_id": string }; Returns: Json
+                           },
+"mcp_trial_balance":
+{ Args: { "p_as_of"?: string,"p_project_id"?: string,"p_year_start"?: string }; Returns: Json
                            },
 "mcp_undo":
 { Args: { "p_id": string,"p_idempotency_key": string,"p_kind": string }; Returns: Json
