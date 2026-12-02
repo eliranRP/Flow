@@ -19,9 +19,10 @@ import {
   type StatementCurrency,
 } from "../_shared/report_model.ts";
 import { DATE, fail, isCalendarDate, ok, READ_REFUSED, type ToolResult, type ToolRpc, UUID } from "./tools_args.ts";
+import { buildLedgerExport, isLedgerExport } from "./tools_export_ledger.ts";
 
 export const EXPORT_ALLOWED: Record<string, Set<string>> = {
-  export_report: new Set(["kind", "format", "from", "to", "as_of", "project_id", "project_ids", "by_project", "columns", "basis", "expand"]),
+  export_report: new Set(["kind", "format", "from", "to", "as_of", "project_id", "project_ids", "by_project", "columns", "basis", "expand", "year_start", "year", "account_id"]),
 };
 
 export type ReportColumns = "total" | "project" | "month" | "quarter" | "year";
@@ -112,7 +113,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function israelParts(now: Date) {
+export function israelParts(now: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jerusalem",
     year: "numeric",
@@ -165,16 +166,21 @@ async function build(request: ReportRequest, rpc: ToolRpc, now: Date): Promise<B
   if (request.kind !== "balance") parts.push(await pnlPart(request, reads, picked, gridFormat));
   if (request.kind !== "pnl") parts.push(await balancePart(request, reads, picked, allProjects, asOf, gridFormat));
   const file: ReportFile = { company, createdAt: `${clock.day}/${clock.month}/${clock.year} ${clock.hour}:${clock.minute}`, parts };
-  if (request.format === "json") {
+  return await renderFile(file, request.format);
+}
+
+/** A file in one format; json is the grids themselves (FLOW-1388: shared with tools_export_ledger.ts). */
+export async function renderFile(file: ReportFile, format: ReportRequest["format"]): Promise<BuiltReport> {
+  if (format === "json") {
     const data = reportJson(file);
     return { name: reportFileName(file, "pdf").replace(/\.pdf$/, ".json"), mimeType: "application/json", bytes: new TextEncoder().encode(JSON.stringify(data)), data };
   }
   // The renderers (pdf-lib, fontkit and the fonts) load only for a report, not on every flow-mcp start.
-  if (request.format === "csv") {
+  if (format === "csv") {
     const { renderReportCsv } = await import("../_shared/report_csv.ts");
     return { name: reportFileName(file, "csv"), mimeType: "text/csv", bytes: new TextEncoder().encode(renderReportCsv(file)) };
   }
-  if (request.format === "xlsx") {
+  if (format === "xlsx") {
     const { renderReportXlsx } = await import("../_shared/report_xlsx.ts");
     return { name: reportFileName(file, "xlsx"), mimeType: XLSX, bytes: await renderReportXlsx(file) };
   }
@@ -339,7 +345,8 @@ function reportJson(file: ReportFile) {
     created_at: file.createdAt,
     reports: file.parts.flatMap((part) =>
       part.kind !== "grid" ? [] : [{
-        report: part.report,
+        report: part.key ?? part.report,
+        ...(part.title == null ? {} : { title: part.title }),
         columns: part.by,
         period: part.when,
         projects: part.scope,
@@ -368,6 +375,16 @@ function base64(bytes: Uint8Array): string {
 
 /** export_report: the file rides as an embedded resource; the structured result names it. */
 export async function exportReport(args: Record<string, unknown>, rpc: ToolRpc, now: Date = new Date()): Promise<ToolResult> {
+  // FLOW-1388: the accounting reports from the ledger (tools_export_ledger.ts).
+  if (isLedgerExport(args)) {
+    const result = await buildLedgerExport(args, rpc, now);
+    if (!("built" in result)) return result;
+    if (result.format === "json") return ok(result.built.data);
+    return {
+      ...ok({ file_name: result.built.name, mime_type: result.built.mimeType, size_bytes: result.built.bytes.length }),
+      files: [{ name: result.built.name, mimeType: result.built.mimeType, base64: base64(result.built.bytes) }],
+    };
+  }
   const request = reportRequest(args);
   if (!("kind" in request)) return request;
   const built = await buildReport(request, rpc, now);

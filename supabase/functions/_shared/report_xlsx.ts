@@ -136,7 +136,7 @@ export function workbookSheets(file: ReportFile): Sheet[] {
   ];
   for (const part of file.parts) {
     if (part.kind !== "grid") continue;
-    const title = `${part.report === "pnl" ? "רווח והפסד" : "מאזן"}${BY_WORD[part.by]}`;
+    const title = part.title ?? `${part.report === "pnl" ? "רווח והפסד" : "מאזן"}${BY_WORD[part.by]}`;
     const rows: SheetRow[] = [{ cells: [{ text: `${title} · ${part.when} · ${part.scope}${part.basis == null ? "" : ` · ${basisLabel(part.basis)}`}`, style: STYLE.title }] }, { cells: [] }];
     let frozen: number | null = null;
     let columns = 1;
@@ -147,8 +147,8 @@ export function workbookSheets(file: ReportFile): Sheet[] {
       rows.push({ cells: [] });
       columns = Math.max(columns, grid.columns.length + (grid.hasTotal ? 1 : 0));
     }
-    if (part.grids.length === 0) rows.push({ cells: [{ text: part.report === "pnl" ? "אין תנועות בתקופה הזאת." : "אין עדיין יתרות עד התאריך הזה." }] });
-    sheets.push({ name: sheetName(part.report === "pnl" ? "רווח והפסד" : "מאזן", taken), xml: sheetXml(rows, frozen, [40, ...Array.from({ length: columns }, () => 15)]) });
+    if (part.grids.length === 0) rows.push({ cells: [{ text: part.empty ?? (part.report === "pnl" ? "אין תנועות בתקופה הזאת." : "אין עדיין יתרות עד התאריך הזה.") }] });
+    sheets.push({ name: sheetName(part.title ?? (part.report === "pnl" ? "רווח והפסד" : "מאזן"), taken), xml: sheetXml(rows, frozen, [40, ...Array.from({ length: columns }, () => 15)]) });
     details.push({ cells: [{ text: title, style: STYLE.bold }] });
     details.push({ cells: [{ text: part.report === "pnl" ? "תקופה" : "תאריך" }, { text: part.when }] });
     details.push({ cells: [{ text: "פרויקטים" }, { text: part.scope }] });

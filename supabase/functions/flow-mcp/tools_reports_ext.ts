@@ -254,11 +254,14 @@ function balancesOf(body: Record<string, unknown>): Map<string, { totals: Record
 async function balanceSheetComparison(args: z.infer<typeof schemas.get_balance_sheet_comparison>, rpc: ToolRpc): Promise<ToolResult> {
   const read = async (asOf: string) => {
     const result = await rpc("mcp_balance_sheet", { p_as_of: asOf, p_project_id: args.project_id ?? null });
+    // Another company's project, or an unknown one, raises P0002: PostgREST answers 404.
+    if (result.status === 404) return "not_found" as const;
     if (result.status >= 400) return null;
     return isObject(result.json) && Array.isArray(result.json.currencies) ? result.json : null;
   };
   const a = await read(args.as_of);
   const b = await read(args.compare_as_of);
+  if (a === "not_found" || b === "not_found") return fail("not_found", "project not found");
   if (a == null || b == null) return fail("refused", READ_REFUSED);
   const now = balancesOf(a);
   const before = balancesOf(b);
