@@ -488,8 +488,8 @@ insert into res values ('close_more', pg_temp.ask(format('select public.mcp_set_
   'ch-close-1', pg_temp.open())));
 select is((select r->'error'->>'code' || ':' || (r->'error'->>'message') from res where label = 'close_more'),
   'refused:approve the open review lines first', 'a close with open review lines in the period is refused');
-insert into res values ('reopen', pg_temp.ask(format('select public.mcp_set_books_closed_through(%L, %L::date)',
-  'ch-close-2', pg_temp.m1(-9))));
+insert into res values ('reopen', pg_temp.ask(format('select public.mcp_set_books_closed_through(%L, %L::date, %L)',
+  'ch-close-2', pg_temp.m1(-9), 'Example correction from the bank')));
 select is((select r->>'ok' from res where label = 'reopen'), 'true', 'moving the closed date back is never refused by it');
 -- (The test is one transaction, so the writes share now(): the move back is made the latest.)
 update private.mcp_writes set created_at = created_at + interval '1 second'

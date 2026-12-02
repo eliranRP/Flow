@@ -298,6 +298,11 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1168"></a>[FLOW-1168](tasks/FLOW-1168.md) | Jobs: a `sync_bank` that never finishes, a tagging failure with no end, sends claimed before they are sent | BUG |
 | <a id="flow-1360"></a>[FLOW-1360](tasks/FLOW-1360.md) | Split a line into parts on the same category and project, each with its own memo | FEATURE (DB, MCP, small UI) |
 | <a id="flow-1361"></a>[FLOW-1361](tasks/FLOW-1361.md) | Utility refunds take a payment's matched bills off every split part of the category | BUG |
+| <a id="flow-1383"></a>[FLOW-1383](tasks/FLOW-1383.md) | A complete, tamper-evident audit trail | MCP + DB |
+| <a id="flow-1384"></a>[FLOW-1384](tasks/FLOW-1384.md) | Remove SUMIT | CLEANUP + DB |
+| <a id="flow-1385"></a>[FLOW-1385](tasks/FLOW-1385.md) | Depreciation tracking: fixed assets that post their own depreciation | MCP + DB |
+| <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
+| <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
 
 ## Transactions and app UX
 

@@ -110,10 +110,11 @@ export const PREPAID_WRITE_SPECS = [
   ),
   spec(
     "set_books_closed_through",
-    `Set the books-closed date (FLOW-156): date is YYYY-MM-DD, or null to open the books again. Prepaid writes then refuse to add, change or remove a posted month dated on or before it (the books are closed through YYYY-MM-DD). A setting that would move a figure on or before it is refused too (set_cash_basis, set_category_pnl, set_category_cash, set_category_account, set_overhead_project: the books are closed through YYYY-MM-DD: this setting changes them). Refused: (only the owner can close the books ; the date is after today ; post the due prepaid rows first). It is shown in list_prepaid_schedules and get_started. Returns books_closed_through, previous and undo_kind books_closed; undo is kind books_closed with the company id and puts the previous date back while it reads as written.`,
+    `Set the books-closed date (FLOW-156): date is YYYY-MM-DD, or null to open the books again. Prepaid writes then refuse to add, change or remove a posted month dated on or before it (the books are closed through YYYY-MM-DD). A setting that would move a figure on or before it is refused too (set_cash_basis, set_category_pnl, set_category_cash, set_category_account, set_overhead_project: the books are closed through YYYY-MM-DD: this setting changes them). Moving the date back or clearing it reopens closed months and needs reason (3 to 200 characters, why the books are reopened), kept in the audit trail (get_changes_after_close, FLOW-1383); a reason on a close is optional. Refused: (only the owner can close the books ; the date is after today ; post the due prepaid rows first ; a reason is required to reopen closed books). It is shown in list_prepaid_schedules and get_started. Returns books_closed_through, previous, reason and undo_kind books_closed; undo is kind books_closed with the company id and puts the previous date back while it reads as written.`,
     {
       idempotency_key: { type: "string" },
       date: { type: ["string", "null"] },
+      reason: { type: ["string", "null"] },
     },
     true,
   ),

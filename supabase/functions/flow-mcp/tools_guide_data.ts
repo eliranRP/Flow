@@ -70,6 +70,10 @@ export const TOOL_GROUPS: GuideGroup[] = [
     ],
   },
   {
+    id: "audit", title: "Audit trail", summary: "Who changed what and when, with the values before and after, and reversals.",
+    tools: ["get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "reverse_journal_entry"],
+  },
+  {
     id: "reports", title: "P&L and reports", summary: "Profit by period, project and category.",
     tools: ["get_totals", "get_breakdown", "get_profit_months", "get_weekly_summary"],
   },

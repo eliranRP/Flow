@@ -91,7 +91,7 @@ select tests.authenticate_as('vr_owner');
 select is(jsonb_array_length(public.list_review()), 1, 'the owner reads the review queue as before');
 select is(public.get_project((select id from vr where label = 'project'))->>'name', 'Viewer Site',
   'and the project page');
-select is((select count(*)::integer from public.audit_log), 1, 'and the audit log');
+select is((select count(*)::integer from public.audit_log where action = 'test'), 1, 'and the audit log');
 
 reset role;
 -- FLOW-315: a stored card_last4 that isn't 4 digits is dropped on read.
