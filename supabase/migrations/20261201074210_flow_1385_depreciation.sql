@@ -282,6 +282,10 @@ declare
   posted jsonb;
   target bigint;
   fixed bigint := 0;
+  rem bigint;
+  -- A disposal changes the months from here on, posted or not: its month (straight-line), or its year
+  -- (MACRS, half the year's depreciation). Those posted months are posted again if their amount moves.
+  affected date;
   prior_idx integer[] := '{}';
   free_idx integer[] := '{}';
   prior_w bigint[] := '{}';
@@ -297,23 +301,42 @@ begin
   if not found then
     return '[]'::jsonb;
   end if;
-  select coalesce(array_agg(b.seq order by b.seq), '{}'), coalesce(array_agg(b.period order by b.seq), '{}'),
-    coalesce(array_agg(b.amount order by b.seq), '{}')
-  into base_seq, base_period, base_amt
-  from private.fa_base(a.asset_class, a.recovery_years, a.placed_in_service,
-    a.cost_basis_minor - a.land_minor - a.salvage_minor, a.disposed_on) b;
-  target := coalesce((select sum(v) from unnest(base_amt) v), 0);
-
+  affected := case
+    when a.disposed_on is null then null
+    when a.asset_class like 'macrs_%' then greatest(date_trunc('year', a.disposed_on)::date, date_trunc('month', a.placed_in_service)::date)
+    else date_trunc('month', a.disposed_on)::date end;
   select coalesce(jsonb_object_agg(r.seq::text, r.amount_minor), '{}'::jsonb) into posted
   from public.depreciation_rows r
   where r.company_id = p_company and r.asset_id = p_asset and r.kind = 'depreciation' and r.entry_id is not null;
 
+  -- The base schedule, plus every posted month it no longer has (a smaller basis leaves months out):
+  -- those stay posted and count, unless a disposal's window takes them.
+  with b as (
+    select x.seq, x.period, x.amount from private.fa_base(a.asset_class, a.recovery_years, a.placed_in_service,
+      a.cost_basis_minor - a.land_minor - a.salvage_minor, a.disposed_on) x
+  ), u as (
+    select b.seq, b.period, b.amount from b
+    union all
+    select r.seq, r.period, 0::bigint from public.depreciation_rows r
+    where r.company_id = p_company and r.asset_id = p_asset and r.kind = 'depreciation' and r.entry_id is not null
+      and (affected is null or r.period < affected)
+      and not exists (select 1 from b where b.seq = r.seq)
+  )
+  select coalesce(array_agg(u.seq order by u.seq), '{}'), coalesce(array_agg(u.period order by u.seq), '{}'),
+    coalesce(array_agg(u.amount order by u.seq), '{}')
+  into base_seq, base_period, base_amt
+  from u;
+  target := coalesce((select sum(v) from unnest(base_amt) v), 0);
+
   for k in 1 .. coalesce(array_length(base_seq, 1), 0) loop
-    if a.prior_through is not null and base_period[k] <= a.prior_through then
+    if posted ? base_seq[k]::text and (affected is null or base_period[k] < affected) then
+      if a.prior_through is not null and base_period[k] <= a.prior_through then
+        raise exception 'depreciation is already posted through prior_through';
+      end if;
+      fixed := fixed + (posted ->> base_seq[k]::text)::bigint;
+    elsif a.prior_through is not null and base_period[k] <= a.prior_through then
       prior_idx := prior_idx || k;
       prior_w := prior_w || base_amt[k];
-    elsif posted ? base_seq[k]::text then
-      fixed := fixed + (posted ->> base_seq[k]::text)::bigint;
     else
       free_idx := free_idx || k;
       free_w := free_w || base_amt[k];
@@ -324,7 +347,14 @@ begin
     raise exception 'prior_through is before the first month of depreciation';
   end if;
   prior_out := private.fa_spread(a.prior_depreciation_minor, prior_w);
-  free_out := private.fa_spread(greatest(target - a.prior_depreciation_minor - fixed, 0), free_w);
+  rem := target - a.prior_depreciation_minor - fixed;
+  if rem < 0 then
+    raise exception 'depreciation already posted is above the new basis';
+  end if;
+  if rem > 0 and coalesce((select sum(v) from unnest(free_w) v), 0) = 0 then
+    raise exception 'every month is posted: add the change as its own asset';
+  end if;
+  free_out := private.fa_spread(rem, free_w);
 
   for k in 1 .. coalesce(array_length(base_seq, 1), 0) loop
     amt := null;
@@ -338,7 +368,7 @@ begin
       end if;
       continue;
     end if;
-    if posted ? base_seq[k]::text then
+    if posted ? base_seq[k]::text and (affected is null or base_period[k] < affected) then
       amt := (posted ->> base_seq[k]::text)::bigint;
     else
       amt := free_out[array_position(free_idx, k)];
@@ -556,7 +586,18 @@ as $$
     'disposed_on', a.disposed_on,
     'disposal_kind', a.disposal_kind,
     'disposal_proceeds_minor', a.disposal_proceeds_minor,
-    'created_at', a.created_at
+    'created_at', a.created_at,
+    -- Depreciation credited by hand to this account and project after prior_through (or since the
+    -- asset was placed in service), in no schedule: it would count twice next to this one.
+    'unadopted_manual_minor', coalesce((
+      select -sum(l.amount_minor) from public.legs l
+      join public.transactions t on t.id = l.transaction_id and t.company_id = l.company_id
+        and t.removed_at is null and t.line_status = 'posted'
+      where l.company_id = a.company_id and l.account_id = a.accum_account_id and not l.draft
+        and l.project_id is not distinct from a.project_id
+        and t.doc_date > coalesce(a.prior_through, a.placed_in_service - 1)
+        and not exists (select 1 from public.depreciation_rows d where d.company_id = l.company_id and d.entry_id = l.transaction_id)
+    ), 0)
   ) || case when p_rows then jsonb_build_object('rows', coalesce((
       select jsonb_agg(jsonb_build_object('seq', d.seq, 'period', to_char(d.period, 'YYYY-MM'), 'due_date', d.due_date,
           'amount_minor', d.amount_minor, 'kind', d.kind,
@@ -741,6 +782,9 @@ begin
   end if;
   if a.salvage_minor > 0 and a.asset_class <> 'straight_line' then
     raise exception 'salvage is only for straight_line';
+  end if;
+  if a.prior_through is not null and a.prior_through > current_date then
+    raise exception 'prior_through is after today';
   end if;
   if a.prior_through is not null and a.prior_through < a.placed_in_service then
     raise exception 'prior_through is before placed_in_service';
@@ -1077,6 +1121,7 @@ declare
   response jsonb;
   a public.fixed_assets%rowtype;
   before jsonb;
+  removed integer;
 begin
   if p_idempotency_key is null or char_length(p_idempotency_key) not between 1 and 128
     or p_asset_id is null or p_disposed_on is null or p_kind is null or p_kind not in ('sold', 'retired')
@@ -1117,13 +1162,14 @@ begin
     update public.fixed_assets x set disposed_on = a.disposed_on, disposal_kind = a.disposal_kind,
       disposal_proceeds_minor = a.disposal_proceeds_minor
     where x.company_id = cid and x.id = a.id;
-    perform private.fa_sync(cid, a.id);
+    removed := private.fa_sync(cid, a.id);
 
     insert into private.mcp_writes (token_id, user_id, company_id, kind, prior)
     values (token, auth.uid(), cid, 'fixed_asset_dispose', jsonb_build_object(
       'asset_id', a.id, 'before', before, 'after', private.fa_snapshot(cid, a.id)));
     response := jsonb_build_object('ok', true, 'data', private.fa_json(cid, a.id, false)
-      || jsonb_build_object('disposal', private.fa_disposal(cid, a.id), 'undo_kind', 'fixed_asset_dispose'));
+      || jsonb_build_object('disposal', private.fa_disposal(cid, a.id), 'entries_replaced', removed,
+        'undo_kind', 'fixed_asset_dispose'));
   exception
     when deadlock_detected or serialization_failure or lock_not_available then
       return private.mcp_error('unavailable', 'retry');
@@ -1308,6 +1354,10 @@ begin
         'prior_through is before placed_in_service',
         'prior_through is after disposed_on',
         'prior_through is before the first month of depreciation',
+        'prior_through is after today',
+        'depreciation is already posted through prior_through',
+        'depreciation already posted is above the new basis',
+        'every month is posted: add the change as its own asset',
         'prior depreciation is above the depreciable basis',
         'disposed_on must be between placed_in_service and today',
         'post the due depreciation first',

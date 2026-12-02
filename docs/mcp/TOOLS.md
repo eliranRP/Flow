@@ -565,12 +565,12 @@ Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates it
 ### create_fixed_asset
 
 ```json
-{ "idempotency_key": "fa-1", "name": "Example Maple House building", "asset_class": "residential_rental", "placed_in_service": "2025-01-15", "cost_basis_minor": 30000000, "land_minor": 5000000, "project_id": "<property>", "prior_depreciation_minor": 909100, "prior_through": "2025-12-31" }
+{ "idempotency_key": "fa-1", "name": "Example Maple House building", "asset_class": "residential_rental", "placed_in_service": "2025-01-15", "cost_basis_minor": 30000000, "land_minor": 5000000, "project_id": "<property>", "prior_depreciation_minor": 871212, "prior_through": "2025-12-31" }
 ```
 
 Optional: `project_id`, `land_minor`, `salvage_minor` (straight_line only), `recovery_years` (straight_line only, required there), `expense_category_id` (an expense category counted in the P&L), `prior_depreciation_minor` with `prior_through` (both or neither: depreciation already booked through that day; those months post nothing), `currency` (default the company's base currency), `description`. Refused: `placed_in_service is after today`, `land and salvage must be below the cost basis`, `salvage is only for straight_line`, `prior_through is before placed_in_service`, `prior_through is before the first month of depreciation`, `prior depreciation is above the depreciable basis`, `project not found`, `the category must be an expense category counted in the P&L`, `the books are closed through YYYY-MM-DD`. Output `data`: the asset (below) and `undo_kind` `fixed_asset_create`.
 
-The asset: `{ "asset_id", "name", "description", "project_id", "project_name", "asset_class", "method", "recovery_years", "placed_in_service", "currency", "cost_basis_minor", "land_minor", "salvage_minor", "depreciable_minor", "expense_category_id", "expense_category_name", "accum_account_id", "prior_depreciation_minor", "prior_through", "posted_minor", "planned_minor", "accumulated_minor", "net_book_value_minor", "months_posted", "next_date", "last_period", "status", "disposed_on", "disposal_kind", "disposal_proceeds_minor", "created_at" }`; `status` is `active`, `fully_depreciated` or `disposed`.
+The asset: `{ "asset_id", "name", "description", "project_id", "project_name", "asset_class", "method", "recovery_years", "placed_in_service", "currency", "cost_basis_minor", "land_minor", "salvage_minor", "depreciable_minor", "expense_category_id", "expense_category_name", "accum_account_id", "prior_depreciation_minor", "prior_through", "posted_minor", "planned_minor", "accumulated_minor", "net_book_value_minor", "months_posted", "next_date", "last_period", "status", "disposed_on", "disposal_kind", "disposal_proceeds_minor", "created_at", "unadopted_manual_minor" }`; `status` is `active`, `fully_depreciated` or `disposed`.
 
 ### update_fixed_asset
 
@@ -578,7 +578,7 @@ The asset: `{ "asset_id", "name", "description", "project_id", "project_name", "
 { "idempotency_key": "fa-2", "asset_id": "<asset>", "changes": { "cost_basis_minor": 32000000 } }
 ```
 
-`changes` takes `name`, `description`, `project_id`, `cost_basis_minor`, `land_minor`, `salvage_minor`, `recovery_years`, `expense_category_id`, `prior_depreciation_minor`, `prior_through`, and, while no month is posted, `asset_class` and `placed_in_service`. Posted months stay; the rest is spread again. Refused: `asset not found`, `the asset is disposed`, `depreciation is already posted`, and create's refusals. Undo `fixed_asset_update`.
+`changes` takes `name`, `description`, `project_id`, `cost_basis_minor`, `land_minor`, `salvage_minor`, `recovery_years`, `expense_category_id`, `prior_depreciation_minor`, `prior_through`, and, while no month is posted, `asset_class` and `placed_in_service`. Posted months stay; the rest is spread again. Refused: `asset not found`, `the asset is disposed`, `depreciation is already posted`, `depreciation is already posted through prior_through`, `depreciation already posted is above the new basis`, `every month is posted: add the change as its own asset`, and create's refusals. Undo `fixed_asset_update`.
 
 ### dispose_fixed_asset
 

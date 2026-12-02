@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(41);
+select plan(50);
 
 do $users$
 begin
@@ -305,12 +305,60 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------------------------
+-- Review round 1: posted months are never dropped silently.
+-- ---------------------------------------------------------------------------------------------
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-b1', pg_temp.id('house'),
+    jsonb_build_object('prior_depreciation_minor', 400000, 'prior_through', pg_temp.m(2) - 1))) -> 'error' ->> 'message',
+  'depreciation is already posted through prior_through',
+  'prior_through over posted months is refused, not unposted'
+);
+insert into r1385 values ('van', pg_temp.mcp(format(
+  'select public.mcp_create_fixed_asset(%L, %L, %L, %L::date, %s, %L::uuid)',
+  'f1385-van', 'Example van', 'macrs_5', pg_temp.m(26) + 9, 10000000, pg_temp.id('maple'))));
+insert into f1385 (label, id) select 'van', (r -> 'data' ->> 'asset_id')::uuid from r1385 where label = 'van';
+select is(
+  pg_temp.mcp(format('select public.mcp_dispose_fixed_asset(%L, %L::uuid, %L::date, %L, null)',
+    'f1385-van-sold', pg_temp.id('van'), pg_temp.m(1) + 14, 'sold')) ->> 'ok',
+  'true',
+  'a van is sold mid-month last month, after that month was posted'
+);
+select is(
+  (select sum(d.amount_minor)::bigint from public.depreciation_rows d where d.asset_id = pg_temp.id('van')),
+  (select sum(b.amount)::bigint from private.fa_base('macrs_5', null, pg_temp.m(26) + 9, 10000000, pg_temp.m(1) + 14) b),
+  'its posted months are re-planned: the total is the disposal-year rule''s, not what was posted'
+);
+select is(
+  (select count(*)::integer from public.depreciation_rows d where d.asset_id = pg_temp.id('van') and d.entry_id is null and d.due_date < current_date),
+  0,
+  'and every month due is posted again at its new amount'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-b2c', pg_temp.id('house'),
+    '{"cost_basis_minor": 5000001}')) -> 'error' ->> 'message',
+  'depreciation already posted is above the new basis',
+  'a basis below the depreciation posted is refused, not clamped'
+);
+select tests.authenticate_as('f1385_other');
+select is(
+  coalesce(public.mcp_delete_fixed_asset('f1385-other-del', pg_temp.id('house')) ->> 'ok', 'false'),
+  'false',
+  'another company cannot delete it'
+);
+reset role;
+select is(
+  (pg_temp.mcp(format('select public.mcp_get_fixed_asset(%L::uuid)', pg_temp.id('house'))) ->> 'unadopted_manual_minor')::bigint,
+  0::bigint,
+  'no depreciation booked by hand is waiting to be adopted'
+);
+
+-- ---------------------------------------------------------------------------------------------
 -- 37-40. Reads, delete and undo.
 -- ---------------------------------------------------------------------------------------------
 select is(
   jsonb_array_length(pg_temp.mcp('select public.mcp_list_fixed_assets(null, null)') -> 'assets'),
-  2,
-  'list_fixed_assets lists both'
+  3,
+  'list_fixed_assets lists all three'
 );
 select tests.authenticate_as('f1385_other');
 select is(public.mcp_get_fixed_asset(pg_temp.id('house')), null, 'another company reads none of it');
@@ -329,6 +377,18 @@ select is(
   (select count(*)::integer from public.depreciation_rows d where d.asset_id = pg_temp.id('house') and d.entry_id is not null),
   14,
   'and posts the due months again'
+);
+
+-- A closed period: a posted month in it is never removed.
+select is(
+  pg_temp.mcp(format('select public.mcp_set_books_closed_through(%L, %L::date)', 'f1385-close', pg_temp.m(1) - 1)) ->> 'ok',
+  'true',
+  'the books close through the end of the month before last'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_delete_fixed_asset(%L, %L::uuid)', 'f1385-del-closed', pg_temp.id('house'))) -> 'error' ->> 'message',
+  'the books are closed through ' || to_char(pg_temp.m(1) - 1, 'YYYY-MM-DD'),
+  'deleting an asset with posted months in the closed period is refused'
 );
 
 select * from finish();
