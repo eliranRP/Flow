@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(50);
+select plan(52);
 
 do $users$
 begin
@@ -332,6 +332,18 @@ select is(
   (select count(*)::integer from public.depreciation_rows d where d.asset_id = pg_temp.id('van') and d.entry_id is null and d.due_date < current_date),
   0,
   'and every month due is posted again at its new amount'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1385-van-undo', 'fixed_asset_dispose', pg_temp.id('van'))) ->> 'ok',
+  'true',
+  'undo of the backdated disposal'
+);
+select is(
+  (select count(*)::integer from public.depreciation_rows d
+   left join private.fa_base('macrs_5', null, pg_temp.m(26) + 9, 10000000, null) b on b.seq = d.seq
+   where d.asset_id = pg_temp.id('van') and d.amount_minor is distinct from b.amount),
+  0,
+  'puts every month back at its own amount, the re-posted ones too'
 );
 select is(
   pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-b2c', pg_temp.id('house'),

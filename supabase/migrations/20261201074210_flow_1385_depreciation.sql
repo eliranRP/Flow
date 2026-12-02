@@ -705,7 +705,27 @@ begin
       disposal_kind = excluded.disposal_kind,
       disposal_proceeds_minor = excluded.disposal_proceeds_minor,
       description = excluded.description;
-    removed := private.fa_sync(p_company, p_asset);
+    -- A month whose amount the snapshot holds differently (a disposal undone re-posted it) goes, so
+    -- the sync plans it again from the asset and posts it at its own amount.
+    select c.books_closed_through into closed from public.companies c where c.id = p_company;
+    for r in
+      select x.id, x.entry_id, x.due_date from public.depreciation_rows x
+      where x.company_id = p_company and x.asset_id = p_asset
+        and exists (select 1 from jsonb_array_elements(p_target -> 'rows') t
+                    where (t ->> 'seq')::integer = x.seq
+                      and ((t ->> 'amount_minor')::bigint <> x.amount_minor or t ->> 'kind' <> x.kind))
+      for update of x
+    loop
+      if r.entry_id is not null then
+        if closed is not null and r.due_date <= closed then
+          raise exception '%', private.fa_closed_reason(closed);
+        end if;
+        delete from public.transactions t where t.company_id = p_company and t.id = r.entry_id;
+        removed := removed + 1;
+      end if;
+      delete from public.depreciation_rows x where x.id = r.id;
+    end loop;
+    removed := removed + private.fa_sync(p_company, p_asset);
   end if;
   perform set_config('flow.prepaid_apply', coalesce(prev, ''), true);
   return removed;
