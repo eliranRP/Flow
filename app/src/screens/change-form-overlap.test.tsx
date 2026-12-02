@@ -115,7 +115,21 @@ function argsOf(name: string) {
 async function pick(field: "פרויקט" | "קטגוריה", option: RegExp) {
   const opener = screen.queryByRole("button", { name: new RegExp(`^${field}:`), hidden: true });
   if (opener) fireEvent.click(opener);
-  fireEvent.click(await screen.findByRole("radio", { name: option, hidden: true }));
+  const radio = await screen.findByRole("radio", { name: option, hidden: true });
+  // FLOW-1340: a click on a row the sheet already took off the screen reaches no handler, and the
+  // pick is lost without a word. Fail here instead, where the cause shows.
+  expect(radio).toBeInTheDocument();
+  fireEvent.click(radio);
+}
+
+/**
+ * FLOW-1340: a pick closes the picker on a later render, not at once. Until then the closing list is
+ * still on the screen and the summary's field button is not. A next pick waits for the button: else
+ * findByRole finds a row of the closing list, and the render it lets through on its way out removes
+ * that row before the click lands.
+ */
+async function backOnSummary(field: "פרויקט" | "קטגוריה") {
+  await screen.findByRole("button", { name: new RegExp(`^${field}:`), hidden: true });
 }
 
 async function releaseAll() {
@@ -141,7 +155,9 @@ describe("the change sheet: each queued pick writes its own values (FLOW-1165)",
     renderSheet("/review/change?item=r1&pick=category");
     await pick("קטגוריה", /הובלה/);
     await waitFor(() => { expect(argsOf("set_transaction_category")).toHaveLength(1); });
+    await backOnSummary("קטגוריה");
     await pick("קטגוריה", /חומרים/);
+    await backOnSummary("קטגוריה");
     await pick("קטגוריה", /הובלה/);
     await releaseAll();
     await waitFor(() => { expect(argsOf("set_transaction_category")).toHaveLength(3); });
