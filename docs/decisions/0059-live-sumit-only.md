@@ -1,7 +1,8 @@
 # The shipped app reads the ledger, and the ledger comes from SUMIT
 
 **Date:** 2026-09-28
-**Status:** Accepted. Amended by [0063](0063-owner-ledger.md).
+**Status:** Superseded. Amended by [0063](0063-owner-ledger.md).
+**Superseded by:** [0273](0273-remove-sumit.md)
 
 ## Context
 

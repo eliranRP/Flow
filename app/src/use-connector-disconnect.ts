@@ -16,28 +16,22 @@ import { assertNoError } from "./use-write";
 
 const GONE: Record<ConnectorProvider, string> = {
   mercury: "Mercury נותק. מה שכבר נכנס נשמר",
-  sumit: "SUMIT נותק. מה שכבר נכנס נשמר",
 };
 
-/** The disconnect itself: SUMIT's one connection, or one Mercury connection by its slot. */
+/** The disconnect itself: one Mercury connection, by its slot. */
 async function sendDisconnect(provider: ConnectorProvider, slot: number): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) throw new Error("supabase");
-  if (provider === "sumit") assertNoError(await supabase.rpc("disconnect_sumit"));
-  else assertNoError(await supabase.rpc("disconnect_connector", { p_provider: "mercury", p_slot: slot }));
+  assertNoError(await supabase.rpc("disconnect_connector", { p_provider: provider, p_slot: slot }));
 }
 
 /** The status after the disconnect, written before the wait ends, so the connection does not flicker back while the read runs. */
 async function drawGone(client: QueryClient, provider: ConnectorProvider, slot: number): Promise<void> {
-  if (provider === "sumit") {
-    client.setQueriesData<Record<string, unknown>>({ queryKey: ["sumit"] }, (old) => (old == null ? old : { ...old, connected: false, last_error: null, syncing: false }));
-  } else {
-    client.setQueriesData<MercuryState>({ queryKey: ["mercury"] }, (old) => {
-      if (old == null) return old;
-      const connections = old.connections.filter((connection) => connection.slot !== slot);
-      return { ...old, connections, connected: connections.some((connection) => connection.chosen && connection.keyWorks), syncing: false };
-    });
-  }
+  client.setQueriesData<MercuryState>({ queryKey: ["mercury"] }, (old) => {
+    if (old == null) return old;
+    const connections = old.connections.filter((connection) => connection.slot !== slot);
+    return { ...old, connections, connected: connections.some((connection) => connection.chosen && connection.keyWorks), syncing: false };
+  });
   await client.invalidateQueries({ queryKey: [provider] });
 }
 
@@ -62,13 +56,13 @@ export function useConnectorDisconnect({
 }) {
   const toast = useTopToast();
   const client = useQueryClient();
-  const leaving = useLeavingSlots(provider);
+  const leaving = useLeavingSlots();
   const [connecting, setConnecting] = useState(false);
 
   // An owner who is now a viewer or an editor while ביטול is on screen: nothing is sent, and the page says why.
   useEffect(() => {
     if (!revoked) return;
-    if (dropDisconnects(provider) > 0) toast.show({ tone: "info", message: "החיבור נשאר: אין לך הרשאה לנתק" });
+    if (dropDisconnects() > 0) toast.show({ tone: "info", message: "החיבור נשאר: אין לך הרשאה לנתק" });
   }, [revoked, provider, toast]);
 
   const disconnect = useCallback((slot: number) => {
@@ -106,17 +100,17 @@ export function useConnectorDisconnect({
   }, [provider, live, sampleSend, client, toast]);
 
   /**
-   * Sends a new key after the provider's waiting disconnects, which would otherwise delete it. Busy until
+   * Sends a new key after the waiting disconnects, which would otherwise delete it. Busy until
    * the key goes out, so a second tap does not send two.
    */
   const connectAfter = useCallback((connect: () => void) => {
     if (connecting) return;
     setConnecting(true);
-    void flushDisconnects(provider).then(() => {
+    void flushDisconnects().then(() => {
       setConnecting(false);
       connect();
     });
-  }, [connecting, provider]);
+  }, [connecting]);
 
   return { leaving, disconnect, connectAfter, connecting };
 }

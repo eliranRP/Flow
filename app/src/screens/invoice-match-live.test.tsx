@@ -14,11 +14,6 @@ const db = vi.hoisted(() => ({
   rpcs: [] as Array<{ name: string; args: unknown }>,
 }));
 
-vi.mock("../use-books", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../use-books")>()),
-  useSumitStatusQuery: () => ({ data: undefined }),
-}));
-
 vi.mock("../lib/supabase", () => ({
   getSupabase: () => ({
     rpc: (name: string, args?: { p_invoice: string; p_transaction: string }) => {

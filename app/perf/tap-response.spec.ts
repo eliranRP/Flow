@@ -110,8 +110,8 @@ const taps: Tap[] = [
     press: async (page) => {
       await page.getByRole("button", { name: LABELS.markPaid, exact: true }).tap();
     },
-    // The row's own state: it stays listed and its hint now reads the mark (the sync wait).
-    shown: async (page) => (await visibleCount(page.getByText(/ממתין לסנכרון/).first())) === 1,
+    // The row's own state: it stays listed and its hint now reads the mark.
+    shown: async (page) => (await visibleCount(page.getByText(/סומן כשולם ידנית/).first())) === 1,
   },
   {
     // The demo book starts this switch on, so the tap turns it off. The result is the switch's checked state.

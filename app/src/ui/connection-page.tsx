@@ -7,7 +7,7 @@ import "./css/53-mercury-connections.css";
 /**
  * The shared shape of a connection page (FLOW-512, implementation-guide §7.14): the title with one
  * line on what comes in, an optional tinted box for a reconnect, then the page's blocks. Used by
- * SUMIT, Mercury and the AI page, and by onboarding (FLOW-514). It has no route code: the screen
+ * Mercury and the AI page, and by onboarding (FLOW-514). It has no route code: the screen
  * passes the back target and its blocks.
  */
 export function ConnectionPage({
@@ -53,7 +53,7 @@ export function focusConnectionTitle(): void {
   document.querySelector<HTMLElement>(".ui-connection-page .ui-focus-title")?.focus({ preventScroll: true });
 }
 
-/** A numbered head above a card or a field group: "1 · מוצאים את הפרטים ב־SUMIT". */
+/** A head above a card or a field group: "בנק", "עזרים". */
 export function ConnectionHead({ children }: { children: ReactNode }) {
   return <h2 className="ui-settings-head">{children}</h2>;
 }

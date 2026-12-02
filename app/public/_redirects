@@ -85,8 +85,6 @@
 /settings/connections/ai/new/ /settings/connections/ai/new 301
 /settings/connections/mercury /app-shell 200
 /settings/connections/mercury/ /settings/connections/mercury 301
-/settings/connections/sumit /app-shell 200
-/settings/connections/sumit/ /settings/connections/sumit 301
 /settings/notifications /app-shell 200
 /settings/notifications/ /settings/notifications 301
 /settings/team /app-shell 200

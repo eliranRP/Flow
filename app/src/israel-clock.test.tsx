@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRefreshingNow } from "./israel-clock";
-import { israelSyncPhrase, msUntilNextIsraelDay } from "./sumit-copy";
+import { israelSyncPhrase, msUntilNextIsraelDay } from "./sync-phrase";
 
 describe("useRefreshingNow", () => {
   afterEach(() => {

@@ -35,14 +35,14 @@ Deno.test("saveImportFrom calls set_import_from with the date or null", async ()
   assertEquals(await saveImportFrom(dated.client, "mercury", "2026-01-01"), true);
   assertEquals(dated.calls, [["set_import_from", { p_provider: "mercury", p_from: "2026-01-01" }]]);
   const start = recorder({ error: null });
-  assertEquals(await saveImportFrom(start.client, "sumit", null), true);
-  assertEquals(start.calls, [["set_import_from", { p_provider: "sumit", p_from: null }]]);
+  assertEquals(await saveImportFrom(start.client, "mercury", null), true);
+  assertEquals(start.calls, [["set_import_from", { p_provider: "mercury", p_from: null }]]);
 });
 
 Deno.test("saveImportFrom skips an absent date and reports a failed save", async () => {
   const skipped = recorder({ error: null });
   assertEquals(await saveImportFrom(skipped.client, "mercury", undefined) === undefined, true);
   assertEquals(skipped.calls.length, 0);
-  assertEquals(await saveImportFrom(recorder({ error: { message: "import date is after today" } }).client, "sumit", "2099-01-01"), false);
+  assertEquals(await saveImportFrom(recorder({ error: { message: "import date is after today" } }).client, "mercury", "2099-01-01"), false);
   assertEquals(await saveImportFrom(recorder(new Error("network")).client, "mercury", "2026-01-01"), false);
 });

@@ -23,7 +23,6 @@ vi.mock("../use-books", async (importOriginal) => ({
     queryKey: ["unpaid", "off"],
     queryFn: () => (db.fail ? Promise.reject(new Error("boom")) : Promise.resolve(db.rows)),
   }),
-  useSumitStatusQuery: () => ({ data: undefined }),
 }));
 
 vi.mock("../lib/supabase", () => ({

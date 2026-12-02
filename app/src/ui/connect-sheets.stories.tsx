@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MercuryConnectSheet } from "./mercury-connect-sheet";
-import { SumitConnectSheet } from "./sumit-connect-sheet";
 import { padded } from "./story-support";
 
 /** FLOW-938: the Mercury key sheet asks only for the key; the date comes in step 3, after the key. */
@@ -11,17 +10,6 @@ function MercuryDemo({ busy = false, initialKey = "" }: { busy?: boolean; initia
   return (
     <MercuryConnectSheet open onOpenChange={() => undefined} title="חיבור Mercury" apiKey={apiKey} setApiKey={setApiKey}
       submitLabel="חיבור" busy={busy} onSubmit={() => undefined} />
-  );
-}
-
-function SumitDemo({ initialFrom = null }: { initialFrom?: string | null }) {
-  const [companyId, setCompanyId] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [importFrom, setImportFrom] = useState(initialFrom);
-  return (
-    <SumitConnectSheet open onOpenChange={() => undefined} title="חיבור SUMIT" companyId={companyId} setCompanyId={setCompanyId}
-      apiKey={apiKey} setApiKey={setApiKey} importFrom={importFrom} setImportFrom={setImportFrom}
-      submitLabel="חיבור" busy={false} onSubmit={() => undefined} />
   );
 }
 
@@ -62,53 +50,5 @@ export const MercuryBusy: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "חיבור Mercury" });
     await expect(within(dialog).getByLabelText("מפתח API")).toHaveAttribute("readonly");
-  },
-};
-
-export const SumitMissingFields: Story = {
-  render: () => <SumitDemo />,
-  play: async ({ canvasElement }) => {
-    const dialog = await openSheet(canvasElement, "חיבור SUMIT");
-    await userEvent.click(within(dialog).getByRole("button", { name: "חיבור" }));
-    await expect(within(dialog).getByText("חסר מספר חברה.")).toBeInTheDocument();
-    await expect(within(dialog).getByText("חסר מפתח.")).toBeInTheDocument();
-    await expect(within(dialog).getByLabelText("מספר חברה")).toHaveFocus();
-  },
-};
-
-/** מההתחלה hides the day; מתאריך brings it back. */
-export const SumitImportFromToggle: Story = {
-  render: () => <SumitDemo />,
-  play: async ({ canvasElement }) => {
-    const dialog = await openSheet(canvasElement, "חיבור SUMIT");
-    await expect(within(dialog).queryByRole("button", { name: /תאריך ייבוא/ })).toBeNull();
-    await userEvent.click(within(dialog).getByRole("radio", { name: "מתאריך" }));
-    await expect(within(dialog).getByRole("button", { name: /^תאריך ייבוא: 01\/01\/\d{4}$/ })).toBeInTheDocument();
-  },
-  globals: {
-    viewport: {
-      value: "flow320",
-      isRotated: false
-    }
-  },
-};
-
-/** FLOW-350: with מתאריך on, חיבור stays pinned in the sheet's foot at 375x667. SumitImportFromDate is the 320 check of the same sheet. */
-const pinnedPlay: Story["play"] = async ({ canvasElement }) => {
-  const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "חיבור SUMIT" });
-  const submit = within(dialog).getByRole("button", { name: "חיבור" });
-  // Pinned in the foot, outside the scrolling form (the shots check it is in view at each size).
-  await expect(submit.closest(".ui-sheet-foot")).not.toBeNull();
-  await expect(submit.closest("form")).toBeNull();
-};
-
-export const SumitImportFromDateSe: Story = {
-  render: () => <SumitDemo initialFrom="2026-01-01" />,
-  play: pinnedPlay,
-  globals: {
-    viewport: {
-      value: "flow375-se",
-      isRotated: false
-    }
   },
 };

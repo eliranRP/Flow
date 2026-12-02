@@ -64,7 +64,7 @@ Deno.test("the fallback takes only a flow-mcp token for its own company (FLOW-20
 
 Deno.test("companyHint reads the app's x-flow-company header and drops anything that is not an id (FLOW-601)", () => {
   const id = "5EB3B1CA-B8B9-4322-9227-07D8E360AC82";
-  const req = (value?: string) => new Request("https://example.supabase.co/functions/v1/sumit-sync", {
+  const req = (value?: string) => new Request("https://example.supabase.co/functions/v1/mercury-sync", {
     method: "POST",
     headers: value === undefined ? {} : { "x-flow-company": value },
   });

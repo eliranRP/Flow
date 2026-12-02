@@ -82,7 +82,7 @@ export const Step2Connect: Story = {
   parameters: { flowRouter: false },
   render: () => (
     <StoryRoute entry="/setup/2">
-      <StepConnect {...noop} mercuryConnected={false} sumitConnected={false} />
+      <StepConnect {...noop} mercuryConnected={false} />
     </StoryRoute>
   ),
 };

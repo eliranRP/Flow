@@ -198,7 +198,7 @@ export const WORKFLOWS: GuideWorkflow[] = [
     ],
   },
   {
-    id: "held_change", title: "A bank or SUMIT change to a closed month",
+    id: "held_change", title: "A bank change to a closed month",
     steps: [
       "list_review: a row whose reason is the closed-month change carries held, what the sync brought (a new amount or date, a void, a removal, a posting); the line itself did not change.",
       "Ask the owner: keep the line as it is, or take the change.",

@@ -49,7 +49,7 @@ describe("restored sheet history", () => {
         initialEntries: [
           "/",
           "/settings",
-          { pathname: "/settings", state: { flowLayer: "sumit-connect" } },
+          { pathname: "/settings", state: { flowLayer: "mercury-connect" } },
         ],
         initialIndex: 2,
       },
@@ -109,13 +109,13 @@ describe("restored sheet history", () => {
       {
         initialEntries: [
           "/",
-          { pathname: "/settings", search: "?sheet=sumit", state: { flowLayer: "sumit-connect" } },
+          { pathname: "/settings", search: "?sheet=mercury", state: { flowLayer: "mercury-connect" } },
         ],
         initialIndex: 1,
       },
     );
     render(<RouterProvider router={router} />);
-    expect(await screen.findByText("/settings?sheet=sumit sumit-connect")).toBeInTheDocument();
+    expect(await screen.findByText("/settings?sheet=mercury mercury-connect")).toBeInTheDocument();
   });
 });
 

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MercuryConnectSheet } from "./mercury-connect-sheet";
-import { SumitConnectSheet } from "./sumit-connect-sheet";
 
 function Mercury({ onSubmit, busy = false }: { onSubmit: () => void; busy?: boolean }) {
   const [apiKey, setApiKey] = useState("");
@@ -13,15 +12,6 @@ function Mercury({ onSubmit, busy = false }: { onSubmit: () => void; busy?: bool
       <MercuryConnectSheet open={open} onOpenChange={setOpen} title="חיבור Mercury" apiKey={apiKey} setApiKey={setApiKey}
         submitLabel="חיבור" busy={busy} onSubmit={onSubmit} />
     </>
-  );
-}
-
-function Sumit({ onSubmit }: { onSubmit: () => void }) {
-  const [companyId, setCompanyId] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  return (
-    <SumitConnectSheet open onOpenChange={() => undefined} title="חיבור SUMIT" companyId={companyId} setCompanyId={setCompanyId}
-      apiKey={apiKey} setApiKey={setApiKey} submitLabel="חיבור" busy={false} onSubmit={onSubmit} />
   );
 }
 
@@ -72,23 +62,5 @@ describe("connect sheets (FLOW-508)", () => {
     render(<Mercury onSubmit={() => undefined} busy />);
     const dialog = await screen.findByRole("dialog", { name: "חיבור Mercury" });
     expect(within(dialog).getByLabelText("מפתח API")).toHaveAttribute("readonly");
-  });
-
-  it("SUMIT names each empty field and focuses the first", async () => {
-    const onSubmit = vi.fn();
-    render(<Sumit onSubmit={onSubmit} />);
-    const dialog = await screen.findByRole("dialog", { name: "חיבור SUMIT" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "חיבור" }));
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(within(dialog).getByText("חסר מספר חברה.")).toBeInTheDocument();
-    expect(within(dialog).getByText("חסר מפתח.")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("מספר חברה")).toHaveFocus();
-    fireEvent.change(within(dialog).getByLabelText("מספר חברה"), { target: { value: "123456" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "חיבור" }));
-    expect(within(dialog).queryByText("חסר מספר חברה.")).not.toBeInTheDocument();
-    expect(within(dialog).getByLabelText("מפתח API")).toHaveFocus();
-    fireEvent.change(within(dialog).getByLabelText("מפתח API"), { target: { value: "sample-key" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "חיבור" }));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

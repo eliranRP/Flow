@@ -67,7 +67,7 @@ const CLIP_ROUTES = [
   "company-profit?preview=1&period=all",
   "categories?preview=1",
   "connections/ai?preview=1",
-  "connections/sumit?preview=1&state=problem",
+  "connections/mercury",
   "notifications",
   "forecast?preview=1",
   "recurring-charge",

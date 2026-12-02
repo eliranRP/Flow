@@ -1,5 +1,7 @@
 # Flow — Calculations
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 Exact definitions for Module 1. Screen specs use these rules and do not invent a second formula. Decisions in force: cash basis ([0004](../decisions/0004-cash-basis-for-v1.md), [0007](../decisions/0007-bank-statement-is-primary-input.md)), net of VAT ([0001](../decisions/0001-management-tool-alongside-accounting.md)), auto-approve ([0011](../decisions/0011-auto-approve-high-confidence.md)), overhead in the company total ([0009](../decisions/0009-scalable-pickers.md)), shared costs versus overhead ([0021](../decisions/0021-shared-costs-and-overhead.md)), and the after-overhead view starting off ([0022](../decisions/0022-after-overhead-starts-off.md)).
 
 The calendar is `Asia/Jerusalem`. A "date" is a calendar date in that zone, never a UTC day that slips across midnight.

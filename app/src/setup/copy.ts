@@ -7,7 +7,7 @@ export const SKIP_ALL_COMPANY_NAME = "העסק שלי";
 
 export const STEP_TITLE: Record<number, string> = {
   1: "העסק",
-  2: "חיבור הבנק והספרים",
+  2: "חיבור הבנק",
   3: "הפרויקטים שלכם",
   4: "הלוואות",
   5: "תיוג חכם",
@@ -45,7 +45,7 @@ export const BASIS_NOTE = {
 
 // 2 · חיבור
 export const CONNECT_LEAD = "מכאן התנועות נכנסות לבד. צפו איך מוצאים את המפתח ב־Mercury:";
-export const CONNECT_NOTE = "Flow רק קורא. הוא לא מעביר כסף ולא משנה כלום בבנק או ב־SUMIT.";
+export const CONNECT_NOTE = "Flow רק קורא. הוא לא מעביר כסף ולא משנה כלום בבנק.";
 export const CONNECT_NO_BANK = "המשך בלי בנק";
 export const CONNECT_DONE_LABEL = "מחובר";
 export const CONNECT_BUTTON = "חיבור";
@@ -53,7 +53,6 @@ export const CONNECT_BUSY = "מתחבר…";
 export const CONNECT_CONNECTED = "מחובר ✓";
 export const CONNECT_ROWS = {
   mercury: { name: "Mercury", sub: "בנק · תנועות כל 15 דקות" },
-  sumit: { name: "SUMIT", sub: "חשבוניות, קבלות והוצאות" },
 } as const;
 
 // 3 · פרויקטים

@@ -1,12 +1,13 @@
 # SUMIT integration is read-only
 
 **Date:** 2026-09-26
-**Status:** Accepted
+**Status:** Superseded
+**Superseded by:** [0273](0273-remove-sumit.md)
 **Amended by:** [0065](0065-review-round5.md) point 40. The pull does replace the Hapoalim upload. The read-only rule is unchanged.
 
 ## Context
 
-[0035](0035-sumit-api-first.md) makes the SUMIT API the first data integration. Flow pulls from SUMIT. The [verified research](../tech/sumit-api-research.md) shows a project tag can be written back onto a SUMIT document, and that write costs no action quota.
+[0035](0035-sumit-api-first.md) makes the SUMIT API the first data integration. Flow pulls from SUMIT. The verified research (`docs/tech/sumit-api-research.md`, deleted with [0273](0273-remove-sumit.md); in git history) shows a project tag can be written back onto a SUMIT document, and that write costs no action quota.
 
 The owner does not want Flow editing customers' SUMIT data.
 

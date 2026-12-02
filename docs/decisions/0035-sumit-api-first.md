@@ -1,7 +1,8 @@
 # SUMIT is the first data integration
 
 **Date:** 2026-09-26
-**Status:** Accepted
+**Status:** Superseded
+**Superseded by:** [0273](0273-remove-sumit.md)
 
 ## Context
 

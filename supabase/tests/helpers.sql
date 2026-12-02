@@ -319,3 +319,79 @@ revoke all on function tests.loan_split_review(uuid, boolean) from public, anon,
 grant execute on function tests.line_split(uuid, jsonb) to postgres, service_role;
 grant execute on function tests.loan_split(uuid, uuid, jsonb) to postgres, service_role;
 grant execute on function tests.loan_split_review(uuid, boolean) to postgres, service_role;
+
+-- FLOW-1384: SUMIT was removed, and with it public.upsert_sumit_documents. The engine tests that
+-- wrote their lines as SUMIT documents use this instead: each document becomes the canonical 'sumit'
+-- line the SUMIT sync sent upsert_connector_lines (gross, net and VAT signed as the document, the
+-- party, the budget section as the project hint, the linked document and the document link), as a
+-- complete list. The 'sumit' lines already in production go through the same engine, so these tests
+-- keep covering it. Call it with the service role's claims set; it returns inserted + updated.
+create or replace function tests.sumit_documents(p_company uuid, p_docs jsonb)
+returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  doc jsonb;
+  gross bigint;
+  vat bigint;
+  party_name text;
+  lines jsonb := '[]'::jsonb;
+  prev_cursor text;
+  saved public.connector_upsert_result;
+begin
+  for doc in select value from pg_catalog.jsonb_array_elements(p_docs)
+  loop
+    gross := (doc->>'amount_gross')::bigint;
+    vat := (doc->>'vat_amount')::bigint;
+    if gross is distinct from (doc->>'amount_net')::bigint + vat then
+      raise exception 'document amounts do not balance';
+    end if;
+    party_name := nullif(btrim(coalesce(doc->>'party_name', '')), '');
+    lines := lines || jsonb_build_array(jsonb_build_object(
+      'source', 'sumit',
+      'external_id', doc->>'external_id',
+      'idempotency_key', doc->>'idempotency_key',
+      'direction', doc->>'direction',
+      'line_status', 'posted',
+      'doc_kind', doc->>'doc_kind',
+      'pnl_role', nullif(doc->>'pnl_role', ''),
+      'currency', 'ILS',
+      'amount_original', abs(gross),
+      'amount_negated', gross < 0,
+      'doc_date', doc->>'doc_date',
+      'cash_date', nullif(doc->>'cash_date', ''),
+      'counterparty', jsonb_build_object(
+        'name', party_name,
+        'external_id', nullif(doc->>'party_external_id', ''),
+        'kind', case when party_name is null then null else doc->>'party_kind' end
+      ),
+      'description', coalesce(doc->>'description', ''),
+      'vat', jsonb_build_object('amount', abs(vat), 'status', doc->>'vat_status'),
+      'project_hint', case
+        when nullif(doc->>'budget_section_id', '') is null
+          and nullif(btrim(coalesce(doc->>'budget_section_name', '')), '') is null then null
+        else jsonb_build_object(
+          'external_id', nullif(doc->>'budget_section_id', ''),
+          'name', nullif(btrim(coalesce(doc->>'budget_section_name', '')), '')
+        )
+      end,
+      'category_hint', null,
+      'linked_external_id', nullif(doc->>'linked_external_id', ''),
+      'provider_meta', jsonb_strip_nulls(jsonb_build_object('document_url', nullif(doc->>'document_url', '')))
+    ));
+  end loop;
+  select c.sync_cursor into prev_cursor
+  from public.connector_connections c
+  where c.company_id = p_company and c.provider = 'sumit';
+  saved := public.upsert_connector_lines(
+    p_company, 'sumit',
+    jsonb_build_object('lines', lines, 'removed_ids', '[]'::jsonb, 'complete', true),
+    prev_cursor, prev_cursor
+  );
+  return saved.inserted + saved.updated;
+end;
+$$;
+
+revoke all on function tests.sumit_documents(uuid, jsonb) from public, anon, authenticated;
+grant execute on function tests.sumit_documents(uuid, jsonb) to postgres, service_role;

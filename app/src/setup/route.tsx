@@ -33,7 +33,7 @@ export function SetupResume() {
   const launch = home && !preview && status === "authed" && viewer.ready && !viewer.viewer;
   const dashboard = useDashboardQuery(launch);
   const { store, ready: storeReady } = useSetupStore(userId, launch ? dashboard.data?.company_id ?? null : null);
-  // The step reads (SUMIT, Mercury, Jev, review, loans) only while a run could resume: a finished,
+  // The step reads (Mercury, Jev, review, loans) only while a run could resume: a finished,
   // skipped or resumed run never reads them.
   const facts = useSetupFacts(launch, storeReady && runMayResume(store, userId != null && sessionEntered(userId)));
   const navigate = useNavigate();

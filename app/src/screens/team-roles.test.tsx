@@ -9,7 +9,6 @@ import { RolePreview } from "../use-is-viewer";
 import { VIEWER_NOTE } from "../company-role-cache";
 import { AddForm } from "./add-sheet";
 import { BusinessScreen } from "./business-screen";
-import { ConnectionDetailPage } from "./connection-pages";
 import { ConnectionsScreen, SettingsScreen } from "./flow-screens";
 import type { SettingsSample } from "./settings-screen";
 
@@ -18,9 +17,6 @@ import type { SettingsSample } from "./settings-screen";
 
 const business: SettingsSample = {
   name: "חברה לדוגמה",
-  connected: true,
-  companyId: 1000,
-  lastError: null,
   email: "dana@example.com",
   mercuryConnected: true,
   jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -90,20 +86,14 @@ describe("Business page by role (FLOW-601, FLOW-512)", () => {
 });
 
 describe("Connections by role (FLOW-601, FLOW-512)", () => {
-  it("shows an editor the connectors, and the SUMIT page says only the owner connects", async () => {
-    renderAs("editor", <ConnectionsScreen sample={{ ...business, connected: false, mercuryConnected: false }} />, "/settings/connections");
-    expect(await screen.findByRole("link", { name: /SUMIT/ })).toBeInTheDocument();
-  });
-
-  it("gives an editor no connect form on the SUMIT page, and says why", async () => {
-    renderAs("editor", <ConnectionDetailPage provider="sumit" sample={{ state: "new" }} />, "/settings/connections/sumit");
-    expect(await screen.findByText("רק הבעלים יכולים לחבר.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "חיבור" })).toBeNull();
+  it("shows an editor the connectors", async () => {
+    renderAs("editor", <ConnectionsScreen sample={{ ...business, mercuryConnected: false }} />, "/settings/connections");
+    expect(await screen.findByRole("link", { name: /Mercury/ })).toBeInTheDocument();
   });
 
   it("keeps the connectors open for the owner, with no note", async () => {
-    renderAs("owner", <ConnectionsScreen sample={{ ...business, connected: false, mercuryConnected: false }} />, "/settings/connections");
-    expect(await screen.findByRole("link", { name: /SUMIT/ })).toBeInTheDocument();
+    renderAs("owner", <ConnectionsScreen sample={{ ...business, mercuryConnected: false }} />, "/settings/connections");
+    expect(await screen.findByRole("link", { name: /Mercury/ })).toBeInTheDocument();
     expect(screen.queryByText(VIEWER_NOTE)).toBeNull();
   });
 });

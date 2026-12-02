@@ -3,10 +3,7 @@
  * of screens (FLOW-308). Anything else, including a normalised `//host`, goes home.
  */
 const SETTINGS = "/settings";
-/** The pre-FLOW-501 link. Settings redirects it to {@link CONNECTIONS_SUMIT}. */
-const SETTINGS_SUMIT = "/settings?sheet=sumit";
 const CONNECTIONS = "/settings/connections";
-const CONNECTIONS_SUMIT = "/settings/connections?sheet=sumit";
 const LOANS = "/loans";
 
 function hasControlChar(value: string): boolean {
@@ -48,9 +45,7 @@ const SIGN_IN_RETURNS: ReadonlyMap<string, string> = new Map([
   ["/projects", "לפרויקטים"],
   [SETTINGS, "להגדרות"],
   ["/settings/categories", "לקטגוריות"],
-  [SETTINGS_SUMIT, "להגדרות"],
   [CONNECTIONS, "לחיבורים"],
-  [CONNECTIONS_SUMIT, "לחיבורים"],
   [LOANS, "להלוואות"],
 ]);
 

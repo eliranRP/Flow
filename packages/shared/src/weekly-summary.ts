@@ -13,7 +13,7 @@ const countSchema = z.number().int().nonnegative();
 export const weeklySummarySchema = z.object({
   week_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   currency: z.string().regex(/^[A-Z]{3}$/),
-  /** Bank and SUMIT lines that came in during the week. */
+  /** Synced lines that came in during the week. */
   lines: countSchema,
   /** Of those, never needed a review (0011). */
   auto_approved: countSchema,

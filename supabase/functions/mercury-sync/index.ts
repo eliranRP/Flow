@@ -70,8 +70,7 @@ class SyncHold extends Error {
  * Mercury sync. The cron header drains Mercury refresh requests, or with {"kind":"purge-files"}
  * removes the thread files nothing points at any more (FLOW-978), or with {"kind":"treasury-yields"}
  * stores the US Treasury's daily yields for the member share report (FLOW-1119).
- * The connector drain posts this function for Mercury and sumit-sync for SUMIT.
- * sumit-sync is not called from here and is not changed.
+ * The connector drain posts this function for Mercury.
  *
  * FLOW-938: a company may hold several Mercury connections. A run claims all of them, then syncs each
  * connection whose accounts are chosen, one after another, each with its own key, cursor, failure and

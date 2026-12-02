@@ -21,7 +21,7 @@ test("a waiting card keeps the settled height for a fill, an auto fill, one row,
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 2000 });
     await page.goto("/e2e/jev-review?layout=1");
-    for (const id of ["filled", "auto", "note", "sumit"]) {
+    for (const id of ["filled", "auto", "note", "complete"]) {
       const waiting = page.locator(`[data-layout="${id}"] [data-phase="waiting"] .ui-review`);
       const settled = page.locator(`[data-layout="${id}"] [data-phase="settled"] .ui-review`);
       await expect(waiting).toBeVisible();
@@ -35,7 +35,7 @@ test("a waiting card keeps the settled height for a fill, an auto fill, one row,
       expect(waitingBox?.height, `${id} at ${String(width)}`).toBe(settledBox?.height);
     }
   }
-  await expect(page.locator("[data-layout=sumit] .ui-review-reason-slot")).toHaveCount(0);
+  await expect(page.locator("[data-layout=complete] .ui-review-reason-slot")).toHaveCount(0);
   await expect(page.locator("[data-layout=filled] [data-phase=waiting] .ui-review-reason-slot")).toBeHidden();
   await expect(page.locator(".ui-review-note")).toHaveCount(0);
   await expect(page.locator("[data-phase=waiting]").getByText("אין הצעה, הקישו לבחירה")).toHaveCount(0);

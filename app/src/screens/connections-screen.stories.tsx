@@ -21,9 +21,6 @@ export const ConnectionsAssistantConnected: Story = {
       <ConnectionsScreen
         sample={{
           name: "בית הספר אלון",
-          connected: true,
-          companyId: 1001,
-          lastError: null,
           email: "owner@example.com",
           assistant: { state: "connected" },
         }}
@@ -34,9 +31,6 @@ export const ConnectionsAssistantConnected: Story = {
 
 const assistantBusiness = {
   name: "בית הספר אלון",
-  connected: true,
-  companyId: 1001,
-  lastError: null as string | null,
   email: "owner@example.com",
 };
 
@@ -45,7 +39,7 @@ export const ConnectionsAssistantEmpty: Story = {
   render: () => (
     <StoryRoute entry="/settings/connections" tabs>
       <ExampleBar />
-      <ConnectionsScreen sample={{ ...assistantBusiness, connected: false, companyId: null, assistant: { state: "empty" } }} />
+      <ConnectionsScreen sample={{ ...assistantBusiness, assistant: { state: "empty" } }} />
     </StoryRoute>
   ),
 };
@@ -85,7 +79,7 @@ export const ConnectionsAssistantNoCompany: Story = {
   render: () => (
     <StoryRoute entry="/settings/connections" tabs>
       <ExampleBar />
-      <ConnectionsScreen sample={{ ...assistantBusiness, name: null, connected: false, companyId: null, noCompany: true, assistant: { state: "no-company" } }} />
+      <ConnectionsScreen sample={{ ...assistantBusiness, name: null, noCompany: true, assistant: { state: "no-company" } }} />
     </StoryRoute>
   ),
 };
@@ -97,29 +91,9 @@ export const ConnectionsSyncError: Story = {
       <ConnectionsScreen
         sample={{
           name: "בית הספר אלון",
-          connected: true,
-          companyId: 1001,
-          lastError: "sync_failed",
           email: "owner@example.com",
         }}
       />
-    </StoryRoute>
-  ),
-};
-
-const sumitBusiness = {
-  name: "בית הספר אלון",
-  email: "owner@example.com",
-  companyId: 1001,
-  lastError: null,
-};
-
-export const ConnectionsSumitReconnect: Story = {
-  name: "SUMIT reconnect",
-  render: () => (
-    <StoryRoute entry="/settings/connections" tabs>
-      <ExampleBar />
-      <ConnectionsScreen sample={{ ...sumitBusiness, connected: true, lastError: "sumit_auth" }} />
     </StoryRoute>
   ),
 };
@@ -152,7 +126,6 @@ export const ConnectionsLoading: Story = {
       <ConnectionsScreen
         sample={{
           ...pagesBusiness,
-          sumit: "loading",
           mercury: "loading",
           jev: { ...pagesBusiness.jev, status: "loading" },
           assistant: { state: "loading" },
@@ -162,7 +135,7 @@ export const ConnectionsLoading: Story = {
   ),
 };
 
-/** FLOW-1137: the page itself loads in its grouped shape (בנק וספרים, עזרים), not generic list rows. */
+/** FLOW-1137: the page itself loads in its grouped shape (בנק, עזרים), not generic list rows. */
 export const ConnectionsPageLoading: Story = {
   name: "Connections, page loading",
   render: () => (
@@ -184,7 +157,6 @@ export const ConnectionsError: Story = {
       <ConnectionsScreen
         sample={{
           ...pagesBusiness,
-          sumit: "error",
           mercury: "error",
           jev: { ...pagesBusiness.jev, status: "error" },
           assistant: { state: "error" },
@@ -211,7 +183,7 @@ export const ConnectionsNoCompany: Story = {
   render: () => (
     <StoryRoute entry="/settings/connections?preview=empty" tabs>
       <ExampleBar />
-      <ConnectionsScreen sample={{ ...pagesBusiness, name: null, connected: false, companyId: null, mercuryConnected: false, noCompany: true, assistant: { state: "no-company" } }} />
+      <ConnectionsScreen sample={{ ...pagesBusiness, name: null, mercuryConnected: false, noCompany: true, assistant: { state: "no-company" } }} />
     </StoryRoute>
   ),
 };

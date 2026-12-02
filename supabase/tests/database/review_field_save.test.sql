@@ -2,7 +2,7 @@
 
 begin;
 
-select plan(69);
+select plan(68);
 
 do $users$
 begin
@@ -435,19 +435,9 @@ select function_privs_are(
 
 select lives_ok($$select public.upsert_project(null, 'וילה', null, 'active')$$, 'owner opens a second project');
 insert into field_save (label, id) select 'villa', id from public.projects where name = 'וילה';
--- These RPCs are not granted to authenticated (decision 0193): the test calls them as service_role
--- with the user's claims, and each still checks the caller's company.
-set local role service_role;
-select lives_ok(
-  format(
-    'select public.map_budget_section(77, %L::uuid, null)',
-    (select id from field_save where label = 'villa')
-  ),
-  'a SUMIT section maps to the other project'
-);
-set local role authenticated;
-
 reset role;
+-- The section mapping map_budget_section stored before FLOW-1384 removed it (the column stays).
+update public.projects set sumit_budget_section_id = 77 where id = (select id from field_save where label = 'villa');
 
 insert into public.transactions (
   company_id, direction, doc_kind, pnl_role,
@@ -755,7 +745,7 @@ end
 $$;
 
 select is(
-  public.upsert_sumit_documents(
+  tests.sumit_documents(
     (select id from field_save where label = 'company'),
     jsonb_build_array(
       jsonb_build_object(

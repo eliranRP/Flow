@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(51);
+select plan(48);
 
 do $users$
 begin
@@ -28,24 +28,10 @@ select 'materials', id from public.categories where name = 'חומרים' and ki
 insert into r4 (label, id)
 select 'income_cat', id from public.categories where name = 'הכנסה מלקוחות' and kind = 'income';
 
--- These RPCs are not granted to authenticated (decision 0193): the test calls them as service_role
--- with the user's claims, and each still checks the caller's company.
-set local role service_role;
-select lives_ok(
-  format(
-    'select public.map_budget_section(42, %L::uuid, null)',
-    (select id from r4 where label = 'project')
-  ),
-  'the owner maps a SUMIT section onto their project'
-);
-select lives_ok(
-  format(
-    'select public.map_budget_section(7, %L::uuid, null)',
-    (select id from r4 where label = 'other')
-  ),
-  'a second project keeps its own section'
-);
-set local role authenticated;
+-- The section mappings map_budget_section stored before FLOW-1384 removed it (the columns stay).
+reset role;
+update public.projects set sumit_budget_section_id = 42 where id = (select id from r4 where label = 'project');
+update public.projects set sumit_budget_section_id = 7 where id = (select id from r4 where label = 'other');
 
 reset role;
 do $$
@@ -57,7 +43,7 @@ end
 $$;
 
 select is(
-  public.upsert_sumit_documents(
+  tests.sumit_documents(
     (select id from r4 where label = 'company'),
     jsonb_build_array(
       jsonb_build_object(
@@ -244,7 +230,7 @@ begin
 end
 $$;
 
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r4 where label = 'company'),
   (
     select jsonb_agg(jsonb_build_object(
@@ -286,7 +272,7 @@ begin
 end
 $$;
 
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r4 where label = 'company'),
   jsonb_build_array(
     jsonb_build_object(
@@ -483,15 +469,6 @@ select throws_ok(
   'supplier not found',
   'another owner cannot change the supplier'
 );
-select throws_ok(
-  format(
-    'select public.map_budget_section(1, %L::uuid, null)',
-    (select id from r4 where label = 'project')
-  ),
-  'P0001',
-  'project not found',
-  'another owner cannot map the project'
-);
 set local role authenticated;
 select throws_ok(
   format(
@@ -543,11 +520,10 @@ select throws_ok(
 );
 
 reset role;
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version, envelope_version
+insert into public.connector_connections (
+  company_id, provider, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version, envelope_version
 )
-select id, 1, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1', '2'
+select id, 'sumit', '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, 'SUMIT_KEK', '1', '2'
 from r4 where label = 'company';
 
 do $$
@@ -557,7 +533,7 @@ begin
 end
 $$;
 
-select public.upsert_sumit_documents((select id from r4 where label = 'company'), '[]'::jsonb);
+select tests.sumit_documents((select id from r4 where label = 'company'), '[]'::jsonb);
 
 select is(
   (select count(*)::int from public.transactions
@@ -566,12 +542,12 @@ select is(
   'an empty payload does not remove documents'
 );
 select is(
-  (select last_error from public.sumit_connections where company_id = (select id from r4 where label = 'company')),
+  (select last_error from public.connector_connections where company_id = (select id from r4 where label = 'company') and provider = 'sumit'),
   'sync_sweep_empty',
   'an empty payload records last_error'
 );
 
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r4 where label = 'company'),
   jsonb_build_array(
     jsonb_build_object(
@@ -596,47 +572,23 @@ select is(
   'a payload that would remove most of the ledger is not applied'
 );
 select is(
-  (select last_error from public.sumit_connections where company_id = (select id from r4 where label = 'company')),
+  (select last_error from public.connector_connections where company_id = (select id from r4 where label = 'company') and provider = 'sumit'),
   'sync_sweep_suspicious',
   'a suspicious payload records last_error'
 );
 
--- The job exists only when Vault holds cron_secret and flow_sync_url.
+-- FLOW-1384: no SUMIT job is scheduled.
 reset role;
 select lives_ok(
   $$do $chk$
-    declare
-      secret text;
-      sync_url text;
     begin
-      if to_regclass('cron.job') is null then
-        if exists (select 1 from pg_extension where extname = 'pg_cron')
-           and exists (select 1 from pg_extension where extname = 'pg_net')
-        then
-          raise exception 'cron.job is missing while pg_cron is installed';
-        end if;
-        return;
-      end if;
-      select s.decrypted_secret into secret
-      from vault.decrypted_secrets s
-      where s.name = 'cron_secret'
-      limit 1;
-      select s.decrypted_secret into sync_url
-      from vault.decrypted_secrets s
-      where s.name = 'flow_sync_url'
-      limit 1;
-      if coalesce(secret, '') = '' or coalesce(sync_url, '') = '' then
-        if exists (select 1 from cron.job where jobname = 'flow-sumit-drain') then
-          raise exception 'drain is scheduled without cron_secret and flow_sync_url';
-        end if;
-        return;
-      end if;
-      if not exists (select 1 from cron.job where jobname = 'flow-sumit-drain') then
-        raise exception 'drain is not scheduled';
+      if to_regclass('cron.job') is not null
+         and exists (select 1 from cron.job where jobname in ('flow-sumit-daily', 'flow-sumit-drain')) then
+        raise exception 'a SUMIT job is still scheduled';
       end if;
     end
     $chk$;$$,
-  'the drain is scheduled only when cron_secret and flow_sync_url are set'
+  'no SUMIT cron job is scheduled'
 );
 
 select * from finish();

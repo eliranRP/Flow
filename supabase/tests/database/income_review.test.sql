@@ -35,7 +35,7 @@ $$;
 
 select is(
   (
-    public.upsert_sumit_documents(
+    tests.sumit_documents(
       (select id from inc_ref where label = 'company'),
       jsonb_build_array(
         jsonb_build_object(
@@ -212,7 +212,7 @@ begin
   perform set_config('request.jwt.claim.role', 'service_role', true);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   perform set_config('request.jwt.claim.sub', '', true);
-  perform public.upsert_sumit_documents(
+  perform tests.sumit_documents(
     (select id from inc_ref where label = 'company'),
     jsonb_build_array(
       jsonb_build_object(

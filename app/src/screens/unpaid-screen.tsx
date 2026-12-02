@@ -13,7 +13,6 @@ import { DockSlot, useDockedFilter } from "../ui/dock-filter";
 import { EmptyState } from "../ui/empty-state";
 import { IconButton } from "../ui/icon-button";
 import { CheckIcon } from "../ui/icons";
-import { RefreshIcon } from "../ui/icons-later";
 import { ListRow } from "../ui/list-row";
 import { useScrolledPast } from "../ui/screen-header";
 import { SegmentedControl } from "../ui/segmented-control";
@@ -29,14 +28,7 @@ const LIST_BAR = 44;
 /** כל הפתוחות, or only the ones open more than UNPAID_OVERDUE_DAYS days. */
 export type UnpaidFilter = "all" | "late";
 
-/** "לפני N דק׳" for the refresh line; a fresh sync says so without a number. */
-function syncedAgo(iso: string, now = Date.now()): string {
-  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
-  if (Number.isNaN(minutes)) return "";
-  return minutes < 1 ? "לפני רגע" : `לפני ${String(minutes)} דק׳`;
-}
-
-/** FLOW-1049: the rows a filter shows. A marked row is not late: it waits for the sync, not for the customer. */
+/** FLOW-1049: the rows a filter shows. A marked row is not late: it is paid, as the owner said. */
 export function unpaidFiltered(rows: readonly UnpaidInvoice[], filter: UnpaidFilter, today: string): UnpaidInvoice[] {
   if (filter === "all") return [...rows];
   return rows.filter((row) => !unpaidIsMarked(row) && unpaidDaysOpen(row.doc_date, today) > UNPAID_OVERDUE_DAYS);
@@ -59,7 +51,7 @@ function rowHint(row: UnpaidInvoice, days: number): string {
 export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: UnpaidInvoice[]; summary?: UnpaidSummary; offlineSince?: number } = {}) {
   const search = usePreviewSearch();
   const actions = useUnpaidActions(sample, summary);
-  const { rows, open, all, holdWrites, syncing } = actions;
+  const { rows, open, all, holdWrites } = actions;
   const online = useOnline();
   const [filter, setFilter] = useState<UnpaidFilter>("all");
   const [titleMark, setTitleMark] = useState<HTMLElement | null>(null);
@@ -77,13 +69,6 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
   const overdue = useMemo(() => unpaidOverdueMinor(all, primaryCurrency, today), [all, primaryCurrency, today]);
   const shown = unpaidFiltered(rows, filter, today);
   const back = `/${search}`;
-  // FLOW-335: the SUMIT refresh, under the rows and on the all-paid page.
-  const refresh = holdWrites ? null : (
-    <button type="button" className="ui-inv-refresh" onClick={actions.startSync} disabled={syncing} aria-busy={syncing || undefined}>
-      {syncing ? <span className="ui-spinner" aria-hidden="true" /> : <RefreshIcon size={14} />}
-      <span>{syncing ? "מרענן…" : `רענון מ־SUMIT${actions.lastSyncAt ? ` · ${syncedAgo(actions.lastSyncAt)}` : ""}`}</span>
-    </button>
-  );
   const control = (
     <SegmentedControl<UnpaidFilter>
       label="סינון חשבוניות"
@@ -117,7 +102,7 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
         {hasRows ? (
           <>
             <p className="ui-inv-list-sub t-meta">
-              {[`${String(open.length)} חשבוניות`, actions.lastSyncAt ? `מעודכן מ־SUMIT ${syncedAgo(actions.lastSyncAt)}` : null].filter(Boolean).join(" · ")}
+              {`${String(open.length)} חשבוניות`}
             </p>
             {totals.map((total) => (
               <p key={total.currency} className="ui-inv-total t-detail">
@@ -150,10 +135,9 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
           <EmptyState
             icon={<CheckIcon size={40} stroke={2.2} />}
             title="הכל שולם"
-            body={"אין חשבוניות פתוחות כרגע.\nחשבוניות שסימנת ייצאו מהרשימה אחרי הסנכרון עם SUMIT."}
+            body="אין חשבוניות פתוחות כרגע."
             action={<Button full to={back}>חזרה לבית</Button>}
           />
-          {refresh}
         </div>
       ) : (
         <>
@@ -196,7 +180,6 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
               })}
             </ul>
           )}
-          {refresh == null ? null : <div className="ui-inv-sortrow">{refresh}</div>}
         </>
       )}
     </div>

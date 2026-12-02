@@ -170,12 +170,6 @@ describe("Jev connector scope", () => {
     bindJevConnectorScope(null);
     rpc.impl = (name) => {
       if (name === "get_dashboard") return Promise.resolve({ data: dashboard, error: null });
-      if (name === "sumit_status") {
-        return Promise.resolve({
-          data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-          error: null,
-        });
-      }
       return Promise.resolve({ data: null, error: null });
     };
     renderSettings(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
@@ -239,12 +233,6 @@ describe("Jev connector scope", () => {
     writeJevConnectorFlag(true, scope);
     rpc.impl = (name) => {
       if (name === "get_dashboard") return Promise.resolve({ data: dashboard, error: null });
-      if (name === "sumit_status") {
-        return Promise.resolve({
-          data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-          error: null,
-        });
-      }
       return Promise.resolve({ data: null, error: null });
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

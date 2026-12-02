@@ -97,7 +97,7 @@ function WeeklyBody({ summary, search }: { summary: WeeklySummary; search: strin
           <EmptyState
             icon={<CalendarIcon size={28} stroke={1.9} />}
             title="לא נכנסו תנועות השבוע"
-            body="לא הגיעה אף תנועה מהבנק או מ־SUMIT. אם חיכית לתשלום, כדאי לבדוק את החיבור."
+            body="לא הגיעה אף תנועה מהבנק. אם חיכית לתשלום, כדאי לבדוק את החיבור."
           />
         </div>
       ) : (

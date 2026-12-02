@@ -107,9 +107,6 @@ describe("viewer write controls", () => {
         <SettingsScreen
           sample={{
             name: "אלפא",
-            connected: false,
-            companyId: null,
-            lastError: null,
             email: "dana@example.com",
             assistant: { state: "empty" },
             jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -118,9 +115,6 @@ describe("viewer write controls", () => {
         <ConnectionsScreen
           sample={{
             name: "אלפא",
-            connected: false,
-            companyId: null,
-            lastError: null,
             email: "dana@example.com",
             assistant: { state: "empty" },
             jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -128,8 +122,8 @@ describe("viewer write controls", () => {
         />
       </ViewerPreview>,
     );
-    expect(screen.getByText("SUMIT")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /SUMIT/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Mercury")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mercury/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /חיבור ל־AI/ })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toBeDisabled();
     // FLOW-501, FLOW-512: reading is allowed, so the pages stay a tap away.
@@ -139,7 +133,7 @@ describe("viewer write controls", () => {
   it("lets the owner open the company currency sheet from the business page (FLOW-504)", async () => {
     renderScreen(
       <BusinessScreen
-        sample={{ name: "אלפא", connected: false, companyId: null, lastError: null, email: "dana@example.com", loanCurrency: "USD" }}
+        sample={{ name: "אלפא", email: "dana@example.com", loanCurrency: "USD" }}
       />,
     );
     const row = screen.getByRole("button", { name: "מטבע העסק: $ דולר" });
@@ -249,13 +243,13 @@ describe("viewer gates", () => {
     }],
     ["V23", "empty projects drop the invitation", () => {
       viewer(<ProjectsScreen sample={{ projects: [] } as unknown as Dashboard} />);
-      expect(screen.getByText("פרויקטים מגיעים מ־SUMIT.")).toBeInTheDocument();
+      expect(screen.getByText("הבעלים מוסיפים את הפרויקטים.")).toBeInTheDocument();
       expect(screen.queryByText("ואפשר גם לפתוח אחד כאן")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "פרויקט חדש" })).not.toBeInTheDocument();
     }],
     ["V23b", "?new=project opens no sheet for a viewer (FLOW-331)", () => {
       viewer(<ProjectsScreen sample={{ projects: [] } as unknown as Dashboard} />, "/projects?new=project");
-      expect(screen.getByText("פרויקטים מגיעים מ־SUMIT.")).toBeInTheDocument();
+      expect(screen.getByText("הבעלים מוסיפים את הפרויקטים.")).toBeInTheDocument();
       expect(screen.queryByRole("dialog", { name: "פרויקט חדש" })).not.toBeInTheDocument();
     }],
     ["V24", "the tab bar has no add for a viewer (FLOW-364)", () => {
@@ -271,9 +265,6 @@ describe("viewer gates", () => {
         <BusinessScreen
           sample={{
             name: "אלפא",
-            connected: false,
-            companyId: null,
-            lastError: null,
             email: "dana@example.com",
             assistant: { state: "empty" },
             jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -301,9 +292,6 @@ describe("viewer gates", () => {
         <ConnectionsScreen
           sample={{
             name: "אלפא",
-            connected: true,
-            companyId: 1,
-            lastError: null,
             email: "dana@example.com",
             assistant: { state: "empty" },
             jev: { enabled: true, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -322,9 +310,6 @@ describe("viewer gates", () => {
         <ConnectionsScreen
           sample={{
             name: "אלפא",
-            connected: true,
-            companyId: 1,
-            lastError: null,
             email: "dana@example.com",
             assistant: { state: "expired" },
             jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },

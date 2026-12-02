@@ -67,9 +67,6 @@ describe("settings account", () => {
       <SettingsScreen
         sample={{
           name: "אלפא",
-          connected: false,
-          companyId: null,
-          lastError: null,
           email: "owner@example.com",
         }}
       />,
@@ -95,9 +92,6 @@ describe("settings account", () => {
       <SettingsAndConnections
         sample={{
           name: null,
-          connected: false,
-          companyId: null,
-          lastError: null,
           email: "owner@example.com",
           noCompany: true,
         }}
@@ -114,9 +108,6 @@ describe("settings account", () => {
       <SettingsAndConnections
         sample={{
           name: null,
-          connected: false,
-          companyId: null,
-          lastError: null,
           email: "   ",
           noCompany: true,
         }}

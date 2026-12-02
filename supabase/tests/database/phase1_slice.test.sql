@@ -2,7 +2,7 @@
 
 begin;
 
-select plan(12);
+select plan(11);
 
 create temp table slice_ref (
   label text primary key,
@@ -98,13 +98,6 @@ select throws_ok(
   '42501',
   null,
   'anon cannot read the dashboard'
-);
-
-select throws_ok(
-  $$select * from public.sumit_refresh_requests$$,
-  '42501',
-  null,
-  'anon cannot read SUMIT refresh requests'
 );
 
 select * from finish();

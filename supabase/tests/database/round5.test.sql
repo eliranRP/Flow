@@ -130,7 +130,7 @@ begin
 end
 $$;
 
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r5 where label = 'company'),
   jsonb_build_array(jsonb_build_object(
     'idempotency_key', 'r5:sync',
@@ -199,7 +199,7 @@ begin
 end
 $$;
 
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r5 where label = 'company'),
   jsonb_build_array(jsonb_build_object(
     'idempotency_key', 'r5:sync',
@@ -217,7 +217,7 @@ select public.upsert_sumit_documents(
     'party_kind', 'supplier'
   ))
 );
-select public.upsert_sumit_documents(
+select tests.sumit_documents(
   (select id from r5 where label = 'company'),
   jsonb_build_array(jsonb_build_object(
     'idempotency_key', 'r5:sync',

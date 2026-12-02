@@ -1,4 +1,4 @@
--- Read-only status for scripts/check-sumit-cron.sh.
+-- Read-only status for scripts/check-connector-cron.sh.
 -- One line: ok, bad-daily, or bad-drain.
 -- The daily command is the connector refresh insert, copied exactly (one per company and provider since
 -- FLOW-938, 20261021060558_mercury_connections.sql), for every provider but Mercury; Mercury's is

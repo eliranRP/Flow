@@ -23,7 +23,7 @@ export function decodeKek(secret: string): Uint8Array {
   const cleaned = secret.trim();
   const bytes = Uint8Array.from(atob(cleaned), (char) => char.charCodeAt(0));
   if (bytes.length !== 32) {
-    throw new Error("SUMIT_KEK must be 32 bytes, base64");
+    throw new Error("the KEK must be 32 bytes, base64");
   }
   return bytes;
 }

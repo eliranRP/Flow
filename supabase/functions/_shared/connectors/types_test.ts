@@ -8,7 +8,6 @@ import { assertMercuryGet } from "./mercury/guard.ts";
 import { jerusalemDate } from "./mercury/dates.ts";
 import { redactMercury } from "./mercury/redact.ts";
 import { CONNECTOR_MODULES, PROVIDERS } from "./registry.ts";
-import { SUMIT_CAPABILITIES } from "./sumit/capabilities.ts";
 import {
   CONNECTOR_COPY_KEYS,
   CONNECTOR_ERROR_CLASSES,
@@ -55,9 +54,8 @@ Deno.test("a pending line may omit the cash date", () => {
   assertEquals(parseCanonicalLine(pending).line_status, "pending");
 });
 
-Deno.test("a SUMIT line keeps gross ILS, a role, and a section hint", () => {
-  const sumit = line({
-    source: "sumit",
+Deno.test("a line keeps gross ILS, a role, and a section hint", () => {
+  const hinted = line({
     currency: "ILS",
     amount_original: 11800,
     doc_kind: "expense",
@@ -66,8 +64,8 @@ Deno.test("a SUMIT line keeps gross ILS, a role, and a section hint", () => {
     project_hint: { external_id: "42", name: "foundation" },
     provider_meta: {},
   });
-  assertEquals(parseCanonicalLine(sumit).project_hint, { external_id: "42", name: "foundation" });
-  assertEquals(parseCanonicalLine(sumit).amount_original, 11800);
+  assertEquals(parseCanonicalLine(hinted).project_hint, { external_id: "42", name: "foundation" });
+  assertEquals(parseCanonicalLine(hinted).amount_original, 11800);
 });
 
 Deno.test("amount_original rejects floats and negatives", () => {
@@ -128,15 +126,8 @@ Deno.test("provider_meta refuses an account number", () => {
 });
 
 Deno.test("capabilities and copy keys stay the contract names", () => {
-  assertEquals(PROVIDERS, ["sumit", "mercury"]);
-  assertEquals(CONNECTOR_MODULES.sumit.kek_ref, "SUMIT_KEK");
+  assertEquals(PROVIDERS, ["mercury"]);
   assertEquals(CONNECTOR_MODULES.mercury.kek_ref, "MERCURY_KEK");
-  assertEquals(SUMIT_CAPABILITIES, {
-    listing: "full",
-    removal: "sweep",
-    currencies: ["ILS"],
-    hasPending: false,
-  });
   assertEquals(MERCURY_CAPABILITIES, {
     listing: "window",
     removal: "status",

@@ -1,5 +1,7 @@
 # Flow — Settings (Draft)
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 The visible screen follows [0082](../decisions/0082-settings-redesign.md). Cycle 3 is the SUMIT row in חיבורים. This page below that section is the old wireframe and is not the build.
 
 ### SUMIT row

@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(44);
+select plan(42);
 
 do $users$
 begin
@@ -73,7 +73,6 @@ select throws_ok(format('select public.remove_member(%L)', pg_temp.ta_id('viewer
   'or remove a member');
 select throws_ok(format('select public.cancel_invite(%L)', pg_temp.ta_id('inv')), 'P0001', 'invite not found', 'or cancel an invite');
 select throws_ok($$select public.disconnect_connector('mercury')$$, 'P0001', 'no company', 'or disconnect a connector');
-select throws_ok($$select public.disconnect_sumit()$$, 'P0001', 'no company', 'or SUMIT');
 select throws_ok($$select public.set_import_from('mercury', date '2026-01-01')$$, 'P0001', 'no company', 'or the import date');
 reset role;
 select is(public.owner_company_for(pg_temp.ta_id('editor'), pg_temp.ta_id('a')), null, 'and edge functions find no company of theirs');
@@ -81,7 +80,6 @@ select is(public.owner_company_for(pg_temp.ta_id('editor'), pg_temp.ta_id('a')),
 -- Positive controls: the owner does each of these.
 select tests.authenticate_as('ta_owner');
 select lives_ok($$select public.disconnect_connector('mercury')$$, 'the owner disconnects a connector');
-select lives_ok($$select public.disconnect_sumit()$$, 'and SUMIT');
 select is(public.set_member_role(pg_temp.ta_id('viewer'), 'viewer')->>'prior_role', 'viewer', 'and changes a role in a');
 
 -- The owner's own write in a does not reach b's member, and the header for b does.

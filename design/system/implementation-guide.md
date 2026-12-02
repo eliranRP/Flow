@@ -532,7 +532,7 @@ Five components: `text-field.tsx`, `money-field.tsx` (money and percent: the ₪
 - Money and percent share the text field's box. The percent field is `money-field` with a % affix; there is no separate percent component.
 
 ### 7.14 ConnectionPage
-Spec, built in FLOW-512 for SUMIT, Mercury and MCP (`connection-page.tsx`). FLOW-363 (4) wrote it down. It composes the page header, StepList (`ui-install-num`), the problem box, a TextField with show and hide, a CodeField, the primary and secondary Button, and facts rows. States: new, connecting (busy), connected, problem (the key stopped working), error (one line with נסו שוב). Motion: page enter.
+Spec, built in FLOW-512 for Mercury and MCP (and SUMIT until FLOW-1384) (`connection-page.tsx`). FLOW-363 (4) wrote it down. It composes the page header, StepList (`ui-install-num`), the problem box, a TextField with show and hide, a CodeField, the primary and secondary Button, and facts rows. States: new, connecting (busy), connected, problem (the key stopped working), error (one line with נסו שוב). Motion: page enter.
 
 - **Page and header:** padding 12 16 28 (the app's side is 20). Back is 16/500 in `accent-text` with a 44px target and a 20px chevron. The title is 32/600 with line-height 1.2. The subtitle is 15 in `text-muted`. Content gap 14.
 - **Steps:** the section head is 15/500 in `text-secondary`. The card is `surface`, radius 16, padding 16, gap 10. A step is 15 with line-height 1.5. The number circle is 22, radius 11, `tint` background, `accent-text`, 12/500.

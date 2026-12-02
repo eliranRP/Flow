@@ -20,7 +20,7 @@ export function buildDoneRows(input: {
   const { store, facts, businessName, pendingLenders } = input;
   const skipped = (key: "1" | "2" | "3" | "4" | "5" | "6" | "7") => store.skipped[key] != null;
   const row = (label: string, done: boolean, value: string, index: number): DoneRow => ({ label, value, done, delay: index * 60 });
-  // Mercury and SUMIT share step 2: each row says what it found, or that the step was skipped.
+  // Step 2 is Mercury: the row says what it found, or that the step was skipped.
   const connection = (isConnected: boolean) => (isConnected ? "מחובר" : skipped("2") ? "דילגתם" : "לא מחובר");
   // The step's own save wins; otherwise the stored row, which create_company writes on (decision 0204).
   const jevOn = store.jev_on ?? facts.jevOn;
@@ -29,20 +29,19 @@ export function buildDoneRows(input: {
   return [
     row("העסק", facts.companyId != null, businessName, 0),
     row("Mercury", facts.mercuryConnected, connection(facts.mercuryConnected), 1),
-    row("SUMIT", facts.sumitConnected, connection(facts.sumitConnected), 2),
-    row("פרויקטים", store.projects_at != null || projects > 0, projects > 0 ? String(projects) : skipped("3") ? "דילגתם" : "אין", 3),
+    row("פרויקטים", store.projects_at != null || projects > 0, projects > 0 ? String(projects) : skipped("3") ? "דילגתם" : "אין", 2),
     row(
       "הלוואות",
       store.loans_at != null || facts.loanCount > 0,
       pendingLenders > 0 ? `${String(pendingLenders)} להשלמה` : loans > 0 ? String(loans) : skipped("4") ? "דילגתם" : "אין",
-      4,
+      3,
     ),
-    row("תיוג חכם", facts.jevSaved && jevOn, jevOn ? "פעיל" : skipped("5") ? "דילגתם" : "כבוי", 5),
-    row("מסך הבית", store.installed_at != null || facts.standalone, store.installed_at != null || facts.standalone ? "מוכן" : skipped("7") ? "דילגתם" : "לא עכשיו", 6),
+    row("תיוג חכם", facts.jevSaved && jevOn, jevOn ? "פעיל" : skipped("5") ? "דילגתם" : "כבוי", 4),
+    row("מסך הבית", store.installed_at != null || facts.standalone, store.installed_at != null || facts.standalone ? "מוכן" : skipped("7") ? "דילגתם" : "לא עכשיו", 5),
   ];
 }
 
-/** Done (FLOW-514): "הכל מוכן", what to expect, the seven rows, and one button to Home. */
+/** Done (FLOW-514): "הכל מוכן", what to expect, the six rows, and one button to Home. */
 export function SetupDone({ rows, onHome }: { rows: DoneRow[]; onHome: () => void }) {
   return (
     <OnboardingFrame

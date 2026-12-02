@@ -14,7 +14,6 @@ export type SetupStepId = "welcome" | StepNumber | "done";
 export type SetupFacts = {
   ready: boolean;
   companyId: string | null;
-  sumitConnected: boolean;
   mercuryConnected: boolean;
   /** A Jev row exists, on or off. */
   jevSaved: boolean;
@@ -31,7 +30,6 @@ export function emptyFacts(ready = false): SetupFacts {
   return {
     ready,
     companyId: null,
-    sumitConnected: false,
     mercuryConnected: false,
     jevSaved: false,
     jevOn: false,
@@ -122,13 +120,13 @@ export function stepStatus(step: StepNumber, store: SetupStore, facts: SetupFact
 }
 
 /**
- * The done rules (FLOW-514): 1 a company exists; 2 Mercury or SUMIT connected; 3 projects_at or a
+ * The done rules (FLOW-514): 1 a company exists; 2 Mercury connected; 3 projects_at or a
  * project exists; 4 loans_at or a loan exists; 5 the Jev row is saved; 6 the sample is approved (or a
  * review is resolved); 7 installed, or the app runs standalone.
  */
 export function isDone(step: StepNumber, store: SetupStore, facts: SetupFacts): boolean {
   if (step === 1) return facts.companyId != null;
-  if (step === 2) return facts.sumitConnected || facts.mercuryConnected;
+  if (step === 2) return facts.mercuryConnected;
   if (step === 3) return store.projects_at != null || facts.projectCount > 0;
   if (step === 4) return store.loans_at != null || facts.loanCount > 0;
   if (step === 5) return facts.jevSaved;

@@ -1,5 +1,7 @@
 # Flow — Module 1, Project P&L
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 Proof-of-concept specification for Flow. Screen fields, states, and edge cases are in the files linked from [screens.md](screens.md). Exact totals are in [calculations.md](calculations.md). Settings is a [draft](settings.md) and is not approved. Open items are listed in [open questions](../open-questions.md).
 
 Decisions that this spec follows: [0001](../decisions/0001-management-tool-alongside-accounting.md) through [0009](../decisions/0009-scalable-pickers.md), and [0011](../decisions/0011-auto-approve-high-confidence.md) through [0043](../decisions/0043-assumed-vat-on-expenses.md), except [0017](../decisions/0017-sms-sign-in.md), which is superseded by [0033](../decisions/0033-google-sign-in.md).

@@ -38,7 +38,7 @@ export const READ_RPCS: ReadonlySet<string> = new Set(
     "my_invites party_charges payment_recurring project_cash_month_lines project_cash_months " +
     "project_category_months project_forecast project_recurring_changes project_waiting projects_cash_month " +
     "receipt_match recurring_changes recurring_party_line recurring_schedule review_anomalies search_transactions " +
-    "sumit_status transaction_thread_counts weekly_summary"
+    "transaction_thread_counts weekly_summary"
   ).split(" "),
 );
 const RPC_NAME = /\/rpc\/([a-z_0-9]+)/;

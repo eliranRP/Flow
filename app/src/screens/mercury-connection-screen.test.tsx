@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HELP_EMAIL } from "../config";
-import { israelSyncPhrase } from "../sumit-copy";
+import { israelSyncPhrase } from "../sync-phrase";
 import { ViewerPreview } from "../use-is-viewer";
 import { backend, invokeEdge, mercuryStatus, resetBackend, serve } from "./connection-page-test-backend";
 import { renderPage } from "./connection-page-test-support";
@@ -53,7 +53,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
     let release: (value: { data: unknown; error: null }) => void = () => undefined;
     serve({});
     backend.mercuryRow = () => new Promise((resolve) => { release = resolve; });
-    const { container } = renderPage("mercury");
+    const { container } = renderPage();
     await waitFor(() => { expect(container.querySelector(".ui-skeleton-bar")).toHaveAttribute("aria-hidden", "true"); });
     expect(screen.queryByLabelText("מפתח API")).not.toBeInTheDocument();
     release({ data: CONNECTED, error: null });
@@ -64,7 +64,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
     let fail = true;
     serve({});
     backend.mercuryRow = () => Promise.resolve(fail ? { data: null, error: { message: "down" } } : { data: CONNECTED, error: null });
-    renderPage("mercury");
+    renderPage();
     const retry = await screen.findByRole("button", { name: "נסו שוב" });
     expect(screen.getByText("לא הצלחנו לטעון.")).toBeInTheDocument();
     fail = false;
@@ -74,7 +74,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
 
   it("opens the key form when nothing is connected: a key only, no company number and no date", async () => {
     serve({});
-    renderPage("mercury");
+    renderPage();
     expect(await screen.findByLabelText("מפתח API")).toBeInTheDocument();
     expect(screen.queryByLabelText("מספר חברה")).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "מההתחלה" })).not.toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
   it("says under the key when Mercury refuses it, with no toast, and offers חיבור מחדש (decision 0223)", async () => {
     serve({});
     invokeEdge.mockRejectedValueOnce(new Error("auth"));
-    renderPage("mercury");
+    renderPage();
     fireEvent.change(await screen.findByLabelText("מפתח API"), { target: { value: "mercury-key-123" } });
     fireEvent.click(screen.getByRole("button", { name: "חיבור" }));
     expect(await screen.findByText("Mercury לא קיבל את המפתח. בדקו שהוא Read Only ושהעתקתם אותו כולו.")).toBeInTheDocument();
@@ -98,7 +98,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
   it("shows the facts without the accounts and card rows, and the synced accounts row with 3 מתוך 4", async () => {
     const synced = "2026-10-03T09:05:00.000Z";
     serveWith({ ...CONNECTED, last_sync_at: synced });
-    const { container } = renderPage("mercury");
+    const { container } = renderPage();
     const row = await screen.findByRole("button", { name: /^חשבונות מסונכרנים: 3 מתוך 4/ });
     expect(row).toHaveTextContent("Checking ••4821 · Savings ••1093 · IO Credit ••7710");
     expect(screen.getByText("ארגון ב־Mercury")).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
 
   it("shows the problem box and חיבור מחדש for a rejected key", async () => {
     serveWith({ ...CONNECTED, connected: false, last_error: "auth" });
-    renderPage("mercury");
+    renderPage();
     expect(await screen.findByText(/Mercury הפסיק לקבל את המפתח/)).toHaveClass("ui-connection-problem");
     expect(screen.getByRole("button", { name: "חיבור מחדש" })).toBeInTheDocument();
   });
@@ -121,7 +121,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
     const synced = "2026-10-03T09:05:00.000Z";
     const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([{ ...CONNECTED, last_error: "sync_page_cap", last_sync_at: synced }, second]);
-    renderPage("mercury");
+    renderPage();
     const capped = await screen.findByRole("link", { name: /Cedar Lane Homes LLC/ });
     // The row keeps its last good update beside the warning.
     expect(within(capped).getByText(/^הרענון נתקע · 3 מתוך 4 חשבונות · עודכן /)).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
 
   it("shows a viewer a static page: the facts and the accounts, nothing to change", async () => {
     serveWith(CONNECTED);
-    renderPage("mercury", { wrap: (page) => <ViewerPreview>{page}</ViewerPreview> });
+    renderPage({ wrap: (page) => <ViewerPreview>{page}</ViewerPreview> });
     expect(await screen.findByText("רק בעל העסק יכול לשנות חיבורים.")).toBeInTheDocument();
     expect(screen.getByText("מחובר")).toBeInTheDocument();
     for (const name of ["רענון עכשיו", "החלפת מפתח API", "ניתוק", "+ חיבור Mercury נוסף"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
@@ -157,7 +157,7 @@ describe("Mercury page: the key, then step 3 (FLOW-938)", () => {
       }
       return Promise.resolve({ ok: true, complete: true, inserted: 214 });
     });
-    renderPage("mercury");
+    renderPage();
     await typeKey();
     await waitFor(() => { expect(invokeEdge).toHaveBeenCalledWith("mercury-connect", { apiKey: KEY }); });
     expect(await screen.findByText("3 · אילו חשבונות לסנכרן, ומאיזה תאריך")).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe("Mercury page: the key, then step 3 (FLOW-938)", () => {
 
   it("needs at least one account, and בחירת כולם / ניקוי הבחירה flip them all", async () => {
     serveWith(WAITING);
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "בחירת כולם" }));
     expect(screen.getByRole("button", { name: "סנכרון 4 חשבונות" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "ניקוי הבחירה" }));
@@ -190,7 +190,7 @@ describe("Mercury page: the key, then step 3 (FLOW-938)", () => {
 
   it("sends the start the owner picks in the date sheet", async () => {
     serveWith(WAITING);
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /מאיזה תאריך לייבא/ }));
     const sheet = await screen.findByRole("dialog", { name: "מאיזה תאריך לייבא" });
     fireEvent.click(within(sheet).getByRole("radio", { name: /מתחילת השנה/ }));
@@ -203,7 +203,7 @@ describe("Mercury page: the key, then step 3 (FLOW-938)", () => {
 describe("Mercury page: the synced accounts, a new account, several connections (FLOW-938)", () => {
   it("edits the synced accounts: an unchecked one says what stays, a checked one brings back the date row", async () => {
     serveWith(CONNECTED);
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /^חשבונות מסונכרנים/ }));
     expect(await screen.findByText("סמנו את החשבונות שנכנסים ל־Flow.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /מאיזה תאריך לייבא/ })).not.toBeInTheDocument();
@@ -220,7 +220,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
 
   it("asks about an account Mercury lists that no one answered, and syncs it only on yes", async () => {
     serveWith({ ...CONNECTED, account_labels: [...LABELS, { id: "acct-new", label: "Checking", last4: "6610", kind: "checking" }], import_from: "2026-01-01" });
-    renderPage("mercury");
+    renderPage();
     const card = (await screen.findByText(/ב־Mercury נפתח חשבון חדש/)).closest(".ui-merc-offer") as HTMLElement;
     expect(card).toHaveTextContent("Checking ••6610");
     fireEvent.click(within(card).getByRole("button", { name: "כן, לסנכרן" }));
@@ -232,7 +232,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
 
   it("a no keeps the synced accounts as they are, so the account is left out", async () => {
     serveWith({ ...CONNECTED, account_labels: [...LABELS, { id: "acct-new", label: "Checking", last4: "6610", kind: "checking" }] });
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "לא" }));
     await waitFor(() => { expect(rpcArgs("set_mercury_accounts")).toEqual([{ p_slot: 1, p_accounts: ["acct-chk", "acct-sav", "acct-card"], p_from: null }]); });
   });
@@ -240,7 +240,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
   it("opens two connections on their list; a row opens one, with its own disconnect", async () => {
     const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([CONNECTED, second]);
-    renderPage("mercury");
+    renderPage();
     expect(await screen.findByText("חיבורים ל־Mercury · 2")).toBeInTheDocument();
     expect(screen.getByText(/^3 מתוך 4 חשבונות/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+ חיבור Mercury נוסף" })).toBeInTheDocument();
@@ -264,7 +264,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
       if (name === "mercury-connect") before = rpcArgs("disconnect_connector");
       return Promise.resolve({ slot: 1, choose_accounts: false });
     });
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "ניתוק" }));
     fireEvent.change(screen.getByLabelText("מפתח API"), { target: { value: "mercury-key-123" } });
     fireEvent.click(screen.getByRole("button", { name: "חיבור" }));
@@ -275,7 +275,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
   it("sends the first of two disconnects when the second one's toast takes its place (decision 0223)", async () => {
     const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([CONNECTED, second]);
-    renderPage("mercury", { route: "/settings/connections/mercury?slot=2" });
+    renderPage({ route: "/settings/connections/mercury?slot=2" });
     fireEvent.click(await screen.findByRole("button", { name: "ניתוק החיבור הזה" }));
     // One connection left: its page, with its own ניתוק.
     fireEvent.click(await screen.findByRole("button", { name: "ניתוק" }));
@@ -288,7 +288,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
 
   it("puts a disconnected connection back on ביטול, and never deletes its key", async () => {
     serveWith(CONNECTED);
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "ניתוק" }));
     expect(await screen.findByText("Mercury נותק. מה שכבר נכנס נשמר")).toBeInTheDocument();
     expect(screen.getByLabelText("מפתח API")).toBeInTheDocument();
@@ -303,7 +303,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
   it("adds a connection through the key, from the one connection's page", async () => {
     serveWith(CONNECTED);
     invokeEdge.mockResolvedValue({ connected: true, slot: 2, accounts: 2, choose_accounts: true });
-    renderPage("mercury");
+    renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "+ חיבור Mercury נוסף" }));
     await typeKey();
     await waitFor(() => { expect(invokeEdge).toHaveBeenCalledWith("mercury-connect", { apiKey: KEY }); });

@@ -8,8 +8,8 @@ select plan(18);
 
 select set_config('request.jwt.claim.role', 'service_role', true);
 
-create temp table sumit_daily_expected (schedule text, command text);
-insert into sumit_daily_expected (schedule, command) values (
+create temp table connector_daily_expected (schedule text, command text);
+insert into connector_daily_expected (schedule, command) values (
   '0 3 * * *',
   $cron$
         insert into public.connector_refresh_requests (company_id, provider)
@@ -55,7 +55,7 @@ select is(
 
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'flow-connector-daily' order by jobid$$,
-  $$select schedule, command from sumit_daily_expected$$,
+  $$select schedule, command from connector_daily_expected$$,
   'flow-connector-daily is 03:00 UTC and queues one unclaimed refresh per company and provider, Mercury aside'
 );
 
@@ -117,7 +117,7 @@ select is(
 
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'flow-connector-daily' order by jobid$$,
-  $$select schedule, command from sumit_daily_expected$$,
+  $$select schedule, command from connector_daily_expected$$,
   'the created job keeps 03:00 UTC and the refresh command'
 );
 
@@ -134,7 +134,7 @@ select is(
 
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'flow-connector-daily' order by jobid$$,
-  $$select schedule, command from sumit_daily_expected$$,
+  $$select schedule, command from connector_daily_expected$$,
   'a second schedule keeps 03:00 UTC and the refresh command'
 );
 

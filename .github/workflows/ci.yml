@@ -583,12 +583,12 @@ jobs:
           grep -F "Preflight passed. Local database is up to date." "$log"
           rm -f "$log"
           FLOW_CD_PREFLIGHT_LOCAL=1 SUPABASE_DB_URL="$db_url" bash scripts/cd-dry-run-pending.sh
-      - name: SUMIT cron jobs
+      - name: Connector cron jobs
         if: matrix.part == 'database'
         run: |
           set -euo pipefail
           db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | head -n 1 | tr -d '"')"
-          SUPABASE_DB_URL="$db_url" bash scripts/check-sumit-cron.sh
+          SUPABASE_DB_URL="$db_url" bash scripts/check-connector-cron.sh
       - name: Main Playwright suite against local Supabase (${{ matrix.part }})
         if: matrix.part != 'database'
         run: |
@@ -679,17 +679,13 @@ jobs:
           set -euo pipefail
           supabase functions list --project-ref sxqpnetmtufkzowutduq >/dev/null
 
-      - name: Deploy SUMIT functions and reseal before the migration
+      - name: Deploy the Mercury functions before the migration
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           bash scripts/cd-preflight.sh
-          supabase functions deploy sumit-sync --project-ref sxqpnetmtufkzowutduq
-          supabase functions deploy sumit-connect --project-ref sxqpnetmtufkzowutduq
-          supabase functions deploy sumit-reseal --project-ref sxqpnetmtufkzowutduq
-          bash scripts/cd-sumit-reseal.sh
           supabase functions deploy mercury-connect --project-ref sxqpnetmtufkzowutduq
           supabase functions deploy mercury-sync --project-ref sxqpnetmtufkzowutduq
 

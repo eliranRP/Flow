@@ -13,7 +13,7 @@ export const COMPANY_NAME_MAX = 100;
 export const RENAME_SAVED = "השם נשמר";
 /** The field's limit on the page (FLOW-512). The server keeps its own, COMPANY_NAME_MAX. */
 export const RENAME_FIELD_MAX = 60;
-export const RENAME_NOTE = "מופיע בבית, בבחירת העסק, בדוחות ובהזמנות לצוות. לא משנה את השם ב־SUMIT או ב־Mercury.";
+export const RENAME_NOTE = "מופיע בבית, בבחירת העסק, בדוחות ובהזמנות לצוות. לא משנה את השם ב־Mercury.";
 export const RENAME_FAILED = "שם העסק לא נשמר";
 export const RENAME_REFUSED = "אין הרשאה לשנות את שם העסק.";
 export const RENAME_UNDONE = "שם העסק הוחזר";

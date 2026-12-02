@@ -62,7 +62,7 @@ describe("a disconnect's wait (decision 0223)", () => {
 
   it("sends every wait at once when the app is left, and tells the page so it can take the toast away", async () => {
     const one = job();
-    const two = job({ provider: "sumit", slot: 0 });
+    const two = job({ slot: 2 });
     const ended = vi.fn();
     startDisconnect(one).onEnd(ended);
     startDisconnect(two);
@@ -72,15 +72,15 @@ describe("a disconnect's wait (decision 0223)", () => {
     expect(ended).toHaveBeenCalledTimes(1);
   });
 
-  it("flushes a provider's waits before a new key, and waits for them", async () => {
+  it("flushes every wait before a new key, and waits for them", async () => {
     let done = false;
     const one = job({ send: vi.fn(() => new Promise<void>((resolve) => { setTimeout(() => { done = true; resolve(); }, 5); })) });
-    const other = job({ provider: "sumit", slot: 0 });
+    const other = job({ slot: 2 });
     startDisconnect(one);
     startDisconnect(other);
-    await flushDisconnects("mercury");
+    await flushDisconnects();
     expect(done).toBe(true);
-    expect(other.send).not.toHaveBeenCalled();
+    expect(other.send).toHaveBeenCalledTimes(1);
   });
 
   it("drops waits without sending, and their toasts go (a role that cannot disconnect)", async () => {
@@ -88,7 +88,7 @@ describe("a disconnect's wait (decision 0223)", () => {
     const ended = vi.fn();
     const hold = startDisconnect(one);
     hold.onEnd(ended);
-    expect(dropDisconnects("mercury")).toBe(1);
+    expect(dropDisconnects()).toBe(1);
     expect(ended).toHaveBeenCalledTimes(1);
     await hold.end();
     expect(one.send).not.toHaveBeenCalled();
@@ -152,11 +152,11 @@ describe("a disconnect's wait as one machine (FLOW-1167)", () => {
 
   it("stops being leaving when onSent fails, and a flush still settles", async () => {
     const one = job({ onSent: () => Promise.reject(new Error("read failed")) });
-    const leaving = renderHook(() => useLeavingSlots("mercury"));
+    const leaving = renderHook(() => useLeavingSlots());
     const hold = startDisconnect(one);
     await vi.waitFor(() => { expect(leaving.result.current.has(1)).toBe(true); });
     await expect(hold.end()).resolves.toBeUndefined();
-    await expect(flushDisconnects("mercury")).resolves.toBeUndefined();
+    await expect(flushDisconnects()).resolves.toBeUndefined();
     await vi.waitFor(() => { expect(leaving.result.current.has(1)).toBe(false); });
     expect(one.send).toHaveBeenCalledTimes(1);
   });

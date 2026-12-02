@@ -17,7 +17,6 @@ const db = vi.hoisted(() => ({
 vi.mock("../use-books", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../use-books")>()),
   useUnpaidQuery: () => useQuery({ queryKey: ["unpaid", "off"], queryFn: () => Promise.resolve(db.rows) }),
-  useSumitStatusQuery: () => ({ data: undefined }),
 }));
 
 vi.mock("../lib/supabase", () => ({
@@ -80,7 +79,7 @@ describe("Unpaid mark undo on the live path (FLOW-357, FLOW-367)", () => {
     const mark = within(await rowOf("לקוח א")).getByRole("button", { name: /^סימון כשולם/ });
     fireEvent.click(mark);
     fireEvent.click(mark);
-    await waitFor(() => { expect(screen.getAllByText("סומן כשולם · ממתין לסנכרון").length).toBeGreaterThan(0); });
+    await waitFor(() => { expect(screen.getAllByText("סומן כשולם ידנית").length).toBeGreaterThan(0); });
     expect(db.rpcs).toEqual([{ name: "set_invoice_paid", args: { p_id: "a", p_paid: true } }]);
   });
 
@@ -100,18 +99,18 @@ describe("Unpaid mark undo on the live path (FLOW-357, FLOW-367)", () => {
     );
     fireEvent.click(within(await rowOf("לקוח א")).getByRole("button", { name: /^סימון כשולם/ }));
     // The row takes its mark at once; the write is still pending.
-    expect((await screen.findAllByText("סומן כשולם · ממתין לסנכרון")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("סומן כשולם ידנית")).length).toBeGreaterThan(0);
     expect(db.rpcs).toEqual([{ name: "set_invoice_paid", args: { p_id: "a", p_paid: true } }]);
     await act(async () => {
       answer({ data: null, error: { message: "Failed to fetch" } });
       await Promise.resolve();
     });
     expect(await screen.findByRole("button", { name: "ניסיון חוזר" })).toBeInTheDocument();
-    expect(screen.queryAllByText("סומן כשולם · ממתין לסנכרון")).toHaveLength(0);
+    expect(screen.queryAllByText("סומן כשולם ידנית")).toHaveLength(0);
     db.gate = null;
     fireEvent.click(screen.getByRole("button", { name: "ניסיון חוזר" }));
     await waitFor(() => { expect(db.rpcs).toHaveLength(2); });
     expect(db.rpcs[1]).toEqual({ name: "set_invoice_paid", args: { p_id: "a", p_paid: true } });
-    expect((await screen.findAllByText("סומן כשולם · ממתין לסנכרון")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("סומן כשולם ידנית")).length).toBeGreaterThan(0);
   });
 });

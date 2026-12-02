@@ -1,5 +1,7 @@
 # Open questions
 
+> SUMIT was removed on 2026-12-02 ([0273](decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 These are not decisions. When one is settled, add a numbered decision record, point the question at it, and update the [changelog](changelog.md).
 
 Settled earlier and removed from this list: auto-approve ([0011](decisions/0011-auto-approve-high-confidence.md)), which bank comes first ([0012](decisions/0012-bank-hapoalim-first.md)), roles ([0013](decisions/0013-single-user-owner.md)), and whether budget is required ([0014](decisions/0014-optional-project-budget.md)). Also settled, with leftovers called out below: the installable phone web app ([0015](decisions/0015-installable-mobile-web-app.md)), Hebrew only ([0016](decisions/0016-hebrew-only.md)), Google account sign-in ([0033](decisions/0033-google-sign-in.md), which supersedes [0017](decisions/0017-sms-sign-in.md)), the two notifications ([0018](decisions/0018-two-notifications.md)), Home periods ([0019](decisions/0019-home-periods-and-comparison.md)), phone capture ([0020](decisions/0020-capture-from-the-phone.md)), the after-overhead switch starting off ([0022](decisions/0022-after-overhead-starts-off.md)), Home's big number staying company net profit when that switch is on ([0032](decisions/0032-home-hero-stays-company-net-profit.md)), and not writing project tags back to SUMIT ([0036](decisions/0036-sumit-read-only.md)). Amounts before VAT are [0041](decisions/0041-amounts-before-vat.md). An expense with no VAT split assumes 18% unless the supplier is VAT-exempt ([0043](decisions/0043-assumed-vat-on-expenses.md)). SUMIT as the source for income, expenses, and bank lines, with no Hapoalim import, is [0065](decisions/0065-review-round5.md) point 40, which amends [0042](decisions/0042-sumit-primary-income-and-expenses.md). The per-screen spec for the eight approved screens is written.
@@ -65,23 +67,23 @@ Resolved by [0042](decisions/0042-sumit-primary-income-and-expenses.md). Contrac
 
 ## Write project tags back to SUMIT
 
-Resolved by [0036](decisions/0036-sumit-read-only.md). Flow does not write project or budget-section tags back to the customer's SUMIT in the proof of concept, even where that write would cost no quota. Tags chosen in Flow stay in Flow. Revisit after the proof of concept. See [SUMIT API research](tech/sumit-api-research.md).
+Resolved by [0036](decisions/0036-sumit-read-only.md). Flow does not write project or budget-section tags back to the customer's SUMIT in the proof of concept, even where that write would cost no quota. Tags chosen in Flow stay in Flow. Revisit after the proof of concept.
 
 ## VAT split on SUMIT website or OCR expenses
 
-Expenses created through the SUMIT API have no VAT split ([research](tech/sumit-api-research.md)). Expenses entered on the SUMIT website, or by OCR, were not checked.
+Expenses created through the SUMIT API have no VAT split (the SUMIT research, deleted with 0273). Expenses entered on the SUMIT website, or by OCR, were not checked.
 
 Open: what VAT split do those website and OCR expenses carry? If a document has no split, [0043](decisions/0043-assumed-vat-on-expenses.md) assumes 18% unless the supplier is marked VAT-exempt.
 
 ## Stability of the undocumented CRM field names
 
-The CRM documents call uses field names that are not in SUMIT's documented contract ([research](tech/sumit-api-research.md)). `documents/list` is the documented fallback.
+The CRM documents call uses field names that are not in SUMIT's documented contract (the SUMIT research, deleted with 0273). `documents/list` is the documented fallback.
 
 Open: how stable are those undocumented CRM field names?
 
 ## How SUMIT API calls are metered
 
-Reads did not consume the customer's action quota on the test plan ([research](tech/sumit-api-research.md)). The API-call counter itself was not visible.
+Reads did not consume the customer's action quota on the test plan (the SUMIT research, deleted with 0273). The API-call counter itself was not visible.
 
 Open: how are API calls metered?
 

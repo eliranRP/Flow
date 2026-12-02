@@ -145,7 +145,7 @@ describe("the legal pages (decision 0252)", () => {
 
   it("the privacy policy names every service the server sends data to", () => {
     const body = JSON.stringify(PRIVACY);
-    for (const name of ["Supabase", "Cloudflare", "Google", "TypeSafe", "Resend", "Mercury", "SUMIT", "Apple"]) expect(body).toContain(name);
+    for (const name of ["Supabase", "Cloudflare", "Google", "TypeSafe", "Resend", "Mercury", "Apple"]) expect(body).toContain(name);
   });
 
   it.each([

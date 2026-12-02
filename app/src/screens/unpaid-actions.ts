@@ -2,20 +2,18 @@ import { useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase";
 import { useHomePreview } from "../preview";
 import { screenPhase } from "../query-phase";
-import { useSumitStatusQuery, useUnpaidQuery } from "../use-books";
-import { REFRESH_DONE, useSumitRefresh } from "../use-sumit-refresh";
-import { useSyncSettled } from "../use-sync-settled";
+import { useUnpaidQuery } from "../use-books";
 import { useHoldWrites } from "../use-is-viewer";
 import { assertNoError, isTransientWriteError, useWrite } from "../use-write";
-import { unpaidIsMarked, unpaidOpenRows, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
+import { unpaidOpenRows, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
 import { usePreviewRetry } from "../ui/screen-state";
 import { useToast } from "../ui/toast";
 import { useBlockedPreview } from "./screen-shared";
 import { useHeldOrder } from "../list-hold";
 import { topToast } from "../ui/top-toast";
 
-/** FLOW-330, FLOW-367. The row's line while a mark waits for the next SUMIT sync. */
-export const UNPAID_MARKED = "סומן כשולם · ממתין לסנכרון";
+/** FLOW-330, FLOW-367. The row's line once the owner marked it paid. */
+export const UNPAID_MARKED = "סומן כשולם ידנית";
 const UNPAID_MARK_DONE = "סומן כשולם";
 const UNPAID_CLEAR_DONE = "הסימון בוטל.";
 const UNPAID_LINKED = "החשבונית חוברה לתשלום ויצאה מהרשימה";
@@ -64,20 +62,6 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
       if (!supabase) throw new Error("supabase");
       assertNoError(await supabase.rpc("set_invoice_paid", { p_id: id, p_paid: paid }));
     },
-  });
-
-  // FLOW-335: after a mark the page offers the SUMIT sync that takes the marked rows out.
-  const anyMarked = all.some(unpaidIsMarked);
-  const sync = useSumitRefresh(topToast);
-  const sumitStatus = useSumitStatusQuery(sample == null && anyMarked);
-  const syncing = sync.isPending || sumitStatus.data?.syncing === true;
-  useSyncSettled({
-    syncing: sumitStatus.data?.syncing === true,
-    pending: sync.isPending,
-    lastSyncAt: sumitStatus.data?.last_sync_at,
-    lastError: sumitStatus.data?.last_error,
-    success: REFRESH_DONE,
-    shape: topToast,
   });
 
   /**
@@ -210,16 +194,6 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     sendOnce(dismiss, `dismiss:${id}:${transaction}`, { id, transaction });
   }
 
-  function startSync() {
-    if (holdWrites || syncing) return;
-    if (sample) {
-      toast.show(topToast({ message: REFRESH_DONE }));
-      return;
-    }
-    if (blocked()) return;
-    sync.mutate();
-  }
-
   return {
     phase,
     rows,
@@ -227,15 +201,11 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     open: unpaidOpenRows(all),
     summary,
     holdWrites,
-    anyMarked,
-    syncing,
-    lastSyncAt: summary?.last_sync_at ?? sumitStatus.data?.last_sync_at ?? null,
     /** When the list on screen was read (the offline line), unless it is a fixture. */
     readAt: sample == null ? unpaid.dataUpdatedAt || undefined : undefined,
     retry,
     setPaid,
     linkMatch,
     dismissMatch,
-    startSync,
   };
 }

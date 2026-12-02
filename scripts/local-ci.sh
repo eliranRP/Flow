@@ -37,7 +37,7 @@
 #     gate-times.log beside the shared cache: time, branch, mode, diff kind, seconds, result, and
 #     each phase's seconds (node scripts/gate-times.mjs sums it up).
 #   --full (about 12 minutes): every story, local Supabase (all of pgTAP, db types, deploy
-#     preflight, SUMIT cron), and the main Playwright suite. Needs Docker.
+#     preflight, connector cron), and the main Playwright suite. Needs Docker.
 # `bash scripts/cloud-agent-install.sh` installs Deno, the Supabase CLI, and Playwright's Chromium.
 # On success the default run appends the commit it passed on to the shared stamp, $(git rev-parse
 # --git-common-dir)/flow-local-ci (the last 50), so the hook can skip a repeat in any worktree of the clone. A slice appends its gate-times line and writes no pass stamp.
@@ -722,7 +722,7 @@ bash scripts/check-db-types.sh
 db_url="$(supabase status -o env | sed -n 's/^DB_URL=//p' | head -n 1 | tr -d '"')"
 FLOW_CD_PREFLIGHT_LOCAL=1 SUPABASE_DB_URL="$db_url" bash scripts/cd-preflight.sh
 FLOW_CD_PREFLIGHT_LOCAL=1 SUPABASE_DB_URL="$db_url" bash scripts/cd-dry-run-pending.sh
-SUPABASE_DB_URL="$db_url" bash scripts/check-sumit-cron.sh
+SUPABASE_DB_URL="$db_url" bash scripts/check-connector-cron.sh
 
 phase "e2e: main Playwright suite"
 eval "$(bash scripts/ci-local-supabase-env.sh)"

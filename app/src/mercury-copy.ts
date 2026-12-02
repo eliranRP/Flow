@@ -1,4 +1,4 @@
-import { israelSyncPhrase } from "./sumit-copy";
+import { israelSyncPhrase } from "./sync-phrase";
 
 const MERCURY_ERRORS: Record<string, string> = {
   unauthorized: "אין הפעלה מחוברת.",
@@ -51,8 +51,11 @@ export { israelSyncPhrase };
  * Only a run that read everything says a count; a run that stops early (the next run
  * carries on) or an older server that sends no count keeps the plain sentence.
  */
+/** A refresh that finished, when its answer has no count (or it ended in another tab). */
+export const REFRESH_DONE = "הרענון הסתיים.";
+
 export function mercuryRefreshDone(result: unknown): string {
-  const done = "הרענון הסתיים.";
+  const done = REFRESH_DONE;
   if (result == null || typeof result !== "object") return done;
   const { complete, inserted } = result as { complete?: unknown; inserted?: unknown };
   if (complete !== true || typeof inserted !== "number" || !Number.isInteger(inserted) || inserted < 0) return done;

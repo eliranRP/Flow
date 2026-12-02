@@ -1,11 +1,10 @@
 -- A same-category approval restores the suggestion on undo.
 -- A guess already undone is put back when the review or the undo row shows it.
 -- Audit meta is not that record.
--- A sync failure waits, so it cannot fill the drain page.
 
 begin;
 
-select plan(42);
+select plan(31);
 
 do $users$
 begin
@@ -388,107 +387,6 @@ select is(
   (select category_suggested from public.transactions where id = (select id from r13 where label = 'later')),
   true,
   'the old approval reopens as a suggestion'
-);
-
-select throws_ok(
-  format(
-    $$select public.note_sync_failure(%L::uuid, 'sync_failed')$$,
-    (select id from r13 where label = 'company')
-  ),
-  '42501',
-  'permission denied for function note_sync_failure',
-  'an owner cannot record a sync failure'
-);
-
-reset role;
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version, envelope_version
-)
-select id, 13, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1', '2'
-from r13 where label = 'company';
-
-select tests.authenticate_as('r13_b');
-select lives_ok($$select public.create_company('סבב 13 ב', true)$$, 'the other owner creates a company');
-insert into r13 (label, id) select 'other', id from public.companies where name = 'סבב 13 ב';
-
-reset role;
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version, envelope_version
-)
-select id, 14, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1', '2'
-from r13 where label = 'other';
-
-insert into public.sumit_refresh_requests (company_id, requested_at)
-select id, '1960-01-01T00:00:00Z'::timestamptz from r13 where label = 'company';
-insert into public.sumit_refresh_requests (company_id, requested_at)
-select id, '1970-01-01T00:00:00Z'::timestamptz from r13 where label = 'other';
-
-do $$
-begin
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-end
-$$;
-
-select lives_ok(
-  format(
-    $$select public.note_sync_failure(%L::uuid, 'sync_failed')$$,
-    (select id from r13 where label = 'company')
-  ),
-  'a sync failure is recorded'
-);
-select is(
-  (select last_error from public.sumit_connections where company_id = (select id from r13 where label = 'company')),
-  'sync_failed',
-  'the connection stores sync_failed'
-);
-select cmp_ok(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r13 where label = 'company')),
-  '>',
-  now(),
-  'the next attempt is in the future'
-);
-select cmp_ok(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r13 where label = 'company')),
-  '<',
-  now() + interval '16 minutes',
-  'the wait is fifteen minutes'
-);
-select ok(
-  not exists (
-    select 1
-    from public.list_due_refresh_requests(20) due
-    where due.company_id = (select id from r13 where label = 'company')
-  ),
-  'a backed-off company is skipped'
-);
-select ok(
-  exists (
-    select 1
-    from public.list_due_refresh_requests(20) due
-    where due.company_id = (select id from r13 where label = 'other')
-  ),
-  'a newer due company is still returned'
-);
-select throws_ok(
-  format(
-    $$select public.note_sync_failure(%L::uuid, 'sumit_rejected')$$,
-    (select id from r13 where label = 'company')
-  ),
-  'P0001',
-  'unknown sync failure',
-  'a billing rejection is not a drain backoff'
-);
-
-select function_privs_are(
-  'public', 'note_sync_failure', array['uuid', 'text'], 'anon', array[]::text[],
-  'anon cannot record a sync failure'
-);
-select function_privs_are(
-  'public', 'note_sync_failure', array['uuid', 'text'], 'authenticated', array[]::text[],
-  'authenticated cannot record a sync failure'
 );
 
 select * from finish();

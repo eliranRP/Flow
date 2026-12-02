@@ -145,7 +145,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { status } = useAuth();
-  // FLOW-601: connecting a bank or SUMIT is the owner's.
+  // FLOW-601: connecting a bank is the owner's.
   const holdWrites = useHoldOwnerSettings();
   const previewing = preview !== "off";
   const cash = useCashMonthsQuery();
@@ -272,7 +272,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   }
 
   if (!showBooks || cash.data == null) {
-    // FLOW-601: connecting a bank or SUMIT is the owner's.
+    // FLOW-601: connecting a bank is the owner's.
     return withWeekly(
       <CashEmptyHome
         leading={previewing ? undefined : <CompanySwitcher fallbackName={dashboard.data?.name} />}

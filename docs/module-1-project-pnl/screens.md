@@ -1,5 +1,7 @@
 # Flow — Module 1 screens
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 The design board is the spec for every screen: https://claude.ai/artifact/9grt9spjshVCxerYWrRXiD. The wireframe PNGs and their source were deleted in T-03; these notes keep what each one showed and its status.
 
 Each section is one wireframe. The detailed spec for each product screen is a separate file, linked below. Figures in the wireframes are example data for September 2026, not a real company. Numbers follow [calculations](calculations.md). Two example companies appear: screens from the first pass use three projects, and the v2 Home uses a larger company (17 active projects this month). Do not expect the month totals on Home to equal the lifetime totals on a project screen. Home is this month, last month, or year to date. The project screen is since the job started.

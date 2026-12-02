@@ -1,5 +1,7 @@
 # Flow Module 1: technical plan (v2, Supabase)
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 *Version 2.0 · 26 Sep 2026 · English working document for the build team. The product UI is Hebrew-only.*
 
 > **What changed in v2:** the owner decided to build the pilot on **Supabase Free** and move to **Supabase Pro ($25/mo)** as Flow grows. This version redesigns the backend on Supabase (Postgres + RLS, Auth, Storage, Edge Functions, Cron, Queues).
@@ -13,7 +15,7 @@
 
 **Inputs:**
 - Design spec: `design/` in this repo (`design/system/implementation-guide.md`, `design/system/design-system.md`, `design/system/implementation-tokens.css`, the hand-edited token source).
-- Verified SUMIT research: [sumit-api-research.md](sumit-api-research.md), cited as "SUMIT §x".
+- Verified SUMIT research: `sumit-api-research.md`, cited as "SUMIT §x" (deleted with [0273](../decisions/0273-remove-sumit.md); in git history).
 
 **Fixed decisions:**
 - Google sign-in.

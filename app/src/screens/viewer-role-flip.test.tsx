@@ -8,8 +8,6 @@ import { ToastProvider } from "../ui/toast";
 import { StepBusiness } from "../setup/steps";
 import { AddForm, CategoriesScreen, ConnectionsScreen, ProjectsScreen } from "./flow-screens";
 import { BusinessScreen } from "./business-screen";
-import { ConnectionDetailPage } from "./connection-pages";
-import { DASHBOARD, sumitStatus } from "./connection-page-test-backend";
 import { resetDisconnectsForTests } from "../connection-undo";
 import { MercuryConnectionRoute } from "./mercury-connection-screen";
 import type { SettingsSample } from "./settings-screen";
@@ -71,9 +69,6 @@ vi.mock("../lib/supabase", async (original) => ({
 
 const disconnected: SettingsSample = {
   name: "אלפא",
-  connected: false,
-  companyId: null,
-  lastError: null,
   email: "dana@example.com",
   assistant: { state: "empty" },
   jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -139,98 +134,6 @@ describe("inner write gates after the role changes", () => {
     });
   });
 
-  describe("SUMIT connect form (FLOW-512 page)", () => {
-    function openAndFill() {
-      invoke.mockResolvedValue({ data: { ok: true }, error: null });
-      renderAt(<ConnectionDetailPage provider="sumit" sample={{ state: "new" }} />, "/settings/connections/sumit");
-      fireEvent.change(screen.getByLabelText("מספר חברה"), { target: { value: "1234567" } });
-      fireEvent.change(screen.getByLabelText("מפתח API"), { target: { value: "sample-key" } });
-      return screen.getByRole("button", { name: "חיבור" });
-    }
-
-    it("connects for an owner", async () => {
-      fireEvent.click(openAndFill());
-      await vi.waitFor(() => { expect(invoke).toHaveBeenCalled(); });
-    });
-
-    it.each(["viewer", "unknown"] as const)("sends nothing once the role is %s, and the form is gone", async (next) => {
-      openAndFill();
-      flip(next);
-      expect(screen.queryByRole("button", { name: "חיבור" })).not.toBeInTheDocument();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(invoke).not.toHaveBeenCalled();
-    });
-  });
-  describe("SUMIT status page (FLOW-512)", () => {
-
-    function openStatus() {
-      invoke.mockResolvedValue({ data: { ok: true }, error: null });
-      rpc.mockResolvedValue({ data: null, error: null });
-      renderAt(<ConnectionDetailPage provider="sumit" sample={{ state: "connected", companyId: "1234567" }} />, "/settings/connections/sumit");
-      return screen.getByRole("button", { name: "רענון עכשיו" });
-    }
-
-    function writes() {
-      return invoke.mock.calls.length + rpc.mock.calls.length;
-    }
-
-    it("refreshes for an owner", async () => {
-      fireEvent.click(openStatus());
-      await vi.waitFor(() => { expect(writes()).toBeGreaterThan(0); });
-    });
-
-    it("hides the refresh once the role is viewer, so nothing is sent", async () => {
-      openStatus();
-      flip("viewer");
-      expect(screen.queryByRole("button", { name: "רענון עכשיו" })).not.toBeInTheDocument();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(writes()).toBe(0);
-    });
-
-    /** The live page (a sample never disconnects), on a connected status. */
-    async function openLive() {
-      rpc.mockImplementation((name: string) => Promise.resolve({
-        data: name === "get_dashboard" ? DASHBOARD : name === "sumit_status" ? sumitStatus({ connected: true, sumit_company_id: 1001 }) : null,
-        error: null,
-      }));
-      renderAt(<ConnectionDetailPage provider="sumit" />, "/settings/connections/sumit");
-      return screen.findByRole("button", { name: "ניתוק" });
-    }
-
-    function disconnects() {
-      return rpc.mock.calls.filter(([name]) => name === "disconnect_sumit").length;
-    }
-
-    /** Leaving the app ends ביטול's wait at once. */
-    function hide() {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-      document.dispatchEvent(new Event("visibilitychange"));
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-    }
-
-    it("disconnects for an owner once ביטול's wait ends (decision 0223)", async () => {
-      fireEvent.click(await openLive());
-      expect(disconnects()).toBe(0);
-      hide();
-      await vi.waitFor(() => { expect(disconnects()).toBe(1); });
-    });
-
-    it("sends nothing when the role turns viewer while ביטול is on screen, and says why (decision 0223)", async () => {
-      fireEvent.click(await openLive());
-      flip("viewer");
-      expect(await screen.findByText("החיבור נשאר: אין לך הרשאה לנתק")).toBeInTheDocument();
-      hide();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(disconnects()).toBe(0);
-    });
-
-    it("keeps the wait when the role read only fails to settle: that is not a viewer (decision 0223)", async () => {
-      fireEvent.click(await openLive());
-      flip("unknown");
-      hide();
-      await vi.waitFor(() => { expect(disconnects()).toBe(1); });
-    });
-  });
   describe("category menu and new category", () => {
     const rows = [{ id: "c1", name: "חומרים", kind: "expense" as const, hidden: false, is_default: false, count: 1 }];
 

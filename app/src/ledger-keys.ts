@@ -1,5 +1,5 @@
 /**
- * Every read whose answer the books decide: a bank or SUMIT sync, another device, or an agent
+ * Every read whose answer the books decide: a bank sync, another device, or an agent
  * can change it. Reads stay fresh for 30 minutes (query-client.ts), so a finished sync
  * (use-sync-settled.ts) and a focus return (books-focus.tsx, decision 0080) refetch all of
  * these on screen and mark the rest stale. ledger-keys.test.ts fails when a read's key is in
@@ -14,7 +14,6 @@ export const LEDGER_KEYS = [
   "unpaid",
   "filed-today",
   "categories",
-  "sumit",
   "mercury",
   "project",
   "project-category",

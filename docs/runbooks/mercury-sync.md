@@ -4,7 +4,17 @@ Operational notes for `mercury-sync` and its drain. The design is in [connector-
 
 ## Drain URL
 
-The connector drain posts Mercury refresh requests to Vault `flow_mercury_sync_url` when it is set, and otherwise to `flow_sync_url` with `/sumit-sync` swapped for `/mercury-sync` (FLOW-509, migration `20261013050000_mercury_sync_atomic.sql`). Setting it is optional. The SQL is in the Vault block of [sumit-connect.md](sumit-connect.md); the drain reads the Vault row on every run, so no reschedule is needed. `scripts/check-sumit-cron.sh` then still reports "SUMIT cron jobs match".
+The connector drain posts Mercury refresh requests to Vault `flow_mercury_sync_url` when it is set, and otherwise to `flow_sync_url` with `/sumit-sync` swapped for `/mercury-sync` (FLOW-509, migration `20261013050000_mercury_sync_atomic.sql`). Setting it is optional; the drain reads the Vault row on every run, so no reschedule is needed. `scripts/check-connector-cron.sh` then still reports "Connector cron jobs match".
+
+`flow_sync_url` keeps its old value, the `sumit-sync` URL, after SUMIT was removed ([0273](../decisions/0273-remove-sumit.md)): the Mercury drain, `flow-jev-tag`, the push jobs, the thread purge and the Treasury job derive their own URLs from it by replacing `/sumit-sync`. Do not change it. Vault rows, when a project is set up from scratch (use the `CRON_SECRET` Edge secret's value; do not print it, and update a row that already exists instead of adding a second):
+
+```sql
+select vault.create_secret('<the CRON_SECRET value>', 'cron_secret', 'flow drain');
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/sumit-sync', 'flow_sync_url', 'flow drain url');
+-- Optional (FLOW-509): Mercury's own drain URL. Without it the drain swaps /sumit-sync for /mercury-sync.
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/mercury-sync', 'flow_mercury_sync_url', 'flow mercury drain url');
+select private.schedule_connector_jobs();
+```
 
 ## Rolling back `mercury-sync` alone
 

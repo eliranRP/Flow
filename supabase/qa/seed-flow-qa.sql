@@ -16,7 +16,7 @@
 --
 -- Synthetic rows are marked so a sync never touches them and they can be listed and removed:
 -- - transactions: source 'manual', no external id, idempotency key 'qa-seed:...',
---   provider_meta.qa_seed = true. mercury-sync and sumit-sync read and write only their own
+--   provider_meta.qa_seed = true. mercury-sync reads and writes only its own
 --   source's lines, by external id.
 -- - every other row with an id: id = md5(company, table, n), see pg_temp.qa_id. Names start
 --   with 'QA '.

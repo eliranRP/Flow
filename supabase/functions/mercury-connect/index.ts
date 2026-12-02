@@ -17,7 +17,7 @@ declare const Deno: {
 
 /**
  * Paste a Read Only Mercury token. The seal is envelope format 3 and binds
- * company|mercury. SUMIT connect is unchanged and still seals format 2.
+ * company|mercury.
  *
  * FLOW-938: a company may hold several Mercury connections (slots). A key that lists an account of a
  * connection replaces that connection's key; `slot` names the connection a replacement is for; any

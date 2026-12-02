@@ -45,8 +45,6 @@ function rpcBody(name: string, args: Record<string, unknown>): unknown {
       return demoTransaction(typeof args.p_id === "string" ? args.p_id : "");
     case "payment_recurring":
       return recurringState(typeof args.p_id === "string" ? args.p_id : "");
-    case "sumit_status":
-      return { connected: true, sumit_company_id: 1, last_sync_at: "2026-10-09T06:00:00Z", last_error: null };
     case "mcp_company_loan_currency":
       return "ILS";
     case "list_my_companies":

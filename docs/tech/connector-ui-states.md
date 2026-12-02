@@ -1,5 +1,7 @@
 # Connector UI states
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 Copy for the design review of the connection card, the import range, and the ₪/$ toggle. L3 builds the screens. This layer does not.
 
 Hebrew is the UI string. English is the meaning. Keys match `CONNECTOR_COPY_KEYS` in `supabase/functions/_shared/connectors/types.ts`.

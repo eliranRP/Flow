@@ -6,7 +6,7 @@ Decision [0083](../decisions/0083-jev-connector.md). J-1 stores the setting and 
 
 | Name | Scope |
 | --- | --- |
-| `jev_api_key` | TypeSafe Jev API bearer key. One project-wide server secret in Vault. Not a per-company key. Not the SUMIT key. Not an Edge Function env var. |
+| `jev_api_key` | TypeSafe Jev API bearer key. One project-wide server secret in Vault. Not a per-company key. Not a connector key. Not an Edge Function env var. |
 
 `public.read_jev_api_key()` is the only read of the key. Execute is `service_role` only, because the tagging job runs as an Edge Function. The function also requires `auth.jwt()->>'role'` to be `service_role`. The production Vault already holds `jev_api_key`. Do not select `decrypted_secret` to check that. To check it, call `public.jev_key_status()` as a signed-in user with a company (an owner, or a viewer of a demo company): it returns `ok` or `missing` and never the key (FLOW-704, migration `20261013060000_jev_key_status.sql`). A session with no signed-in user, such as the SQL editor or the service role, is refused. The app's Jev Settings row will read it for a "no key" state; that row is not built yet.
 
@@ -55,7 +55,7 @@ No network permission and no env permission. `--no-lock` keeps Deno from writing
 
 `enabled` false disables a company. `mode` `off` disables it as well. Either one is enough, and the job does not call Jev for that company.
 
-The caller is either `x-flow-cron` matching `CRON_SECRET`, or `Authorization: Bearer` matching the `default` field of `SUPABASE_SECRET_KEYS`. `CRON_SECRET` is the existing secret used by `sumit-sync`. Scope: the internal cron caller. It is not `jev_api_key`. A member JWT, a missing header, an empty header, a wrong non-empty header, and a bearer that does not match the service key are 401 and do not label anything. The legacy `SUPABASE_SERVICE_ROLE_KEY` variable is not read. A bearer call when `SUPABASE_SECRET_KEYS` is missing is 401, because there is no key to match. The 500 `missing_key` for that missing value applies only to a cron caller: the cron header already matched, and the function still cannot read the database without the service key. It does not call Jev. A missing `SUPABASE_URL` is 500 `missing_key` for any accepted caller.
+The caller is either `x-flow-cron` matching `CRON_SECRET`, or `Authorization: Bearer` matching the `default` field of `SUPABASE_SECRET_KEYS`. `CRON_SECRET` is the existing secret used by `mercury-sync`. Scope: the internal cron caller. It is not `jev_api_key`. A member JWT, a missing header, an empty header, a wrong non-empty header, and a bearer that does not match the service key are 401 and do not label anything. The legacy `SUPABASE_SERVICE_ROLE_KEY` variable is not read. A bearer call when `SUPABASE_SECRET_KEYS` is missing is 401, because there is no key to match. The 500 `missing_key` for that missing value applies only to a cron caller: the cron header already matched, and the function still cannot read the database without the service key. It does not call Jev. A missing `SUPABASE_URL` is 500 `missing_key` for any accepted caller.
 
 An accepted call reserves the isolate for 60 seconds. The next call in that window is 429 `rate_limited` and does not call Jev. A run then takes the database lease (`jev_take_lease`, 180 seconds); a run that finds it taken is 409 `busy` and does not call Jev. The lease is released at the end of the run, and an abandoned one expires on its own ([0124](../decisions/0124-jev-after-sync.md)).
 

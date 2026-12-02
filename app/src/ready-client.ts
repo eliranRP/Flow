@@ -13,7 +13,7 @@ export type Ctx = { signal: AbortSignal };
  * (so a read nobody waits for leaves the read queue, read-cap.ts). A table read chains `signalled` itself.
  * FLOW-1363: a priority read may pass no signal and is still marked (`readyClient(undefined, true)`). The shared reads that pass none
  * under one key (the company currency, a month's overrides, Jev's count, unpaid, a project's forecast, profit and cash months, recurring changes) are listed in their own files.
- * FLOW-1352: a read that several screens share (get_dashboard, cash_months, recurring_schedule, recurring_changes, missing_bills, categories, Sumit status, a project, projects_cash_month, list_my_companies) passes none: a query that
+ * FLOW-1352: a read that several screens share (get_dashboard, cash_months, recurring_schedule, recurring_changes, missing_bills, categories, a project, projects_cash_month, list_my_companies) passes none: a query that
  * used its signal is cancelled, and reverted, when its last observer leaves, and the next screen, mounting in the same commit, sent it again.
  * FLOW-1346: `priority` marks every `rpc` of the client so the read cap sends it ahead of the queued normal reads.
  */

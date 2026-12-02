@@ -153,7 +153,7 @@
   opacity: .72;
 }
 
-/* The Jev switch uses the same row box as SUMIT: 14px pad, body title, hint line, one border. */
+/* The Jev switch uses the same row box as a connection row: 14px pad, body title, hint line, one border. */
 .ui-row.ui-switch-row {
   padding-block: var(--row-pad);
   cursor: pointer;
@@ -336,7 +336,7 @@
 }
 
 /* A card of blocks (the inner pages). The menu and the business page use the page side (20). */
-/* A connection page (SUMIT, Mercury, the AI page): the 16 side gutter and the 14 block gap of guide §7.14. */
+/* A connection page (Mercury, the AI page): the 16 side gutter and the 14 block gap of guide §7.14. */
 .ui-connection-page {
   display: flex;
   flex-direction: column;

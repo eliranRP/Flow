@@ -1,6 +1,6 @@
 # Legal compliance: what Flow needs as an Israeli app
 
-Decision [0252](../decisions/0252-legal-pages-live.md). Reviewed 2026-11-04 against what Flow does in code. This file is the internal register; the public texts are in `app/src/legal-copy.ts` and live at `/terms`, `/privacy`, `/cookies` and `/accessibility`. Not legal advice: it was written without a lawyer, at the owner's request.
+Decision [0252](../decisions/0252-legal-pages-live.md). Reviewed 2026-11-04 against what Flow does in code; on 2026-12-02 SUMIT left the pages as a data source ([0273](../decisions/0273-remove-sumit.md)), so Mercury is the only connector that receives a key. This file is the internal register; the public texts are in `app/src/legal-copy.ts` and live at `/terms`, `/privacy`, `/cookies` and `/accessibility`. Not legal advice: it was written without a lawyer, at the owner's request.
 
 ## What similar services publish
 

@@ -471,7 +471,7 @@ function Place() {
 
 function SheetProbe() {
   const [open, setOpen] = useState(false);
-  const setSheet = useSheetHistory("sumit-connect", open, setOpen);
+  const setSheet = useSheetHistory("mercury-connect", open, setOpen);
   return (
     <>
       <Place />
@@ -514,7 +514,7 @@ describe("sheet close history", () => {
     window.history.replaceState({ idx: 1 }, "");
     fireEvent.click(screen.getByRole("button", { name: "פתיחה" }));
     await waitFor(() => {
-      expect(router.state.location.state).toMatchObject({ flowLayer: "sumit-connect" });
+      expect(router.state.location.state).toMatchObject({ flowLayer: "mercury-connect" });
     });
     window.history.replaceState({ idx: 2 }, "");
     fireEvent.click(screen.getByRole("button", { name: "סגירה כפולה" }));
@@ -532,7 +532,7 @@ describe("sheet close history", () => {
     window.history.replaceState({ idx: 1 }, "");
     fireEvent.click(screen.getByRole("button", { name: "פתיחה" }));
     await waitFor(() => {
-      expect(router.state.location.state).toMatchObject({ flowLayer: "sumit-connect" });
+      expect(router.state.location.state).toMatchObject({ flowLayer: "mercury-connect" });
     });
     window.history.replaceState({ idx: 2 }, "");
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
@@ -548,7 +548,7 @@ describe("sheet close history", () => {
     window.history.replaceState({ idx: 1 }, "");
     fireEvent.click(screen.getByRole("button", { name: "פתיחה" }));
     await waitFor(() => {
-      expect(router.state.location.state).toMatchObject({ flowLayer: "sumit-connect" });
+      expect(router.state.location.state).toMatchObject({ flowLayer: "mercury-connect" });
       expect(router.state.location.key).not.toBe(settingsKey);
     });
     window.history.replaceState({ idx: 2 }, "");

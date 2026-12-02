@@ -44,10 +44,6 @@ function isRead(request: Request): boolean {
   return isReadRequest(request.method(), request.url(), hosted.url);
 }
 
-function isSumit(url: string): boolean {
-  return url.includes("sumit.co.il") || url.includes("/functions/v1/sumit");
-}
-
 const edgeAllowHeaders = ["authorization", "apikey", "content-type", "x-client-info"];
 
 function isEdge(url: string): boolean {
@@ -111,8 +107,8 @@ async function watch(page: Page): Promise<{
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = request.url();
-    if (isSumit(url) || !isRead(request)) {
-      writes.push(isSumit(url) ? `SUMIT ${request.method()} ${url}` : `${request.method()} ${url}`);
+    if (!isRead(request)) {
+      writes.push(`${request.method()} ${url}`);
       await route.abort("blockedbyclient");
       return;
     }
@@ -256,29 +252,23 @@ test("home, projects, review, and settings load from list reads", async ({ page 
 
   const consoleBeforeSettings = watched.consoleErrors.length;
   const statusCall = waitStatus(page);
-  const settingsResponses = await openList(page, "/settings", ["get_dashboard", "sumit_status"], watched.inflight);
+  const settingsResponses = await openList(page, "/settings", ["get_dashboard"], watched.inflight);
   const status = await statusCall;
   expect(status.status(), status.url()).toBe(200);
   expect(missingEdgeHeaders(status), status.headers()["access-control-allow-headers"] ?? "").toEqual([]);
   expect(watched.httpErrors, watched.httpErrors.join("\n")).toEqual([]);
   const settingsHome = await responseAt(settingsResponses, 0).json() as unknown;
-  const sumitStatus = await responseAt(settingsResponses, 1).json() as unknown;
   expect(isRecord(settingsHome)).toBe(true);
   if (!isRecord(settingsHome)) throw new Error("dashboard");
   expect(settingsHome.name).toBe(companyName);
-  expect(isRecord(sumitStatus)).toBe(true);
-  if (!isRecord(sumitStatus)) throw new Error("sumit_status");
-  expect(typeof sumitStatus.connected).toBe("boolean");
   await expect(page.getByRole("heading", { name: "הגדרות" })).toBeVisible();
   await expect(page.getByText(companyName, { exact: true })).toBeVisible();
   // FLOW-501: the connector rows live on the Connections page, which a viewer can open.
   await page.getByRole("link", { name: "חיבורים" }).click();
   await expect(page.getByRole("heading", { name: "חיבורים" })).toBeVisible();
   await expect(page.getByText("תיוג חכם (Jev)", { exact: true })).toBeVisible();
-  const sumitWord = sumitStatus.connected === true ? "מחובר" : "לא מחובר";
-  await expect(page.getByRole("button", { name: "SUMIT", exact: true })).toHaveCount(0);
-  const sumitRow = page.locator(".ui-row", { hasText: "SUMIT" }).first();
-  await expect(sumitRow.getByText(sumitWord, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mercury", exact: true })).toHaveCount(0);
+  await expect(page.locator(".ui-row", { hasText: "Mercury" }).first()).toBeVisible();
   await expect(page.getByText("צפייה בלבד · שינויים נעשים על ידי בעל העסק")).toBeVisible();
   await expect(page.getByText("לא הצלחנו לטעון.")).toHaveCount(0);
   const settingsErrors = watched.consoleErrors.slice(consoleBeforeSettings);

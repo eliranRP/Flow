@@ -150,8 +150,8 @@ describe("Button", () => {
   });
 
   it("uses aria-label as the accessible name and marks a busy retry", () => {
-    render(<Button variant="link" aria-label="ניסיון חוזר: SUMIT" busy onClick={() => undefined}>ניסיון חוזר</Button>);
-    const retry = screen.getByRole("button", { name: "ניסיון חוזר: SUMIT" });
+    render(<Button variant="link" aria-label="ניסיון חוזר: Mercury" busy onClick={() => undefined}>ניסיון חוזר</Button>);
+    const retry = screen.getByRole("button", { name: "ניסיון חוזר: Mercury" });
     expect(retry).toHaveAttribute("aria-busy", "true");
     expect(retry).toHaveTextContent("ניסיון חוזר");
   });

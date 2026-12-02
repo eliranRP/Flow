@@ -109,7 +109,7 @@ export function ProjectsScreen({
           <EmptyState
             icon={<HomeIcon />}
             title="עוד אין פרויקטים"
-            body={holdWrites ? "פרויקטים מגיעים מ־SUMIT." : "פרויקט מרכז את ההכנסות וההוצאות של נכס או עבודה, ומראה אם הוא מרוויח."}
+            body={holdWrites ? "הבעלים מוסיפים את הפרויקטים." : "פרויקט מרכז את ההכנסות וההוצאות של נכס או עבודה, ומראה אם הוא מרוויח."}
             action={onNew == null ? undefined : <Button onClick={onNew}>פרויקט חדש</Button>}
           />
         </div>

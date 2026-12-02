@@ -1,7 +1,8 @@
 # SUMIT schema-drift check
 
 **Date:** 2026-10-09
-**Status:** Accepted (FLOW-510)
+**Status:** Superseded (FLOW-510)
+**Superseded by:** [0273](0273-remove-sumit.md)
 
 ## Context
 

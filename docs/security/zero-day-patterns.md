@@ -7,7 +7,7 @@ How the agent uses this file ([runbook](../runbooks/security-scan.md#stage-2-cre
 1. Pick the patterns that fit what changed (daily) or all of them in turn (weekly; at least six a week, the ones not tried for longest first).
 2. For each, write one hypothesis: "if an attacker does X at Y, then Z".
 3. Try to prove it wrong by reading the code and, where it can be done locally, with a test. A hypothesis is a finding only once a test or a precise trace shows it.
-4. Weekly: read about two or three new advisories from the last month for the stack (Postgres, PostgREST, Supabase Auth and Storage, Deno, React, Vite, Cloudflare Pages, web-push, zod, the Mercury and SUMIT APIs). Add each one's pattern below if it's new.
+4. Weekly: read about two or three new advisories from the last month for the stack (Postgres, PostgREST, Supabase Auth and Storage, Deno, React, Vite, Cloudflare Pages, web-push, zod, the Mercury API). Add each one's pattern below if it's new.
 
 ## Patterns
 
@@ -26,7 +26,7 @@ How the agent uses this file ([runbook](../runbooks/security-scan.md#stage-2-cre
 ### P3. The setup path that stays open
 - **Seen in:** Confluence (CVE-2023-22515): the setup endpoint could be reached again after setup and created an admin.
 - **Pattern:** a step meant to run once (onboarding, first owner, connect, reseal) can be run again, or by the wrong person, later.
-- **In Flow:** company creation and first owner, `/setup/*`, connector connect and reconnect, `sumit-reseal`, invite acceptance.
+- **In Flow:** company creation and first owner, `/setup/*`, connector connect and reconnect, invite acceptance.
 - **Hunt:** run each one-time action a second time, as a member rather than the owner, and after the company is already set up.
 
 ### P4. setuid code that trusts its environment
@@ -80,7 +80,7 @@ How the agent uses this file ([runbook](../runbooks/security-scan.md#stage-2-cre
 ### P12. Instructions hidden in data that an agent reads
 - **Seen in:** prompt injection through MCP (public research, 2025): text in an issue or a document told an AI agent to use its tools against its user. Tool poisoning: instructions hidden in tool descriptions.
 - **Pattern:** an LLM with write tools reads text that an outsider wrote.
-- **In Flow:** memos, payee names, invoice text and file names from connectors (Mercury, SUMIT), returned by `flow-mcp` read tools to the data agent, which holds a write token.
+- **In Flow:** memos, payee names, invoice text and file names from connectors (Mercury, and the SUMIT lines kept as history), returned by `flow-mcp` read tools to the data agent, which holds a write token.
 - **Hunt:** G1 to G3. Check that writes still need idempotency keys and undo, and that bulk writes need the owner's approval (the data agent's rule). Never test this against real data.
 
 ### P13. A trusted dependency turns hostile

@@ -12,7 +12,7 @@ import { useRecurringScheduleQuery } from "./recurring-schedule";
 import { TeamApiProvider, type TeamApi } from "./team-api";
 import { useMyCompaniesQuery } from "./team-queries";
 import { renderWithProviders } from "./test-render";
-import { categoriesQueryOptions, dashboardQueryOptions, projectQueryOptions, useProfitMonthsQuery, useSumitStatusQuery, useUnpaidQuery } from "./use-books";
+import { categoriesQueryOptions, dashboardQueryOptions, projectQueryOptions, useProfitMonthsQuery, useUnpaidQuery } from "./use-books";
 import { cashMonthsQueryOptions } from "./use-cash";
 
 // FLOW-1352: a read two screens share is not cancelled when the first screen goes in the commit that mounts the second. FLOW-1348 passed
@@ -47,7 +47,6 @@ function Home() {
   useMissingBillsQuery();
   useRecurringChangesQuery();
   useQuery(categoriesQueryOptions("off"));
-  useSumitStatusQuery();
   useQuery(projectQueryOptions("off", "project-1", null));
   useQuery(projectsCashMonthOptions("2026-11", "project-1"));
   useMyCompaniesQuery();
@@ -69,7 +68,7 @@ function Home() {
 const SHARED = [
   "cash_months", "forecast_overrides_for", "get_dashboard", "get_profit_months", "get_project", "list_categories", "list_jev_bookings", "list_unpaid",
   "mcp_company_loan_currency", "missing_bills", "month_forecast", "project_cash_month_lines", "project_cash_month_lines", "project_cash_months",
-  "project_forecast", "project_recurring_changes", "projects_cash_month", "recurring_changes", "recurring_schedule", "sumit_status",
+  "project_forecast", "project_recurring_changes", "projects_cash_month", "recurring_changes", "recurring_schedule",
 ];
 
 describe("a read shared with the next screen survives the tab change (FLOW-1352, FLOW-1363)", () => {

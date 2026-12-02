@@ -14,7 +14,6 @@
     "test:storybook": "vitest run --project storybook --project storybook-dark",
     "test:storybook:smoke": "playwright test -c playwright.storybook.config.ts",
     "test:e2e": "playwright test",
-    "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "test:e2e:smoke": "playwright test -c playwright.smoke.config.ts",
     "test:perf": "playwright test -c playwright.perf.config.ts",
     "preview": "vite preview --port 43123 --strictPort"

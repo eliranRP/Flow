@@ -1841,51 +1841,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"sumit_connection_status": {
-                  Row: {
-                    "company_id": string | null,"connected": boolean | null,"last_error": string | null,"last_sync_at": string | null,"sumit_company_id": number | null
-                  }
-                  Insert: {
-                           "company_id"?: never,"connected"?: never,"last_error"?: never,"last_sync_at"?: never,"sumit_company_id"?: never
-                         }
-                        Update: {
-                           "company_id"?: never,"connected"?: never,"last_error"?: never,"last_sync_at"?: never,"sumit_company_id"?: never
-                         }
-                        Relationships: [
-                    
-                  ]
-                },"sumit_connections": {
-                  Row: {
-                    "company_id": string | null,"created_at": string | null,"dek_ciphertext": string | null,"dek_nonce": string | null,"envelope_version": string | null,"id": string | null,"kek_version": string | null,"key_ciphertext": string | null,"key_nonce": string | null,"last_error": string | null,"last_sync_at": string | null,"next_attempt_at": string | null,"reject_attempts": number | null,"sumit_company_id": number | null,"updated_at": string | null
-                  }
-                  Insert: {
-                           "company_id"?: string | null,"created_at"?: string | null,"dek_ciphertext"?: string | null,"dek_nonce"?: string | null,"envelope_version"?: string | null,"id"?: string | null,"kek_version"?: string | null,"key_ciphertext"?: string | null,"key_nonce"?: string | null,"last_error"?: string | null,"last_sync_at"?: string | null,"next_attempt_at"?: string | null,"reject_attempts"?: number | null,"sumit_company_id"?: number | null,"updated_at"?: string | null
-                         }
-                        Update: {
-                           "company_id"?: string | null,"created_at"?: string | null,"dek_ciphertext"?: string | null,"dek_nonce"?: string | null,"envelope_version"?: string | null,"id"?: string | null,"kek_version"?: string | null,"key_ciphertext"?: string | null,"key_nonce"?: string | null,"last_error"?: string | null,"last_sync_at"?: string | null,"next_attempt_at"?: string | null,"reject_attempts"?: number | null,"sumit_company_id"?: number | null,"updated_at"?: string | null
-                         }
-                        Relationships: [
-                    
-                  ]
-                },"sumit_refresh_requests": {
-                  Row: {
-                    "claimed_at": string | null,"company_id": string | null,"id": number | null,"requested_at": string | null
-                  }
-                  Insert: {
-                           "claimed_at"?: string | null,"company_id"?: string | null,"id"?: number | null,"requested_at"?: string | null
-                         }
-                        Update: {
-                           "claimed_at"?: string | null,"company_id"?: string | null,"id"?: number | null,"requested_at"?: string | null
-                         }
-                        Relationships: [
-                    {
-      foreignKeyName: "connector_refresh_requests_company_id_fkey"
-      columns: ["company_id"]
-isOneToOne: false
-      referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
-                  ]
                 }
           }
           Functions: {
@@ -2051,9 +2006,6 @@ isOneToOne: false
 "disconnect_connector":
 { Args: { "p_provider": Database["public"]['Enums']["connector_provider"],"p_slot"?: number }; Returns: undefined
                            },
-"disconnect_sumit":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "dismiss_invoice_match":
 { Args: { "p_invoice": string,"p_transaction": string }; Returns: Json
                            },
@@ -2208,11 +2160,6 @@ isOneToOne: false
               "company_id": string,"id": number,"provider": Database["public"]['Enums']["connector_provider"]
             }[]
                            },
-"list_due_refresh_requests":
-{ Args: { "p_limit": number }; Returns: {
-              "company_id": string,"forced": boolean,"id": number
-            }[]
-                           },
 "list_jev_bookings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2260,9 +2207,6 @@ isOneToOne: false
                            },
 "lookup_mcp_credential":
 { Args: { "p_pepper_kid": string,"p_token_hash": string }; Returns: Json
-                           },
-"map_budget_section":
-{ Args: { "p_name"?: string,"p_project_id"?: string,"p_section_id": number }; Returns: string
                            },
 "mark_invite_seen":
 { Args: { "p_invite_id": string }; Returns: Json
@@ -2721,12 +2665,6 @@ isOneToOne: false
 "note_push_results":
 { Args: { "p_gone": (string)[],"p_reminded": (string)[] }; Returns: undefined
                            },
-"note_sumit_rejection":
-{ Args: { "p_code": string,"p_company": string }; Returns: Json
-                           },
-"note_sync_failure":
-{ Args: { "p_code": string,"p_company": string }; Returns: string
-                           },
 "owner_company_for":
 { Args: { "p_hint"?: string,"p_user": string }; Returns: string
                            },
@@ -2863,9 +2801,6 @@ isOneToOne: false
                            },
 "replace_connector_connection":
 { Args: { "p_company": string,"p_dek_ciphertext": string,"p_dek_nonce": string,"p_envelope_version": string,"p_kek_version": string,"p_kept"?: Json,"p_key_ciphertext": string,"p_key_nonce": string,"p_provider": Database["public"]['Enums']["connector_provider"],"p_reset"?: boolean,"p_settings": Json,"p_slot"?: number,"p_validated": boolean }; Returns: undefined
-                           },
-"replace_sumit_connection":
-{ Args: { "p_company": string,"p_dek_ciphertext": string,"p_dek_nonce": string,"p_envelope_version": string,"p_kek_version": string,"p_key_ciphertext": string,"p_key_nonce": string,"p_sumit_company_id": number,"p_validated": boolean }; Returns: undefined
                            },
 "request_connector_refresh":
 { Args: { "p_provider": Database["public"]['Enums']["connector_provider"] }; Returns: string
@@ -3023,17 +2958,11 @@ isOneToOne: false
 "stamp_connector_sync":
 { Args: { "p_company": string,"p_provider": Database["public"]['Enums']["connector_provider"],"p_slot"?: number }; Returns: undefined
                            },
-"stamp_sumit_sync":
-{ Args: { "p_company": string }; Returns: undefined
-                           },
 "store_mcp_credential":
 { Args: { "p_client"?: string,"p_expires_at": string,"p_hint"?: string,"p_name"?: string,"p_pepper_kid": string,"p_scope": (string)[],"p_token_hash": string,"p_user": string }; Returns: string
                            },
 "store_treasury_yields":
 { Args: { "p_rows": Json }; Returns: number
-                           },
-"sumit_status":
-{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "switch_company":
 { Args: { "p_company_id": string }; Returns: Json
@@ -3105,12 +3034,6 @@ isOneToOne: false
                            },
 "upsert_project_group":
 { Args: { "p_id": string,"p_name": string }; Returns: string
-                           },
-"upsert_sumit_documents":
-{ Args: { "p_company": string,"p_docs": Json }; Returns: number
-                           },
-"upsert_sumit_window":
-{ Args: { "p_company": string,"p_complete": boolean,"p_docs": Json,"p_pull": Json }; Returns: number
                            },
 "weekly_summary":
 { Args: { "p_week_start": string }; Returns: Json

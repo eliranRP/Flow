@@ -81,12 +81,6 @@ const supabase = {
     calls.rpc.push(name);
     if (name === "list_my_companies") return Promise.resolve({ data: myCompaniesFor(gate.signedIn, gate.ownerId), error: null });
     if (name === "get_dashboard") return Promise.resolve({ data: dashboard, error: null });
-    if (name === "sumit_status") {
-      return Promise.resolve({
-        data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-        error: null,
-      });
-    }
     return Promise.resolve({ data: null, error: null });
   },
   from: (table: string) => {
@@ -245,7 +239,7 @@ describe("setup resume", () => {
       expect(router.state.location.pathname).toMatch(/^\/setup\//);
     });
     expect(calls.from).toContain("review_queue");
-    expect(calls.rpc).toContain("sumit_status");
+    expect(calls.from).toContain("connector_connection_status");
   });
 
   it("makes none of the step reads on Home once the run is finished", async () => {
@@ -260,7 +254,6 @@ describe("setup resume", () => {
       waitFor(() => { expect(router.state.location.pathname).not.toBe("/"); }, { timeout: 500 }),
     ).rejects.toThrow();
     expect(calls.rpc.filter((name) => name === "get_dashboard")).toHaveLength(1);
-    expect(calls.rpc).not.toContain("sumit_status");
     for (const table of ["review_queue", "company_integrations", "loans", "connector_connection_status"]) expect(calls.from).not.toContain(table);
   });
 
@@ -272,7 +265,7 @@ describe("setup resume", () => {
     await expect(
       waitFor(() => { expect(router.state.location.pathname).not.toBe("/"); }, { timeout: 500 }),
     ).rejects.toThrow();
-    expect(calls.rpc).not.toContain("sumit_status");
+    expect(calls.from).not.toContain("connector_connection_status");
     expect(calls.from).not.toContain("review_queue");
   });
 });

@@ -68,7 +68,6 @@ insert into pg_allowed (sig) values
     ('delete_transaction(uuid)'),
     ('detach_line_document(uuid,text)'),
     ('disconnect_connector(connector_provider,smallint)'),
-    ('disconnect_sumit()'),
     ('dismiss_invoice_match(uuid,uuid)'),
     ('dismiss_recurring_alert(text,text)'),
     ('expected_months(integer,uuid,date)'),
@@ -303,7 +302,6 @@ insert into pg_allowed (sig) values
     ('set_transaction_cash(uuid,boolean)'),
     ('set_transaction_category(uuid,uuid,boolean)'),
     ('set_transaction_pnl(uuid,boolean)'),
-    ('sumit_status()'),
     ('switch_company(uuid)'),
     ('undismiss_invoice_match(uuid,uuid,timestamp with time zone)'),
     ('undismiss_recurring_alert(text,text)'),
@@ -462,8 +460,7 @@ select is(
     'private.readable_company_id()',
     'private.review_forecast_matches(uuid[])',
     'private.review_held_changes(uuid[])',
-    'private.seed_default_categories()',
-    'private.sumit_connection_rows()'],
+    'private.seed_default_categories()'],
   'every definer in private that authenticated can execute is on its list, by signature'
 );
 select is(
@@ -479,7 +476,6 @@ select is(
      ('public.clear_loan_split_review(uuid)'),
      ('public.company_pnl(uuid, date, date, text)'),
      ('public.delete_project_group(uuid)'),
-     ('public.map_budget_section(bigint, uuid, text)'),
      ('public.project_cash_years(uuid, date)'),
      ('public.project_cash_year_months(uuid, integer, date)'),
      ('public.request_connector_refresh(public.connector_provider)'),
@@ -489,7 +485,7 @@ select is(
    where has_function_privilege('authenticated', f.sig::regprocedure, 'execute')
       or has_function_privilege('anon', f.sig::regprocedure, 'execute')),
   '{}'::text[],
-  'the 10 RPCs the clients do not call are not executable by authenticated or anon'
+  'the 9 RPCs the clients do not call are not executable by authenticated or anon'
 );
 select ok(
   has_function_privilege('authenticated', 'public.approve_split_review(uuid, uuid)', 'execute')

@@ -161,10 +161,10 @@ function StepBody({
     return <StepBusiness {...props} companyId={fresh ? null : companyId} initial={initial} />;
   }
   if (step === 2) {
-    return <StepConnect {...props} mercuryConnected={facts.mercuryConnected} sumitConnected={facts.sumitConnected} />;
+    return <StepConnect {...props} mercuryConnected={facts.mercuryConnected} />;
   }
   if (step === 3) {
-    return <StepProjects {...props} companyId={companyId} bankConnected={facts.mercuryConnected || facts.sumitConnected} existingNames={existingNames} />;
+    return <StepProjects {...props} companyId={companyId} bankConnected={facts.mercuryConnected} existingNames={existingNames} />;
   }
   if (step === 4) {
     return (
@@ -172,7 +172,7 @@ function StepBody({
         {...props}
         companyId={companyId}
         currency={currency ?? "ILS"}
-        bankConnected={facts.mercuryConnected || facts.sumitConnected}
+        bankConnected={facts.mercuryConnected}
         picks={store.lenders}
         loanCount={facts.loanCount}
         onPick={(lender: SetupLender) => {
