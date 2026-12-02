@@ -141,9 +141,11 @@ select throws_ok(
   'the other owner cannot set this company''s import date'
 );
 set local role service_role;
-select lives_ok(
+select throws_ok(
   $$select public.request_connector_refresh('sumit')$$,
-  'the other owner queues their own refresh'
+  'P0001',
+  'SUMIT is no longer supported',
+  'a SUMIT refresh is refused (FLOW-1384)'
 );
 set local role authenticated;
 
