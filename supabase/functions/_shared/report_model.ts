@@ -42,10 +42,7 @@ export type PnlPart = { kind: "pnl"; statement: Statement; expand: boolean };
 export type BalancePart = { kind: "balance"; sheet: BalanceSheet };
 /**
  * FLOW-991: a report with a column per project or per period, one grid per currency. `when` is the period or
- * the date as text, `scope` the projects as text, and `fileWhen` the dates for the file's name.
- */
-/**
- * A grid. FLOW-1388: an accounting report from the ledger (trial balance, general ledger, journal, cash flow,
+ * the date as text, `scope` the projects as text, and `fileWhen` the dates for the file's name. FLOW-1388: an accounting report from the ledger (trial balance, general ledger, journal, cash flow,
  * depreciation schedule) is a grid too, with its own `title`, `empty` line and `fileKind` (the file name's
  * first word); `report` then only says whether it is dated (balance) or a period (pnl).
  */

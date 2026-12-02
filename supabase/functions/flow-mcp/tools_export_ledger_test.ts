@@ -141,6 +141,9 @@ Deno.test("bad arguments are refused before any read", async () => {
       { kind: "trial_balance", year: 2026 },
       { kind: "journal", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT },
       { kind: "depreciation_schedule", format: "docx" },
+      { kind: "trial_balance", as_of: "2026-03-31", year_start: "2026-04-01" },
+      { kind: "trial_balance", from: "2026-01-01", to: "2026-06-30" },
+      { kind: "depreciation_schedule", from: "2026-01-01" },
     ]
   ) {
     assertEquals(errorOf(await exportReport(args, call, NOW))?.code, "validation", JSON.stringify(args));
@@ -153,4 +156,52 @@ Deno.test("another company's project is not_found; a refused read is refused", a
   assertEquals(errorOf(await exportReport({ kind: "trial_balance", project_id: "99999999-9999-4999-8999-999999999999" }, call, NOW))?.code, "not_found");
   const { rpc: failing } = rpcOf((name) => (name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 500, json: null }));
   assertEquals(errorOf(await exportReport({ kind: "trial_balance" }, failing, NOW))?.code, "refused");
+});
+
+Deno.test("the ledger and the journal are read page by page, from the rows already read", async () => {
+  const line = (i: number) => ({ date: "2026-02-03", description: `Example line ${String(i)}`, currency: "USD", debit_minor: 100, credit_minor: 0, balance_minor: 100 * (i + 1) });
+  const { calls, rpc: call } = rpcOf((name, body) => {
+    if (name === "get_dashboard") return { status: 200, json: ANSWERS.get_dashboard };
+    const offset = Number(body.p_offset);
+    if (name === "mcp_journal") {
+      const entries = offset === 0 ? [(ANSWERS.mcp_journal as { entries: unknown[] }).entries[0]] : [(ANSWERS.mcp_journal as { entries: unknown[] }).entries[0]];
+      return { status: 200, json: { entries, has_more: offset === 0 } };
+    }
+    const lines = offset === 0 ? [line(0), line(1)] : [line(2)];
+    return { status: 200, json: { account: { name: "Bank/Clearing" }, opening: [], lines, has_more: offset === 0 } };
+  });
+  const gl = jsonOf(await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW)).reports[0];
+  assertEquals(gl.grids[0].rows.length, 4);
+  assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").map((c) => c.body.p_offset), [0, 2]);
+  const journal = jsonOf(await exportReport({ kind: "journal", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW)).reports[0];
+  assertEquals(journal.grids[0].rows.length, 4);
+  assertEquals(calls.filter((c) => c.name === "mcp_journal").map((c) => c.body.p_offset), [0, 1]);
+});
+
+Deno.test("more than 5000 lines is refused; an empty page ends the loop", async () => {
+  const many = Array.from({ length: 500 }, () => ({ date: "2026-02-03", currency: "USD", debit_minor: 1, credit_minor: 0, balance_minor: 1 }));
+  const { rpc: call } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [], lines: many, has_more: true } });
+  const result = await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW);
+  assertEquals(errorOf(result)?.code, "validation");
+  const { calls, rpc: empty } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [], lines: [], has_more: true } });
+  assert((await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, empty, NOW)).structuredContent.ok);
+  assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").length, 1);
+});
+
+Deno.test("one account: an unknown account is not_found; a currency with only an opening balance keeps its grid", async () => {
+  const { rpc: none } = rpcOf((name) => ({ status: 200, json: name === "get_dashboard" ? ANSWERS.get_dashboard : null }));
+  assertEquals(errorOf(await exportReport({ kind: "general_ledger", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, none, NOW))?.code, "not_found");
+  const { rpc: call } = rpcOf((name) =>
+    name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [{ currency: "EUR", balance_minor: 700 }], lines: [], has_more: false } }
+  );
+  const report = jsonOf(await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW)).reports[0];
+  assertEquals(report.grids.map((g) => [g.currency, g.rows[0].amounts_minor]), [["EUR", [null, null, 700]]]);
+});
+
+Deno.test("as_of and year default to today's date, as the P&L's do", async () => {
+  const { calls, rpc: call } = rpc();
+  await exportReport({ kind: "trial_balance", format: "json" }, call, NOW);
+  await exportReport({ kind: "depreciation_schedule", format: "json" }, call, NOW);
+  assertEquals(calls.find((c) => c.name === "mcp_trial_balance")?.body.p_as_of, "2026-06-30");
+  assertEquals(calls.find((c) => c.name === "mcp_depreciation_schedule")?.body.p_year, 2026);
 });

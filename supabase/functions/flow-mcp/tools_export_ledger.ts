@@ -11,8 +11,8 @@ import { fail, isCalendarDate, READ_REFUSED, type ToolResult, type ToolRpc, UUID
 export const LEDGER_EXPORT_KINDS = ["trial_balance", "general_ledger", "journal", "cash_flow", "depreciation_schedule"] as const;
 type LedgerKind = typeof LEDGER_EXPORT_KINDS[number];
 
-/** At most this many journal entries or ledger lines in one file. */
-export const MAX_LINES = 5000;
+/** At most this many ledger lines (or journal entries) in one file. */
+const MAX_LINES = 5000;
 
 const DAY = z.string().refine(isCalendarDate, "a date, YYYY-MM-DD");
 const ID = z.string().regex(UUID).transform((id) => id.toLowerCase());
@@ -69,7 +69,9 @@ function grid(currency: string, columns: string[], rows: GridRow[], notes: strin
 function argsProblem(a: Args): string | null {
   const period = a.kind === "general_ledger" || a.kind === "journal" || a.kind === "cash_flow";
   if (period && (a.from == null || a.to == null)) return `${a.kind} needs from and to`;
+  if (!period && (a.from != null || a.to != null)) return "from and to are for general_ledger, journal and cash_flow";
   if (a.from != null && a.to != null && a.from > a.to) return "from is after to";
+  if (a.year_start != null && a.as_of != null && a.year_start > a.as_of) return "year_start is after as_of";
   if (a.account_id != null && a.kind !== "general_ledger") return "account_id is for general_ledger";
   if (a.year != null && a.kind !== "depreciation_schedule") return "year is for depreciation_schedule";
   if ((a.as_of != null || a.year_start != null) && a.kind !== "trial_balance") return "as_of and year_start are for trial_balance";
@@ -111,12 +113,13 @@ async function trialBalance(rpc: ToolRpc, a: Args) {
 async function pages(rpc: ToolRpc, name: string, body: Record<string, unknown>, key: string, size: number) {
   const out: Record<string, unknown>[] = [];
   let first: Record<string, unknown> | null = null;
-  for (let offset = 0; ; offset += size) {
-    const page = await read(rpc, name, { ...body, p_limit: size, p_offset: offset });
+  for (;;) {
+    const page = await read(rpc, name, { ...body, p_limit: size, p_offset: out.length });
     first ??= page;
-    out.push(...list(page[key]));
+    const got = list(page[key]);
+    out.push(...got);
     if (out.length > MAX_LINES) throw new Refusal(fail("validation", `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`));
-    if (page.has_more !== true) break;
+    if (page.has_more !== true || got.length === 0) break;
   }
   return { first: first ?? {}, items: out };
 }
@@ -135,8 +138,9 @@ async function generalLedger(rpc: ToolRpc, a: Args) {
   }
   const { first, items } = await pages(rpc, "mcp_general_ledger", { ...base, p_account_id: a.account_id }, "lines", 500);
   const account = isObject(first.account) ? text(first.account.name) : "";
-  const currencies = [...new Set(items.map((x) => text(x.currency)))].sort();
   const opening = list(first.opening);
+  // A currency with an opening balance and no line in the period still gets its grid.
+  const currencies = [...new Set([...items, ...opening].map((x) => text(x.currency)))].sort();
   const grids = currencies.map((currency) => {
     const open = big(opening.find((o) => text(o.currency) === currency)?.balance_minor);
     const rows: GridRow[] = [row("sub", "יתרת פתיחה", [null, null, open])];
@@ -235,7 +239,13 @@ export async function buildLedgerExport(args: Record<string, unknown>, rpc: Tool
       if (project == null) throw new Refusal(fail("not_found", "project not found"));
       scope = text(project.name);
     }
-    const part = await BUILDERS[parsed.data.kind](rpc, parsed.data);
+    // Defaults on the same (Israel) date as the P&L and the balance sheet, not the database's UTC date.
+    const a: Args = parsed.data.kind === "trial_balance"
+      ? { ...parsed.data, as_of: parsed.data.as_of ?? today }
+      : parsed.data.kind === "depreciation_schedule"
+      ? { ...parsed.data, year: parsed.data.year ?? Number(clock.year) }
+      : parsed.data;
+    const part = await BUILDERS[a.kind](rpc, a);
     const file: ReportFile = {
       company,
       createdAt: `${clock.day}/${clock.month}/${clock.year} ${clock.hour}:${clock.minute}`,
