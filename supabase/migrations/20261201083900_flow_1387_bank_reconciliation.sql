@@ -92,7 +92,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(current_setting('flow.reconcile_apply', true), '') <> 'on' and exists (
+  select exists (
     select 1 from public.bank_reconciliation_lines l
     join public.bank_reconciliations r on r.id = l.reconciliation_id and r.company_id = l.company_id
     where l.company_id = p_company and l.transaction_id = p_txn and r.status = 'finished');
@@ -272,12 +272,31 @@ set search_path = ''
 as $$
 declare
   rid uuid := (p_write.prior ->> 'reconciliation_id')::uuid;
+  target jsonb := p_write.prior -> 'before' -> 'reconciliation';
 begin
   perform 1 from public.bank_reconciliations x where x.company_id = p_company and x.id = rid for update;
   if private.reconcile_snapshot(p_company, rid) is distinct from p_write.prior -> 'after' then
     return private.mcp_error('conflict', 'conflict');
   end if;
+  -- Undoing a finish or a reopen changes a finished statement: only the account's latest, as reopen.
+  if p_write.kind in ('reconcile_finish', 'reconcile_reopen') and exists (
+    select 1 from public.bank_reconciliations x
+    where x.company_id = p_company and x.bank_account_id = target ->> 'bank_account_id'
+      and x.statement_date > (target ->> 'statement_date')::date)
+  then
+    return private.mcp_refused('reopen the later reconciliation first');
+  end if;
+  -- Undoing a delete puts the statement back only while no other took its place.
+  if p_write.kind = 'reconcile_delete' and exists (
+    select 1 from public.bank_reconciliations x
+    where x.company_id = p_company and x.bank_account_id = target ->> 'bank_account_id' and x.id <> rid
+      and (x.status = 'open' or x.statement_date >= (target ->> 'statement_date')::date))
+  then
+    return private.mcp_error('conflict', 'conflict');
+  end if;
+  perform set_config('flow.audit_reason', 'undo ' || p_write.kind, true);
   perform private.reconcile_apply(p_company, rid, p_write.prior -> 'before');
+  perform set_config('flow.audit_reason', '', true);
   update private.mcp_writes set undone_at = clock_timestamp() where id = p_write.id and undone_at is null;
   return jsonb_build_object('ok', true, 'data', jsonb_build_object('kind', p_write.kind, 'id', rid));
 end;

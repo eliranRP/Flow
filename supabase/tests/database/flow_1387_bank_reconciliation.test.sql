@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(24);
+select plan(31);
 
 select tests.create_supabase_user('f1387_owner', 'owner1387@example.com');
 select tests.create_supabase_user('f1387_other', 'other1387@example.com');
@@ -188,15 +188,56 @@ select is(
   'the reason is in the audit trail'
 );
 
+-- Undo follows the same rule as reopen, and a deleted statement comes back only if nothing took its place.
+select is(
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1387-f2', pg_temp.id('rec1'), 'finish')) -> 'data' ->> 'status',
+  'finished',
+  'March finishes again'
+);
+insert into r1387 values ('s3', pg_temp.mcp('select public.mcp_start_reconciliation(''f1387-s6'', ''acct-1'', ''2026-04-30'', 330000)'));
+insert into f1387 (label, id) select 'rec3', (r -> 'data' ->> 'reconciliation_id')::uuid from r1387 where label = 's3';
+select is(
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1387-f3', pg_temp.id('rec3'), 'finish')) -> 'data' ->> 'status',
+  'finished',
+  'April finishes on March''s ending balance'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1387-undo-f2', 'reconcile_finish', pg_temp.id('rec1'))) -> 'error' ->> 'message',
+  'reopen the later reconciliation first',
+  'undoing March''s finish is refused while April is finished'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1387-undo-d1', 'reconcile_delete', pg_temp.id('rec2'))) -> 'error' ->> 'code',
+  'conflict',
+  'undoing the deleted April draft is a conflict once another April statement exists'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1387-undo-f3', 'reconcile_finish', pg_temp.id('rec3'))) -> 'data' ->> 'kind',
+  'reconcile_finish',
+  'undoing the latest finish reopens it'
+);
+select is(
+  (select a.meta ->> 'reason' from public.audit_log a
+   where a.entity = 'bank_reconciliations' and a.entity_id = pg_temp.id('rec3') and a.action = 'update'
+   order by a.id desc limit 1),
+  'undo reconcile_finish',
+  'and the audit trail says it was an undo'
+);
+
 -- 23-24. Reads and another company.
 select is(
   jsonb_array_length(pg_temp.mcp('select public.mcp_list_reconciliations(''acct-1'')') -> 'reconciliations'),
-  1,
+  2,
   'list_reconciliations lists the account''s statements'
 );
 select tests.authenticate_as('f1387_other');
 select public.create_company('Example Bystander Co', true);
 select is(public.mcp_get_reconciliation(pg_temp.id('rec1')), null, 'another company reads none of it');
+reset role;
+-- A finished statement does not stop its company from being deleted.
+select tests.authenticate_as('f1387_owner');
+select lives_ok($$ select public.delete_company((select id from pg_temp.f1387 where label = 'company'), 'Example Reconcile Co') $$,
+  'the company is deleted with a finished statement and its locked lines');
 reset role;
 
 select * from finish();

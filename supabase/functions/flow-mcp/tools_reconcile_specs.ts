@@ -27,7 +27,7 @@ export const RECONCILE_READ_SPECS = [
   ),
   spec(
     "get_reconciliation",
-    `One reconciliation (any member reads it) with lines[]: every line that can clear on it (transaction_id, cash_date, amount_minor, description, cleared). ${REC} Refused: reconciliation not found.`,
+    `One reconciliation (any member reads it) with lines[]: every line that can clear on it (transaction_id, cash_date, amount_minor, description, cleared). ${REC} Another company's or an unknown id is not_found.`,
     { reconciliation_id: { type: "string" } },
     false,
   ),
