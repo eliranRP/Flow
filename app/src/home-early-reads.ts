@@ -3,7 +3,6 @@ import { CASH_MONTHS } from "./cash";
 import { missingBillsQueryOptions, recurringChangesQueryOptions } from "./forecast";
 import { homeMonthKey } from "./home-month";
 import { jevBookingsQueryOptions } from "./jev-booking-count";
-import { shownCompanyFor } from "./lib/company-header";
 import { getSupabase } from "./lib/supabase";
 import { preloadReadSchemas } from "./load-read-schemas";
 import { monthForecastQueryOptions } from "./month-forecast-query";
@@ -43,7 +42,8 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * first paint (FLOW-1346), and the weekly summary card is its own chunk.
  *
  * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
- * A phone that knows no company for the user starts only `get_dashboard` and `list_my_companies`: that user is sent to /setup/welcome.
+ * FLOW-1376: a phone with no saved company starts the same full set in the same order (the FLOW-1367 two-read branch saved no request: HomeScreen's
+ * own hooks sent the rest at mount, before the setup redirect, so it only delayed the boot for a new phone).
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -59,14 +59,6 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       const companies = myCompaniesQueryOptions(client, liveTeamApi, user, false);
       start(client.query({ ...companies, queryFn: async () => { await readyClient(); return companies.queryFn(); } }));
     };
-    // FLOW-1367: this phone knows no company for the user, so Home is about to send them to /setup/welcome (setup/route.tsx, model.ts decideEntry): only the
-    // two reads that decide it are used (the company id in the P&L's answer, and the company list). The rest would be thrown away, and some raise
-    // `forbidden` without a company and are retried. A phone that knows a company starts everything: an open setup run is not told apart here.
-    if (userId != null && shownCompanyFor(userId) == null) {
-      start(client.query(dashboardQueryOptions("off", defaultPeriod())));
-      startCompanies(userId);
-      return;
-    }
     start(client.query(cashMonthsQueryOptions("off", CASH_MONTHS)));
     start(client.query(dashboardQueryOptions("off", defaultPeriod())));
     // Another month (`?month=`) is not the forecast's or the lists' current one: Home reads those itself.
