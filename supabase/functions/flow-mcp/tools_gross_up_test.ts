@@ -114,3 +114,29 @@ Deno.test("get_expense returns a gross_up split part with its derived effect", a
     assertEquals(line.line_split.parts[2].effect, "contra");
   }
 });
+
+Deno.test("get_expense answers the same line_split when get_transaction carries the parts too (FLOW-1377)", async () => {
+  // get_transaction now sends line_split {parts, parts_match} for a split line. get_expense keeps its own
+  // get_line_split read and its answer (currency and line_minor too), so the output does not change.
+  const parts = [
+    { category_id: CATEGORY, project_id: PROJECT, project_name: "Oak", amount_minor: 10000, memo: "First half" },
+    { category_id: CATEGORY, amount_minor: 40000, rest: true },
+  ];
+  const read = (carries: boolean) => (name: string) =>
+    Promise.resolve(
+      name === "get_transaction"
+        ? { status: 200, json: { id: TXN, direction: "expense", amount_net: 50000, ...(carries ? { line_split: { parts, parts_match: true } } : {}), loan_split: null } }
+        : name === "get_line_split"
+        ? { status: 200, json: { transaction_id: TXN, currency: "USD", line_minor: 50000, parts, parts_match: true } }
+        : name === "get_line_meta"
+        ? { status: 200, json: [] }
+        : { status: 500, json: null },
+    );
+  const before = await callTool("get_expense", { transaction_id: TXN }, ["read"], read(false));
+  const after = await callTool("get_expense", { transaction_id: TXN }, ["read"], read(true));
+  assertEquals(after.isError, false);
+  assertEquals(after.structuredContent, before.structuredContent);
+  if (after.structuredContent.ok) {
+    assertEquals((after.structuredContent.data as { line_split: unknown }).line_split, { currency: "USD", line_minor: 50000, parts, parts_match: true });
+  }
+});

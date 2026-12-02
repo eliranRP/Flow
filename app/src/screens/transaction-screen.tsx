@@ -1,6 +1,6 @@
 import "../ui/lazy.css";
 import { formatAmountText, type PartyCharges, type PaymentRecurring, type TransactionDetail } from "@flow/shared";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LoanReadError, LoanTransactionSplit } from "./loan-match";
 import { LoanCategoryRow } from "./loan-match-row";
@@ -38,7 +38,8 @@ import { useToast } from "../ui/toast";
 import { isReversal, reversalChoices } from "../reversal";
 import { ReversalTag } from "../ui/suggest-tag";
 import { splitHeldByReview, type LineSplitRead } from "../line-split";
-import { lineSplitRowHint, useLineSplitQuery, useLoanSplitFlag } from "./line-split";
+import { lineSplitOf } from "../txn-line-split";
+import { lineSplitRowHint, useLoanSplitFlag } from "./line-split";
 import { SplitPartsList } from "../ui/split-parts-list";
 import { ReservedMenuSlot, saveNewProject, useBlockedPreview, withChoice } from "./screen-shared";
 import { BackButton } from "../ui/back";
@@ -158,7 +159,7 @@ export function TransactionScreen({
   sample?: NonNullable<TransactionDetail>;
   sampleProjects?: Array<{ id: string; name: string; code?: string }>;
   sampleCategories?: Array<{ id: string; name: string; kind?: "income" | "expense"; loan_part?: string | null }>;
-  /** FLOW-325: a story's split by category, in place of the get_line_split read. */
+  /** FLOW-325: a story's split by category, in place of the card's own line_split (FLOW-1377). */
   sampleLineSplit?: LineSplitRead | null;
   /** FLOW-415: a story's recurring switch, in place of the payment_recurring read. */
   sampleRecurring?: PaymentRecurring | null;
@@ -210,7 +211,7 @@ export function TransactionScreen({
   useTxnNavKeys(nav);
   const dashboard = useDashboardQuery(sample == null);
   const categories = useCategoriesQuery(sample == null);
-  const lineSplitQuery = useLineSplitQuery(sample ? "" : transactionId, sample == null);
+  const detailSplit = useMemo(() => (detail.data ? lineSplitOf(detail.data) : null), [detail.data]);
   const journalQuery = useLineJournalQuery(sample ? "" : transactionId, sample == null);
   const loanSplitFlag = useLoanSplitFlag(sample?.id ?? transactionId);
   const loanSplitView = useLoanSplitView((sample ?? detail.data)?.loan_split);
@@ -565,7 +566,7 @@ export function TransactionScreen({
   );
   const shownReversal = sample == null && isReversal(categories.data ?? [], categoryId || txn.category_id, txnDirection);
   const sampleChanged = sample != null && sampleOverride !== undefined;
-  const lineSplit = sample ? (sampleLineSplit ?? null) : lineSplitQuery.data;
+  const lineSplit = sample ? (sampleLineSplit ?? null) : detailSplit;
   const splitByCategory = lineSplit != null && lineSplit.parts.length > 0 && lineSplit.partsMatch;
   // A line with a loan split is fixed too: set_transaction_pnl refuses it, and its mixed state is
   // the loan's parts, not a split by category. get_transaction's pnl_fixed reads only the line's

@@ -509,6 +509,16 @@ const transactionLoanSplitSchema = z.object({
 
 export type TransactionLoanSplit = z.infer<typeof transactionLoanSplitSchema>;
 
+/**
+ * FLOW-1377: a split line's parts as get_transaction carries them (the parts of get_line_split, without its
+ * transaction_id, currency and line_minor). Each part is read by the app's own parser (parseLineSplit), so
+ * it stays loose here.
+ */
+const transactionLineSplitSchema = z.object({
+  parts: z.array(z.record(z.string(), z.unknown())),
+  parts_match: z.boolean().optional(),
+});
+
 export const transactionDetailSchema = z
   .object({
     id: z.string(),
@@ -539,6 +549,12 @@ export const transactionDetailSchema = z
      * the line has no loan split. Missing from an older payload, or unreadable, it reads as unknown.
      */
     loan_split: transactionLoanSplitSchema.nullable().optional().catch(undefined),
+    /**
+     * FLOW-1377: a split line's parts, so the page and the split editor need no get_line_split read. Sent
+     * only for a line that has split parts: missing is a line with none, null is a payload that could not be
+     * read (the parts are then unknown).
+     */
+    line_split: transactionLineSplitSchema.nullable().optional().catch(null),
     allocations: z
       .array(
         z.object({
