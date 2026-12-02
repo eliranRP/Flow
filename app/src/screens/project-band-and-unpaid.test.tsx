@@ -114,13 +114,6 @@ const unpaid: UnpaidRow[] = [
 ];
 
 describe("FLOW-335 Unpaid", () => {
-  it("offers the SUMIT refresh on the list, and it reports the sync", () => {
-    render(wrap(<UnpaidScreen sample={unpaid} />));
-    const refresh = screen.getByRole("button", { name: /רענון מ־SUMIT/ });
-    fireEvent.click(refresh);
-    expect(screen.getByText("הרענון הסתיים.")).toBeInTheDocument();
-  });
-
   it("shows the open total as money in (green, no plus, as on the board) above the list", () => {
     render(wrap(<UnpaidScreen sample={[...unpaid, { ...(unpaid[0] as UnpaidRow), id: "u2", customer_name: "לקוח נוסף" }]} />));
     const total = document.querySelector(".ui-inv-total");

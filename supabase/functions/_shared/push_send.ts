@@ -1,6 +1,6 @@
 // FLOW-502: the push-send function. Three crons call it with a kind, each only when someone is due:
 // flow-push-evening at 20:00 Israel time (owners with open review lines, once a day),
-// flow-push-new every 5 minutes (new bank and SUMIT lines since the last push), and
+// flow-push-new every 5 minutes (new bank lines since the last push), and
 // flow-push-weekly on Sunday at 08:00 (the week's new lines and what waits for review).
 // Every count in a message comes from SQL, and no message names an amount (the owner's pick, FLOW-502).
 // FLOW-516: kind "test" is the app's own call, with the user's JWT and no cron secret: it sends

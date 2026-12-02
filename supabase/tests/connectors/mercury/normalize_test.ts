@@ -911,7 +911,7 @@ Deno.test("openConnector does not put the secret on the session", () => {
   assertEquals(JSON.stringify(session).includes(secret), false);
   let unavailable = false;
   try {
-    openConnector("sumit", secret);
+    openConnector("unknown" as "mercury", secret);
   } catch (error) {
     unavailable = error instanceof Error && error.message === "connector_unavailable";
   }

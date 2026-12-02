@@ -79,7 +79,6 @@ export const readRpcs = new Set([
   "receipt_match",
   "review_anomalies",
   "search_transactions",
-  "sumit_status",
   "weekly_summary",
   "get_transaction_thread",
   "transaction_thread_counts",

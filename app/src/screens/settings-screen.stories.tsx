@@ -75,9 +75,6 @@ export const SettingsEmpty: Story = {
       <SettingsScreen
         sample={{
           name: null,
-          connected: false,
-          companyId: null,
-          lastError: null,
           email: "owner@example.com",
           noCompany: true,
         }}
@@ -86,12 +83,12 @@ export const SettingsEmpty: Story = {
   ),
 };
 
-export const SettingsSumitBroken: Story = {
-  name: "Settings, SUMIT needs connecting",
+export const SettingsMercuryBroken: Story = {
+  name: "Settings, Mercury needs connecting",
   render: () => (
     <StoryRoute entry="/settings" tabs>
       <ExampleBar />
-      <SettingsScreen sample={{ ...pagesBusiness, lastError: "sumit_auth" }} />
+      <SettingsScreen sample={{ ...pagesBusiness, mercuryConnected: true, mercuryLastError: "auth" }} />
     </StoryRoute>
   ),
 };
@@ -121,7 +118,7 @@ export const SettingsHintsLoading: Story = {
   render: () => (
     <StoryRoute entry="/settings" tabs>
       <ExampleBar />
-      <SettingsScreen sample={{ ...pagesBusiness, sumit: "loading" }} />
+      <SettingsScreen sample={{ ...pagesBusiness, mercury: "loading" }} />
     </StoryRoute>
   ),
 };

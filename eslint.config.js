@@ -33,7 +33,6 @@ export default defineConfig(
           allowDefaultProject: [
             "eslint.config.js",
             "app/vite.config.ts",
-            "app/playwright.drain.config.ts",
             "packages/shared/vitest.config.ts",
           ],
           defaultProject: "scripts/tsconfig.json",

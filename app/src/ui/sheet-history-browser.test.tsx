@@ -21,7 +21,7 @@ function Place() {
 
 function StackedProbe() {
   const [sheet, setSheetOpen] = useState(false);
-  const setSheet = useSheetHistory("sumit-status", sheet, setSheetOpen);
+  const setSheet = useSheetHistory("mercury-status", sheet, setSheetOpen);
   return (
     <>
       <Place />
@@ -56,10 +56,10 @@ describe("sheet history on browser entries", () => {
 
   it("reads the browser entry, not a location that has not caught up", () => {
     window.history.replaceState(
-      { usr: { flowLayer: "sumit-status", flowLayers: ["sumit-status"] }, key: "k1", idx: 2 },
+      { usr: { flowLayer: "mercury-status", flowLayers: ["mercury-status"] }, key: "k1", idx: 2 },
       "",
     );
-    expect(liveSheetStack(null)).toEqual(["sumit-status"]);
+    expect(liveSheetStack(null)).toEqual(["mercury-status"]);
     // MemoryRouter tests stamp only idx: the location state is the stack.
     window.history.replaceState({ idx: 2 }, "");
     expect(liveSheetStack({ flowLayers: ["loan-date"] })).toEqual(["loan-date"]);
@@ -78,7 +78,7 @@ describe("sheet history on browser entries", () => {
     });
     const go = vi.spyOn(window.history, "go");
     fireEvent.click(screen.getByRole("button", { name: "סטטוס" }));
-    expect(liveSheetStack(router.state.location.state)).toEqual(["sumit-status"]);
+    expect(liveSheetStack(router.state.location.state)).toEqual(["mercury-status"]);
     expect(sheetStack(router.state.location.state)).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "סגירת סטטוס" }));
     expect(go).toHaveBeenCalledWith(-1);
@@ -92,10 +92,10 @@ describe("sheet history on browser entries", () => {
     window.history.replaceState({ usr: null, key: "a", idx: 0 }, "", "/");
     window.history.pushState({ usr: null, key: "b", idx: 1 }, "", "/settings");
     window.history.pushState(
-      { usr: { flowLayer: "sumit-status", flowLayers: ["sumit-status"] }, key: "c", idx: 2 }, "", "/settings",
+      { usr: { flowLayer: "mercury-status", flowLayers: ["mercury-status"] }, key: "c", idx: 2 }, "", "/settings",
     );
     window.history.pushState(
-      { usr: { flowLayer: "sumit-disconnect", flowLayers: ["sumit-status", "sumit-disconnect"] }, key: "d", idx: 3 },
+      { usr: { flowLayer: "mercury-disconnect", flowLayers: ["mercury-status", "mercury-disconnect"] }, key: "d", idx: 3 },
       "",
       "/settings",
     );

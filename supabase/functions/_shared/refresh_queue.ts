@@ -4,8 +4,7 @@ import { isMissingFunction, type SchemaError } from "./connectors/mercury/legacy
 /**
  * A connector refresh request (connector_refresh_requests, FLOW-1163, decision 0266). The SQL side
  * is in 20261109222332_refresh_request_lifecycle.sql; this is the same table.
- * - `claim`: the drain takes a queued request (claim_connector_refreshes for Mercury, sumit-sync's
- *   own update for SUMIT).
+ * - `claim`: the drain takes a queued request (claim_connector_refreshes).
  * - `requeue`: the run threw, or another run held the connection. A retry can change both.
  * - `finish`: the run synced, or skipped for a reason a retry cannot change (synced within the quiet
  *   gap, so that sync answers the request; or no accounts chosen yet). The row is deleted.

@@ -14,7 +14,7 @@ type ToggleProps = {
   locked?: boolean;
   /** Stays focusable. The caller ignores a second change while this is set. */
   busy?: boolean;
-  /** Draws the switch as a grouped list row, with the icon in the same slot as SUMIT. */
+  /** Draws the switch as a grouped list row, with the icon in the same slot as a connection row. */
   icon?: ReactNode;
   /** The checkbox. A recovered Jev retry moves focus here. */
   inputRef?: Ref<HTMLInputElement>;

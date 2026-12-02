@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { hebrewSumitError, israelSyncPhrase, israelUsePhrase, msUntilNextIsraelDay } from "./sumit-copy";
+import { israelSyncPhrase, israelUsePhrase, msUntilNextIsraelDay } from "./sync-phrase";
 
 describe("israelSyncPhrase", () => {
   it("names today, yesterday, and an older day across midnight in Asia/Jerusalem", () => {
@@ -33,11 +33,5 @@ describe("msUntilNextIsraelDay", () => {
     const before = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(evening);
     const after = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(evening + wait);
     expect(after).not.toBe(before);
-  });
-});
-
-describe("hebrewSumitError import date", () => {
-  it("names a bad import date instead of the generic failure", () => {
-    expect(hebrewSumitError("import date is invalid")).toBe("תאריך הייבוא לא תקין. בחרו תאריך אחר.");
   });
 });

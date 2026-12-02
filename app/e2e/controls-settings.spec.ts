@@ -46,13 +46,7 @@ test("the AI page selects a scope, and a preview does not mint", async ({ page }
   expect(clipped).toBeLessThanOrEqual(1);
 });
 
-test("settings connect, refresh, categories, and the account row", async ({ page }) => {
-  await page.goto("/settings/connections/sumit?preview=1");
-  // Empty fields are now checked in place (FLOW-508, #185), so fill them to reach the preview toast.
-  await page.getByLabel("מספר חברה").fill("123456");
-  await page.getByLabel("מפתח API").fill("preview-key");
-  await page.getByRole("button", { name: "חיבור", exact: true }).click();
-  await toast(page, previewToast);
+test("settings categories and the account row", async ({ page }) => {
   await page.goto("/e2e/business?preview=1");
   await page.getByRole("button", { name: "שם העסק: בדיקה" }).click();
   const rename = page.getByRole("dialog", { name: "שם העסק" });
@@ -85,15 +79,6 @@ test("settings connect, refresh, categories, and the account row", async ({ page
   await page.getByRole("link", { name: "התקנה למסך הבית" }).click();
   await expect(page).toHaveURL(/\/install/);
 
-  await page.goto("/e2e/connections/sumit?preview=1");
-  await page.getByRole("button", { name: "רענון עכשיו" }).click();
-  await toast(page, previewToast);
-  // FLOW-975: ניתוק has no confirm (decision 0223); a preview says so and disconnects nothing.
-  await page.getByRole("button", { name: "ניתוק" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await toast(page, previewToast);
-  await expect(page.getByRole("button", { name: "רענון עכשיו" })).toBeVisible();
-
   await page.goto("/e2e/settings?preview=1&nocompany=1");
   await expect(page.getByText("owner@example.com")).toBeVisible();
   await expect(page.getByText("עדיין בלי עסק")).toHaveCount(0);
@@ -103,7 +88,7 @@ test("settings connect, refresh, categories, and the account row", async ({ page
   await expect(page.getByRole("link", { name: "הלוואות" }).filter({ hasNot: page.locator(".ui-tab-label") })).toHaveCount(0);
   await page.goto("/e2e/connections?preview=1&nocompany=1");
   // With no company the connection rows say so, and the helpers section (the AI row) is not shown.
-  await expect(page.getByRole("link", { name: /^SUMIT/ })).toContainText("אין עסק עדיין");
+  await expect(page.getByRole("link", { name: /^Mercury/ })).toContainText("אין עסק עדיין");
   await expect(page.getByRole("link", { name: /^חיבור ל־AI/ })).toHaveCount(0);
   await page.goto("/e2e/settings?preview=1&nocompany=1&email=none");
   await expect(page.getByText("owner@example.com")).toHaveCount(0);
@@ -117,11 +102,8 @@ test("settings connect, refresh, categories, and the account row", async ({ page
   expect(sideways).toBeLessThanOrEqual(1);
 
   await page.goto("/e2e/connections?preview=1&connected=auth");
-  const reconnect = page.getByRole("link", { name: /^SUMIT/ });
+  const reconnect = page.getByRole("link", { name: /^Mercury/ });
   await expect(reconnect).toContainText("צריך חיבור");
-  await page.goto("/e2e/connections/sumit?preview=1&state=problem");
-  await expect(page.locator(".ui-connection-problem")).toBeVisible();
-  await expect(page.getByRole("button", { name: "חיבור מחדש" })).toBeVisible();
 });
 
 test("categories filter, hide, merge, and create", async ({ page }) => {
@@ -229,7 +211,7 @@ test("settings opens the Connections page, and Back returns to the row (FLOW-501
   await page.goBack();
   await expect(page).toHaveURL(/\/settings\?preview=1$/);
 
-  await page.goto("/settings?preview=1&sheet=sumit");
-  await expect(page).toHaveURL(/\/settings\/connections\/sumit\?preview=1/);
-  await expect(page.getByRole("heading", { name: "SUMIT", exact: true })).toBeVisible();
+  await page.goto("/settings?preview=1&sheet=mercury");
+  await expect(page).toHaveURL(/\/settings\/connections\/mercury\?preview=1/);
+  await expect(page.getByRole("heading", { name: "Mercury", exact: true })).toBeVisible();
 });

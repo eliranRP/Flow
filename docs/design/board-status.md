@@ -109,9 +109,6 @@ Raw = mismatch, masked = text-masked mismatch (percent). Pass = masked under 3% 
 | settings | SettingsMcp | /e2e/connections/ai | 4.6 | 0.9 | 4.4 | 0.7 | yes | - |
 | settings | SettingsMcpCode | /e2e/connections/ai?assistant=empty&mint=1 | 5.7 | 0.9 | 5.8 | 1 | yes | - |
 | settings | SettingsMcpConnected | /e2e/connections/ai?assistant=connected | 3.4 | 1.1 | 3.4 | 1.1 | yes | - |
-| settings | SettingsSumit | /e2e/connections/sumit?state=problem | 4 | 0.8 | 3.8 | 0.7 | yes | - |
-| settings | SettingsSumitNew | /e2e/connections/sumit?state=new | 3.7 | 0.8 | 3.5 | 0.7 | yes | - |
-| settings | SettingsSumitConnected | /e2e/connections/sumit | 2.5 | 0.9 | 2.5 | 0.9 | yes | - |
 | settings | SettingsMercury | /e2e/connections/mercury | 2.6 | 0.9 | 2.6 | 0.9 | yes | - |
 | settings | SettingsMercuryNew | /e2e/connections/mercury?state=new | 4.3 | 0.5 | 4.1 | 0.4 | yes | - |
 | settings | StatesTeamEmpty | /e2e/team?proof=1&team=alone | 1.6 | 0.4 | 1.4 | 0.3 | yes | - |

@@ -1,7 +1,8 @@
 # The SUMIT API key is sealed in an Edge Function
 
 **Date:** 2026-09-28
-**Status:** Accepted
+**Status:** Superseded
+**Superseded by:** [0273](0273-remove-sumit.md)
 
 ## Context
 

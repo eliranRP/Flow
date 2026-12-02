@@ -5,7 +5,6 @@ import { SAMPLE_ASSISTANT_KEYS, SAMPLE_ASSISTANT_SECRET as assistantSampleSecret
 import { SAMPLE_DEVICES, SAMPLE_THIS_TAG } from "../../push-devices-sample";
 import { AiConnectionPage } from "../../screens/assistant-settings";
 import { BusinessScreen } from "../../screens/business-screen";
-import { SumitConnectionRoute } from "../../screens/connection-pages";
 import { MercuryConnectionRoute, type MercurySample } from "../../screens/mercury-connection-screen";
 import { SAMPLE_EDIT_SELECTION, SAMPLE_NEW_ACCOUNT, SAMPLE_PICK, SAMPLE_SECOND, sampleConnection } from "../mercury-sample";
 import { CategoriesScreen, ConnectionsScreen, SettingsScreen } from "../../screens/flow-screens";
@@ -101,14 +100,6 @@ export function DevConnections() {
   return <ConnectionsScreen sample={useDevSettingsSample()} sampleSecret={devAssistantSecret} />;
 }
 
-/** The SUMIT page on the dev fixture: connected, `?state=problem` for a key that stopped working, or `?state=new`. */
-export function DevSumitConnection() {
-  const [params] = useSearchParams();
-  const state = params.get("state");
-  if (state === "new") return <SumitConnectionRoute sample={{ state: "new" }} />;
-  return <SumitConnectionRoute sample={state === "problem" ? { state: "problem", companyId: "1234567890" } : { state: "connected", companyId: "1234567890", lastSync: "היום, 06:05", imported: "312 מסמכים" }} />;
-}
-
 /**
  * The Mercury page on the dev fixture (FLOW-938): connected (three of five accounts), `?state=new` with no key
  * yet, `?state=pick` for step 3 (`&sheet=from` with the date sheet up), `?state=newaccount` with an account
@@ -153,7 +144,7 @@ export function DevAiConnection() {
   return <AiConnectionPage sample={useDevSettingsSample()?.assistant} sampleSecret={devAssistantSecret} initialSecret={initialSecret} basePath="/e2e/connections/ai" />;
 }
 
-/** The dev Settings fixture. `?connected=1|auth`, `?assistant=…`, `?nocompany=1`, `?email=none|long`, `?loans=none`, `?mercury=N`. */
+/** The dev Settings fixture. `?connected=1|auth` (Mercury), `?assistant=…`, `?nocompany=1`, `?email=none|long`, `?loans=none`, `?mercury=N`. */
 export function useDevSettingsSample(): NonNullable<Parameters<typeof SettingsScreen>[0]>["sample"] {
   const [params] = useSearchParams();
   const mode = params.get("connected");
@@ -174,10 +165,8 @@ export function useDevSettingsSample(): NonNullable<Parameters<typeof SettingsSc
   const mercuryCount = Number(params.get("mercury") ?? Number.NaN);
   return {
         name: noCompany ? null : board ? "Cedar Lane Homes" : "בדיקה",
-        connected: noCompany ? false : connected,
-        companyId: connected ? 1001 : null,
-        lastError: board ? "sumit_auth" : mode === "auth" ? "sumit_auth" : null,
-        mercuryConnected: Number.isInteger(mercuryCount) && mercuryCount > 0 ? true : undefined,
+        mercuryConnected: connected || (Number.isInteger(mercuryCount) && mercuryCount > 0) ? true : undefined,
+        mercuryLastError: board || mode === "auth" ? "auth" : undefined,
         mercuryConnections: Number.isInteger(mercuryCount) && mercuryCount > 0 ? mercuryCount : undefined,
         email,
         noCompany,
@@ -242,7 +231,6 @@ export const settingsRoutes: DevRoute[] = [
   { path: "connections", element: <DevConnections /> },
   { path: "connections/ai/*", element: <DevAiConnection /> },
   { path: "business", element: <DevBusiness /> },
-  { path: "connections/sumit", element: <DevSumitConnection /> },
   { path: "connections/mercury", element: <DevMercuryConnection /> },
   { path: "categories", element: <DevCategories /> },
   { path: "notifications", element: <DevNotifications /> },

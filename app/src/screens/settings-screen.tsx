@@ -11,7 +11,7 @@ import { getSupabase } from "../lib/supabase";
 import { useHomePreview, usePreviewSearch } from "../preview";
 import { screenPhase } from "../query-phase";
 import { isStandalone } from "../ui/install-prompt";
-import { useCategoriesQuery, useDashboardQuery, useMercuryStatusQuery, useSumitStatusQuery } from "../use-books";
+import { useCategoriesQuery, useDashboardQuery, useMercuryStatusQuery } from "../use-books";
 import { useWrite } from "../use-write";
 import { useAssistantStatusQuery, type AssistantSample } from "./assistant-keys";
 import { CompanySheet } from "./company-sheet";
@@ -46,19 +46,12 @@ const previewAccountEmail = "owner@example.com";
 
 export type SettingsSample = {
   name: string | null;
-  connected: boolean;
-  companyId: number | null;
-  lastError: string | null;
-  nextAttemptAt?: string | null;
   email?: string | null;
   /** The role word under the email line: owner, editor or viewer. A sample defaults to owner. */
   role?: "owner" | "editor" | "viewer";
-  /** Shown in the connected sheet when present. A missing time is omitted. */
-  lastSyncAt?: string | null;
   /** Live `company_id` is null. Preview passes this because a sample skips the dashboard. */
   noCompany?: boolean;
   /** Story fixture. Live status comes from the query. */
-  sumit?: "loading" | "error";
   mercury?: "loading" | "error";
   mercuryConnected?: boolean;
   mercuryLastError?: string | null;
@@ -100,7 +93,7 @@ export type ConnectionsHint =
   | { kind: "count"; active: number; total: number };
 
 /**
- * The Settings חיבורים row: "N פעילים", or the connector that needs connecting ("SUMIT צריך חיבור"),
+ * The Settings חיבורים row: "N פעילים", or the connector that needs connecting ("Mercury צריך חיבור"),
  * or how many do. Loading and a failed read win, so the count is never a guess.
  */
 export function connectionsHint(list: readonly ConnectorTally[]): ConnectionsHint {
@@ -146,8 +139,8 @@ export function SettingsScreen(props: { sample?: SettingsSample } = {}) {
   const [params] = useSearchParams();
   const location = useLocation();
   const sheet = params.get("sheet");
-  if (sheet === "sumit" || sheet === "mercury" || sheet === "assistant" || sheet === "jev") {
-    const target = sheet === "sumit" || sheet === "mercury" ? `/settings/connections/${sheet}` : "/settings/connections";
+  if (sheet === "mercury" || sheet === "assistant" || sheet === "jev") {
+    const target = sheet === "mercury" ? `/settings/connections/${sheet}` : "/settings/connections";
     const next = new URLSearchParams(params);
     next.delete("sheet");
     const search = next.toString();
@@ -181,7 +174,6 @@ function SettingsHome({ sample }: { sample?: SettingsSample }) {
   const liveCompanyId = live ? (signedInCompanyId ?? null) : null;
   const liveCompany = liveCompanyId != null;
   const team = useTeamQuery(liveCompany && !holdOwner);
-  const sumit = useSumitStatusQuery(sample == null && (preview !== "off" || signedInCompanyId != null));
   const mercury = useMercuryStatusQuery(sample == null && (preview !== "off" || signedInCompanyId != null));
   const jev = useJevIntegrationQuery(liveCompany);
   // FLOW-348 A: with no key on the server the switch is locked off, so the tally says off too.
@@ -268,7 +260,6 @@ function SettingsHome({ sample }: { sample?: SettingsSample }) {
 
   const tallies: ConnectorTally[] = sample
     ? [
-      { name: "SUMIT", state: sample.sumit ?? (sample.lastError === "sumit_auth" ? "reconnect" : sample.connected ? "active" : "off") },
       { name: "Mercury", state: sample.mercury ?? (sample.mercuryLastError === "auth" ? "reconnect" : sample.mercuryLastError === "sync_page_cap" ? "stuck" : sample.mercuryConnected === true ? "active" : "off") },
       { name: "תיוג חכם", state: (() => {
         const state = sample.jev ?? JEV_DEFAULT;
@@ -278,7 +269,6 @@ function SettingsHome({ sample }: { sample?: SettingsSample }) {
       { name: "AI", state: assistantTally(sample.assistant ?? { state: "empty" }) },
     ]
     : [
-      queryTally("SUMIT", sumit, () => (sumit.data?.last_error === "sumit_auth" ? "reconnect" : sumit.data?.connected === true ? "active" : "off")),
       queryTally("Mercury", mercury, () => (mercury.data?.last_error === "auth" ? "reconnect" : mercury.data?.connections.some((connection) => mercuryProblem(connection) === "page_cap") ? "stuck" : mercury.data?.connected === true ? "active" : "off")),
       queryTally("תיוג חכם", jev, () => (jevOn && !jevKeyMissing ? "active" : "off")),
       queryTally("AI", assistant, () => {

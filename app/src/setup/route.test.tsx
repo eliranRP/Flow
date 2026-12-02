@@ -80,12 +80,6 @@ const supabase = {
       return Promise.resolve({ data: "company-new", error: null });
     }
     if (name === "get_dashboard") return Promise.resolve({ data: gate.company ? dashboard : { ...dashboard, company_id: null, name: null }, error: null });
-    if (name === "sumit_status") {
-      return Promise.resolve({
-        data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-        error: null,
-      });
-    }
     return Promise.resolve({ data: [], error: null });
   },
   from: (table: string) => {

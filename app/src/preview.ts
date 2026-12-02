@@ -5,7 +5,7 @@ export type HomePreview = "off" | "empty" | "loading" | "error" | "error-server"
 /**
  * A preview query bypasses sign-in so a reviewer can open empty, loading, and
  * error chrome. It never supplies accounts, documents, or amounts. `demo` is
- * treated as empty: the books come from SUMIT through the ledger.
+ * treated as empty: the books come from the bank through the ledger.
  */
 export function useHomePreview(): HomePreview {
   const [params] = useSearchParams();

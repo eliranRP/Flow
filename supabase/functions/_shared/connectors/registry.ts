@@ -1,8 +1,6 @@
 import { mercuryAdapter } from "./mercury/adapter.ts";
 import { MERCURY_CAPABILITIES, MERCURY_KEK_REF } from "./mercury/capabilities.ts";
-import { SUMIT_CAPABILITIES, SUMIT_KEK_REF } from "./sumit/capabilities.ts";
 import {
-  CONNECTOR_SCHEDULE,
   MERCURY_SCHEDULE,
   type ConnectorCapabilities,
   type ConnectorFactory,
@@ -11,7 +9,7 @@ import {
   type ConnectorSession,
 } from "./types.ts";
 
-export const PROVIDERS = ["sumit", "mercury"] as const;
+export const PROVIDERS = ["mercury"] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
 export interface ConnectorModule {
@@ -29,7 +27,7 @@ export interface ConnectorRegistration extends ConnectorModule {
 }
 
 /**
- * Mercury implements the port. SUMIT's normalize lands with the engine.
+ * Mercury implements the port.
  * `open` keeps the secret inside the session. CONNECTOR_MODULES stays metadata.
  */
 export const mercuryConnector: ConnectorPort & ConnectorFactory = mercuryAdapter;
@@ -43,11 +41,6 @@ export function openConnector(provider: ProviderId, secret: string): ConnectorSe
 }
 
 export const CONNECTOR_MODULES: Readonly<Record<ProviderId, ConnectorModule>> = {
-  sumit: {
-    kek_ref: SUMIT_KEK_REF,
-    capabilities: SUMIT_CAPABILITIES,
-    schedule: CONNECTOR_SCHEDULE,
-  },
   mercury: {
     kek_ref: MERCURY_KEK_REF,
     capabilities: MERCURY_CAPABILITIES,

@@ -25,7 +25,7 @@ type RpcClient = {
  * future-date and company checks and Mercury's cursor reset still apply.
  * Returns undefined when there was nothing to save, else whether it saved.
  */
-export async function saveImportFrom(client: RpcClient, provider: "sumit" | "mercury", from: ImportFrom): Promise<boolean | undefined> {
+export async function saveImportFrom(client: RpcClient, provider: "mercury", from: ImportFrom): Promise<boolean | undefined> {
   if (from === undefined) return undefined;
   try {
     const saved = await client.rpc("set_import_from", { p_provider: provider, p_from: from });

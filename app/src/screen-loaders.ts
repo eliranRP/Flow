@@ -26,7 +26,6 @@ export const screenLoaders = {
   settings: () => import("./screens/settings-screen"),
   connections: () => import("./screens/connections-screen"),
   business: () => import("./screens/business-screen"),
-  connectionPages: () => import("./screens/connection-pages"),
   mercuryConnection: () => import("./screens/mercury-connection-screen"),
   assistant: () => import("./screens/assistant-settings"),
   notifications: () => import("./screens/notifications-screen"),

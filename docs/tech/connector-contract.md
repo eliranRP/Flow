@@ -1,5 +1,7 @@
 # Connector contract
 
+> SUMIT was removed on 2026-12-02 ([0273](../decisions/0273-remove-sumit.md)). Flow is for US companies and Mercury is its connector; the SUMIT parts below are history, kept for the lines SUMIT imported.
+
 L0 names. Later layers implement them. L0 does not migrate and does not change behaviour.
 
 Decisions: [0085](../decisions/0085-connector-engine.md), [0086](../decisions/0086-mercury.md), [0087](../decisions/0087-multi-currency.md). UI copy: [connector UI states](connector-ui-states.md).

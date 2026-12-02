@@ -1,9 +1,9 @@
 -- L1a review. View masking and defaults, envelope replace, connector role
--- checks, the wrapper count, and pending lines out of the category and overhead sums.
+-- checks, and pending lines out of the category and overhead sums.
 
 begin;
 
-select plan(43);
+select plan(26);
 
 do $users$
 begin
@@ -32,89 +32,14 @@ select set_config('request.jwt.claim.role', '', true);
 select set_config('request.jwt.claim.sub', '', true);
 select set_config('request.jwt.claims', '', true);
 
-insert into public.sumit_connections (
-  company_id, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version
+-- A SUMIT connection as FLOW-1384 found it (connector_provider keeps 'sumit'; the shared connector
+-- functions below still take it), written directly: no SUMIT key can be stored any more.
+insert into public.connector_connections (
+  company_id, provider, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version, envelope_version
 )
-select id, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '2'
+select id, 'sumit', '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, 'SUMIT_KEK', '1', '3'
 from rev where label = 'a';
 
-select is(
-  (
-    select provider::text || ':' || kek_ref || ':' || envelope_version || ':' || settings::text
-      || ':' || account_labels::text || ':' || reject_attempts::text
-      || ':' || coalesce(import_from::text, 'null') || ':' || coalesce(sync_cursor, 'null')
-    from public.connector_connections
-    where company_id = (select id from rev where label = 'a')
-      and provider = 'sumit'
-  ),
-  'sumit:SUMIT_KEK:2:{}:[]:0:null:null',
-  'an omitted view insert stores the SUMIT defaults'
-);
-
-update public.sumit_connections
-set last_error = 'sumit_auth'
-where company_id = (select id from rev where label = 'a');
-
-select is(
-  (
-    select last_error
-    from public.connector_connections
-    where company_id = (select id from rev where label = 'a')
-      and provider = 'sumit'
-  ),
-  'auth',
-  'a view write stores auth'
-);
-
-insert into public.sumit_refresh_requests (company_id)
-select id from rev where label = 'a';
-
-select is(
-  (
-    select forced::text || ':' || (requested_at is not null)::text
-    from public.connector_refresh_requests
-    where company_id = (select id from rev where label = 'a')
-      and provider = 'sumit'
-      and claimed_at is null
-  ),
-  'false:true',
-  'an omitted refresh insert is unforced and stamped'
-);
-
-select tests.authenticate_as('rev_a');
-
-select is(
-  (select last_error from public.sumit_connections),
-  'sumit_auth',
-  'the owner reads the translated error'
-);
-
-select throws_ok(
-  $$select key_ciphertext from public.sumit_connections$$,
-  '42501',
-  null,
-  'the owner cannot read the key'
-);
-
-select is(
-  (
-    select key_ciphertext is null and kek_version is null and envelope_version is null
-    from private.sumit_connection_rows()
-  ),
-  true,
-  'the owner session reads null secrets'
-);
-
-select tests.clear_authentication();
-
-select throws_ok(
-  $$select id from public.sumit_connections$$,
-  '42501',
-  null,
-  'anon cannot read the connection view'
-);
-
-reset role;
 do $$
 begin
   perform set_config('request.jwt.claim.role', 'service_role', true);
@@ -125,39 +50,12 @@ $$;
 
 select throws_ok(
   format(
-    $$select public.replace_sumit_connection(%L::uuid, 100, '\x01', '\x0201', '\x03', '\x0401', '1', '1', true)$$,
+    $$select public.replace_connector_connection(%L::uuid, 'sumit', '\x01', '\x0201', '\x03', '\x0401', '1', '3', true, '{"sumit_company_id": 100}'::jsonb)$$,
     (select id from rev where label = 'a')
   ),
   'P0001',
-  'envelope format is not accepted',
-  'replace_sumit_connection rejects format 1'
-);
-
-select lives_ok(
-  format(
-    $$select public.replace_sumit_connection(%L::uuid, 100, '\x01', '\x0201', '\x03', '\x0401', '1', '2', true)$$,
-    (select id from rev where label = 'a')
-  ),
-  'replace_sumit_connection accepts format 2'
-);
-
-select lives_ok(
-  format(
-    $$select public.replace_sumit_connection(%L::uuid, 100, '\x01', '\x0201', '\x03', '\x0401', '1', '3', true)$$,
-    (select id from rev where label = 'a')
-  ),
-  'replace_sumit_connection accepts format 3'
-);
-
-select is(
-  (
-    select envelope_version
-    from public.connector_connections
-    where company_id = (select id from rev where label = 'a')
-      and provider = 'sumit'
-  ),
-  '3',
-  'the accepted replace stores format 3'
+  'SUMIT is no longer supported',
+  'replace_connector_connection refuses a SUMIT key (FLOW-1384)'
 );
 
 select throws_ok(
@@ -280,8 +178,8 @@ select is(
     where company_id = (select id from rev where label = 'a')
       and claimed_at is null
   ),
-  1,
-  'the other owner does not open a second refresh for this company'
+  0,
+  'the other owner does not open a refresh for this company'
 );
 
 select tests.authenticate_as('rev_a');
@@ -300,52 +198,6 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
 end
 $$;
-
-select is(
-  public.upsert_sumit_documents(
-    (select id from rev where label = 'a'),
-    jsonb_build_array(jsonb_build_object(
-      'idempotency_key', 'sumit:doc-9',
-      'external_id', 'doc-9',
-      'direction', 'expense',
-      'doc_kind', 'expense',
-      'amount_gross', -10000,
-      'amount_net', -10000,
-      'vat_amount', 0,
-      'vat_status', 'unknown',
-      'doc_date', '2026-10-01',
-      'description', 'מסמך'
-    ))
-  ),
-  1,
-  'the wrapper returns the written count'
-);
-
-select is(
-  public.upsert_sumit_documents(
-    (select id from rev where label = 'a'),
-    jsonb_build_array(jsonb_build_object(
-      'idempotency_key', 'sumit:doc-9',
-      'external_id', 'doc-9',
-      'direction', 'expense',
-      'doc_kind', 'expense',
-      'amount_gross', -10000,
-      'amount_net', -10000,
-      'vat_amount', 0,
-      'vat_status', 'unknown',
-      'doc_date', '2026-10-01',
-      'description', 'מסמך'
-    ))
-  ),
-  1,
-  'the wrapper counts an update'
-);
-
-select is(
-  (select idempotency_key from public.transactions where external_id = 'doc-9'),
-  'sumit:doc-9',
-  'the wrapper stores the sumit key'
-);
 
 select is(
   (
@@ -481,25 +333,6 @@ select is(
   'overhead share skips the pending line'
 );
 
-select is(
-  (public.sumit_status() ->> 'sumit_company_id')::bigint,
-  100::bigint,
-  'status reads this company''s SUMIT id'
-);
-
-select is(
-  public.sumit_status() ? 'settings',
-  false,
-  'status does not grant settings'
-);
-
-select tests.authenticate_as('rev_b');
-select is(
-  (public.sumit_status() ->> 'connected')::boolean,
-  false,
-  'the other owner does not see this company''s status'
-);
-
 reset role;
 
 update public.transactions
@@ -516,18 +349,6 @@ select ok(
   not has_function_privilege('authenticated', 'private.fill_amount_original()', 'execute')
   and has_function_privilege('service_role', 'private.fill_amount_original()', 'execute'),
   'authenticated cannot execute the amount trigger'
-);
-
-select is(
-  (
-    select p.prosecdef
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.proname = 'sumit_status'
-  ),
-  true,
-  'sumit_status is security definer'
 );
 
 select * from finish();

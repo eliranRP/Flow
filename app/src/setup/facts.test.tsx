@@ -72,12 +72,6 @@ const supabase = {
         error: null,
       });
     }
-    if (name === "sumit_status") {
-      return Promise.resolve({
-        data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-        error: null,
-      });
-    }
     return Promise.resolve({ data: null, error: null });
   },
   from: (table: string) => {

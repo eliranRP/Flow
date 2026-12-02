@@ -34,7 +34,7 @@ export function useCompanyForm({
   const created = useRef<string | null>(null);
   const save = useWrite({
     failure: SAVE_ERROR,
-    keys: ["home", "dashboard", "sumit"],
+    keys: ["home", "dashboard"],
     onSuccess: () => {
       if (created.current) onCreated(created.current);
     },

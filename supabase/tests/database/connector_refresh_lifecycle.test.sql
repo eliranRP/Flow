@@ -1,11 +1,11 @@
 -- FLOW-1163 (decision 0266): a refresh request's moves (claim, requeue, finish, lapse) through
--- claim_connector_refreshes, settle_connector_refresh and list_due_refresh_requests; `forced` reaches
+-- claim_connector_refreshes and settle_connector_refresh; `forced` reaches
 -- the drain; the lapse uses the claim window (private.sync_claim_window); an auth stop survives note_connector_failure until a
 -- reconnect (replace_connector_connection). Invented names and @example.com emails only.
 
 begin;
 
-select plan(26);
+select plan(25);
 
 do $users$
 begin
@@ -71,13 +71,10 @@ select is(
   '1:true:true',
   'merges into it: one request, forced, from the earlier time');
 
--- list_due_refresh_requests (SUMIT's drain) returns `forced`.
+-- A second provider's request, for the lapse below (connector_provider keeps 'sumit' for the history
+-- of FLOW-1384; the engine's moves are the same for any provider).
 insert into public.connector_refresh_requests (company_id, provider, forced)
 values (pg_temp.rq_id('a'), 'sumit', true);
-select is(
-  (select forced from public.list_due_refresh_requests(20) d where d.company_id = pg_temp.rq_id('a')),
-  true,
-  'SUMIT''s list returns the request forced');
 
 -- lapse: a request claimed longer than the window is deleted by the next claim.
 update public.connector_connections set sync_claimed_at = null where company_id = pg_temp.rq_id('a');

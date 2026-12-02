@@ -1,7 +1,8 @@
 # SUMIT is the primary source for income and expenses
 
 **Date:** 2026-09-26
-**Status:** Accepted
+**Status:** Superseded
+**Superseded by:** [0273](0273-remove-sumit.md)
 **Amended by:** [0065](0065-review-round5.md) point 40. The Hapoalim upload in this record is dropped. Bank lines come from the SUMIT sync. SUMIT remains the source for income and expenses.
 
 ## Context

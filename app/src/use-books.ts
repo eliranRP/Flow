@@ -6,7 +6,6 @@ import type {
   ProjectDetail,
   ProjectWaitingRow,
   ProfitMonths,
-  SumitStatus,
   TransactionDetail,
   UnpaidRow,
 } from "@flow/shared";
@@ -159,25 +158,6 @@ export function syncPollInterval(
   if (q.state.data?.syncing !== true) return false;
   if (q.state.errorUpdatedAt <= q.state.dataUpdatedAt) return 3000;
   return Math.min(Math.max(now - q.state.dataUpdatedAt, 3000), 60_000);
-}
-
-export function useSumitStatusQuery(active = true) {
-  const preview = useHomePreview();
-  return useQuery({
-    queryKey: ["sumit", preview],
-    enabled: active && preview === "off",
-    // FLOW-1352: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
-    queryFn: async (): Promise<SumitStatus> => {
-      const supabase = await readyClient();
-      const { data, error } = await supabase.rpc("sumit_status");
-      if (error) throw error;
-      return (await loadReadSchemas()).sumitStatusSchema.parse(data);
-    },
-    refetchInterval: syncPollInterval,
-    // Another tab may have started a run: re-read the claim every time this tab is shown again,
-    // fresh or not (the 30-minute freshness does not apply to it).
-    refetchOnWindowFocus: "always",
-  });
 }
 
 /**
@@ -442,7 +422,7 @@ export async function readLineMetaPage(client: QueryClient, preview: string, ids
  */
 export function useInvalidateBooks() {
   const client = useQueryClient();
-  return async (keys: readonly string[] = ["dashboard", "review", "unpaid", "categories", "sumit", "project", "project-category", "project-waiting", "filed-today", "txn", "home", "breakdown", "breakdown-lines", "line-meta", "profit-months", "missing-bills"]) => {
+  return async (keys: readonly string[] = ["dashboard", "review", "unpaid", "categories", "project", "project-category", "project-waiting", "filed-today", "txn", "home", "breakdown", "breakdown-lines", "line-meta", "profit-months", "missing-bills"]) => {
     await client.invalidateQueries({ refetchType: "none" });
     await Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })));
   };

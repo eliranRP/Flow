@@ -16,9 +16,7 @@
     "storybook-clip.spec.ts",
     "storybook-layout.spec.ts",
     "storybook-secret.spec.ts",
-    "storybook-static.spec.ts",
-    "sumit-drain.spec.ts",
-    "sumit-live.spec.ts"
+    "storybook-static.spec.ts"
   ],
   "specs": {
     "ai-keys.spec.ts": [

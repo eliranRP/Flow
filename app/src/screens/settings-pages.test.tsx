@@ -13,9 +13,6 @@ import { connectionsHint, ConnectionsScreen, SettingsScreen } from "./flow-scree
 
 const business = {
   name: "אלפא בנייה",
-  connected: true,
-  companyId: 1000,
-  lastError: null,
   email: "owner@example.com",
   mercuryConnected: true,
   jev: { enabled: false, mode: "shadow" as const, threshold: 0.9, status: "ready" as const },
@@ -44,35 +41,34 @@ function valueOf(link: HTMLElement): string {
 describe("connectionsHint", () => {
   it("counts active connectors, names one that needs you, and counts several", () => {
     expect(connectionsHint([
-      { name: "SUMIT", state: "active" },
       { name: "Mercury", state: "active" },
       { name: "תיוג חכם", state: "off" },
       { name: "עוזר AI", state: "active" },
-    ])).toEqual({ kind: "count", active: 3, total: 4 });
+    ])).toEqual({ kind: "count", active: 2, total: 3 });
     expect(connectionsHint([
-      { name: "SUMIT", state: "active" },
+      { name: "עוזר AI", state: "active" },
       { name: "Mercury", state: "reconnect" },
     ])).toEqual({ kind: "attention", text: "Mercury צריך חיבור" });
     expect(connectionsHint([
-      { name: "SUMIT", state: "reconnect" },
+      { name: "Mercury", state: "reconnect" },
       { name: "עוזר AI", state: "reconnect" },
     ])).toEqual({ kind: "attention", text: "2 צריכים חיבור" });
   });
 
-  it("shows דורש טיפול for a stuck Mercury sync, and SUMIT's own problem first (FLOW-1162)", () => {
+  it("shows דורש טיפול for a stuck Mercury sync, and another connector's own problem first (FLOW-1162)", () => {
     expect(connectionsHint([
-      { name: "SUMIT", state: "active" },
+      { name: "עוזר AI", state: "active" },
       { name: "Mercury", state: "stuck" },
     ])).toEqual({ kind: "attention", text: "דורש טיפול" });
     expect(connectionsHint([
-      { name: "SUMIT", state: "reconnect" },
+      { name: "עוזר AI", state: "reconnect" },
       { name: "Mercury", state: "stuck" },
-    ])).toEqual({ kind: "attention", text: "SUMIT צריך חיבור" });
+    ])).toEqual({ kind: "attention", text: "עוזר AI צריך חיבור" });
   });
 
   it("never guesses a count while one status loads or fails", () => {
-    expect(connectionsHint([{ name: "SUMIT", state: "loading" }, { name: "Mercury", state: "error" }])).toEqual({ kind: "loading" });
-    expect(connectionsHint([{ name: "SUMIT", state: "active" }, { name: "Mercury", state: "error" }])).toEqual({ kind: "error" });
+    expect(connectionsHint([{ name: "עוזר AI", state: "loading" }, { name: "Mercury", state: "error" }])).toEqual({ kind: "loading" });
+    expect(connectionsHint([{ name: "עוזר AI", state: "active" }, { name: "Mercury", state: "error" }])).toEqual({ kind: "error" });
   });
 });
 
@@ -80,17 +76,17 @@ describe("Settings rows", () => {
   it("does not count Jev as active when the server holds no key (FLOW-348 A)", () => {
     const on = { ...business.jev, enabled: true };
     const { unmount } = renderAt(<SettingsScreen sample={{ ...business, jev: on }} />);
-    expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("4 פעילים");
+    expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("3 פעילים");
     unmount();
     renderAt(<SettingsScreen sample={{ ...business, jev: { ...on, keyMissing: true } }} />);
-    expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("3 פעילים");
+    expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("2 פעילים");
   });
 
   it("opens the connections page from the menu, and the loans list is not in the menu", () => {
     renderAt(<SettingsScreen sample={business} />);
     const connections = screen.getByRole("link", { name: /^חיבורים/ });
     expect(connections).toHaveAttribute("href", "/settings/connections");
-    expect(valueOf(connections)).toContain("3 פעילים");
+    expect(valueOf(connections)).toContain("2 פעילים");
     expect(connections.querySelector(".ui-row-value-signal")).toBeNull();
     expect(screen.queryByRole("link", { name: /^הלוואות/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "חיבורים" })).not.toBeInTheDocument();
@@ -113,12 +109,12 @@ describe("Settings rows", () => {
     unmount();
     renderAt(<SettingsScreen sample={{ ...business, mercuryLastError: null }} />);
     const normal = screen.getByRole("link", { name: /^חיבורים/ });
-    expect(valueOf(normal)).toContain("3 פעילים");
+    expect(valueOf(normal)).toContain("2 פעילים");
     expect(normal.querySelector(".ui-row-value-signal")).toBeNull();
   });
 
   it("counts two broken connectors", () => {
-    renderAt(<SettingsScreen sample={{ ...business, lastError: "sumit_auth", assistant: { state: "expired" } }} />);
+    renderAt(<SettingsScreen sample={{ ...business, mercuryLastError: "auth", assistant: { state: "expired" } }} />);
     expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("2 צריכים חיבור");
   });
 
@@ -126,7 +122,7 @@ describe("Settings rows", () => {
     const loading = renderAt(<SettingsScreen sample={{ ...business, mercury: "loading" }} />);
     expect(screen.getByRole("link", { name: /^חיבורים/ }).querySelector("[class*='ui-skel']")).not.toBeNull();
     loading.unmount();
-    renderAt(<SettingsScreen sample={{ ...business, sumit: "error" }} />);
+    renderAt(<SettingsScreen sample={{ ...business, mercury: "error" }} />);
     expect(valueOf(screen.getByRole("link", { name: /^חיבורים/ }))).toContain("לא הצלחנו לטעון");
     expect(screen.queryByRole("button", { name: /ניסיון חוזר/ })).not.toBeInTheDocument();
   });
@@ -138,7 +134,7 @@ describe("Settings rows", () => {
       </ViewerPreview>,
     );
     const connections = screen.getByRole("link", { name: /^חיבורים/ });
-    expect(valueOf(connections)).toContain("2 פעילים");
+    expect(valueOf(connections)).toContain("1 פעילים");
     expect(connections.querySelector(".ui-row-value-signal")).toBeNull();
   });
 
@@ -150,16 +146,14 @@ describe("Settings rows", () => {
 
 describe("Settings redirects", () => {
   it.each([
-    ["sumit", "/settings/connections/sumit"],
     ["mercury", "/settings/connections/mercury"],
     ["assistant", "/settings/connections"],
   ])("moves /settings?sheet=%s to the connections pages", async (sheet, path) => {
-    const sample = { ...business, connected: false, companyId: null, mercuryConnected: false, assistant: { state: "empty" as const } };
+    const sample = { ...business, mercuryConnected: false, assistant: { state: "empty" as const } };
     const router = createMemoryRouter(
       [
         { path: "/settings", element: <SettingsScreen sample={sample} /> },
         { path: "/settings/connections", element: <ConnectionsScreen sample={sample} /> },
-        { path: "/settings/connections/sumit", element: <h1>SUMIT page</h1> },
         { path: "/settings/connections/mercury", element: <h1>Mercury page</h1> },
       ],
       { initialEntries: [`/settings?sheet=${sheet}`] },
@@ -192,15 +186,14 @@ describe("Settings redirects", () => {
 });
 
 describe("Connections page", () => {
-  it("groups the connectors under בנק וספרים and עזרים, in that order", () => {
+  it("groups the connectors under בנק and עזרים, in that order", () => {
     renderAt(<ConnectionsScreen sample={business} />, "/settings/connections");
     expect(screen.getByRole("heading", { name: "חיבורים" })).toBeInTheDocument();
-    const books = screen.getByText("בנק וספרים");
+    const books = screen.getByText("בנק");
     const helpers = screen.getByText("עזרים");
     const mercury = screen.getByRole("link", { name: /^Mercury/ });
-    const sumit = screen.getByRole("link", { name: /^SUMIT/ });
     const ai = screen.getByRole("link", { name: /^חיבור ל־AI/ });
-    const order = [books, mercury, sumit, helpers, ai];
+    const order = [books, mercury, helpers, ai];
     for (let index = 1; index < order.length; index += 1) {
       const before = order[index - 1];
       const after = order[index];
@@ -213,17 +206,16 @@ describe("Connections page", () => {
   it("keeps the connector rows open to read for a viewer, with no connect action", () => {
     renderAt(
       <ViewerPreview>
-        <ConnectionsScreen sample={{ ...business, connected: false, mercuryConnected: false }} />
+        <ConnectionsScreen sample={{ ...business, mercuryConnected: false }} />
       </ViewerPreview>,
       "/settings/connections",
     );
-    expect(screen.getByRole("link", { name: /^SUMIT/ })).toHaveAttribute("href", "/settings/connections/sumit");
     expect(screen.getByRole("link", { name: /^Mercury/ })).toHaveAttribute("href", "/settings/connections/mercury");
   });
 
   it("shows no connector values with no company", () => {
     renderAt(<ConnectionsScreen sample={{ ...business, name: null, noCompany: true, assistant: { state: "no-company" } }} />, "/settings/connections");
-    expect(screen.getByRole("link", { name: /^SUMIT/ })).toHaveTextContent("אין עסק עדיין");
+    expect(screen.getByRole("link", { name: /^Mercury/ })).toHaveTextContent("אין עסק עדיין");
     expect(screen.queryByRole("link", { name: /^חיבור ל־AI/ })).not.toBeInTheDocument();
   });
 });

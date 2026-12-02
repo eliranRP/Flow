@@ -12,9 +12,6 @@ import type { SettingsSample } from "./settings-screen";
 
 const business: SettingsSample = {
   name: "סטודיו אלפא",
-  connected: true,
-  companyId: 1,
-  lastError: null,
   basis: "cash",
 };
 

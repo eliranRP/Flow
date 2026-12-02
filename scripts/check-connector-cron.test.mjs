@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-const script = new URL("./check-sumit-cron.sh", import.meta.url);
+const script = new URL("./check-connector-cron.sh", import.meta.url);
 const phase1 = new URL("../supabase/migrations/20260928140000_phase1_slice.sql", import.meta.url);
 const dailySchedule = new URL("../supabase/migrations/20261003140000_sumit_daily_schedule.sql", import.meta.url);
 const drainUrl = new URL("../supabase/migrations/20261003160000_sumit_drain_url.sql", import.meta.url);
@@ -14,8 +14,8 @@ const totals = new URL("../supabase/migrations/20261004130000_mercury_ils_totals
 const mercuryUrl = new URL("../supabase/migrations/20261013050000_mercury_sync_atomic.sql", import.meta.url);
 const mercuryConnections = new URL("../supabase/migrations/20261021060558_mercury_connections.sql", import.meta.url);
 const mercuryThrice = new URL("../supabase/migrations/20261025120000_mercury_refresh_three_times.sql", import.meta.url);
-const pgtap = new URL("../supabase/tests/database/sumit_daily_schedule.test.sql", import.meta.url);
-const checkSql = new URL("./check-sumit-cron.sql", import.meta.url);
+const pgtap = new URL("../supabase/tests/database/connector_daily_schedule.test.sql", import.meta.url);
+const checkSql = new URL("./check-connector-cron.sql", import.meta.url);
 
 function dollarBlocks(sql, marker = "$cron$") {
   const blocks = [];
@@ -111,7 +111,7 @@ test("the historical drain command is unchanged and has no Kong fallback", () =>
 });
 
 function runCheck({ url = "postgresql://postgres@127.0.0.1:54322/postgres", cron = "t", status = "ok", fail = "" }) {
-  const dir = mkdtempSync(join(tmpdir(), "sumit-cron-"));
+  const dir = mkdtempSync(join(tmpdir(), "connector-cron-"));
   const log = join(dir, "args");
   writeFileSync(
     join(dir, "psql"),
@@ -122,7 +122,7 @@ if [[ "\$*" == *to_regclass* ]]; then
   printf '%s\\n' ${JSON.stringify(cron)}
   exit 0
 fi
-if [[ "\$*" == *check-sumit-cron.sql ]]; then
+if [[ "\$*" == *check-connector-cron.sql ]]; then
   if [[ ${JSON.stringify(fail)} == second ]]; then exit 1; fi
   printf '%s\\n' ${JSON.stringify(status)}
   exit 0
@@ -154,18 +154,18 @@ test("each cron check outcome has its own exit", () => {
 
   const noCron = runCheck({ cron: "f" });
   assert.equal(noCron.status, 4);
-  assert.equal(noCron.args.includes("check-sumit-cron.sql"), false);
+  assert.equal(noCron.args.includes("check-connector-cron.sql"), false);
 
   const unread = runCheck({ cron: "maybe" });
   assert.equal(unread.status, 1);
 
   const queryFailed = runCheck({ fail: "second" });
   assert.equal(queryFailed.status, 1);
-  assert.match(queryFailed.args, /check-sumit-cron.sql/);
+  assert.match(queryFailed.args, /check-connector-cron.sql/);
 
   const ok = runCheck({ status: "ok" });
   assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /SUMIT cron jobs match/);
+  assert.match(ok.stdout, /Connector cron jobs match/);
 
   const daily = runCheck({ status: "bad-daily" });
   assert.equal(daily.status, 2);

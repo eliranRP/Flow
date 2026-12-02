@@ -30,7 +30,7 @@ describe("Unpaid rows (FLOW-357, FLOW-367)", () => {
     vi.setSystemTime(new Date("2026-10-08T09:00:00Z"));
     renderList([{ id: "a", description: "חשבונית", doc_date: "2026-09-01", customer_name: "לקוח א", project_name: "פרויקט דוגמה", open_gross_agorot: 10_000n, open_net_agorot: 10_000n, marked_paid_at: "2026-10-08T08:00:00Z" }]);
     const row = screen.getByRole("link", { name: /לקוח א/ }).closest("li") as HTMLElement;
-    expect(within(row).getAllByText("סומן כשולם · ממתין לסנכרון").length).toBeGreaterThan(0);
+    expect(within(row).getAllByText("סומן כשולם ידנית").length).toBeGreaterThan(0);
     expect(within(row).getByRole("button", { name: "ביטול" })).toBeInTheDocument();
     expect(row.textContent).not.toContain("01/09");
   });

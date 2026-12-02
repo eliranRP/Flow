@@ -44,8 +44,8 @@ export function ConnectSheet({
       onOpenChange={onOpenChange}
       title={title}
       returnFocusRef={returnFocusRef}
-      // FLOW-350: the main action is pinned in the sheet's foot, so a longer form (SUMIT with
-      // מתאריך at 320) never pushes it below the fold, and it doesn't move when the form grows.
+      // FLOW-350: the main action is pinned in the sheet's foot, so a longer form at 320 never
+      // pushes it below the fold, and it doesn't move when the form grows.
       action={noCompanyBody == null ? <Button type="submit" form={formId} full busy={busy} disabled={disabled}>{submitLabel}</Button> : undefined}
     >
       {noCompanyBody ?? (

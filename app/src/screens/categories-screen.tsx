@@ -363,7 +363,7 @@ export function CategoriesScreen({
         )}
       </div>
       {shown.length === 0 && hiddenRows.length === 0 && parent == null ? (
-        <EmptyState icon={<TagIcon />} title="אין עדיין קטגוריות" body="קטגוריות נוצרות מהמסמכים של SUMIT או כשמוסיפים אחת" />
+        <EmptyState icon={<TagIcon />} title="אין עדיין קטגוריות" body="קטגוריות נוצרות כשמוסיפים אחת" />
       ) : shown.length > 0 ? (
       <List className="ui-cat-list" layout="inset">
         {shown.map((category) => (

@@ -724,8 +724,8 @@ First-run setup replaces this strip. The old strips are removed; their notes sta
 
 - Mockup: `flow-501-mockup.html` option A (FLOW-501). Route `/settings/connections`, template A with the tab bar. No tab is current here: Settings sits behind the avatar (FLOW-364).
 - Header: Back labelled הגדרות to `/settings`, title חיבורים.
-- Steps: "ספרים ובנק" holds SUMIT and Mercury; "עזרים" holds תיוג חכם (Jev) and עוזר AI. Each row is the shared `ConnectorRow`: the one-word status and its one sheet, unchanged from [0082](../decisions/0082-settings-redesign.md) §3–§8. `?sheet=sumit|mercury|assistant` opens that sheet once; the old `/settings?sheet=` links redirect here.
-- States: loading keeps the real titles over skeleton hints; an error is the row's inline ניסיון חוזר; the page is never empty. With no company the page stays open and SUMIT and Mercury offer פרטי העסק.
+- Steps: "בנק" holds Mercury (SUMIT was removed, [0273](../decisions/0273-remove-sumit.md)); "עזרים" holds תיוג חכם (Jev) and עוזר AI. Each row is the shared `ConnectorRow`: the one-word status and its one sheet, unchanged from [0082](../decisions/0082-settings-redesign.md) §3–§8. `?sheet=mercury|assistant` opens that sheet once; the old `/settings?sheet=` links redirect here.
+- States: loading keeps the real titles over skeleton hints; an error is the row's inline ניסיון חוזר; the page is never empty. With no company the page stays open and Mercury offers פרטי העסק.
 - Viewer: static rows, no chevrons.
 
 ### 14b Loans

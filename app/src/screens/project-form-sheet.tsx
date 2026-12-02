@@ -293,7 +293,7 @@ function ProjectForm({
         </div>
       )}
       {fields.length === 0 ? null : <p className="ui-muted">אפשר להשאיר ריק ולמלא אחר כך בדף הפרויקט.</p>}
-      {project ? null : <p className="ui-muted">רק השם חובה. פרויקטים מ־SUMIT נוספים לבד.</p>}
+      {project ? null : <p className="ui-muted">רק השם חובה.</p>}
       {extras}
       {/* FLOW-961: never a dead button; without a name the tap says why, under the field. */}
       <Button type="submit" busy={save.isPending} disabled={holdWrites}>

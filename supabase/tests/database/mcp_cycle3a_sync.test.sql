@@ -468,7 +468,7 @@ end
 $$;
 
 select is(
-  public.upsert_sumit_documents(
+  tests.sumit_documents(
     (select id from mcp3 where label = 'company'),
     jsonb_build_array(jsonb_build_object(
       'idempotency_key', 'mcp3:sync',
@@ -541,7 +541,7 @@ end
 $$;
 
 select is(
-  public.upsert_sumit_documents(
+  tests.sumit_documents(
     (select id from mcp3 where label = 'company'),
     jsonb_build_array(jsonb_build_object(
       'idempotency_key', 'mcp3:sync',

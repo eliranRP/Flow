@@ -1,2 +1,2 @@
--- No fixture rows. Documents arrive through sumit-sync after a SUMIT connection.
+-- No fixture rows. Lines arrive through mercury-sync after a Mercury connection.
 -- Do not load packages/shared/fixtures into this database.

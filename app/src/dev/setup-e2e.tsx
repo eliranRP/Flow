@@ -52,11 +52,10 @@ function InstalledInstall() {
 const DONE_ROWS: DoneRow[] = [
   { label: "העסק", value: "Ridgeline Homes", done: true, delay: 0 },
   { label: "Mercury", value: "מחובר", done: true, delay: 60 },
-  { label: "SUMIT", value: "דילגתם", done: false, delay: 120 },
-  { label: "פרויקטים", value: "3", done: true, delay: 180 },
-  { label: "הלוואות", value: "2 להשלמה", done: true, delay: 240 },
-  { label: "תיוג חכם", value: "פעיל", done: true, delay: 300 },
-  { label: "מסך הבית", value: "מוכן", done: true, delay: 360 },
+  { label: "פרויקטים", value: "3", done: true, delay: 120 },
+  { label: "הלוואות", value: "2 להשלמה", done: true, delay: 180 },
+  { label: "תיוג חכם", value: "פעיל", done: true, delay: 240 },
+  { label: "מסך הבית", value: "מוכן", done: true, delay: 300 },
 ];
 
 /** The app's router already wraps this route, so the fixture adds the app's providers and query client, with the company currency the story uses, and no second router. */
@@ -93,7 +92,7 @@ export function DevSetupFrame() {
   if (frame === "skip") {
     return (
       <FixtureFrame>
-        <StepConnect {...noop} mercuryConnected={false} sumitConnected={false} />
+        <StepConnect {...noop} mercuryConnected={false} />
         <SkipSheet open onOpenChange={() => undefined} onConfirm={() => undefined} />
       </FixtureFrame>
     );
@@ -114,7 +113,7 @@ export function DevSetupFrame() {
   if (frame === "done") return <FixtureFrame><SetupDone rows={DONE_ROWS} onHome={() => undefined} /></FixtureFrame>;
   return (
     <FixtureFrame>
-      <StepConnect {...noop} mercuryConnected={false} sumitConnected={false} />
+      <StepConnect {...noop} mercuryConnected={false} />
     </FixtureFrame>
   );
 }

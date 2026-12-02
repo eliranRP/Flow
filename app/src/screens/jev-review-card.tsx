@@ -307,7 +307,7 @@ const LAYOUT_CASES: readonly {
     why: true,
   },
   {
-    id: "sumit",
+    id: "complete",
     waiting: { project: "פרויקט שמור", category: "קטגוריה שמורה" },
     settled: { project: "פרויקט שמור", category: "קטגוריה שמורה" },
   },

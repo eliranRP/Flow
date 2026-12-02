@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useRefreshingNow } from "../israel-clock";
-import { israelUsePhrase } from "../sumit-copy";
+import { israelUsePhrase } from "../sync-phrase";
 import { Button } from "../ui/button";
 import { ConnectionFacts, ConnectionHead, ConnectionNote } from "../ui/connection-page";
 import { BackIcon } from "../ui/icons";

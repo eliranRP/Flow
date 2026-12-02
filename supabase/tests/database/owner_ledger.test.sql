@@ -2,7 +2,7 @@
 
 begin;
 
-select plan(41);
+select plan(37);
 
 do $users$
 begin
@@ -52,7 +52,7 @@ end
 $$;
 
 select is(
-  public.upsert_sumit_documents(
+  tests.sumit_documents(
     (select id from ledger_ref where label = 'company'),
     jsonb_build_array(
       jsonb_build_object(
@@ -148,7 +148,7 @@ end
 $$;
 
 select lives_ok(
-  $$select public.upsert_sumit_documents(
+  $$select tests.sumit_documents(
   (select id from ledger_ref where label = 'company'),
   jsonb_build_array(
     jsonb_build_object(
@@ -418,27 +418,6 @@ select is(
 );
 
 select tests.authenticate_as('ledger_a');
-select lives_ok(
-  $$select public.disconnect_sumit()$$,
-  'disconnect removes a missing connection without error'
-);
-
-reset role;
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version
-)
-select id, 1, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1'
-from ledger_ref where label = 'company';
-
-select tests.authenticate_as('ledger_a');
-select lives_ok($$select public.disconnect_sumit()$$, 'disconnect deletes the sealed connection');
-select is(
-  (select count(*)::int from public.sumit_connections),
-  0,
-  'the connection is gone'
-);
-
 select throws_ok(
   $$select public.sync_review_queue(null)$$,
   '42501',
@@ -447,14 +426,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select * from public.sumit_refresh_requests$$,
-  '42501',
-  null,
-  'authenticated cannot read the refresh queue'
-);
-
-select throws_ok(
-  $$select key_ciphertext from public.sumit_connections$$,
+  $$select key_ciphertext from public.connector_connections$$,
   '42501',
   null,
   'authenticated cannot read ciphertext'

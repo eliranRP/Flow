@@ -5,7 +5,7 @@ import { Button } from "../ui/button";
 import { formatDisplay } from "../ui/date-math";
 import { List, ListRow } from "../ui/list-row";
 import { Sheet } from "../ui/sheet";
-import { israelSyncPhrase } from "../sumit-copy";
+import { israelSyncPhrase } from "../sync-phrase";
 import { ALL_IN_HINT, bpText, noAllInText, type DrillKey, type ReportMode } from "./member-report-format";
 import { investmentBase } from "./project-returns-parts";
 

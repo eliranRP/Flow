@@ -1,8 +1,8 @@
--- A category save closes only a missing category. A new SUMIT company retires the previous ledger.
+-- A category save closes only a missing category.
 
 begin;
 
-select plan(24);
+select plan(13);
 
 do $users$
 begin
@@ -66,69 +66,6 @@ insert into public.transactions (
 select id, 'expense', 'expense', 'project', -1000, -1000, 0, 'unknown',
   '2026-09-06', 'manual', 'r9:manual', 'ידני'
 from r9 where label = 'company';
-
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version, envelope_version,
-  reject_attempts, next_attempt_at, last_sync_at, last_error
-)
-select id, 100, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1', '2',
-  4, now() + interval '6 hours', now() - interval '1 day', 'sumit_rejected'
-from r9 where label = 'company';
-
-select tests.authenticate_as('r9_a');
-select throws_ok(
-    $$select public.replace_sumit_connection(
-    '00000000-0000-0000-0000-000000000001'::uuid, 1, '\x01', '\x0201', '\x03', '\x0401', '1', '2', true
-  )$$,
-  '42501',
-  null,
-  'an owner cannot replace the SUMIT connection'
-);
-select function_privs_are(
-  'public', 'replace_sumit_connection',
-  array['uuid', 'bigint', 'text', 'text', 'text', 'text', 'text', 'text', 'boolean'],
-  'anon', array[]::text[],
-  'anon cannot replace the SUMIT connection'
-);
-
-reset role;
-do $$
-begin
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-end
-$$;
-
-select lives_ok(
-  format(
-    $$select public.replace_sumit_connection(%L::uuid, 100, '\x01', '\x0201', '\x03', '\x0401', '1', '2', true)$$,
-    (select id from r9 where label = 'company')
-  ),
-  'connecting the same SUMIT company resets the backoff'
-);
-select is(
-  (select reject_attempts from public.sumit_connections where company_id = (select id from r9 where label = 'company')),
-  0,
-  'connect clears the attempt count'
-);
-select is(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r9 where label = 'company')),
-  null,
-  'connect clears the retry clock'
-);
-select is(
-  (select last_sync_at from public.sumit_connections where company_id = (select id from r9 where label = 'company')),
-  null,
-  'connect clears the last sync'
-);
-select is(
-  (select count(*)::int from public.transactions
-    where company_id = (select id from r9 where label = 'company')
-      and source = 'sumit' and removed_at is null),
-  2,
-  'the same SUMIT company keeps its ledger'
-);
 
 select tests.authenticate_as('r9_a');
 select lives_ok(
@@ -198,40 +135,6 @@ select is(
   (select status::text from public.review_queue where id = (select id from r9 where label = 'missing_review')),
   'open',
   'the other open item is left alone'
-);
-
-reset role;
-do $$
-begin
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-end
-$$;
-
-select lives_ok(
-  format(
-    $$select public.replace_sumit_connection(%L::uuid, 200, '\x01', '\x0201', '\x03', '\x0401', '1', '2', true)$$,
-    (select id from r9 where label = 'company')
-  ),
-  'a new SUMIT company retires the previous ledger'
-);
-select is(
-  (select count(*)::int from public.transactions
-    where company_id = (select id from r9 where label = 'company')
-      and source = 'sumit' and removed_at is null),
-  0,
-  'SUMIT rows from the previous company are retired'
-);
-select is(
-  (select removed_at is null from public.transactions where idempotency_key = 'r9:manual'),
-  true,
-  'a manual row stays'
-);
-select is(
-  (select count(*)::int from public.review_queue
-    where company_id = (select id from r9 where label = 'company') and status = 'open'),
-  0,
-  'open reviews on the retired ledger are closed'
 );
 
 select * from finish();

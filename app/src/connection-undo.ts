@@ -3,15 +3,12 @@ import { useSyncExternalStore } from "react";
 import { shownCompanyId } from "./lib/company-header";
 
 /**
- * Decision 0223: disconnecting Mercury or SUMIT is drawn at once and sent only when its ביטול toast
+ * Decision 0223: disconnecting Mercury is drawn at once and sent only when its ביטול toast
  * closes, so the key stays on the server until then. The waits live here, outside any screen: a page
  * that unmounts and mounts again still draws the connection as leaving, and the write still goes out.
  * A wait lives in memory only: a reload or a closed tab drops it, and the connection stays connected.
  */
-export type ConnectorProvider = "sumit" | "mercury";
-
-/** SUMIT has one connection; Mercury's are numbered by slot. */
-export const SUMIT_SLOT = 0;
+export type ConnectorProvider = "mercury";
 
 /** What a page hands over at the tap: how to send the disconnect, and what to do after it. */
 export type DisconnectJob = {
@@ -66,14 +63,14 @@ type Entry = {
 
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
-const snapshots = new Map<ConnectorProvider, ReadonlySet<number>>();
+let snapshot: ReadonlySet<number> | null = null;
 
 function keyOf(provider: ConnectorProvider, slot: number): string {
   return `${provider}:${String(slot)}`;
 }
 
 function changed() {
-  snapshots.clear();
+  snapshot = null;
   for (const listener of listeners) listener();
 }
 
@@ -156,16 +153,16 @@ export function startDisconnect(job: DisconnectJob): DisconnectHold {
   };
 }
 
-/** Sends every wait of a provider now and waits for them, so a new key is not deleted by an old disconnect. */
-export async function flushDisconnects(provider?: ConnectorProvider): Promise<void> {
-  await Promise.all([...entries].filter(([, entry]) => provider == null || entry.job.provider === provider).map(([key, entry]) => send(key, entry)));
+/** Sends every wait now and waits for them, so a new key is not deleted by an old disconnect. */
+export async function flushDisconnects(): Promise<void> {
+  await Promise.all([...entries].map(([key, entry]) => send(key, entry)));
 }
 
 /** Drops waits without sending (a role that cannot disconnect; signing out); their toasts go. How many were dropped. */
-export function dropDisconnects(provider?: ConnectorProvider): number {
+export function dropDisconnects(): number {
   let dropped = 0;
   for (const [key, entry] of [...entries]) {
-    if ((provider == null || entry.job.provider === provider) && move(entry, "drop")) {
+    if (move(entry, "drop")) {
       remove(key, entry);
       ended(entry);
       dropped += 1;
@@ -174,11 +171,10 @@ export function dropDisconnects(provider?: ConnectorProvider): number {
   return dropped;
 }
 
-function leavingOf(provider: ConnectorProvider): ReadonlySet<number> {
-  const known = snapshots.get(provider);
-  if (known) return known;
-  const next: ReadonlySet<number> = new Set([...entries.values()].filter((entry) => entry.job.provider === provider).map((entry) => entry.job.slot));
-  snapshots.set(provider, next);
+function leaving(): ReadonlySet<number> {
+  if (snapshot) return snapshot;
+  const next: ReadonlySet<number> = new Set([...entries.values()].map((entry) => entry.job.slot));
+  snapshot = next;
   return next;
 }
 
@@ -187,9 +183,9 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** The provider's connections that are leaving: waiting on ביטול, or being sent. */
-export function useLeavingSlots(provider: ConnectorProvider): ReadonlySet<number> {
-  return useSyncExternalStore(subscribe, () => leavingOf(provider), () => leavingOf(provider));
+/** The Mercury connections (by slot) that are leaving: waiting on ביטול, or being sent. */
+export function useLeavingSlots(): ReadonlySet<number> {
+  return useSyncExternalStore(subscribe, leaving, leaving);
 }
 
 /** Tests only: forget every wait. */

@@ -3,7 +3,7 @@ import { useAuth } from "../auth";
 import { getSupabase } from "../lib/supabase";
 import { usePreviewMode } from "../preview";
 import { isStandalone } from "../ui/install-prompt";
-import { useDashboardQuery, useMercuryStatusQuery, useSumitStatusQuery } from "../use-books";
+import { useDashboardQuery, useMercuryStatusQuery } from "../use-books";
 import { emptyFacts, type SetupFacts } from "./model";
 
 type JevRow = { saved: boolean; on: boolean };
@@ -51,7 +51,6 @@ export function useSetupFacts(active = true, details = true): SetupFacts {
   const companyId = dashboard.data?.company_id ?? null;
   const hasCompany = typeof companyId === "string" && companyId !== "";
   const steps = live && hasCompany && details;
-  const sumit = useSumitStatusQuery(steps);
   const mercury = useMercuryStatusQuery(steps);
   const jev = useQuery({
     queryKey: ["setup-jev", companyId],
@@ -72,11 +71,10 @@ export function useSetupFacts(active = true, details = true): SetupFacts {
   if (!live || !dashboard.data) return { ...emptyFacts(!live), standalone };
   if (!hasCompany) return { ...emptyFacts(true), companyId: null, standalone };
   if (!details) return { ...emptyFacts(true), companyId, standalone, projectCount: dashboard.data.projects.length };
-  const waiting = sumit.isLoading || mercury.isLoading || jev.isLoading || review.isLoading || loans.isLoading;
+  const waiting = mercury.isLoading || jev.isLoading || review.isLoading || loans.isLoading;
   return {
     ready: !waiting,
     companyId,
-    sumitConnected: sumit.data?.connected === true,
     mercuryConnected: mercury.data?.connected === true,
     jevSaved: jev.data?.saved === true,
     jevOn: jev.data?.on === true,

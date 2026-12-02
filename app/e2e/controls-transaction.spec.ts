@@ -49,7 +49,7 @@ test("open invoices: the list adds up, a row marks paid, and ביטול clears t
   const larkspur = page.getByRole("link", { name: /^Larkspur HOA/ }).locator("xpath=ancestor::li");
   await larkspur.getByRole("button", { name: "סימון כשולם" }).click();
   await toast(page, "סומן כשולם");
-  await expect(larkspur).toContainText("סומן כשולם · ממתין לסנכרון");
+  await expect(larkspur).toContainText("סומן כשולם ידנית");
   await expect(page.locator(".ui-inv-total")).toContainText("15,700");
   await page.locator(".ui-toast").getByRole("button", { name: "ביטול" }).click();
   await toast(page, "הסימון בוטל.");

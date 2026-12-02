@@ -105,7 +105,7 @@ describe("the new-category sheet", () => {
 
 describe("legal links (decision 0252)", () => {
   it("lists the four legal pages under the settings", () => {
-    render(providers(<SettingsScreen sample={{ name: "אלפא בנייה", connected: false, companyId: 1, lastError: null }} />));
+    render(providers(<SettingsScreen sample={{ name: "אלפא בנייה" }} />));
     const nav = screen.getByRole("navigation", { name: "מידע משפטי" });
     const hrefs = [...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(["/terms", "/privacy", "/cookies", "/accessibility"]);
@@ -116,7 +116,7 @@ describe("offline", () => {
   afterEach(() => { act(() => { onlineManager.setOnline(true); }); });
 
   it("says on a settings page that changes wait for the connection", () => {
-    render(providers(<SettingsScreen sample={{ name: "אלפא בנייה", connected: false, companyId: 1, lastError: null }} />));
+    render(providers(<SettingsScreen sample={{ name: "אלפא בנייה" }} />));
     expect(screen.queryByText(new RegExp(SETTINGS_OFFLINE))).not.toBeInTheDocument();
     act(() => { onlineManager.setOnline(false); });
     const line = document.querySelector(".ui-page-offline");
@@ -141,7 +141,7 @@ describe("offline", () => {
   });
 
   it("refuses to sign out offline instead of signing out later", async () => {
-    render(providers(<SettingsScreen sample={{ name: null, connected: false, companyId: null, lastError: null, email: "owner@example.com", noCompany: true }} />, "/settings?preview=empty"));
+    render(providers(<SettingsScreen sample={{ name: null, email: "owner@example.com", noCompany: true }} />, "/settings?preview=empty"));
     act(() => { onlineManager.setOnline(false); });
     fireEvent.click(screen.getByRole("button", { name: "התנתקות" }));
     expect(await screen.findByText(`אין חיבור · ${SIGN_OUT_OFFLINE}`, { selector: ".ui-toast *" })).toBeInTheDocument();

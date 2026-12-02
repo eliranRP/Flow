@@ -3,7 +3,7 @@
  *
  * Secret name: jev_api_key
  * Scope: the TypeSafe Jev API bearer key. One project-wide server secret.
- * It is not a per-company key, not the SUMIT key, and not an Edge Function env var.
+ * It is not a per-company key, not a connector key, and not an Edge Function env var.
  *
  * Exit codes:
  * 0 clean

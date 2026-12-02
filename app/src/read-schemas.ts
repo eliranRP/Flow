@@ -29,7 +29,6 @@ export {
   reviewPageSchema,
   reviewRowSchema,
   searchPageSchema,
-  sumitStatusSchema,
   transactionDetailSchema,
   unpaidRowSchema,
   loanOutlooksSchema,

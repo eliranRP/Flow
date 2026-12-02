@@ -240,9 +240,6 @@ test("CI keeps the hosted and reviewer builds apart and skips live writers", () 
   assert.match(job("e2e-shard"), /bash scripts\/cd-dry-run-pending.sh/);
   assert.match(job("e2e-shard"), /FLOW_CD_PREFLIGHT_LOCAL=1/);
   assert.equal(job("deploy").includes("FLOW_CD_PREFLIGHT_LOCAL"), false);
-  assert.equal(ci.includes("test:e2e:live"), false);
-  assert.equal(ci.includes("playwright.drain.config.ts"), false);
-  assert.equal(ci.includes("sumit-live"), false);
 });
 
 test("deploy runs only after CI on a push to main, and the bundle is checked before the migration", () => {
@@ -285,7 +282,6 @@ test("deploy runs only after CI on a push to main, and the bundle is checked bef
   assert.equal(deploy.includes("VITE_REVIEWER_BUILD"), false);
   assert.equal(deploy.includes("CD skipped"), false);
   assert.equal(deploy.includes("reviewer-dist"), false);
-  assert.equal(deploy.includes("sumit-live"), false);
   assert.equal(deploy.includes("db reset"), false);
   assert.match(deploy, /pnpm exec wrangler pages deploy app\/dist/);
   assert.match(deploy, /project-name=flow-app/);
@@ -310,19 +306,13 @@ test("deploy runs only after CI on a push to main, and the bundle is checked bef
   const jevFn = deploy.indexOf("functions deploy jev-tag");
   const mktemp = deploy.indexOf("mktemp");
   const preflightStep = deploy.indexOf("bash scripts/cd-preflight.sh");
-  const sumitSync = deploy.indexOf("functions deploy sumit-sync");
-  const sumitConnect = deploy.indexOf("functions deploy sumit-connect");
-  const sumitResealFn = deploy.indexOf("functions deploy sumit-reseal");
-  const reseal = deploy.indexOf("bash scripts/cd-sumit-reseal.sh");
   assert.ok(build >= 0 && guard > build && migrate > guard && publish > migrate && smoke > publish);
   assert.ok(validate >= 0 && validate < probe && probe < migrate && publish < mktemp && mktemp < secretsFile && secretsFile < fn && fn < jevFn && jevFn < smoke);
   const mercuryConnect = deploy.indexOf("functions deploy mercury-connect");
   const mercurySync = deploy.indexOf("functions deploy mercury-sync");
-  assert.ok(probe < preflightStep && preflightStep < sumitSync && sumitSync < sumitConnect && sumitConnect < sumitResealFn && sumitResealFn < reseal && reseal < mercuryConnect && mercuryConnect < mercurySync && mercurySync < migrate);
-  const resealScript = readFileSync(new URL("./cd-sumit-reseal.sh", import.meta.url), "utf8");
-  assert.match(resealScript, /::add-mask::/);
-  assert.match(resealScript, /-H @-/);
-  assert.equal(resealScript.includes("x-flow-cron: ${secret}"), false);
+  assert.ok(probe < preflightStep && preflightStep < mercuryConnect && mercuryConnect < mercurySync && mercurySync < migrate);
+  // FLOW-1384: SUMIT is gone; no SUMIT function is deployed.
+  assert.equal(deploy.includes("functions deploy sumit-"), false);
   assert.equal(deploy.slice(probe, migrate).includes("mktemp"), false);
   assert.equal(deploy.slice(probe, migrate).includes("FLOW_MCP_PEPPER"), false);
   assert.equal(deploy.slice(probe, migrate).includes("functions deploy flow-mcp"), false);
@@ -333,13 +323,13 @@ test("deploy runs only after CI on a push to main, and the bundle is checked bef
 
   assert.match(push, /cd-preflight.sh/);
   assert.match(push, /db push --db-url/);
-  assert.ok(push.indexOf("db push --db-url") < push.indexOf("bash scripts/check-sumit-cron.sh"));
-  assert.equal(preflight.includes("check-sumit-cron"), false);
+  assert.ok(push.indexOf("db push --db-url") < push.indexOf("bash scripts/check-connector-cron.sh"));
+  assert.equal(preflight.includes("check-connector-cron"), false);
   const e2e = job("e2e-shard");
-  assert.match(e2e, /bash scripts\/check-sumit-cron\.sh/);
-  assert.ok(e2e.indexOf("supabase test db") < e2e.indexOf("check-sumit-cron.sh"));
+  assert.match(e2e, /bash scripts\/check-connector-cron\.sh/);
+  assert.ok(e2e.indexOf("supabase test db") < e2e.indexOf("check-connector-cron.sh"));
   const psql = "run: bash scripts/ci-apt-cache.sh psql";
-  assert.ok(e2e.includes(psql) && e2e.indexOf(psql) < e2e.indexOf("check-sumit-cron.sh"));
+  assert.ok(e2e.includes(psql) && e2e.indexOf(psql) < e2e.indexOf("check-connector-cron.sh"));
   assert.ok(job("deploy").includes(psql));
   // FLOW-1319: the live smoke installs Playwright's system packages from the apt cache, not only from the mirror.
   const deployJob = job("deploy");
@@ -704,7 +694,7 @@ test("local-ci.sh runs every part of the CI suite, and the pre-push hook runs it
     "bash scripts/check-db-types.sh",
     "bash scripts/cd-preflight.sh",
     "bash scripts/cd-dry-run-pending.sh",
-    "bash scripts/check-sumit-cron.sh",
+    "bash scripts/check-connector-cron.sh",
     "pnpm test:e2e\n",
   ]) {
     assert.ok(local.includes(part), part);

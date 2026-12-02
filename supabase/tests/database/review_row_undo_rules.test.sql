@@ -4,8 +4,8 @@
 --    newer open row as the card (a skip stays; an undone approval or change goes, with an invoice's
 --    paired receipt put back, so a later sync queues the unfiled line again), and still reopen the
 --    old row when none is open; an open split_mismatch row gives way as before.
--- B. skipped_by: resolve_review (person), transfer_mark_line (transfer), replace_sumit_connection
---    (sumit_switch); null otherwise; transfer_restore_line reopens only a transfer's skip (or an
+-- B. skipped_by: resolve_review (person), transfer_mark_line (transfer) (sumit_switch, from the SUMIT
+--    company switch, stays readable for history since FLOW-1384); null otherwise; transfer_restore_line reopens only a transfer's skip (or an
 --    unknown one), not a person's later skip.
 -- C. reassign_undo.written_line: undo_reassign refuses ('line changed since') once the line changed,
 --    and restores nothing; the immediate undo, a split line, a followed receipt and a sync's
@@ -16,7 +16,7 @@
 
 begin;
 
-select plan(70);
+select plan(68);
 
 do $users$
 begin
@@ -34,7 +34,7 @@ returns uuid language sql set search_path = '' as $$ select id from pg_temp.ru w
 create or replace function pg_temp.day()
 returns date language sql set search_path = '' as $$ select (date_trunc('month', current_date) - interval '2 months')::date + 9; $$;
 
--- A bank line and a SUMIT document as the engines send them.
+-- A bank line as the engine sends it.
 create or replace function pg_temp.ml(p_ext text, p_amount bigint, p_note text default '')
 returns jsonb language sql set search_path = '' as $$
   select jsonb_build_object(
@@ -43,15 +43,6 @@ returns jsonb language sql set search_path = '' as $$
     'doc_date', pg_temp.day(), 'description', 'Example bank line ' || p_ext || p_note,
     'vat', jsonb_build_object('amount', 0, 'status', 'unknown'), 'provider_meta', '{}'::jsonb);
 $$;
-create or replace function pg_temp.sl(p_ext text, p_amount bigint)
-returns jsonb language sql set search_path = '' as $$
-  select jsonb_build_object(
-    'source', 'sumit', 'external_id', p_ext, 'direction', 'expense', 'line_status', 'posted', 'doc_kind', 'expense',
-    'pnl_role', 'overhead', 'currency', 'ILS', 'amount_original', p_amount, 'amount_negated', true,
-    'doc_date', pg_temp.day(), 'description', 'Example document ' || p_ext,
-    'vat', jsonb_build_object('amount', 0, 'status', 'unknown'), 'provider_meta', '{}'::jsonb);
-$$;
-
 create or replace function pg_temp.as_service()
 returns void language plpgsql set search_path = '' as $$
 begin
@@ -322,15 +313,6 @@ update public.review_queue set skipped_by = null where id = pg_temp.id('r8');
 select private.transfer_restore_line(pg_temp.id('co'), (select r from res where label = 'mark8b'));
 select is(pg_temp.row(pg_temp.id('r8')), 'open:-', 'a skip of unknown kind comes back, as before');
 
--- A SUMIT company switch skips the old company's open rows with its kind.
-update public.companies set last_sumit_company_id = 111 where id = pg_temp.id('co');
-insert into res values ('sumit', pg_temp.run('sumit', jsonb_build_array(pg_temp.sl('s-1', 7100))));
-select is(pg_temp.open_count('s-1'), 1, 'the SUMIT document waits in the queue');
-insert into ru (label, id) values ('rs', pg_temp.open_row('s-1'));
-select pg_temp.as_service();
-select public.replace_sumit_connection(pg_temp.id('co'), 222, 'aa', 'aa', 'aa', 'aa', '1', '2', true);
-reset role;
-select is(pg_temp.row(pg_temp.id('rs')), 'skipped:sumit_switch', 'the switch''s skip says so');
 
 -- ---------------------------------------------------------------------------------------------
 -- C. A late undo of a filing

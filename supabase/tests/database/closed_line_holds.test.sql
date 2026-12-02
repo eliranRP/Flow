@@ -12,7 +12,7 @@
 
 begin;
 
-select plan(90);
+select plan(89);
 
 do $users$
 begin
@@ -560,8 +560,8 @@ select is(((pg_temp.line('s-lr')).removed_at is null)::text || ':' || (pg_temp.h
   'a left SUMIT removal is not applied by the sweep, its hold still left');
 
 -- ---------------------------------------------------------------------------------------------
--- A removed line's held change is not shown and is not applied: removed here directly, then by a
--- SUMIT company switch (which removes every SUMIT line and sets their open rows aside).
+-- A removed line's held change is not shown and is not applied (removed here directly; the SUMIT
+-- company switch that also removed lines went with FLOW-1384).
 -- ---------------------------------------------------------------------------------------------
 create or replace function pg_temp.svc(p_sql text)
 returns void language plpgsql set search_path = '' as $$
@@ -571,7 +571,7 @@ begin
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   execute p_sql;
 end; $$;
-update public.companies set books_closed_through = pg_temp.closed(), last_sumit_company_id = 111
+update public.companies set books_closed_through = pg_temp.closed()
 where id = pg_temp.id('co');
 insert into res values ('gone_new', pg_temp.run('mercury', jsonb_build_array(pg_temp.ml('m-gone', 5000, pg_temp.shut()))));
 insert into res values ('gone_held', pg_temp.run('mercury', jsonb_build_array(pg_temp.ml('m-gone', 5100, pg_temp.shut()))));
@@ -580,24 +580,13 @@ select pg_temp.svc(format('select public.sync_review_queue(%L)', pg_temp.id('co'
 select is((pg_temp.hold('m-gone')).kind || ':' || array_to_string(pg_temp.open_rows('m-gone'), ','), 'update:',
   'a held change of a removed line has no open review row');
 
-insert into res values ('switch_held', pg_temp.run('sumit', jsonb_build_array(
-  pg_temp.sl('s-2', 7300, pg_temp.shut(), 'Example Oak house'), pg_temp.sl('s-3', 7250, pg_temp.open())), '[]'::jsonb, true));
-insert into ch (label, id) values ('s2_row', pg_temp.review_of('s-2'));
-select pg_temp.svc(format('select public.replace_sumit_connection(%L, 222, %L, %L, %L, %L, %L, %L, true)',
-  pg_temp.id('co'), 'aa', 'aa', 'aa', 'aa', '1', '2'));
-select is(coalesce((pg_temp.hold('s-2')).kind, '-') || ':'
-  || (select q.status::text from public.review_queue q where q.id = pg_temp.id('s2_row'))
-  || ':' || ((pg_temp.line('s-2')).removed_at is not null)::text, '-:skipped:true',
-  'a SUMIT company switch drops the held change of each line it removes and sets its row aside');
-
 update public.companies set books_closed_through = pg_temp.m1(-9) where id = pg_temp.id('co');
 insert into res values ('gone_replay', pg_temp.run('mercury', '[]'::jsonb));
-insert into res values ('switch_replay', pg_temp.run('sumit', '[]'::jsonb, '[]'::jsonb, true));
-select is(array_to_string(array[(pg_temp.line('m-gone')).amount_original, (pg_temp.line('s-2')).amount_original]::bigint[], ',')
-  || ':' || ((pg_temp.line('m-gone')).removed_at is not null and (pg_temp.line('s-2')).removed_at is not null)::text
+select is((pg_temp.line('m-gone')).amount_original::text
+  || ':' || ((pg_temp.line('m-gone')).removed_at is not null)::text
   || ':' || (select count(*) from private.closed_line_holds where company_id = pg_temp.id('co')
-    and transaction_id in ((pg_temp.line('m-gone')).id, (pg_temp.line('s-2')).id)),
-  '5000,7100:true:0', 'reopening the period brings neither removed line back: their held changes are dropped');
+    and transaction_id = (pg_temp.line('m-gone')).id),
+  '5000:true:0', 'reopening the period does not bring the removed line back: its held change is dropped');
 
 select * from finish();
 rollback;

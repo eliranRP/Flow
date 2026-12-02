@@ -10,7 +10,7 @@ import {
 
 describe("safeSignInReturn", () => {
   it("accepts only listed screens, exactly", () => {
-    for (const path of ["/review", "/review/filed", "/unpaid", "/projects", "/settings", "/settings/categories", "/settings?sheet=sumit", "/settings/connections", "/settings/connections?sheet=sumit", "/loans"]) {
+    for (const path of ["/review", "/review/filed", "/unpaid", "/projects", "/settings", "/settings/categories", "/settings/connections", "/loans"]) {
       expect(safeSignInReturn(path)).toBe(path);
     }
     expect(afterSignInMessage(true, "/loans")).toBe("נכנסתם. עוברים להלוואות.");

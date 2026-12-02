@@ -100,7 +100,7 @@ describe("Invoice mark-paid toast (FLOW-1049)", () => {
 });
 
 describe("All paid state (FLOW-367b)", () => {
-  it("keeps the all-paid block, its home button and the SUMIT refresh line", () => {
+  it("keeps the all-paid block and its home button, with no refresh line (FLOW-1384)", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
@@ -112,7 +112,7 @@ describe("All paid state (FLOW-367b)", () => {
     );
     expect(screen.getByText("הכל שולם")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "חזרה לבית" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /רענון מ־SUMIT/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /רענון/ })).not.toBeInTheDocument();
   });
 });
 

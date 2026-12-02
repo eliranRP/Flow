@@ -1,8 +1,8 @@
--- Round 8: a category change keeps a split, a rejection increments once, a stamp clears the wait.
+-- Round 8: a category change keeps a split.
 
 begin;
 
-select plan(32);
+select plan(19);
 
 do $users$
 begin
@@ -45,15 +45,6 @@ from r8 where label = 'alpha';
 insert into public.allocations (company_id, transaction_id, project_id, share_bp, amount_net)
 select (select id from r8 where label = 'company'), (select id from r8 where label = 'shared'), id, 4000, -40000
 from r8 where label = 'beta';
-
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version, envelope_version,
-  reject_attempts, next_attempt_at
-)
-select id, 1, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, '1', '2',
-  3, now() + interval '2 hours'
-from r8 where label = 'company';
 
 select tests.authenticate_as('r8_a');
 select lives_ok(
@@ -162,86 +153,6 @@ select throws_ok(
 select function_privs_are(
   'public', 'set_transaction_category', array['uuid', 'uuid', 'boolean'], 'anon', array[]::text[],
   'anon cannot set a category'
-);
-
-reset role;
-do $$
-begin
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-end
-$$;
-
-select lives_ok(
-  format('select public.stamp_sumit_sync(%L::uuid)', (select id from r8 where label = 'company')),
-  'a stamp clears a rejection'
-);
-select is(
-  (select reject_attempts from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  0,
-  'stamp resets the attempt count'
-);
-select is(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  null,
-  'stamp clears the next attempt'
-);
-
-select lives_ok(
-  format(
-    $$select public.note_sumit_rejection(%L::uuid, 'sumit_rejected')$$,
-    (select id from r8 where label = 'company')
-  ),
-  'a billing rejection is recorded'
-);
-select is(
-  (select reject_attempts from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  1,
-  'the first rejection is attempt 1'
-);
-select cmp_ok(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  '>',
-  now(),
-  'the next attempt is in the future'
-);
-select cmp_ok(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  '<',
-  now() + interval '6 minutes',
-  'the first wait is five minutes'
-);
-
-select lives_ok(
-  format(
-    $$select public.note_sumit_rejection(%L::uuid, 'sumit_auth')$$,
-    (select id from r8 where label = 'company')
-  ),
-  'a bad key is recorded without a wait'
-);
-select is(
-  (select last_error from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  'sumit_auth',
-  'the connection asks for a reconnect'
-);
-select is(
-  (select next_attempt_at from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  null,
-  'auth does not schedule a retry'
-);
-select is(
-  (select reject_attempts from public.sumit_connections where company_id = (select id from r8 where label = 'company')),
-  1,
-  'auth does not add an attempt'
-);
-
-select function_privs_are(
-  'public', 'note_sumit_rejection', array['uuid', 'text'], 'anon', array[]::text[],
-  'anon cannot note a rejection'
-);
-select function_privs_are(
-  'public', 'list_due_refresh_requests', array['integer'], 'anon', array[]::text[],
-  'anon cannot list the drain'
 );
 
 select * from finish();

@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(84);
+select plan(83);
 
 do $users$
 begin
@@ -82,15 +82,15 @@ join public.split_rules r on r.company_id = a.company_id;
 insert into public.review_queue (company_id, transaction_id, reason)
 select company_id, transaction_id, 'suggested' from flow_a;
 
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version
+insert into public.connector_connections (
+  company_id, provider,
+  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version, envelope_version
 )
 select
-  company_id, 2389917160,
+  company_id, 'mercury',
   '\x0011'::bytea, '\x00112233445566778899aabb'::bytea,
   '\x00ff'::bytea, '\xff00112233445566778899aa'::bytea,
-  'SUMIT_KEK_v1'
+  'MERCURY_KEK', '1', '3'
 from flow_a;
 
 grant all on flow_a to authenticated, anon;
@@ -108,25 +108,25 @@ select is((select count(*)::int from public.projects), 1, 'owner can read their 
 select is((select count(*)::int from public.categories), 15, 'owner can read categories');
 select is((select count(*)::int from public.transactions), 1, 'owner can read transactions');
 select is(
-  (select connected from public.sumit_connection_status),
+  (select connected from public.connector_connection_status),
   true,
-  'owner can see the SUMIT connection status'
+  'owner can see the connection status'
 );
 select throws_ok(
-  $$select key_ciphertext from public.sumit_connections$$,
+  $$select key_ciphertext from public.connector_connections$$,
   '42501',
   NULL,
-  'owner cannot read SUMIT ciphertext'
+  'owner cannot read the connection ciphertext'
 );
 select throws_ok(
-  $$insert into public.sumit_connections (
-      company_id, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version
+  $$insert into public.connector_connections (
+      company_id, provider, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version
     )
-    select company_id, '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, 'SUMIT_KEK_v1'
+    select company_id, 'mercury', '\x01'::bytea, '\x0201'::bytea, '\x03'::bytea, '\x0401'::bytea, 'MERCURY_KEK', '1'
     from flow_a$$,
   '42501',
   NULL,
-  'owner cannot write a SUMIT connection'
+  'owner cannot write a connection'
 );
 select throws_ok(
   $$insert into public.audit_log (company_id, actor_id, action, entity)
@@ -157,8 +157,7 @@ select is((select count(*)::int from public.split_rules), 0, 'second user cannot
 select is((select count(*)::int from public.split_rule_targets), 0, 'second user cannot read split targets');
 select is((select count(*)::int from public.overhead), 0, 'second user cannot read overhead');
 select is((select count(*)::int from public.review_queue), 0, 'second user cannot read the review queue');
-select is((select count(*)::int from public.sumit_connections), 0, 'second user cannot read SUMIT rows');
-select is((select count(*)::int from public.sumit_connection_status), 0, 'second user cannot read SUMIT status');
+select is((select count(*)::int from public.connector_connection_status), 0, 'second user cannot read the connection status');
 select is((select count(*)::int from public.audit_log), 0, 'second user cannot read the audit log');
 
 with u as (update public.companies set name = 'נגנב' returning 1)
@@ -306,7 +305,7 @@ where c.name = 'בטא';
 insert into public.review_queue (company_id, reason)
 select id, 'missing_category' from public.companies where name = 'בטא';
 
--- sumit_connections has no insert grant for authenticated. A spare project
+-- connector_connections has no insert grant for authenticated. A spare project
 -- on אלפא gives the composite foreign keys a real destination row.
 reset role;
 insert into public.projects (company_id, name)
@@ -314,15 +313,15 @@ select company_id, 'פרויקט פנוי' from flow_a;
 update flow_a set spare_project_id = (
   select id from public.projects where name = 'פרויקט פנוי'
 );
-insert into public.sumit_connections (
-  company_id, sumit_company_id,
-  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_version
+insert into public.connector_connections (
+  company_id, provider,
+  key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version, envelope_version
 )
 select
-  id, 1,
+  id, 'mercury',
   '\x0011'::bytea, '\x00112233445566778899aabb'::bytea,
   '\x00ff'::bytea, '\xff00112233445566778899aa'::bytea,
-  'SUMIT_KEK_v1'
+  'MERCURY_KEK', '1', '3'
 from public.companies where name = 'בטא';
 select tests.authenticate_as('owner_b');
 
@@ -426,12 +425,12 @@ select throws_ok(
   'cannot move a review row into another company'
 );
 select throws_ok(
-  $$update public.sumit_connections
+  $$update public.connector_connections
     set company_id = (select company_id from flow_a)
     where company_id = (select id from public.companies where name = 'בטא')$$,
   '42501',
   NULL,
-  'cannot move a SUMIT connection into another company'
+  'cannot move a connection into another company'
 );
 select throws_ok(
   $$update public.audit_log
@@ -522,10 +521,10 @@ select throws_ok(
   'anon cannot read transactions'
 );
 select throws_ok(
-  $$select * from public.sumit_connections$$,
+  $$select * from public.connector_connections$$,
   '42501',
   NULL,
-  'anon cannot read SUMIT connections'
+  'anon cannot read connections'
 );
 select throws_ok(
   $$select public.get_home()$$,

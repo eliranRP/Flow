@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Route, Routes, useNavigate } from "react-router-dom";
 import { BusinessScreen } from "./business-screen";
-import { ConnectionDetailPage } from "./connection-pages";
+import { sampleConnection } from "../dev/mercury-sample";
 import { ConnectionsScreen, SettingsScreen } from "./flow-screens";
+import { MercuryConnectionRoute } from "./mercury-connection-screen";
 import { RENAME_TOO_SHORT } from "./rename-company";
 import { StoryRoute } from "../ui/story-route";
 
@@ -19,9 +20,6 @@ type Story = StoryObj<typeof meta>;
 const business = {
   name: "בית הספר אלון",
   email: "owner@example.com",
-  companyId: 1001,
-  lastError: null,
-  connected: true,
 };
 
 function bodyOf(canvasElement: HTMLElement) {
@@ -32,22 +30,22 @@ function bodyOf(canvasElement: HTMLElement) {
  * Decision 0223: ניתוק has no confirm. The button goes away with the connection, so focus moves to the page
  * title; ביטול brings the connection back, and focus is on the title again, not lost with the toast.
  */
-export const SumitDisconnectFocus: Story = {
-  name: "SUMIT disconnect, focus goes to the title, and stays there after ביטול",
+export const MercuryDisconnectFocus: Story = {
+  name: "Mercury disconnect, focus goes to the title, and stays there after ביטול",
   render: () => (
-    <StoryRoute entry="/settings/connections/sumit">
-      <ConnectionDetailPage provider="sumit" sample={{ state: "connected", companyId: "1234567", lastSync: "היום, 06:05" }} />
+    <StoryRoute entry="/settings/connections/mercury">
+      <MercuryConnectionRoute sample={{ connections: [sampleConnection()], lastSync: "לפני 5 דקות" }} />
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = bodyOf(canvasElement);
-    const title = canvas.getByRole("heading", { name: "SUMIT" });
+    const title = canvas.getByRole("heading", { name: "Mercury" });
     await userEvent.click(canvas.getByRole("button", { name: "ניתוק" }));
     await expect(body.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() => expect(canvas.queryByRole("button", { name: "ניתוק" })).not.toBeInTheDocument());
     await waitFor(() => expect(title).toHaveFocus());
-    await body.findByText("SUMIT נותק. מה שכבר נכנס נשמר");
+    await body.findByText("Mercury נותק. מה שכבר נכנס נשמר");
     await userEvent.click(body.getByRole("button", { name: "ביטול" }));
     await waitFor(() => expect(canvas.getByRole("button", { name: "ניתוק" })).toBeInTheDocument());
     await waitFor(() => expect(title).toHaveFocus());
@@ -56,9 +54,6 @@ export const SumitDisconnectFocus: Story = {
 
 const renameBusiness = {
   name: "סטודיו אלפא לעיצוב ובנייה בע״מ",
-  connected: false,
-  companyId: null,
-  lastError: null,
   email: "owner@example.com",
 };
 

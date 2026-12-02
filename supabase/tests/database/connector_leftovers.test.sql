@@ -1,15 +1,15 @@
 -- FLOW-1163 leftovers (20261115180000_connector_leftovers.sql):
 -- 1. replace_connector_connection resets the cursor and the account choice in the same statement as
 --    the new key, so a failing store leaves the old connection whole;
--- 2. the three readers of the claim window (connector_connection_status, sumit_status,
+-- 2. the readers of the claim window (connector_connection_status,
 --    private.mcp_bank_connection_json) read private.sync_claim_window();
 -- 3. note_connector_rejection is gone;
--- 4. an auth stop clears only on a reconnect: a stamp, a SUMIT failure note and a SUMIT rejection keep it.
+-- 4. an auth stop clears only on a reconnect: a stamp keeps it.
 -- Invented names and @example.com emails only.
 
 begin;
 
-select plan(49);
+select plan(37);
 
 do $users$
 begin
@@ -106,20 +106,15 @@ select hasnt_function('public', 'replace_connector_connection',
 -- 3. note_connector_rejection is gone.
 select hasnt_function('public', 'note_connector_rejection', 'note_connector_rejection has no caller and is dropped');
 
--- 2. The three readers of the claim window read the one private function.
-insert into public.connector_connections (
-  company_id, provider, slot, key_ciphertext, key_nonce, dek_ciphertext, dek_nonce, kek_ref, kek_version, envelope_version, settings
-) values (pg_temp.lo_id('a'), 'sumit', 1, '\x01', '\x0201', '\x03', '\x0401', 'SUMIT_KEK', '2', '2', '{"sumit_company_id":"4242"}');
-
+-- 2. The readers of the claim window read the one private function.
 create function pg_temp.set_claim(p_age interval) returns void language sql as $$
   update public.connector_connections set sync_claimed_at = pg_catalog.now() - p_age
-  where company_id = pg_temp.lo_id('a') and ((provider = 'mercury' and slot = 1) or provider = 'sumit');
+  where company_id = pg_temp.lo_id('a') and provider = 'mercury' and slot = 1;
 $$;
--- The three answers, in one string: the view, sumit_status() and the MCP bank JSON.
+-- The two answers, in one string: the view and the MCP bank JSON (sumit_status went with FLOW-1384).
 create function pg_temp.syncing() returns text language plpgsql as $$
 declare
   v boolean;
-  s boolean;
   m boolean;
 begin
   reset role;
@@ -127,31 +122,30 @@ begin
   from public.connector_connections c where c.company_id = pg_temp.lo_id('a') and c.provider = 'mercury' and c.slot = 1;
   perform tests.authenticate_as('lo_owner');
   select syncing into v from public.connector_connection_status where provider = 'mercury' and slot = 1;
-  select (public.sumit_status()->>'syncing')::boolean into s;
   reset role;
   perform set_config('request.jwt.claim.role', 'service_role', true);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-  return v::text || ',' || s::text || ',' || m::text;
+  return v::text || ',' || m::text;
 end;
 $$;
 
 select is(private.sync_claim_window(), interval '10 minutes', 'the window is 10 minutes');
 select pg_temp.set_claim(interval '9 minutes');
-select is(pg_temp.syncing(), 'true,true,true', 'a claim 9 minutes old reads as syncing in all three');
+select is(pg_temp.syncing(), 'true,true', 'a claim 9 minutes old reads as syncing in both');
 select pg_temp.set_claim(interval '11 minutes');
-select is(pg_temp.syncing(), 'false,false,false', 'a claim 11 minutes old does not');
+select is(pg_temp.syncing(), 'false,false', 'a claim 11 minutes old does not');
 
--- Change the one function (rolled back with the test): all three follow it.
+-- Change the one function (rolled back with the test): both follow it.
 create or replace function private.sync_claim_window()
 returns interval language sql immutable set search_path = '' as $$ select interval '3 minutes' $$;
 select pg_temp.set_claim(interval '2 minutes');
-select is(pg_temp.syncing(), 'true,true,true', 'with a 3-minute window a claim 2 minutes old reads as syncing in all three');
+select is(pg_temp.syncing(), 'true,true', 'with a 3-minute window a claim 2 minutes old reads as syncing in both');
 select pg_temp.set_claim(interval '4 minutes');
-select is(pg_temp.syncing(), 'false,false,false', 'and one 4 minutes old does not: the three read the function');
+select is(pg_temp.syncing(), 'false,false', 'and one 4 minutes old does not: the two read the function');
 create or replace function private.sync_claim_window()
 returns interval language sql immutable set search_path = '' as $$ select interval '10 minutes' $$;
 select pg_temp.set_claim(interval '9 minutes');
-select is(pg_temp.syncing(), 'true,true,true', 'restored, a claim 9 minutes old reads as syncing again');
+select is(pg_temp.syncing(), 'true,true', 'restored, a claim 9 minutes old reads as syncing again');
 
 select is(
   (select reloptions::text from pg_class where oid = 'public.connector_connection_status'::regclass),
@@ -167,9 +161,9 @@ select ok(
 select is(
   (select count(*)::integer from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
-     and p.proname in ('sumit_status', 'mcp_bank_connection_json', 'claim_connector_refreshes')
+     and p.proname in ('mcp_bank_connection_json', 'claim_connector_refreshes')
      and p.prosrc ~ '10 minutes'),
-  0, 'no function of the three claims keeps the literal');
+  0, 'no function of the claim readers keeps the literal');
 
 select set_config('request.jwt.claim.role', 'service_role', true);
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -204,35 +198,6 @@ select lives_ok(
 select is(
   (select coalesce(last_error, 'ok') from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'mercury' and slot = 1),
   'ok', 'and the reconnect clears the stop');
-
--- 4. SUMIT: a failure note, a rejection and a stamp keep a stop.
-select lives_ok(format($$select public.note_sumit_rejection(%L, 'sumit_auth')$$, pg_temp.lo_id('a')), 'SUMIT stops on auth');
-select ok(public.note_sync_failure(pg_temp.lo_id('a'), 'sync_failed') is not null, 'a failed run after the stop is noted');
-select is(
-  (select last_error || ':' || (next_attempt_at is null)::text
-   from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'sumit'),
-  'auth:true', 'and the stop stays, with no retry time');
-select lives_ok(format($$select public.note_sumit_rejection(%L, 'sumit_rejected')$$, pg_temp.lo_id('a')), 'a rejection after the stop');
-select lives_ok(format($$select public.stamp_sumit_sync(%L)$$, pg_temp.lo_id('a')), 'and a stamp');
-select is(
-  (select last_error || ':' || (next_attempt_at is null)::text || ':' || (last_sync_at is not null)::text
-   from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'sumit'),
-  'auth:true:true', 'leave it too');
-select lives_ok(
-  format($$select public.replace_sumit_connection(%L, 4242, '5a', '5b', '5c', '5d', '2', '2', true)$$, pg_temp.lo_id('a')),
-  'the owner reconnects SUMIT');
-select is(
-  (select coalesce(last_error, 'ok') from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'sumit'),
-  'ok', 'and the reconnect clears the stop');
--- Without a stop the notes and the stamp behave as before.
-select ok(public.note_sync_failure(pg_temp.lo_id('a'), 'sync_page_cap') is not null, 'a failure without a stop');
-select is(
-  (select last_error || ':' || (next_attempt_at is not null)::text from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'sumit'),
-  'sync_page_cap:true', 'is stored with its retry time');
-select lives_ok(format($$select public.stamp_sumit_sync(%L)$$, pg_temp.lo_id('a')), 'a sync that succeeds');
-select is(
-  (select coalesce(last_error, 'ok') || ':' || (next_attempt_at is null)::text from public.connector_connections where company_id = pg_temp.lo_id('a') and provider = 'sumit'),
-  'ok:true', 'clears the passing error');
 
 select * from finish();
 

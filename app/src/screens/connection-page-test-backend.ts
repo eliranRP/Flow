@@ -86,18 +86,6 @@ export const DASHBOARD = {
   projects: [],
 };
 
-export function sumitStatus(partial: Record<string, unknown> = {}) {
-  return {
-    connected: false,
-    sumit_company_id: null,
-    last_sync_at: null,
-    last_error: null,
-    next_attempt_at: null,
-    syncing: false,
-    ...partial,
-  };
-}
-
 export function mercuryStatus(partial: Record<string, unknown> = {}) {
   return {
     company_id: "company-1",
@@ -119,11 +107,10 @@ export function mercuryStatus(partial: Record<string, unknown> = {}) {
   };
 }
 
-/** The reads every page makes, with the connector's status: `sumit` answers sumit_status, `mercury` the Mercury row. */
-export function serve(status: { sumit?: Record<string, unknown> | null; mercury?: Record<string, unknown> | Array<Record<string, unknown>> | null }) {
+/** The reads every page makes, with the Mercury row as the connector's status. */
+export function serve(status: { mercury?: Record<string, unknown> | Array<Record<string, unknown>> | null }) {
   backend.answer = (name) => {
     if (name === "get_dashboard") return ok(DASHBOARD);
-    if (name === "sumit_status") return ok(status.sumit ?? null);
     return ok(null);
   };
   backend.mercuryRow = () => ok(status.mercury ?? null);

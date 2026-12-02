@@ -1,5 +1,5 @@
-/** A bank or books connection the setup's step 2 can open. */
-export type ConnectKind = "mercury" | "sumit";
+/** A bank connection the setup's step 2 can open. */
+export type ConnectKind = "mercury";
 
 /**
  * FLOW-514 step 2: where a connection starts. Stand-in until FLOW-512: it opens today's connect sheet

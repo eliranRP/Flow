@@ -1,7 +1,7 @@
 -- FLOW-1166 part 5 (20261113160900_lifecycle_last_rules.sql, A): a prepaid schedule whose payment
 -- line is removed is ended at that point, its posted months stay, and it is listed as ended because
 -- its payment was removed (the owner's decision, 2026-11-13). Every way the sync removes a line: a
--- bank void, the SUMIT sweep, a SUMIT company switch (replace_sumit_connection), and a void held in a
+-- bank void, the SUMIT sweep (the engine still takes a 'sumit' run), and a void held in a
 -- closed month, which ends the schedule only once the replay writes it. A line that comes back leaves
 -- the schedule ended. The owner's end says person. The daily job and the migration end the schedules
 -- a removal left active. ended_by is tied to the status. What the books show after an automatic end
@@ -11,7 +11,7 @@
 
 begin;
 
-select plan(60);
+select plan(58);
 
 do $users$
 begin
@@ -198,15 +198,6 @@ select is(pg_temp.mcp(format('select public.mcp_delete_prepaid_schedule(%L, %L::
 select ok(pg_temp.create_pp('pr-10', 's-sweep') is not null, 'and make a new one on the payment that came back');
 
 -- ---------------------------------------------------------------------------------------------
--- A SUMIT company switch removes every document: the run completes, the schedule ends.
--- ---------------------------------------------------------------------------------------------
-select pg_temp.svc();
-select lives_ok(format('select public.replace_sumit_connection(%L, 222, %L, %L, %L, %L, %L, %L, true)',
-  pg_temp.id('co'), 'aa', 'aa', 'aa', 'aa', '1', '2'), 'replace_sumit_connection removes the old company''s documents');
-select is(pg_temp.state(pg_temp.id('s_switch')), 'ended:' || pg_temp.ym(1) || ':keep:payment_removed:3:0',
-  'and ends the schedule of the payment it removed');
-
--- ---------------------------------------------------------------------------------------------
 -- A void held in a closed month has not happened: the schedule stays active until the replay.
 -- ---------------------------------------------------------------------------------------------
 update public.companies set books_closed_through = pg_temp.m1(-6) where id = pg_temp.id('co');
@@ -233,8 +224,8 @@ select is((select jsonb_object_agg(x->>'schedule_id', x->'ended_by') from res, j
   'list_prepaid_schedules gives ended_by: payment_removed, person, and null on an active schedule');
 select is((select count(*)::integer from res, jsonb_array_elements(r->'data'->'schedules') x
   where label = 'list' and not (x ? 'ended_by')), 0, 'every listed schedule carries the key');
-select is(jsonb_array_length(pg_temp.mcp('select public.mcp_list_prepaid_schedules(''ended'')')->'data'->'schedules'), 5,
-  'the ended filter lists the five ended schedules');
+select is(jsonb_array_length(pg_temp.mcp('select public.mcp_list_prepaid_schedules(''ended'')')->'data'->'schedules'), 3,
+  'the ended filter lists the three ended schedules');
 select is(pg_temp.mcp(format('select public.mcp_get_prepaid_schedule(%L::uuid)', pg_temp.id('s_held')))->'data'->>'ended_by',
   'payment_removed', 'get_prepaid_schedule gives it too');
 

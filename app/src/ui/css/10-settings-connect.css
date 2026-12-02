@@ -1,6 +1,6 @@
-/* The connection pages (SUMIT, Mercury, the AI page) at the board's rhythm, split from 10-settings-onboarding.css (file size). */
+/* The connection pages (Mercury, the AI page) at the board's rhythm, split from 10-settings-onboarding.css (file size). */
 
-/* d4: connection pages (SUMIT, Mercury, AI) match the board's rhythm: the header sits at the 20 page gutter with
+/* d4: connection pages (Mercury, AI) match the board's rhythm: the header sits at the 20 page gutter with
    the back row at 12, the blocks 14 apart, 15/1.5 text in the tint box, steps and AI rows. */
 .ui-connection-page > .ui-page-stacked {
   margin-inline: calc(var(--space-4) * -1);

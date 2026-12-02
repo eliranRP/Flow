@@ -22,9 +22,6 @@ vi.mock("../edge", async (original) => ({
 
 const disconnected: SettingsSample = {
   name: "אלפא",
-  connected: false,
-  companyId: null,
-  lastError: null,
   email: "dana@example.com",
   assistant: { state: "empty" },
   jev: { enabled: false, mode: "shadow", threshold: 0.9, status: "ready" },
@@ -48,7 +45,7 @@ afterEach(() => {
 });
 
 describe("viewer inner write gates", () => {
-  it.each(["sumit", "mercury"])("a ?sheet=%s deep link opens nothing for a viewer", async (sheet) => {
+  it.each(["mercury"])("a ?sheet=%s deep link opens nothing for a viewer", async (sheet) => {
     renderAt(<ConnectionsScreen sample={disconnected} />, `/settings/connections?sheet=${sheet}`, true);
     await expect(waitFor(() => { expect(screen.getByRole("dialog")).toBeInTheDocument(); }, { timeout: 300 })).rejects.toThrow();
     expect(invoke).not.toHaveBeenCalled();

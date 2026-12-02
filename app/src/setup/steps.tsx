@@ -14,11 +14,9 @@ import { detectInstallMode, isStandalone, type InstallMode } from "../ui/install
 import { useSheetHistory } from "../ui/back";
 import { MercuryConnectSheet } from "../ui/mercury-connect-sheet";
 import { SegmentedControl } from "../ui/segmented-control";
-import { SumitConnectSheet } from "../ui/sumit-connect-sheet";
 import { TextField } from "../ui/text-field";
 import { Toggle } from "../ui/toggle";
 import { useMercuryConnect } from "../use-mercury-connect";
-import { useSumitConnect } from "../use-sumit-connect";
 import { saveFlow } from "../save-flow";
 import { useMachine } from "../use-machine";
 import { assertNoError, booksClosedMessage } from "../use-write";
@@ -254,33 +252,16 @@ export function StepBusiness({
   );
 }
 
-/** Step 2 · חיבור הבנק והספרים. The connect sheets are today's (stand-in for FLOW-512, see connect-entry). */
+/** Step 2 · חיבור הבנק. The connect sheets are today's (stand-in for FLOW-512, see connect-entry). */
 export function StepConnect({
   mercuryConnected,
-  sumitConnected,
   onDone,
   onSkipStep,
   onSkipAll,
   onBack,
-}: StepProps & { mercuryConnected: boolean; sumitConnected: boolean }) {
-  const connected = mercuryConnected || sumitConnected;
+}: StepProps & { mercuryConnected: boolean }) {
+  const connected = mercuryConnected;
   const [pending, setPending] = useState<ConnectKind | null>(null);
-
-  const [sumitOpen, setSumitOpen] = useState(false);
-  const setSumitSheet = useSheetHistory("sumit-connect", sumitOpen, setSumitOpen);
-  const [companyNumber, setCompanyNumber] = useState("");
-  const [sumitKey, setSumitKey] = useState("");
-  const [sumitImport, setSumitImport] = useState<{ touched: boolean; value: string | null }>({ touched: false, value: null });
-  const sumit = useSumitConnect({
-    companyId: companyNumber,
-    apiKey: sumitKey,
-    setApiKey: setSumitKey,
-    importFrom: sumitImport.touched ? sumitImport.value : undefined,
-    onSuccess: () => {
-      setSumitSheet(false);
-      setPending(null);
-    },
-  });
 
   const [mercuryOpen, setMercuryOpen] = useState(false);
   const setMercurySheet = useSheetHistory("mercury-connect", mercuryOpen, setMercuryOpen);
@@ -299,14 +280,12 @@ export function StepConnect({
 
   function open(kind: ConnectKind) {
     setPending(kind);
-    if (kind === "sumit") setSumitSheet(true);
-    else setMercurySheet(true);
+    setMercurySheet(true);
   }
 
   function rowState(kind: ConnectKind, isConnected: boolean) {
     if (isConnected) return { sub: CONNECT_CONNECTED, button: CONNECT_DONE_LABEL, connected: true, busy: false };
-    const submitting = kind === "sumit" ? sumit.isPending : mercury.isPending;
-    if (pending === kind && submitting) return { sub: CONNECT_BUSY, button: CONNECT_BUSY, connected: false, busy: true };
+    if (pending === kind && mercury.isPending) return { sub: CONNECT_BUSY, button: CONNECT_BUSY, connected: false, busy: true };
     return { sub: CONNECT_ROWS[kind].sub, button: CONNECT_BUTTON, connected: false, busy: false };
   }
 
@@ -325,8 +304,8 @@ export function StepConnect({
       secondary={<Button type="button" variant="link" full onClick={onSkipStep}>{SKIP_STEP}</Button>}
     >
       <div className="ui-onb-card">
-        {(["mercury", "sumit"] as const).map((kind) => {
-          const row = rowState(kind, kind === "mercury" ? mercuryConnected : sumitConnected);
+        {(["mercury"] as const).map((kind) => {
+          const row = rowState(kind, mercuryConnected);
           return (
             <div key={kind} className="ui-onb-conn">
               <div className="ui-onb-conn-text">
@@ -339,7 +318,7 @@ export function StepConnect({
                 <Button
                   type="button"
                   busy={row.busy}
-                  disabled={pending != null && pending !== kind}
+                  disabled={pending != null}
                   onClick={() => { openConnection(kind, open); }}
                 >
                   {row.button}
@@ -350,20 +329,6 @@ export function StepConnect({
         })}
       </div>
       <p className="t-caption t-muted ui-onb-note">{CONNECT_NOTE}</p>
-      <SumitConnectSheet
-        open={sumitOpen}
-        onOpenChange={(next) => { setSumitSheet(next); if (!next) setPending(null); }}
-        title="חיבור SUMIT"
-        companyId={companyNumber}
-        setCompanyId={setCompanyNumber}
-        apiKey={sumitKey}
-        setApiKey={setSumitKey}
-        importFrom={sumitImport.value}
-        setImportFrom={(value) => { setSumitImport({ touched: true, value }); }}
-        submitLabel="חיבור"
-        busy={sumit.isPending}
-        onSubmit={() => { sumit.mutate(); }}
-      />
       <MercuryConnectSheet
         open={mercuryOpen}
         onOpenChange={(next) => { setMercurySheet(next); if (!next) setPending(null); }}

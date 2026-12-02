@@ -68,12 +68,6 @@ vi.mock("./lib/supabase", () => ({
       if (name === "list_unpaid" || name === "list_categories" || name === "forecast_overrides_for") {
         return Promise.resolve({ data: [], error: null });
       }
-      if (name === "sumit_status") {
-        return Promise.resolve({
-          data: { connected: false, sumit_company_id: null, last_sync_at: null, last_error: null },
-          error: null,
-        });
-      }
       return Promise.resolve({
         data: {
           company_id: null,

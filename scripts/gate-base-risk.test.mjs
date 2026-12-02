@@ -22,7 +22,7 @@ test("riskyChanges keeps migrations, flow-mcp, the shared package and the seed",
       "supabase/seed.sql",
       "app/src/screens/home.tsx",
       "docs/backlog/TASKS.md",
-      "supabase/functions/sumit-sync/index.ts",
+      "supabase/functions/mercury-sync/index.ts",
     ]),
     [
       "supabase/migrations/20261013175142_team_members.sql",

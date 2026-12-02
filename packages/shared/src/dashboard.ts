@@ -292,17 +292,6 @@ export const projectCategoryMonthsSchema = z.object({
     .optional(),
 });
 
-export const sumitStatusSchema = z.object({
-  connected: z.boolean(),
-  sumit_company_id: z.number().nullable(),
-  last_sync_at: z.string().nullable(),
-  last_error: z.string().nullable(),
-  next_attempt_at: z.string().nullable().optional(),
-  syncing: z.boolean().optional(),
-  /** FLOW-505: the import start, or null for every document. */
-  import_from: z.string().nullable().optional(),
-});
-
 export const mercuryStatusSchema = z.object({
   company_id: z.string().nullable(),
   provider: z.enum(["sumit", "mercury"]).nullable(),
@@ -775,7 +764,6 @@ export type FiledTodayRow = z.infer<typeof filedTodaySchema>;
 export type CategoryRow = z.infer<typeof categoryRowSchema>;
 export type ProjectCategoryMonthRow = z.infer<typeof projectCategoryMonthRowSchema>;
 export type ProjectCategoryMonths = z.infer<typeof projectCategoryMonthsSchema>;
-export type SumitStatus = z.infer<typeof sumitStatusSchema>;
 export type MercuryStatus = z.infer<typeof mercuryStatusSchema>;
 export type ProjectDetail = z.infer<typeof projectDetailSchema>;
 export type ProjectCategoryPage = z.infer<typeof projectCategorySchema>;

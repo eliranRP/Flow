@@ -96,15 +96,15 @@ test("each screen returns to where it was opened, and a fresh visit uses its par
   }
 });
 
-test("the SUMIT page returns to Connections on browser back and on its Back link", async ({ page }) => {
+test("the Mercury page returns to Connections on browser back and on its Back link", async ({ page }) => {
   await page.goto("/settings/connections?preview=1");
-  await page.getByRole("link", { name: /^SUMIT/ }).click();
-  await expect(page).toHaveURL(/\/settings\/connections\/sumit\?preview=1$/);
+  await page.getByRole("link", { name: /^Mercury/ }).click();
+  await expect(page).toHaveURL(/\/settings\/connections\/mercury\?preview=1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/settings\/connections\?preview=1$/);
   await page.goto("/e2e/project");
   await page.goto("/settings/connections?preview=1");
-  await page.getByRole("link", { name: /^SUMIT/ }).click();
+  await page.getByRole("link", { name: /^Mercury/ }).click();
   await page.getByRole("button", { name: "חזרה לחיבורים" }).click();
   await expect(page).toHaveURL(/\/settings\/connections\?preview=1$/);
   await page.goBack();
