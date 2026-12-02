@@ -165,7 +165,7 @@ export type TagPlan = {
   write: PrefillWrite | null;
   /**
    * Set when auto mode may split this line onto a loan: Jev's weight on the loan categories together
-   * (`loanPaymentEvidence`) is at least the lower of the threshold and `LOAN_EVIDENCE_FLOOR`, on an
+   * (`loanPaymentEvidence`) is at least `LOAN_EVIDENCE_FLOOR`, on an
    * expense the owner has not set. The job then looks for the one loan whose payment is the line.
    */
   loanConfidence: number | null;
@@ -578,9 +578,10 @@ export function planTag(
   }
   // FLOW-1382 (decision 0272): how sure Jev is that this is a loan payment at all is the weight on
   // every loan category together, not on the one part it picked; which part is the split's job. The
-  // job then writes only on an exact match to one loan's payment, so this bar is lower than the threshold.
+  // job then writes only on an exact match to one loan's payment, so this bar is a flat one half, under
+  // any threshold the owner can set (set_company_integration takes 0.5 to 1).
   const loanEvidence = loanPaymentEvidence(given.category, category, categories);
-  const loanConfidence = mode === "auto" && loanEvidence >= Math.min(threshold, LOAN_EVIDENCE_FLOOR)
+  const loanConfidence = mode === "auto" && loanEvidence >= LOAN_EVIDENCE_FLOOR
       && lineDirection(expense) === "expense" && !expense.userAssigned && !expense.categoryAssigned
     ? loanEvidence
     : null;

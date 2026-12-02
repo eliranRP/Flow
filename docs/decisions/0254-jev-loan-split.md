@@ -3,7 +3,7 @@
 **Date:** 2026-11-05
 **Status:** Accepted (owner, 2026-11-05, on the Loans tab: "Jev didn't split the payment, his suggestion was only one category. Can we add the ability of Jev to infer multiple categories specifically for loans, where most of the time things are recurring")
 **Amends:** [0145](0145-jev-auto-mode.md)
-**Amended by:** [0272](0272-jev-loan-split-by-loan-weight.md): the split is gated on Jev's weight on all the loan categories together, at the lower of the threshold and one half, with the exact amount match.
+**Amended by:** [0272](0272-jev-loan-split-by-loan-weight.md): the split is gated on Jev's weight on all the loan categories together, at one half, with the exact amount match.
 
 ## Context
 

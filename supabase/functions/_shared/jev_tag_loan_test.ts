@@ -2,7 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { JEV_MODEL } from "./jev.ts";
 import { createTagStore, tagWork } from "./jev_tag.ts";
-import { LOAN_EVIDENCE_FLOOR, loanPaymentEvidence } from "./jev_tag_plan.ts";
+import { loanPaymentEvidence } from "./jev_tag_plan.ts";
 import { loanFromRow, loanSplit, matchLoan, planLoanFill, type TagLoan } from "./jev_tag_loan.ts";
 import { company, COMPANY, expense, EXPENSE, memoryStore, PROJECT, projects, txnRow } from "./jev_tag_test_support.ts";
 
@@ -296,17 +296,38 @@ Deno.test("below the evidence floor, or with no exact loan match, nothing is spl
     );
     assertEquals(store.loanWrites.length, 0);
   }
-  assert(LOAN_EVIDENCE_FLOOR < 0.9);
 });
 
-Deno.test("an owner threshold below the floor still lets a loan pick at that threshold through", async () => {
+Deno.test("a spread answer still writes nothing in shadow, on an owner-set line or on a refund", async () => {
+  const cases: Array<[string, Parameters<typeof company>[0]]> = [
+    ["shadow", { mode: "shadow", expenses: [loanLine()] }],
+    ["owner set the line", { expenses: [loanLine({ userAssigned: true })] }],
+    ["owner set the category", { expenses: [loanLine({ categoryAssigned: true })] }],
+    ["a refund", { expenses: [loanLine({ amountGross: 81946 })] }],
+  ];
+  for (const [name, overrides] of cases) {
+    const store = memoryStore();
+    await tagWork(
+      [company({ categories: partCategories, loans: [loan()], ...overrides })],
+      store,
+      () => Promise.resolve({ model: JEV_MODEL, answers: spreadAnswers(0.66, 0.11, 0.19), usage: null }),
+      "jev-test-key",
+    );
+    assertEquals(store.loanWrites.length, 0, name);
+    assertEquals(store.writes.length, 0, name);
+  }
+});
+
+Deno.test("a plain pick with the loan parts together at the floor still splits on an exact match", async () => {
   const store = memoryStore();
+  // Plain 0.45 is the pick; principal 0.3 and interest 0.25 make 0.55 on the loan.
   await tagWork(
-    [company({ threshold: 0.4, categories: loanCategories, loans: [loan()], expenses: [loanLine()] })],
+    [company({ categories: partCategories, loans: [loan()], expenses: [loanLine()] })],
     store,
-    () => Promise.resolve({ model: JEV_MODEL, answers: loanAnswers(0.45), usage: null }),
+    () => Promise.resolve({ model: JEV_MODEL, answers: spreadAnswers(0.3, 0.25, 0.45), usage: null }),
     "jev-test-key",
   );
   assertEquals(store.loanWrites.length, 1);
-  assertEquals(store.loanWrites[0].confidence, 0.45);
+  assertEquals(store.loanWrites[0].confidence, 0.55);
+  assertEquals(store.writes.length, 0, "the plain pick is under the threshold, so no whole-line category either");
 });
