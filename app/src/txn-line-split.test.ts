@@ -1,7 +1,8 @@
 import type { TransactionDetail } from "@flow/shared";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { lineSplitOf, seedLineSplit, seededLineSplitKey } from "./txn-line-split";
+import { lineSplitQueryKey } from "./line-split";
+import { lineSplitOf, seedLineSplit } from "./txn-line-split";
 
 type Detail = NonNullable<TransactionDetail>;
 
@@ -64,30 +65,30 @@ describe("seeding the editor's read (FLOW-1377)", () => {
   it("fills [line-split, id] with the answer's split, stamped with the answer's time", () => {
     const client = new QueryClient();
     seedLineSplit(client, detail({ line_split: twoParts }), 5_000);
-    const state = client.getQueryState(seededLineSplitKey("t1"));
+    const state = client.getQueryState(lineSplitQueryKey("t1"));
     expect(state?.dataUpdatedAt).toBe(5_000);
-    expect(client.getQueryData<{ parts: unknown[] }>(seededLineSplitKey("t1"))?.parts).toHaveLength(2);
+    expect(client.getQueryData<{ parts: unknown[] }>(lineSplitQueryKey("t1"))?.parts).toHaveLength(2);
   });
 
   it("seeds an empty read for an unsplit line, so the editor has nothing to ask", () => {
     const client = new QueryClient();
     seedLineSplit(client, detail(), 5_000);
-    expect(client.getQueryData<{ parts: unknown[] }>(seededLineSplitKey("t1"))?.parts).toEqual([]);
+    expect(client.getQueryData<{ parts: unknown[] }>(lineSplitQueryKey("t1"))?.parts).toEqual([]);
   });
 
   it("seeds nothing when the parts are unknown", () => {
     const client = new QueryClient();
     seedLineSplit(client, detail({ line_split: null }), 5_000);
-    expect(client.getQueryData(seededLineSplitKey("t1"))).toBeUndefined();
+    expect(client.getQueryData(lineSplitQueryKey("t1"))).toBeUndefined();
   });
 
   it("leaves a real read that arrived at that time or later alone, and replaces an older one", () => {
     const client = new QueryClient();
     const real = { currency: "ILS", lineMinor: 1n, parts: [], partsMatch: true };
-    client.setQueryData(seededLineSplitKey("t1"), real, { updatedAt: 9_000 });
+    client.setQueryData(lineSplitQueryKey("t1"), real, { updatedAt: 9_000 });
     seedLineSplit(client, detail({ line_split: twoParts }), 9_000);
-    expect(client.getQueryData(seededLineSplitKey("t1"))).toBe(real);
+    expect(client.getQueryData(lineSplitQueryKey("t1"))).toBe(real);
     seedLineSplit(client, detail({ line_split: twoParts }), 9_001);
-    expect(client.getQueryData<{ parts: unknown[] }>(seededLineSplitKey("t1"))?.parts).toHaveLength(2);
+    expect(client.getQueryData<{ parts: unknown[] }>(lineSplitQueryKey("t1"))?.parts).toHaveLength(2);
   });
 });

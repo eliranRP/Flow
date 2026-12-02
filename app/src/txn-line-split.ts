@@ -1,17 +1,12 @@
 import type { TransactionDetail } from "@flow/shared";
 import type { QueryClient } from "@tanstack/react-query";
-import { parseLineSplit, type LineSplitRead } from "./line-split";
+import { lineSplitQueryKey, parseLineSplit, type LineSplitRead } from "./line-split";
 
 /**
  * FLOW-1377 (the owner's pick, 2026-12-02): a split line's parts come in `get_transaction`'s answer
  * (`line_split`), so the transaction page draws them with the card and the split editor opens with no
  * `get_line_split` read of its own. This module turns that answer into the `LineSplitRead` both read.
  */
-
-/** `useLineSplitQuery`'s key (screens/line-split.tsx), kept here so the Home entry does not import the screen. A test pins the two together. */
-export function seededLineSplitKey(transactionId: string) {
-  return ["line-split", transactionId] as const;
-}
 
 /**
  * The line's split as `get_transaction` answered it. A line with no `line_split` has no split parts: the
@@ -44,7 +39,7 @@ export function lineSplitOf(txn: NonNullable<TransactionDetail>): LineSplitRead 
 export function seedLineSplit(client: QueryClient, txn: NonNullable<TransactionDetail>, answeredAt: number): void {
   const read = lineSplitOf(txn);
   if (read == null) return;
-  const key = seededLineSplitKey(txn.id);
+  const key = lineSplitQueryKey(txn.id);
   const state = client.getQueryState(key);
   if (state?.data !== undefined && state.dataUpdatedAt >= answeredAt) return;
   client.setQueryData(key, read, { updatedAt: answeredAt });

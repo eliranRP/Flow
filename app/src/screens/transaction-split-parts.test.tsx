@@ -7,8 +7,8 @@ import { createQueryClient } from "../query-client";
 import { ToastProvider } from "../ui/toast";
 import { BooksProvider } from "../use-books";
 import { TransactionScreen } from "./flow-screens";
-import { LineSplitScreen, lineSplitQueryKey } from "./line-split";
-import { seededLineSplitKey } from "../txn-line-split";
+import { lineSplitQueryKey } from "../line-split";
+import { LineSplitScreen } from "./line-split";
 
 /**
  * FLOW-1377 (the owner's pick, 2026-12-02): a split line's parts come in get_transaction's answer. The live
@@ -180,10 +180,6 @@ afterEach(() => {
 });
 
 describe("a split line's parts come with the transaction (FLOW-1377)", () => {
-  it("seeds the split editor's key under the one the editor reads", () => {
-    expect(seededLineSplitKey("t1")).toEqual(lineSplitQueryKey("t1"));
-  });
-
   it("sends one get_transaction and no get_line_split for a split line, and draws the parts with the card", async () => {
     server.parts.set("t1", [herzPart, restPart]);
     showPage("/transactions/t1");
