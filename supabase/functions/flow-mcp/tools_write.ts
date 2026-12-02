@@ -4,6 +4,7 @@
 import { ACCOUNT_WRITES, accountWrite } from "./tools_accounts.ts";
 import { INVESTMENT_KEYS, setProjectInvestmentSchema } from "./tools_investment_schema.ts";
 import { AUDIT_WRITES, auditWrite } from "./tools_audit.ts";
+import { DEPRECIATION_WRITES, depreciationWrite } from "./tools_depreciation.ts";
 import { PREPAID_WRITES, prepaidWrite } from "./tools_prepaid.ts";
 import {
   argsOf,
@@ -114,6 +115,7 @@ export async function callWrite(
     return projectForecastWrite(name as typeof PROJECT_FORECAST_WRITES[number], args, rpc);
   }
   if ((ACCOUNT_WRITES as readonly string[]).includes(name)) return accountWrite(name as typeof ACCOUNT_WRITES[number], args, rpc);
+  if ((DEPRECIATION_WRITES as readonly string[]).includes(name)) return depreciationWrite(name as typeof DEPRECIATION_WRITES[number], args, rpc);
   if ((AUDIT_WRITES as readonly string[]).includes(name)) return auditWrite(name as typeof AUDIT_WRITES[number], args, rpc);
   if ((PREPAID_WRITES as readonly string[]).includes(name)) return prepaidWrite(name as typeof PREPAID_WRITES[number], args, rpc);
   if ((BANK_WRITES as readonly string[]).includes(name)) return bankWrite(name as typeof BANK_WRITES[number], args, rpc);

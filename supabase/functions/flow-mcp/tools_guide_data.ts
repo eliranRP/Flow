@@ -70,6 +70,10 @@ export const TOOL_GROUPS: GuideGroup[] = [
     ],
   },
   {
+    id: "depreciation", title: "Fixed assets and depreciation", summary: "Depreciate buildings, improvements and equipment by the US tax schedules, posted monthly.",
+    tools: ["create_fixed_asset", "update_fixed_asset", "dispose_fixed_asset", "delete_fixed_asset", "list_fixed_assets", "get_fixed_asset"],
+  },
+  {
     id: "audit", title: "Audit trail", summary: "Who changed what and when, with the values before and after, and reversals.",
     tools: ["get_audit_log", "get_record_history", "verify_audit_trail", "get_changes_after_close", "reverse_journal_entry"],
   },

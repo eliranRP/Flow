@@ -192,6 +192,13 @@ insert into pg_allowed (sig) values
     ('mcp_verify_audit_trail()'),
     ('mcp_changes_after_close(integer,integer)'),
     ('mcp_reverse_journal_entry(text,uuid,date,text)'),
+    -- FLOW-1385: fixed assets.
+    ('mcp_create_fixed_asset(text,text,text,date,bigint,uuid,bigint,bigint,numeric,uuid,bigint,date,text,text)'),
+    ('mcp_update_fixed_asset(text,uuid,jsonb)'),
+    ('mcp_dispose_fixed_asset(text,uuid,date,text,bigint)'),
+    ('mcp_delete_fixed_asset(text,uuid)'),
+    ('mcp_list_fixed_assets(text,uuid)'),
+    ('mcp_get_fixed_asset(uuid)'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),

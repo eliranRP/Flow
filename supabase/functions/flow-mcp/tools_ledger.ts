@@ -8,10 +8,11 @@
 // (mcp_journal_entry_history). Any member reads them.
 import { EXPORT_ALLOWED, exportReport, pnlProblem } from "./tools_export.ts";
 import { AUDIT_ALLOWED, AUDIT_READS, auditRead } from "./tools_audit.ts";
+import { DEPRECIATION_ALLOWED, DEPRECIATION_READS, depreciationRead } from "./tools_depreciation.ts";
 import { PREPAID_ALLOWED, PREPAID_READS, prepaidRead } from "./tools_prepaid.ts";
 import { DATE, fail, isCalendarDate, limitOf, offsetOf, ok, READ_REFUSED, type ToolResult, type ToolRpc, UUID } from "./tools_args.ts";
 
-export const LEDGER_READS = ["list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", ...PREPAID_READS, ...AUDIT_READS] as const;
+export const LEDGER_READS = ["list_accounts", "get_line_legs", "get_journal_entry_history", "get_account_balances", "get_balance_sheet", "get_account_lines", "get_pnl_statement", "export_report", ...PREPAID_READS, ...AUDIT_READS, ...DEPRECIATION_READS] as const;
 
 /** The reads' and the account writes' argument allow-list, merged into ALLOWED in tools_schemas.ts. */
 export const LEDGER_ALLOWED: Record<string, Set<string>> = {
@@ -30,6 +31,7 @@ export const LEDGER_ALLOWED: Record<string, Set<string>> = {
   merge_account: new Set(["idempotency_key", "from_account_id", "into_account_id"]),
   ...PREPAID_ALLOWED,
   ...AUDIT_ALLOWED,
+  ...DEPRECIATION_ALLOWED,
   ...EXPORT_ALLOWED,
 };
 
@@ -44,6 +46,7 @@ export async function ledgerRead(
 ): Promise<ToolResult> {
   if (name === "list_prepaid_schedules" || name === "get_prepaid_schedule") return prepaidRead(name, args, rpc);
   if ((AUDIT_READS as readonly string[]).includes(name)) return auditRead(name as typeof AUDIT_READS[number], args, rpc);
+  if ((DEPRECIATION_READS as readonly string[]).includes(name)) return depreciationRead(name as typeof DEPRECIATION_READS[number], args, rpc);
   if (name === "list_accounts") {
     const archived = args.include_archived;
     if (archived !== undefined && typeof archived !== "boolean") return fail("validation", "include_archived: true or false");
