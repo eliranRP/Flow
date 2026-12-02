@@ -929,6 +929,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1354"></a>[FLOW-1354](tasks/FLOW-1354.md) | Perf: search and the other reads still without a signal leave the read queue when nobody waits | SMALL (perf) |
 | <a id="flow-1355"></a>[FLOW-1355](tasks/FLOW-1355.md) | Perf: an undo that puts back an end date is one write, not two or three | SMALL (perf) |
 | <a id="flow-1356"></a>[FLOW-1356](tasks/FLOW-1356.md) | CI: the pr check runs the script tests that main's core check runs | SMALL (CI) |
+| <a id="flow-1379"></a>[FLOW-1379](tasks/FLOW-1379.md) | CI: the month totals speed test's first page pays a cold cost on the runner | SMALL (CI, investigate first) |
+| <a id="flow-1381"></a>[FLOW-1381](tasks/FLOW-1381.md) | The screen sweep says why a visit drew nothing | SMALL (tooling) |
 | <a id="flow-1357"></a>[FLOW-1357](tasks/FLOW-1357.md) | CI: a timed-out test database start leaves no container behind for the next attempt | SMALL (CI) |
 | <a id="flow-1358"></a>[FLOW-1358](tasks/FLOW-1358.md) | CI: the control sweep waits for the route's screen, not two equal reads, before listing its controls | SMALL (CI, test) |
 | <a id="flow-1359"></a>[FLOW-1359](tasks/FLOW-1359.md) | Perf tooling: the sweep names its requests, and four small guard gaps from the 11-28 reviews | SMALL (tooling, tests) |
@@ -945,6 +947,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1373"></a>[FLOW-1373](tasks/FLOW-1373.md) | After a split is saved the line shows the old split until its refetch answers | PLAN FIRST |
 | <a id="flow-1374"></a>[FLOW-1374](tasks/FLOW-1374.md) | A split part's memo shows somewhere outside the editor | PLAN FIRST |
 | <a id="flow-1375"></a>[FLOW-1375](tasks/FLOW-1375.md) | A split saved while its refetch fails says the figures may be out of date | SMALL UI |
+| <a id="flow-1377"></a>[FLOW-1377](tasks/FLOW-1377.md) | A split line's parts arrive with the transaction, so they no longer push the page down | MEDIUM (perf, user-visible: the owner's go) |
+| <a id="flow-1380"></a>[FLOW-1380](tasks/FLOW-1380.md) | A split save waits for the split and the line, not the company figures | SMALL (perf; touches the owner's FLOW-1373 pick, so the owner's go) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
