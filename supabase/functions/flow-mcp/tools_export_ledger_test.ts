@@ -198,6 +198,21 @@ Deno.test("one account: an unknown account is not_found; a currency with only an
   assertEquals(report.grids.map((g) => [g.currency, g.rows[0].amounts_minor]), [["EUR", [null, null, 700]]]);
 });
 
+Deno.test("an unbalanced trial balance and a cash flow that does not reconcile say so", async () => {
+  const trialBody = structuredClone(ANSWERS.mcp_trial_balance) as { currencies: { balanced: boolean }[] };
+  trialBody.currencies[0].balanced = false;
+  const cashBody = structuredClone(ANSWERS.mcp_cash_flow_statement) as { currencies: { reconciles: boolean }[] };
+  cashBody.currencies[0].reconciles = false;
+  const { rpc: call } = rpcOf((name) => ({
+    status: 200,
+    json: name === "mcp_trial_balance" ? trialBody : name === "mcp_cash_flow_statement" ? cashBody : ANSWERS[name] ?? null,
+  }));
+  const trial = jsonOf(await exportReport({ kind: "trial_balance", format: "json", as_of: "2026-06-30" }, call, NOW)).reports[0];
+  assertEquals(trial.grids[0].notes, ["החובה והזכות אינם שווים."]);
+  const cash = jsonOf(await exportReport({ kind: "cash_flow", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW)).reports[0];
+  assertEquals(cash.grids[0].notes, ["השינוי אינו מתאים לשינוי בחשבונות הבנק."]);
+});
+
 Deno.test("as_of and year default to today's date, as the P&L's do", async () => {
   const { calls, rpc: call } = rpc();
   await exportReport({ kind: "trial_balance", format: "json" }, call, NOW);

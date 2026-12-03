@@ -147,6 +147,83 @@ Deno.test("get_expense reads a split line's parts from get_transaction, with no 
   }
 });
 
+Deno.test("get_expense keeps a carried split's mismatch and moves the old shares aside (FLOW-1393)", async () => {
+  // Production sends line_split on get_transaction. The parts replace the percent shares from before the
+  // split, a mismatch stays a mismatch, and a missing currency is ILS. The parts are not read again.
+  const parts = [
+    { category_id: CATEGORY, amount_minor: 10000 },
+    { category_id: CATEGORY, amount_minor: 40000, rest: true },
+  ];
+  const share = { project_id: PROJECT, percent: 100 };
+  const seen: string[] = [];
+  const rpc = (name: string) => {
+    seen.push(name);
+    return Promise.resolve(
+      name === "get_transaction"
+        ? { status: 200, json: { id: TXN, direction: "expense", amount_net: -50000, allocations: [share], line_split: { parts, parts_match: false }, loan_split: null } }
+        : name === "get_line_meta"
+        ? { status: 200, json: [] }
+        : { status: 500, json: null },
+    );
+  };
+  const res = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);
+  assertEquals(res.isError, false);
+  assertEquals(seen.includes("get_line_split"), false);
+  if (res.structuredContent.ok) {
+    const data = res.structuredContent.data as { allocations: unknown; allocations_superseded: unknown; line_split: unknown };
+    assertEquals(data.allocations, []);
+    assertEquals(data.allocations_superseded, [share]);
+    assertEquals(data.line_split, { parts, currency: "ILS", line_minor: 50000, parts_match: false });
+  }
+});
+
+Deno.test("get_expense refuses when the fallback parts read fails, so a split line never looks whole (FLOW-1393)", async () => {
+  // No line_split key: the parts still come from get_line_split. A refused read fails the expense. The loan
+  // split is already on the row, so only the parts read can be what refused.
+  const seen: string[] = [];
+  const rpc = (name: string) => {
+    seen.push(name);
+    return Promise.resolve(
+      name === "get_transaction"
+        ? { status: 200, json: { id: TXN, direction: "expense", amount_net: -50000, loan_split: null } }
+        : name === "get_line_meta"
+        ? { status: 200, json: [] }
+        : { status: 500, json: null },
+    );
+  };
+  const res = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);
+  assertEquals(res.isError, true);
+  if (!res.structuredContent.ok) assertEquals(res.structuredContent.error.code, "refused");
+  assertEquals(seen.includes("get_line_split"), true);
+  assertEquals(seen.includes("get_loan_split"), false);
+});
+
+Deno.test("get_expense leaves an unreadable line_split as null and does not read the parts again (FLOW-1393)", async () => {
+  // The key is present and null (the split could not be read). That is not a missing key, so get_line_split
+  // is not called, and the old shares stay: they are moved aside only when parts were actually read.
+  const share = { project_id: PROJECT, percent: 100 };
+  const seen: string[] = [];
+  const rpc = (name: string) => {
+    seen.push(name);
+    return Promise.resolve(
+      name === "get_transaction"
+        ? { status: 200, json: { id: TXN, direction: "expense", amount_net: -50000, allocations: [share], line_split: null, loan_split: null } }
+        : name === "get_line_meta"
+        ? { status: 200, json: [] }
+        : { status: 500, json: null },
+    );
+  };
+  const res = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);
+  assertEquals(res.isError, false);
+  assertEquals(seen.includes("get_line_split"), false);
+  if (res.structuredContent.ok) {
+    const data = res.structuredContent.data as { line_split: unknown; allocations: unknown };
+    assertEquals(data.line_split, null);
+    assertEquals(data.allocations, [share]);
+    assertEquals("allocations_superseded" in data, false);
+  }
+});
+
 Deno.test("get_expense reads an unsplit line's parts with get_line_split, and adds no line_split (FLOW-1393)", async () => {
   // An unsplit line has no line_split key in get_transaction, so the parts are read as before.
   const seen: string[] = [];
