@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRIORITY_HEADER } from "../lib/read-cap";
@@ -60,8 +60,10 @@ const cash = {
   ],
 };
 
-function dashboard(reviewCount: number) {
+/** `openInvoices`: FLOW-1392's flag, set only for a company whose list_unpaid answers a row (the key is absent otherwise). */
+function dashboard(reviewCount: number, openInvoices = false) {
   return {
+    ...(openInvoices ? { has_open_imported_invoices: true } : {}),
     company_id: "co",
     name: "חברה לדוגמה",
     vat_registered: true,
@@ -153,7 +155,7 @@ describe("Home's forecast row (FLOW-1008)", () => {
 
 // FLOW-1353 (owner, 2026-11-29: "Start them at boot, measure"; was FLOW-1019's wait for first paint): the forecast starts at mount. FLOW-1362: so do the lines, in the books currency (no p_currency), without waiting for cash_months.
 describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
-  it("reads list_unpaid once, starts the forecast and the month lines at mount, each once, and not the overrides or currency month_forecast returns (FLOW-1362)", async () => {
+  it("sends no list_unpaid for a company without imported invoices (FLOW-1392), starts the forecast and the month lines at mount, each once, and not the overrides or currency month_forecast returns (FLOW-1362)", async () => {
     let releaseCash: () => void = () => undefined;
     const cashHeld = new Promise<void>((resolve) => { releaseCash = resolve; });
     rpc.impl = (name) => {
@@ -163,7 +165,7 @@ describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
-    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(true); });
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "get_dashboard")).toBe(true); });
     // Home's figures are not drawn yet. FLOW-1353: the forecast is already out (it needs only the month); FLOW-1362: so are the lines (the books currency is the server's default).
     await waitFor(() => { expect(rpc.calls.some((c) => c.name === "month_forecast")).toBe(true); });
     await waitFor(() => { expect(rpc.calls.filter((c) => c.name === "cash_month_lines")).toHaveLength(2); });
@@ -179,16 +181,72 @@ describe("Home's cold load (FLOW-1019, FLOW-1353)", () => {
       { p_month: `${current}-01`, p_side: "in", p_limit: 20, p_offset: 0 },
       { p_month: `${current}-01`, p_side: "out", p_limit: 20, p_offset: 0 },
     ]);
-    expect(rpc.calls.filter((c) => c.name === "list_unpaid")).toHaveLength(1);
+    // FLOW-1392: the dashboard carries no has_open_imported_invoices, so the list that only imported invoices fill is not asked for.
+    expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(false);
+    expect(screen.queryByRole("link", { name: /חשבוני(ת|ות) פתוח/ })).toBeNull();
     // FLOW-1056: next month's forecast is read on next month only.
     expect(rpc.calls.some((c) => c.name === "company_next_month_inputs")).toBe(false);
+  });
+});
+
+// FLOW-1392: a company whose get_dashboard says it has open imported invoices reads list_unpaid (once, behind the dashboard) and Home draws
+// its unpaid row as it always did; a company without the flag sends no list_unpaid and draws no unpaid row.
+describe("Home's unpaid row (FLOW-1392)", () => {
+  const invoice = (id: string, gross: number, extra: Record<string, unknown> = {}) => ({
+    id, description: `Invoice ${id}`, doc_date: "2026-10-01", project_name: null, customer_name: "Example Client",
+    open_gross_agorot: gross, open_net_agorot: gross, currency: "ILS", direction: "income", ...extra,
+  });
+  const answers = (openInvoices: boolean, rows: unknown[]) => (name: string) => {
+    if (name === "cash_months") return Promise.resolve({ data: cash, error: null });
+    if (name === "get_dashboard") return Promise.resolve({ data: dashboard(0, openInvoices), error: null });
+    if (name === "list_unpaid") return Promise.resolve({ data: rows, error: null });
+    if (name === "missing_bills" || name === "list_missing_bills" || name === "recurring_schedule" || name === "list_jev_bookings") return Promise.resolve({ data: [], error: null });
+    if (name === "count_transfer_matches") return Promise.resolve({ data: 0, error: null });
+    return Promise.resolve({ data: null, error: null });
+  };
+
+  it("with the flag on, reads list_unpaid once and draws the open count as before (a marked-paid row is out of it, a second currency's invoice is in)", async () => {
+    rpc.impl = answers(true, [invoice("a", 2_000_000), invoice("b", 340_000), invoice("c", 100_000, { marked_paid_at: "2026-10-05T00:00:00Z" }), invoice("d", 90_000, { currency: "USD" })]);
+    renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
+    const link = await screen.findByRole("link", { name: /^3 חשבוניות פתוחות/ });
+    expect(link).toHaveAttribute("href", "/unpaid");
+    expect(rpc.calls.filter((c) => c.name === "list_unpaid")).toHaveLength(1);
+  });
+
+  it("with the flag on and one ILS invoice, draws the single-invoice row with its amount", async () => {
+    rpc.impl = answers(true, [invoice("a", 2_340_000)]);
+    renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
+    expect(await screen.findByRole("link", { name: /^חשבונית פתוחה אחת · ₪23,400/ })).toHaveAttribute("href", "/unpaid");
+    expect(rpc.calls.filter((c) => c.name === "list_unpaid")).toHaveLength(1);
+  });
+
+  it("with the flag off, does not draw a kept unpaid answer (the company no longer has an open imported invoice)", async () => {
+    rpc.impl = answers(false, []);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["unpaid", "off"], [invoice("a", 2_340_000)]);
+    renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/", client });
+    await screen.findByText("תזרים · עד היום");
+    await waitFor(() => { expect(rpc.calls.some((c) => c.name === "get_dashboard")).toBe(true); });
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    expect(screen.queryByRole("link", { name: /חשבוני(ת|ות) פתוח/ })).toBeNull();
+    expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(false);
+  });
+
+  it("with the flag off, sends no list_unpaid and draws no unpaid row, whatever the list would hold", async () => {
+    rpc.impl = answers(false, [invoice("a", 2_340_000)]);
+    renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
+    await screen.findByText("תזרים · עד היום");
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    expect(rpc.calls.some((c) => c.name === "get_dashboard")).toBe(true);
+    expect(rpc.calls.some((c) => c.name === "list_unpaid")).toBe(false);
+    expect(screen.queryByRole("link", { name: /חשבוני(ת|ות) פתוח/ })).toBeNull();
   });
 });
 
 // FLOW-1346 (owner, 2026-11-28): the attention counts start at mount as before; cash_years waits for first paint; the
 // forecast and the month's two line lists (first view) are marked priority, so the cap sends them ahead of the queued counts.
 // FLOW-1353 (owner, 2026-11-29): the forecast starts at mount; only cash_years waits for the figures. FLOW-1362: the lists start at mount too.
-const ATTENTION_COUNTS = ["list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_unpaid"];
+const ATTENTION_COUNTS = ["list_jev_bookings", "recurring_changes", "count_transfer_matches", "count_utility_refunds"];
 
 describe("Home's cold read order (FLOW-1346, FLOW-1353)", () => {
   it("starts the counts, the forecast and the lists at mount, cash_years after the figures draw, and marks the forecast and the lines priority", async () => {
@@ -207,6 +265,8 @@ describe("Home's cold read order (FLOW-1346, FLOW-1353)", () => {
     await waitFor(() => { expect(names()).toEqual(expect.arrayContaining([...ATTENTION_COUNTS, "missing_bills", "month_forecast"])); });
     await waitFor(() => { expect(names().filter((name) => name === "cash_month_lines")).toHaveLength(2); });
     expect(names()).not.toContain("cash_years");
+    // FLOW-1392: and no list_unpaid, the dashboard says this company has no imported invoice.
+    expect(names()).not.toContain("list_unpaid");
     // FLOW-1362: the overrides and the currency come with month_forecast, so a cold Home sends neither read.
     for (const name of ["forecast_overrides_for", "mcp_company_loan_currency"]) expect(names()).not.toContain(name);
     releaseCash();
