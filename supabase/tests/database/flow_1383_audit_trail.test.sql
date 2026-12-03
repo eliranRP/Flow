@@ -137,13 +137,13 @@ select is(
   'encrypted keys, nonces and idempotency keys are dropped before logging'
 );
 select ok(
-  exists (select 1 from pg_trigger where tgname = 'legs_audit' and tgrelid = 'public.legs'::regclass),
-  'legs are audited'
+  (select count(*) = 3 from pg_trigger where tgname in ('legs_audit_insert', 'legs_audit_update', 'legs_audit_delete') and tgrelid = 'public.legs'::regclass),
+  'legs are audited (FLOW-1394: one trigger per event, each running only for a part a person writes)'
 );
 select ok(
-  (select count(*) = 28 from pg_trigger t
+  (select count(*) = 30 from pg_trigger t
    where t.tgname in (
-     'accounts_audit', 'legs_audit', 'journal_entries_audit', 'journal_counter_legs_audit', 'loans_audit',
+     'accounts_audit', 'legs_audit_insert', 'legs_audit_update', 'legs_audit_delete', 'journal_entries_audit', 'journal_counter_legs_audit', 'loans_audit',
      'loan_rates_audit', 'loan_category_switches_audit', 'loan_schedule_meta_audit', 'loan_schedule_rows_audit',
      'prepaid_schedules_audit', 'prepaid_rows_audit', 'prepaid_refunds_audit', 'transaction_files_audit',
      'transaction_notes_audit', 'invoice_paid_marks_audit', 'invoice_payment_links_audit',
