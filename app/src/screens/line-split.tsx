@@ -73,7 +73,7 @@ export function liveLineSplitApi(transactionId: string): LineSplitApi {
     save: async (parts) => {
       const supabase = getSupabase();
       if (!supabase) throw new Error("supabase");
-      // A real save returns parts without percent or rest; the screen re-reads get_line_split.
+      // A real save returns parts without percent or rest; the screen re-reads the transaction, whose answer seeds the split.
       assertNoError(await supabase.rpc("save_line_split", { p_transaction_id: transactionId, p_parts: parts }));
     },
     // The whole line on one project: it becomes that project's own cost and its shared review closes.
@@ -133,7 +133,11 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
   const txn = useTransactionQuery(live ? transactionId : "");
   const categories = useCategoriesQuery(live);
   const dashboard = useDashboardQuery(live);
-  const split = useLineSplitQuery(transactionId, live);
+  // FLOW-1393: get_transaction's answer seeds the split (txn-line-split.ts), so the editor reads it only when no seed
+  // arrived. It waits for the transaction read, which the editor waits for anyway, so the first view is never later.
+  const queryClient = useQueryClient();
+  const txnSeeded = txn.isSuccess && queryClient.getQueryState(lineSplitQueryKey(transactionId))?.data !== undefined;
+  const split = useLineSplitQuery(transactionId, live && txn.isSuccess && !txnSeeded);
   const loan = useQuery({
     queryKey: ["line-split-loan", transactionId],
     enabled: live && preview === "off" && transactionId !== "",
