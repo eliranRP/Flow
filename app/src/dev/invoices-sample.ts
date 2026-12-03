@@ -72,6 +72,5 @@ export function invoicesSummary(): UnpaidSummary {
   return {
     paid_agorot: 2_700_000n,
     issued_since: issuedSince,
-    last_sync_at: new Date(Date.now() - 12 * 60_000).toISOString(),
   };
 }

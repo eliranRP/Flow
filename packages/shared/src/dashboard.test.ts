@@ -295,6 +295,12 @@ describe("project groups (FLOW-406)", () => {
     expect(parsed.projects[0]?.group_id).toBeUndefined();
   });
 
+  it("reads has_open_imported_invoices when set, and leaves it undefined when absent or not a boolean (FLOW-1392)", () => {
+    expect(dashboardSchema.parse({ ...dashboard, projects: [], has_open_imported_invoices: true }).has_open_imported_invoices).toBe(true);
+    expect(dashboardSchema.parse({ ...dashboard, projects: [] }).has_open_imported_invoices).toBeUndefined();
+    expect(dashboardSchema.parse({ ...dashboard, projects: [], has_open_imported_invoices: "yes" }).has_open_imported_invoices).toBeUndefined();
+  });
+
   it("reads one group with its projects", () => {
     const parsed = projectGroupDetailSchema.parse({ ...group, basis: "cash", from: null, to: null, projects: [row] });
     expect(parsed.projects[0]?.id).toBe("p");
@@ -326,6 +332,11 @@ describe("mercuryStatusSchema", () => {
       skip_account_ids: null,
     };
     expect(Object.keys(mercuryStatusSchema.shape).sort()).toEqual(Object.keys(row).sort());
+  });
+
+  it("names Mercury as the only provider (SUMIT is gone, FLOW-1384)", () => {
+    expect(mercuryStatusSchema.shape.provider.safeParse("mercury").success).toBe(true);
+    expect(mercuryStatusSchema.shape.provider.safeParse("sumit").success).toBe(false);
   });
 });
 

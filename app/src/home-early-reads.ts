@@ -13,6 +13,7 @@ import { liveTeamApi } from "./team-api";
 import { myCompaniesQueryOptions } from "./team-queries";
 import { transferMatchCountQueryOptions } from "./transfer-match-count";
 import { israelToday } from "./ui/date-math";
+import { unpaidMayBeOpen } from "./unpaid";
 import { dashboardQueryOptions, unpaidQueryOptions } from "./use-books";
 import { cashLinesQueryOptions, cashMonthsQueryOptions, HOME_LINES_PAGE } from "./use-cash";
 import { cashToDayQueryOptions } from "./use-cash-to-day";
@@ -41,6 +42,9 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * role (`list_my_companies` is what answers it, and it starts here). `cash_years` (the month picker's earliest month) stays after
  * first paint (FLOW-1346), and the weekly summary card is its own chunk.
  *
+ * FLOW-1392: `list_unpaid` is not one of them for a company without imported invoices: it starts only when get_dashboard's answer carries
+ * `has_open_imported_invoices` (Home's hook waits for the same flag), so a company without any sends 15 boot requests, not 16.
+ *
  * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
  * FLOW-1376: a phone with no saved company starts the same full set in the same order (the FLOW-1367 two-read branch saved no request: HomeScreen's
  * own hooks sent the rest at mount, before the setup redirect, so it only delayed the boot for a new phone).
@@ -60,7 +64,8 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       start(client.query({ ...companies, queryFn: async () => { await readyClient(); return companies.queryFn(); } }));
     };
     start(client.query(cashMonthsQueryOptions("off", CASH_MONTHS)));
-    start(client.query(dashboardQueryOptions("off", defaultPeriod())));
+    const dashboard = client.query(dashboardQueryOptions("off", defaultPeriod()));
+    start(dashboard);
     // Another month (`?month=`) is not the forecast's or the lists' current one: Home reads those itself.
     const today = israelToday();
     const current = today.slice(0, 7);
@@ -78,7 +83,8 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     // Its key names the session's user: a session that carries none (it is not the shape the auth client returns) is left to Home's own read.
     if (userId != null) startCompanies(userId);
     // FLOW-1364: the attention reads, behind the figures, the priority reads and the company list (the order of the calls is the order of the requests).
-    start(client.query(unpaidQueryOptions("off")));
+    // FLOW-1392: unpaid only for a company whose dashboard says it can have some (the list is empty for any other); it starts when that answer lands.
+    start(dashboard.then((answer) => (unpaidMayBeOpen(answer) ? client.query(unpaidQueryOptions("off")) : undefined)));
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
     start(client.query(recurringChangesQueryOptions("off")));
