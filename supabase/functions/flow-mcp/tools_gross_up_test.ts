@@ -115,28 +115,57 @@ Deno.test("get_expense returns a gross_up split part with its derived effect", a
   }
 });
 
-Deno.test("get_expense answers the same line_split when get_transaction carries the parts too (FLOW-1377)", async () => {
-  // get_transaction now sends line_split {parts, parts_match} for a split line. get_expense keeps its own
-  // get_line_split read and its answer (currency and line_minor too), so the output does not change.
+Deno.test("get_expense reads a split line's parts from get_transaction, with no get_line_split (FLOW-1393)", async () => {
+  // get_transaction carries line_split {parts, parts_match} (FLOW-1377). get_expense takes it, with the line's
+  // currency and size from the same row, so the output keeps its bytes and the parts are built once.
   const parts = [
     { category_id: CATEGORY, project_id: PROJECT, project_name: "Oak", amount_minor: 10000, memo: "First half" },
     { category_id: CATEGORY, amount_minor: 40000, rest: true },
   ];
-  const read = (carries: boolean) => (name: string) =>
-    Promise.resolve(
+  const seen: string[] = [];
+  const rpc = (name: string) => {
+    seen.push(name);
+    return Promise.resolve(
       name === "get_transaction"
-        ? { status: 200, json: { id: TXN, direction: "expense", amount_net: 50000, ...(carries ? { line_split: { parts, parts_match: true } } : {}), loan_split: null } }
-        : name === "get_line_split"
-        ? { status: 200, json: { transaction_id: TXN, currency: "USD", line_minor: 50000, parts, parts_match: true } }
+        ? { status: 200, json: { id: TXN, direction: "expense", currency: "USD", amount_net: -50000, line_split: { parts, parts_match: true }, loan_split: null } }
         : name === "get_line_meta"
         ? { status: 200, json: [] }
         : { status: 500, json: null },
     );
-  const before = await callTool("get_expense", { transaction_id: TXN }, ["read"], read(false));
-  const after = await callTool("get_expense", { transaction_id: TXN }, ["read"], read(true));
-  assertEquals(after.isError, false);
-  assertEquals(after.structuredContent, before.structuredContent);
-  if (after.structuredContent.ok) {
-    assertEquals((after.structuredContent.data as { line_split: unknown }).line_split, { currency: "USD", line_minor: 50000, parts, parts_match: true });
+  };
+  const res = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);
+  assertEquals(res.isError, false);
+  assertEquals(seen.includes("get_line_split"), false);
+  assertEquals(seen.filter((name) => name === "get_transaction").length, 1);
+  if (res.structuredContent.ok) {
+    const data = res.structuredContent.data as { line_split: unknown };
+    // The bytes get_line_split gives: its keys in jsonb order, transaction_id left out.
+    assertEquals(
+      JSON.stringify(data.line_split),
+      JSON.stringify({ parts, currency: "USD", line_minor: 50000, parts_match: true }),
+    );
+  }
+});
+
+Deno.test("get_expense reads an unsplit line's parts with get_line_split, and adds no line_split (FLOW-1393)", async () => {
+  // An unsplit line has no line_split key in get_transaction, so the parts are read as before.
+  const seen: string[] = [];
+  const rpc = (name: string) => {
+    seen.push(name);
+    return Promise.resolve(
+      name === "get_transaction"
+        ? { status: 200, json: { id: TXN, direction: "expense", currency: "ILS", amount_net: -50000, loan_split: null } }
+        : name === "get_line_split"
+        ? { status: 200, json: { transaction_id: TXN, currency: "ILS", line_minor: 50000, parts: [], parts_match: true } }
+        : name === "get_line_meta"
+        ? { status: 200, json: [] }
+        : { status: 500, json: null },
+    );
+  };
+  const res = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);
+  assertEquals(res.isError, false);
+  assertEquals(seen.includes("get_line_split"), true);
+  if (res.structuredContent.ok) {
+    assertEquals((res.structuredContent.data as { line_split?: unknown }).line_split, undefined);
   }
 });

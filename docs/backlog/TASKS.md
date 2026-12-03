@@ -308,6 +308,10 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 | <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
 | <a id="flow-1391"></a>[FLOW-1391](tasks/FLOW-1391.md) | After SUMIT: the review's remaining items | BACKLOG NIT |
+| <a id="flow-1394"></a>[FLOW-1394](tasks/FLOW-1394.md) | The audit trail skips the bank sync's no-op bookkeeping | MEDIUM (perf, DB; the owner's pick) |
+| <a id="flow-1395"></a>[FLOW-1395](tasks/FLOW-1395.md) | The database keeps two weeks of pg_cron run history, not all of it | SMALL (perf, DB) |
+| <a id="flow-1396"></a>[FLOW-1396](tasks/FLOW-1396.md) | The new accounting tools read only what one answer needs | MEDIUM (perf, MCP; plan first) |
+| <a id="flow-1397"></a>[FLOW-1397](tasks/FLOW-1397.md) | A line's audit history shows edits made in place to the rows that point at it | SMALL (bug, MCP + DB; for the accounting lane) |
 
 ## Transactions and app UX
 
@@ -962,6 +966,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1375"></a>[FLOW-1375](tasks/FLOW-1375.md) | A split saved while its refetch fails says the figures may be out of date | SMALL UI |
 | <a id="flow-1377"></a>[FLOW-1377](tasks/FLOW-1377.md) | A split line's parts arrive with the transaction, so they no longer push the page down | MEDIUM (perf, user-visible: the owner's go) |
 | <a id="flow-1380"></a>[FLOW-1380](tasks/FLOW-1380.md) | A split save waits for the split and the line, not the company figures | SMALL (perf; touches the owner's FLOW-1373 pick, so the owner's go) |
+| <a id="flow-1393"></a>[FLOW-1393](tasks/FLOW-1393.md) | The split editor and get_expense reuse the parts get_transaction already carries | SMALL (perf) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
