@@ -1,5 +1,14 @@
-import type { UnpaidRow } from "@flow/shared";
+import type { Dashboard, UnpaidRow } from "@flow/shared";
 import { absAgorot } from "./agorot";
+
+/**
+ * FLOW-1392. Whether Home asks for `list_unpaid` at all. The list holds only invoices imported with an external id (the removed SUMIT sync's),
+ * so get_dashboard says when it can be non-empty (`has_open_imported_invoices`, absent otherwise): no flag, no request. An answer not in yet
+ * (undefined) asks nothing either; the flag arrives with the dashboard, which Home and its boot read already send.
+ */
+export function unpaidMayBeOpen(dashboard: Pick<Dashboard, "has_open_imported_invoices"> | undefined): boolean {
+  return dashboard?.has_open_imported_invoices === true;
+}
 
 /** FLOW-330. A row the owner marked paid waits for the sync and is out of every unpaid total. */
 export function unpaidIsMarked(row: UnpaidRow): boolean {
@@ -69,7 +78,6 @@ export type UnpaidInvoice = UnpaidRow & {
 export type UnpaidSummary = {
   paid_agorot: bigint;
   issued_since: string;
-  last_sync_at?: string | null;
 };
 
 /** FLOW-367: an open invoice older than this is in the signal colour and counted on the summary. */

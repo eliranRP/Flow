@@ -3,7 +3,7 @@ import { SyncStrip } from "../ui/sync-strip";
 import { cashHasBooks, dashboardHasBooks } from "../by-currency";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "../unpaid";
+import { unpaidMayBeOpen, unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "../unpaid";
 import { useAuth } from "../auth";
 import { cashLinesPath, cashMonthKey, cashRows, shownCashRows } from "../cash";
 import { HOME_LINES_PAGE, useCashLinesQuery, useCashMonthData, useCashMonthsQuery, useCashYearsQuery } from "../use-cash";
@@ -150,7 +150,10 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const previewing = preview !== "off";
   const cash = useCashMonthsQuery();
   const dashboard = useDashboardQuery();
-  const unpaid = useUnpaidQuery();
+  // FLOW-1392: list_unpaid holds only imported invoices (the removed SUMIT sync's), so it is read only when get_dashboard says the company has some.
+  // Without the flag the list is empty by construction: Home draws nothing for it (as it did for the empty answer), and no read is sent.
+  const unpaidWanted = unpaidMayBeOpen(dashboard.data);
+  const unpaid = useUnpaidQuery(unpaidWanted);
   // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
   const changes = useRecurringChangesQuery();
   // FLOW-941: suggested transfers between two Mercury connections, a count. A failed read hides the row.
@@ -244,7 +247,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
     }
     void cash.refetch();
     void dashboard.refetch();
-    void unpaid.refetch();
+    if (unpaidWanted) void unpaid.refetch();
   }
 
   // FLOW-517: the push's link (`?week=<Sunday>`) opens the week's summary over Home. The sheet's own
@@ -288,8 +291,10 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const data = isCurrent || isFuture ? cash.data : older.query.data;
   if (data == null) return withWeekly(<CashHomeSkeleton preview={previewing} example={example} />);
 
-  const unpaidPhase = screenPhase(preview, unpaid);
-  const unpaidGross = unpaidPhase.kind === "ready" ? unpaidOpenGross(unpaid.data ?? [], base) : 0n;
+  const unpaidPhase = screenPhase(preview, unpaidWanted ? unpaid : undefined);
+  // A kept answer for a company that no longer has an open imported invoice is not shown.
+  const unpaidRows = unpaidWanted ? unpaid.data ?? [] : [];
+  const unpaidGross = unpaidPhase.kind === "ready" ? unpaidOpenGross(unpaidRows, base) : 0n;
   const currentRow = cash.data.months.find((month) => cashMonthKey(month.month) === currentKey);
   const net = cashRows(currentRow, base).find((row) => row.currency === base)?.net_minor ?? 0n;
   const build = isCurrent ? monthForecast.data?.build ?? null : null;
@@ -337,10 +342,10 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
         pending: reviewWaiting(dashboard.data?.review_count ?? 0, jevBookings.data),
         transfers: transfers.data ?? 0,
         utilities: utilities.data,
-        unpaidCount: unpaidPhase.kind === "ready" ? unpaidOpenRows(unpaid.data ?? []).length : 0,
+        unpaidCount: unpaidPhase.kind === "ready" ? unpaidOpenRows(unpaidRows).length : 0,
         unpaidGross,
         currency: base,
-        unpaidOther: unpaidPhase.kind === "ready" ? unpaidTotals(unpaid.data ?? []).filter((total) => total.currency !== base && total.minor !== 0n) : [],
+        unpaidOther: unpaidPhase.kind === "ready" ? unpaidTotals(unpaidRows).filter((total) => total.currency !== base && total.minor !== 0n) : [],
         missingCount: late.expense,
         missingIncome: late.income,
         missingName: lateItemName(missing.data ?? [], false),
@@ -353,7 +358,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
       // A failed unpaid read, or a failed get_dashboard (the review count) once cash drew the books.
       attentionFailed={isCurrent && (unpaidPhase.kind === "error" || dashboardPhase.kind === "error")}
       onAttentionRetry={() => {
-        if (unpaidPhase.kind === "error") void unpaid.refetch();
+        if (unpaidPhase.kind === "error" && unpaidWanted) void unpaid.refetch();
         if (dashboardPhase.kind === "error") void dashboard.refetch();
       }}
       sameDay={isCurrent ? sameDay.data ?? null : null}

@@ -300,6 +300,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1361"></a>[FLOW-1361](tasks/FLOW-1361.md) | Utility refunds take a payment's matched bills off every split part of the category | BUG |
 | <a id="flow-1383"></a>[FLOW-1383](tasks/FLOW-1383.md) | A complete, tamper-evident audit trail | MCP + DB |
 | <a id="flow-1384"></a>[FLOW-1384](tasks/FLOW-1384.md) | Remove SUMIT | CLEANUP + DB |
+| <a id="flow-1392"></a>[FLOW-1392](tasks/FLOW-1392.md) | A cold Home asks for the unpaid invoices only when the company has some | SMALL (perf) |
 | <a id="flow-1385"></a>[FLOW-1385](tasks/FLOW-1385.md) | Depreciation tracking: fixed assets that post their own depreciation | MCP + DB |
 | <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |

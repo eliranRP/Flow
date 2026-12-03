@@ -103,6 +103,8 @@ export const dashboardSchema = z.object({
   by_currency: z.array(companyByCurrencyRowSchema).optional().default([]),
   /** FLOW-504 (0147). The company currency; its row comes first. Older payloads omit it. */
   base_currency: z.string().regex(/^[A-Z]{3}$/).optional().catch(undefined),
+  /** FLOW-1392. true when list_unpaid would answer a row (an imported invoice that is still open); absent otherwise, and in older payloads. */
+  has_open_imported_invoices: z.boolean().optional().catch(undefined),
 });
 
 /** FLOW-367. The bank deposit the server offers for an open invoice: the same amount and customer, not linked or dismissed. */
@@ -294,7 +296,7 @@ export const projectCategoryMonthsSchema = z.object({
 
 export const mercuryStatusSchema = z.object({
   company_id: z.string().nullable(),
-  provider: z.enum(["sumit", "mercury"]).nullable(),
+  provider: z.enum(["mercury"]).nullable(),
   connected: z.boolean(),
   last_sync_at: z.string().nullable(),
   last_error: z.string().nullable(),
