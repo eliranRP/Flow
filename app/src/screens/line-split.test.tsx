@@ -25,8 +25,8 @@ vi.mock("../use-books", async (importOriginal) => {
     useInvalidateBooks: () => {
       const invalidate = actual.useInvalidateBooks();
       return async (keys?: readonly string[]) => {
-        // FLOW-1380: the gate holds only the wait for the split and the line; the company figures refetch behind the leave.
-        if (books.gate != null && keys?.includes("line-split")) {
+        // FLOW-1393: the save waits for the transaction read alone (it seeds the split); the company figures refetch behind the leave.
+        if (books.gate != null && keys?.includes("txn")) {
           books.waiting += 1;
           await books.gate;
         }
@@ -83,21 +83,24 @@ function SplitRead({ id, load }: { id: string; load: () => Promise<{ lines: numb
 
 /**
  * FLOW-1365: the editor over an active split read; `refetches` counts the refetches a save sends it.
- * FLOW-1375: `refetchFails` makes that read's refetch reject, through the real invalidation.
+ * FLOW-1375: `txnRefetchFails` makes the active transaction read's refetch reject, the read a save awaits.
  */
-function renderWithSplitRead(fail?: Error, refetchFails = false) {
+function renderWithSplitRead(fail?: Error, txnRefetchFails = false) {
   const line = SAMPLE_EXPENSE_LINE;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["line-split", line.id], { lines: 0 });
+  client.setQueryData(["txn", "off", line.id], { id: "old" });
   const { api } = recordingApi(line, fail);
   const refetches = { count: 0 };
   const load = () => {
     refetches.count += 1;
-    return refetchFails ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve({ lines: 0 });
+    return Promise.resolve({ lines: 0 });
   };
+  const loadTxn = () => (txnRefetchFails ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve({ id: "new" }));
   renderWithProviders(
     <>
       <SplitRead id={line.id} load={load} />
+      <TxnRead id={line.id} load={loadTxn} />
       <Routes>
         <Route
           path="/transactions/:transactionId/split-category"
@@ -277,7 +280,7 @@ describe("split by category editor (FLOW-325)", () => {
     expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
   });
 
-  it("a good write whose split read fails to refetch says the figures update on the next load (FLOW-1375)", async () => {
+  it("a good write whose transaction read fails to refetch says the figures update on the next load (FLOW-1375)", async () => {
     const probe = renderWithSplitRead(undefined, true);
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
@@ -285,7 +288,47 @@ describe("split by category editor (FLOW-325)", () => {
     // The write is saved, and the toast says the figures update on the next load, not a failure.
     expect(screen.getByText("הפיצול נשמר · הנתונים יתעדכנו בטעינה הבאה")).toBeInTheDocument();
     expect(screen.queryByText("הפיצול לא נשמר")).toBeNull();
-    expect(probe.refetches.count).toBe(1);
+    // A failed transaction read has no seed to trust, and nothing more is read here: the split read is only marked stale.
+    expect(probe.refetches.count).toBe(0);
+  });
+
+  it("a save sends no split read when the transaction read carries the split (FLOW-1393)", async () => {
+    const line = SAMPLE_EXPENSE_LINE;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["line-split", line.id], { lines: 0 });
+    client.setQueryData(["txn", "off", line.id], { id: "old" });
+    const { api } = recordingApi(line);
+    const reads = { split: 0, txn: 0 };
+    // The answer seeds the split as the app's transaction query does, stamped when it answers.
+    const loadTxn = () => {
+      reads.txn += 1;
+      client.setQueryData(["line-split", line.id], { lines: 1 }, { updatedAt: Date.now() });
+      return Promise.resolve({ id: "new" });
+    };
+    renderWithProviders(
+      <>
+        <SplitRead id={line.id} load={() => Promise.resolve({ lines: 0 })} />
+        <TxnRead id={line.id} load={loadTxn} />
+        <Routes>
+          <Route
+            path="/transactions/:transactionId/split-category"
+            element={<LineSplitScreen sample={{ line, categories: SAMPLE_SPLIT_CATEGORIES, projects: SAMPLE_SPLIT_PROJECTS, api, parts: expenseParts }} />}
+          />
+          <Route path="/transactions/:transactionId" element={<p>פרטי התנועה</p>} />
+        </Routes>
+      </>,
+      { route: `/transactions/${line.id}/split-category`, client },
+    );
+    // As in renderWithSplitRead: a refetch of the split must run this read, not the screen's disabled observer's.
+    client.getQueryCache().find({ queryKey: ["line-split", line.id] })?.setOptions({ queryKey: ["line-split", line.id], queryFn: () => { reads.split += 1; return Promise.resolve({ lines: 0 }); }, retry: false });
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
+    expect(reads.txn).toBe(1);
+    expect(reads.split).toBe(0);
+    // The seeded read is marked stale, so a reader mounted later reads it again.
+    expect(client.getQueryState(["line-split", line.id])?.isInvalidated).toBe(true);
   });
 
   it("a good write whose split read refetches keeps the plain saved toast (FLOW-1375)", async () => {
@@ -748,15 +791,16 @@ describe("a shared expense from לאישור", () => {
     probe.releaseDashboard();
   });
 
-  it("approving the line says the figures update on the next load when the split read fails to refetch (FLOW-1375)", async () => {
+  it("approving the line says the figures update on the next load when the transaction read fails to refetch (FLOW-1375)", async () => {
     const line = { ...SAMPLE_EXPENSE_LINE, projectId: "p-herz", projectName: "פרויקט הרצליה", sharedReview: true };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(["line-split", line.id], { lines: 0 });
+    client.setQueryData(["txn", "off", line.id], { id: "old" });
     const api: LineSplitApi = { ...sampleSplitApi(line), approveWhole: () => Promise.resolve() };
     const load = () => Promise.reject(new Error("Failed to fetch"));
     renderWithProviders(
       <>
-        <SplitRead id={line.id} load={load} />
+        <TxnRead id={line.id} load={load} />
         <Routes>
           <Route
             path="/transactions/:transactionId/split-category"
@@ -767,8 +811,6 @@ describe("a shared expense from לאישור", () => {
       </>,
       { route: `/transactions/${line.id}/split-category`, client },
     );
-    // As in renderWithSplitRead: the refetch must run this read, not the screen's real one.
-    client.getQueryCache().find({ queryKey: ["line-split", line.id] })?.setOptions({ queryKey: ["line-split", line.id], queryFn: load, retry: false });
     fireEvent.click(await screen.findByRole("button", { name: "לאשר בלי פיצול" }));
     expect(await screen.findByText("אושר בלי פיצול · הנתונים יתעדכנו בטעינה הבאה")).toBeInTheDocument();
   });

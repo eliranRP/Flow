@@ -27,6 +27,8 @@ const server = vi.hoisted(() => ({
   saves: [] as unknown[],
   /** Holds get_transaction's answer while set, to answer it after another read. */
   gate: null as Promise<void> | null,
+  /** When set, get_transaction's line_split is unreadable (null), so the editor reads the split itself. */
+  unreadable: false,
 }));
 
 function lineAnswer(id: string) {
@@ -59,6 +61,7 @@ function lineAnswer(id: string) {
     cash_state: "in",
     pnl_fixed: false,
     ...(parts.length > 0 ? { line_split: { parts, parts_match: true } } : {}),
+    ...(server.unreadable ? { line_split: null } : {}),
   };
 }
 
@@ -180,6 +183,7 @@ beforeEach(() => {
   server.saves.length = 0;
   server.parts.clear();
   server.gate = null;
+  server.unreadable = false;
 });
 
 afterEach(() => {
@@ -264,13 +268,42 @@ describe("a split line's parts come with the transaction (FLOW-1377)", () => {
     const memo = await screen.findByRole("textbox", { name: "הערה לחלק 1" });
     fireEvent.change(memo, { target: { value: "Fixed wiring" } });
     await waitFor(() => { expect(screen.getByRole("button", { name: /^השאר,/ })).toHaveTextContent("₪3,360"); });
+    const transactionsBeforeSave = countOf("get_transaction");
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(await screen.findByText("הפיצול נשמר")).toBeInTheDocument();
     expect(server.saves).toHaveLength(1);
+    // FLOW-1393: the save's one read is the transaction, which carries the split; no get_line_split goes out.
+    expect(countOf("get_transaction") - transactionsBeforeSave).toBe(1);
+    expect(countOf("get_line_split")).toBe(0);
     // The landing page draws the saved parts, from the card read the save waited for.
     const list = await screen.findByRole("list", { name: "חלקי הפיצול" });
     expect(within(list).getByText("Fixed wiring")).toBeInTheDocument();
     expect(within(list).queryByText("Wiring")).toBeNull();
+  });
+});
+
+describe("a cold open of the split editor (FLOW-1393)", () => {
+  it("sends no get_line_split when get_transaction carries the parts", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "הערה לחלק 1" })).toHaveValue("Wiring");
+    expect(countOf("get_transaction")).toBe(1);
+    expect(countOf("get_line_split")).toBe(0);
+  });
+
+  it("sends no get_line_split for an unsplit line", async () => {
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    expect(countOf("get_line_split")).toBe(0);
+  });
+
+  it("reads the split itself when the answer's parts are unreadable", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    server.unreadable = true;
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    expect(countOf("get_line_split")).toBe(1);
   });
 });
 

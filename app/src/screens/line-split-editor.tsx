@@ -17,7 +17,6 @@ import {
   resolvePreview,
   reversalNeedsProject,
   shareOfLine,
-  lineSplitQueryKey,
   writeLineDraft,
   type LineContext,
   type LineSplitRead,
@@ -27,6 +26,7 @@ import {
   type RestDraft,
 } from "../line-split";
 import { PartMemo } from "./line-split-memo";
+import { refreshSplitAfterWrite } from "./line-split-refresh";
 import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, lineSplitCopy, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
 import { reviewFocusPath } from "../review-paths";
@@ -215,13 +215,9 @@ export function LineSplitEditor({
     goBack(fallback);
   }
 
-  // FLOW-1375: `invalidateQueries` resolves even when a refetch fails, so the split read's own state says
-  // whether the landing screen still holds the old split. The write stays a success; the toast adds a note.
-  async function refreshAfterWrite(): Promise<string> {
-    // FLOW-1380: waits for the split and the line ("txn" is get_transaction); the rest refetch behind the leave.
-    void invalidate(LINE_SPLIT_KEYS.filter((key) => key !== "line-split" && key !== "txn")).catch(() => undefined);
-    await invalidate(["line-split", "txn"]).catch(() => undefined);
-    return queryClient.getQueryState(lineSplitQueryKey(line.id))?.status === "error" ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
+  // FLOW-1393 / FLOW-1375: the save waits for the transaction read (it carries the split); see line-split-refresh.
+  function refreshAfterWrite(): Promise<string> {
+    return refreshSplitAfterWrite(queryClient, invalidate, line.id);
   }
 
   async function undoTo(previous: PayloadPart[], message: string) {
