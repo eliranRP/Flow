@@ -133,11 +133,9 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
   const txn = useTransactionQuery(live ? transactionId : "");
   const categories = useCategoriesQuery(live);
   const dashboard = useDashboardQuery(live);
-  // FLOW-1393: get_transaction's answer seeds the split (txn-line-split.ts), so the editor reads it only when no seed
-  // arrived. It waits for the transaction read, which the editor waits for anyway, so the first view is never later.
-  const queryClient = useQueryClient();
-  const txnSeeded = txn.isSuccess && queryClient.getQueryState(lineSplitQueryKey(transactionId))?.data !== undefined;
-  const split = useLineSplitQuery(transactionId, live && txn.isSuccess && !txnSeeded);
+  // FLOW-1393: the split read waits for the transaction answer, which seeds it (txn-line-split.ts). A seeded read is
+  // fresh, so the query sends nothing; it reads only when the answer left no seed (an unreadable split).
+  const split = useLineSplitQuery(transactionId, live && txn.isSuccess);
   const loan = useQuery({
     queryKey: ["line-split-loan", transactionId],
     enabled: live && preview === "off" && transactionId !== "",
