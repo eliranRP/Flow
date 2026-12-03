@@ -3,11 +3,15 @@
 -- cron.job_run_details gets one row per run of every job, and pg_cron never deletes them: production
 -- held 54,553 rows (101 MB of a 153 MB database), back to 2026-09-29. FLOW-1383's flow-audit-seal runs
 -- every 5 minutes on top of that. This migration schedules a daily job that deletes the rows that
--- ended more than 14 days ago (the pattern Supabase documents for pg_cron).
+-- ended more than 14 days ago (the pattern Supabase documents for pg_cron). It also deletes runs with no
+-- end time that started more than 14 days ago: when pg_cron restarts it marks a run it cut off as failed
+-- but leaves its end_time empty, and those rows would otherwise stay forever. A run still going has a
+-- recent start_time and is kept.
 --
--- The job runs at 03:17 UTC. No other scheduled job in the migrations uses that minute: the daily ones
--- run at 00:41, 00:47, 02:07, 03:00 and 03:19, the hourly one at :23, and the 5-minute seal at multiples
--- of 5.
+-- The job runs at 03:17 UTC. No other scheduled job uses that minute (checked against production's
+-- cron.job on 2026-12-03): the 5-minute jobs run at multiples of 5, the hourly ones at :00 and :23,
+-- mercury-refresh at 03:00, 11:00 and 19:00, treasury-yields at 41 past every fourth hour, and the
+-- daily ones at 00:41, 00:47, 02:07 and 03:19.
 --
 -- Nothing in the app or in flow-mcp reads cron.job_run_details. The only reader was private.health()
 -- (20261012010000), which 20261012020000 drops.
@@ -33,7 +37,9 @@ begin
   perform cron.schedule(
     'flow-cron-history-purge',
     '17 3 * * *',
-    $job$ delete from cron.job_run_details where end_time < now() - interval '14 days'; $job$
+    $job$ delete from cron.job_run_details
+      where end_time < now() - interval '14 days'
+         or (end_time is null and start_time < now() - interval '14 days'); $job$
   );
 end
 $cron$;
