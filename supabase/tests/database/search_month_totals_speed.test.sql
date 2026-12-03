@@ -1,7 +1,20 @@
 -- Search month totals speed (FLOW-908). The first page of search_transactions adds up every
 -- matching line, so an unfiltered search on a large company reads all its lines' P&L state.
--- A test's tables start with no planner statistics, as a freshly synced company does. Invented
--- data only.
+-- Invented data only.
+--
+-- Statistics (FLOW-1379). The rows are new, so the planner knows nothing of them, but the tables
+-- often carry a stale count from an earlier test: autovacuum vacuums a table whose rows a test
+-- rolled back and stores "5 pages, 0 rows". With that count for legs the planner reads each of
+-- the 4,000 lines' legs through the account index (8,000 rows a time) and the first page takes
+-- 3.5 to 4 s instead of 0.1 s, on whichever run autovacuum happened to visit legs before this
+-- file (3 CI failures, one re-run passed each). Production's tables hold real counts, kept
+-- current by autovacuum, so this is a test-database state, not a cost real users pay. The test
+-- analyses the tables it fills, after the insert and before the timed calls, so every run starts
+-- from the counts a synced company has, not from whatever the suite left behind. ANALYZE's
+-- pg_statistic rows roll back with the test, but the relpages/reltuples it writes to pg_class do
+-- not, so later files see these higher counts: harmless (flow_1206_recurring_join does the same to
+-- transactions), and the opposite of the near-zero count that slowed this file. The diag below
+-- prints legs' counts as this file found them, so a future failure shows the state it ran in.
 
 begin;
 
@@ -50,6 +63,13 @@ select r.cid, 'income', 'invoice', 'project', 'posted', 'ILS',
   'example income ' || n, true
 from smts_ref r cross join generate_series(1, 200) n;
 
+select diag('legs before analyze: relpages ' || relpages || ', reltuples ' || reltuples)
+from pg_class where oid = 'public.legs'::regclass;
+
+-- Untimed: the counts the rows above give the planner. pg_statistic rolls back with the test;
+-- pg_class's relpages/reltuples stay (see the header).
+analyze public.companies, public.projects, public.transactions, public.legs, public.accounts, public.categories;
+
 select tests.authenticate_as('smts_owner');
 
 create temp table smts_run (label text primary key, started timestamptz, finished timestamptz, out jsonb);
@@ -79,7 +99,7 @@ select is(
 -- is loose for slow CI; the diag lines show the real figures for the review.
 select ok(
   (select finished - started from smts_run where label = 'first') < interval '1 second',
-  'the first page with month totals on 4,000 lines stays fast with no planner statistics'
+  'the first page with month totals on 4,000 lines stays fast'
 );
 
 select ok(
