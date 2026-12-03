@@ -10,7 +10,11 @@
 -- file (3 CI failures, one re-run passed each). Production's tables hold real counts, kept
 -- current by autovacuum, so this is a test-database state, not a cost real users pay. The test
 -- analyses the tables it fills, after the insert and before the timed calls, so every run starts
--- from the counts a synced company has, not from whatever the suite left behind.
+-- from the counts a synced company has, not from whatever the suite left behind. ANALYZE's
+-- pg_statistic rows roll back with the test, but the relpages/reltuples it writes to pg_class do
+-- not, so later files see these higher counts: harmless (flow_1206_recurring_join does the same to
+-- transactions), and the opposite of the near-zero count that slowed this file. The diag below
+-- prints legs' counts as this file found them, so a future failure shows the state it ran in.
 
 begin;
 
@@ -59,7 +63,11 @@ select r.cid, 'income', 'invoice', 'project', 'posted', 'ILS',
   'example income ' || n, true
 from smts_ref r cross join generate_series(1, 200) n;
 
--- Untimed: the counts the rows above give the planner (rolled back with the test).
+select diag('legs before analyze: relpages ' || relpages || ', reltuples ' || reltuples)
+from pg_class where oid = 'public.legs'::regclass;
+
+-- Untimed: the counts the rows above give the planner. pg_statistic rolls back with the test;
+-- pg_class's relpages/reltuples stay (see the header).
 analyze public.companies, public.projects, public.transactions, public.legs, public.accounts, public.categories;
 
 select tests.authenticate_as('smts_owner');
