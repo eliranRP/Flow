@@ -307,6 +307,10 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 | <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
 | <a id="flow-1391"></a>[FLOW-1391](tasks/FLOW-1391.md) | After SUMIT: the review's remaining items | BACKLOG NIT |
+| <a id="flow-1394"></a>[FLOW-1394](tasks/FLOW-1394.md) | The audit trail skips the bank sync's no-op bookkeeping | MEDIUM (perf, DB; the owner's pick) |
+| <a id="flow-1395"></a>[FLOW-1395](tasks/FLOW-1395.md) | The database keeps two weeks of pg_cron run history, not all of it | SMALL (perf, DB) |
+| <a id="flow-1396"></a>[FLOW-1396](tasks/FLOW-1396.md) | The new accounting tools read only what one answer needs | MEDIUM (perf, MCP; plan first) |
+| <a id="flow-1397"></a>[FLOW-1397](tasks/FLOW-1397.md) | A line's audit history shows edits made in place to the rows that point at it | SMALL (bug, MCP + DB; for the accounting lane) |
 
 ## Transactions and app UX
 
