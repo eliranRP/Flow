@@ -1,6 +1,6 @@
 import type { UnpaidRow } from "@flow/shared";
 import { describe, expect, it } from "vitest";
-import { unpaidDocumentUrl, unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "./unpaid";
+import { unpaidDocumentUrl, unpaidMayBeOpen, unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "./unpaid";
 
 function row(id: string, gross: bigint, extra: Partial<UnpaidRow> = {}): UnpaidRow {
   return {
@@ -58,5 +58,14 @@ describe("unpaid document link (FLOW-335)", () => {
     expect(unpaidDocumentUrl({ document_url: "javascript:alert(1)" })).toBeNull();
     expect(unpaidDocumentUrl({ document_url: "https://pay.sumit.co.il:8443/doc" })).toBeNull();
     expect(unpaidDocumentUrl({ document_url: " https://pay.sumit.co.il/doc" })).toBeNull();
+  });
+});
+
+describe("unpaidMayBeOpen (FLOW-1392)", () => {
+  it("is true only when the dashboard carries the flag set to true", () => {
+    expect(unpaidMayBeOpen({ has_open_imported_invoices: true })).toBe(true);
+    expect(unpaidMayBeOpen({})).toBe(false);
+    expect(unpaidMayBeOpen({ has_open_imported_invoices: false })).toBe(false);
+    expect(unpaidMayBeOpen(undefined)).toBe(false);
   });
 });

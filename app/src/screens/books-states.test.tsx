@@ -262,7 +262,8 @@ describe("rejected reads", () => {
 
   it("does not hide open invoices when only that query fails", async () => {
     rpc.impl = (name) => {
-      if (name === "get_dashboard") return Promise.resolve({ data: emptyDashboard, error: null });
+      // FLOW-1392: Home reads list_unpaid only for a company whose dashboard says it has open imported invoices.
+      if (name === "get_dashboard") return Promise.resolve({ data: { ...emptyDashboard, has_open_imported_invoices: true }, error: null });
       if (name === "cash_months") return Promise.resolve({ data: cashMonths, error: null });
       // FLOW-1036: the month's activity reads its own; only the invoices fail here.
       if (name === "recurring_schedule") return Promise.resolve({ data: [], error: null });

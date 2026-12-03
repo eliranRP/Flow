@@ -751,14 +751,25 @@ export async function callTool(
     ...(result.json as Record<string, unknown>),
     meta: metas.get(transactionId) ?? { ...NO_LINE_META },
   };
-  // A line split by category shows its parts. A failed parts read fails the whole read, so a
-  // split line never looks whole under its own category.
-  const split = await rpc("get_line_split", { p_transaction_id: transactionId });
-  if (split.status >= 400) return fail("refused", "The read was refused.");
-  const parts = (split.json as { parts?: unknown } | null)?.parts;
+  // A line split by category shows its parts. get_transaction carries them (FLOW-1377) as line_split, and
+  // the line's currency and size come from the same row, as get_line_split reads them. Without the key
+  // (an unsplit line, or a database that predates FLOW-1377) the parts are read with get_line_split, as
+  // before; a failed read fails the whole read, so a split line never looks whole under its own category.
+  let lineSplit: Record<string, unknown> | null = null;
+  const carried = (row as { line_split?: unknown }).line_split;
+  if (carried !== undefined && typeof carried === "object" && carried !== null) {
+    const { parts, parts_match } = carried as { parts?: unknown; parts_match?: unknown };
+    // The key order is get_line_split's (jsonb: shorter keys first), so the output keeps its bytes.
+    lineSplit = { parts, currency: row.currency ?? "ILS", line_minor: Math.abs(Number(row.amount_net)), parts_match };
+  } else if (!("line_split" in row)) {
+    const split = await rpc("get_line_split", { p_transaction_id: transactionId });
+    if (split.status >= 400) return fail("refused", "The read was refused.");
+    const { transaction_id: _id, ...read } = (split.json ?? {}) as Record<string, unknown>;
+    lineSplit = read;
+  }
+  const parts = lineSplit?.parts;
   let out: Record<string, unknown> = row;
-  if (Array.isArray(parts) && parts.length > 0 && typeof row === "object" && !Array.isArray(row)) {
-    const { transaction_id: _id, ...lineSplit } = split.json as Record<string, unknown>;
+  if (lineSplit !== null && Array.isArray(parts) && parts.length > 0 && typeof row === "object" && !Array.isArray(row)) {
     // FLOW-212: the parts are what count, so the percent shares kept from before the split move
     // to allocations_superseded and allocations reads empty, as on a line with no shares.
     const { allocations: before, ...rest } = row;

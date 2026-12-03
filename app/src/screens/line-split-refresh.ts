@@ -1,0 +1,31 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { lineSplitQueryKey } from "../line-split";
+import { LINE_SPLIT_KEYS } from "./line-split-parts";
+
+/**
+ * FLOW-1393: what a split save waits for. get_transaction's answer carries the line's parts and seeds
+ * `["line-split", id]` (txn-line-split.ts), so the save waits for the transaction refetch alone and sends no
+ * get_line_split. The split read is only marked stale then, so a mounted reader refetches if it needs to.
+ * It is read again here only when no seed arrived: the answer carried no parts (an unreadable split) or the
+ * seed did not load. A failed transaction refetch adds nothing to read: the note says the figures update on
+ * the next load (FLOW-1375).
+ *
+ * Returns the toast's note: " · הנתונים יתעדכנו בטעינה הבאה" when the transaction read failed, else "".
+ * `invalidate` is the books' invalidation (`useInvalidateBooks`): it marks every read stale and refetches the keys.
+ */
+export async function refreshSplitAfterWrite(
+  client: QueryClient,
+  invalidate: (keys: readonly string[]) => Promise<void>,
+  lineId: string,
+): Promise<string> {
+  const startedAt = Date.now();
+  // The company figures and the other split families refetch behind the leave (FLOW-1380).
+  void invalidate(LINE_SPLIT_KEYS.filter((key) => key !== "line-split" && key !== "txn")).catch(() => undefined);
+  await invalidate(["txn"]).catch(() => undefined);
+  const txnFailed = client.getQueryCache().findAll({ queryKey: ["txn"] }).some((query) => query.queryKey[2] === lineId && query.state.status === "error");
+  const key = lineSplitQueryKey(lineId);
+  const seeded = (client.getQueryState(key)?.dataUpdatedAt ?? 0) >= startedAt;
+  if (!seeded && !txnFailed) await invalidate(["line-split"]).catch(() => undefined);
+  else await client.invalidateQueries({ queryKey: key, refetchType: "none" });
+  return txnFailed ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
+}

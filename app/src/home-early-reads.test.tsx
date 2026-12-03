@@ -8,6 +8,7 @@ import { startHomeReads } from "./home-early-reads";
 import { resetShownCompanyForTests, setShownCompany } from "./lib/company-header";
 import { defaultPeriod } from "./period";
 import { BooksProvider, useDashboardQuery, useUnpaidQuery } from "./use-books";
+import { unpaidMayBeOpen } from "./unpaid";
 import { useMissingBillsQuery, useRecurringChangesQuery } from "./forecast";
 import { useJevBookingCountQuery } from "./jev-booking-count";
 import { useMonthForecastQuery } from "./month-forecast-query";
@@ -32,18 +33,23 @@ type Db = {
   hold: Promise<void> | null;
   /** The role list_my_companies answers with. */
   role: string | null;
+  /** FLOW-1392: get_dashboard says the company has open imported invoices (the flag is absent otherwise). */
+  invoices: boolean;
 };
 const COMPANY = vi.hoisted(() => "11111111-1111-4111-8111-111111111111");
-const db = vi.hoisted((): Db => ({ session: true, noUser: false, calls: [], sessionReads: 0, base: "ILS", hold: null, role: "owner" }));
+const db = vi.hoisted((): Db => ({ session: true, noUser: false, calls: [], sessionReads: 0, base: "ILS", hold: null, role: "owner", invoices: false }));
 
 // The session's user: list_my_companies is keyed on it, at boot and in Home's own role checks.
 vi.mock("./auth", () => ({ useAuth: () => ({ status: "authed", session: { user: { id: "u-1" } } }) }));
 
-/** Every read the boot starts on a cold current month, in the order it must send them (FLOW-1364, FLOW-1367: the company list is the sixth). */
+/**
+ * Every read the boot starts on a cold current month, in the order it must send them (FLOW-1364, FLOW-1367: the company list is the sixth).
+ * FLOW-1392: list_unpaid is not one of them for a company whose dashboard carries no has_open_imported_invoices (see the tests for the flag on).
+ */
 const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
   "list_my_companies",
-  "list_unpaid", "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+  "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
   "recurring_schedule", "cash_month_to_day",
 ];
 
@@ -63,6 +69,7 @@ vi.mock("./lib/supabase", () => ({
         : name === "count_transfer_matches" ? 0
         : name === "count_utility_refunds" ? { not_refunded_count: 0, not_refunded_by_currency: [] }
         : name === "list_my_companies" ? { active_id: COMPANY, role: db.role, companies: [] }
+        : name === "get_dashboard" ? { read: name, ...(db.invoices ? { has_open_imported_invoices: true } : {}) }
         : ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
         : { read: name };
       const answer = Promise.resolve({ data, error: null });
@@ -104,6 +111,7 @@ beforeEach(() => {
   db.base = "ILS";
   db.hold = null;
   db.role = "owner";
+  db.invoices = false;
   // The phone knows a company for the user, as on any start after the first one.
   resetShownCompanyForTests();
   setShownCompany("u-1", COMPANY);
@@ -177,12 +185,12 @@ describe("startHomeReads (FLOW-1115)", () => {
   it("reads neither the forecast, the lists nor the current-month attention reads at boot on another month (?month=)", async () => {
     startHomeReads(client(), { pathname: "/", search: "?month=2020-01" });
     await waitFor(() => {
-      expect(db.calls).toHaveLength(8);
+      expect(db.calls).toHaveLength(7);
     });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
     // The reads Home sends whatever the month still start, behind the figures.
     expect(db.calls.map((call) => call.name)).toEqual([
-      "cash_months", "get_dashboard", "list_my_companies", "list_unpaid", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
     ]);
   });
 
@@ -224,7 +232,6 @@ describe("startHomeReads (FLOW-1115)", () => {
       </QueryClientProvider>
     );
     const { result } = renderHook(() => ({
-      unpaid: useUnpaidQuery(),
       changes: useRecurringChangesQuery(),
       transfers: useTransferMatchCountQuery(),
       utilities: useUtilityRefundCountQuery(),
@@ -235,7 +242,6 @@ describe("startHomeReads (FLOW-1115)", () => {
       companies: useMyCompaniesQuery(),
     }), { wrapper });
     await waitFor(() => {
-      expect(result.current.unpaid.data).toEqual([]);
       expect(result.current.changes.data).toEqual([]);
       expect(result.current.transfers.data).toBe(0);
       expect(result.current.utilities.data).toMatchObject({ notRefunded: 0 });
@@ -247,6 +253,68 @@ describe("startHomeReads (FLOW-1115)", () => {
     });
     await settled(queryClient);
     expect(db.calls.map((call) => call.name)).toEqual(BOOT_ORDER);
+  });
+
+  it("a company without imported invoices sends no list_unpaid at boot, and none when Home's hook mounts (FLOW-1392)", async () => {
+    const queryClient = client();
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => {
+      expect(db.calls).toHaveLength(BOOT_ORDER.length);
+    });
+    await settled(queryClient);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <BooksProvider>{children}</BooksProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    // Home's own hook: wanted only on the dashboard's flag, which is not there.
+    const { result } = renderHook(() => {
+      const dashboard = useDashboardQuery();
+      return { dashboard, unpaid: useUnpaidQuery(unpaidMayBeOpen(dashboard.data)) };
+    }, { wrapper });
+    await waitFor(() => {
+      expect(result.current.dashboard.data).toEqual({ read: "get_dashboard" });
+    });
+    await settled(queryClient);
+    expect(result.current.unpaid.data).toBeUndefined();
+    expect(result.current.unpaid.fetchStatus).toBe("idle");
+    expect(db.calls.map((call) => call.name)).not.toContain("list_unpaid");
+    // The default invalidate of "unpaid" (every write) finds no active unpaid read to send.
+    await queryClient.invalidateQueries({ queryKey: ["unpaid"] });
+    expect(db.calls.map((call) => call.name)).not.toContain("list_unpaid");
+  });
+
+  it("a company whose dashboard carries has_open_imported_invoices sends list_unpaid once at boot, behind get_dashboard, and Home's hook picks it up (FLOW-1392)", async () => {
+    db.invoices = true;
+    const queryClient = client();
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => {
+      expect(db.calls).toHaveLength(BOOT_ORDER.length + 1);
+    });
+    await settled(queryClient);
+    const names = db.calls.map((call) => call.name);
+    expect([...names].sort()).toEqual([...BOOT_ORDER, "list_unpaid"].sort());
+    expect(names.indexOf("list_unpaid")).toBeGreaterThan(names.indexOf("get_dashboard"));
+    expect(db.calls.find((call) => call.name === "list_unpaid")?.args).toBeUndefined();
+    expect(queryClient.getQueryData(["unpaid", "off"])).toEqual([]);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <BooksProvider>{children}</BooksProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { result } = renderHook(() => {
+      const dashboard = useDashboardQuery();
+      return { dashboard, unpaid: useUnpaidQuery(unpaidMayBeOpen(dashboard.data)) };
+    }, { wrapper });
+    await waitFor(() => {
+      expect(result.current.unpaid.data).toEqual([]);
+    });
+    await settled(queryClient);
+    expect(db.calls.filter((call) => call.name === "list_unpaid")).toHaveLength(1);
   });
 
   it("a session with no user starts every boot read but list_my_companies, and rejects nothing unhandled", async () => {
@@ -271,7 +339,7 @@ describe("startHomeReads (FLOW-1115)", () => {
     const companies = names.indexOf("list_my_companies");
     expect(companies).toBe(5);
     for (const early of ["cash_months", "get_dashboard", "month_forecast", "cash_month_lines"]) expect(names.lastIndexOf(early)).toBeLessThan(companies);
-    for (const late of ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
+    for (const late of ["missing_bills", "recurring_changes", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
   });
 
   it("a phone that knows no company for the user starts the full boot set, in the same order as with a company (FLOW-1376)", async () => {

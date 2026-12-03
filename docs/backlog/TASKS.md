@@ -300,6 +300,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1361"></a>[FLOW-1361](tasks/FLOW-1361.md) | Utility refunds take a payment's matched bills off every split part of the category | BUG |
 | <a id="flow-1383"></a>[FLOW-1383](tasks/FLOW-1383.md) | A complete, tamper-evident audit trail | MCP + DB |
 | <a id="flow-1384"></a>[FLOW-1384](tasks/FLOW-1384.md) | Remove SUMIT | CLEANUP + DB |
+| <a id="flow-1392"></a>[FLOW-1392](tasks/FLOW-1392.md) | A cold Home asks for the unpaid invoices only when the company has some | SMALL (perf) |
 | <a id="flow-1385"></a>[FLOW-1385](tasks/FLOW-1385.md) | Depreciation tracking: fixed assets that post their own depreciation | MCP + DB |
 | <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
@@ -965,6 +966,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1375"></a>[FLOW-1375](tasks/FLOW-1375.md) | A split saved while its refetch fails says the figures may be out of date | SMALL UI |
 | <a id="flow-1377"></a>[FLOW-1377](tasks/FLOW-1377.md) | A split line's parts arrive with the transaction, so they no longer push the page down | MEDIUM (perf, user-visible: the owner's go) |
 | <a id="flow-1380"></a>[FLOW-1380](tasks/FLOW-1380.md) | A split save waits for the split and the line, not the company figures | SMALL (perf; touches the owner's FLOW-1373 pick, so the owner's go) |
+| <a id="flow-1393"></a>[FLOW-1393](tasks/FLOW-1393.md) | The split editor and get_expense reuse the parts get_transaction already carries | SMALL (perf) |
 | <a id="flow-1021"></a>[FLOW-1021](tasks/FLOW-1021.md) | "N חיובים קבועים השתנו" opens a list of just the changed charges | BUG |
 | <a id="flow-1022"></a>[FLOW-1022](tasks/FLOW-1022.md) | The total-return card's ⓘ icons and amounts line up | BUG (SMALL UI) |
 | <a id="flow-999"></a>[FLOW-999](tasks/FLOW-999.md) | A search on the תוכנות ומנויים list | PLAN FIRST |
