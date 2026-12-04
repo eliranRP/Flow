@@ -448,7 +448,7 @@ export function NetGroup({ id, title, rows, currency, open }: {
   );
 }
 
-/** The bottom line under the groups: "רווח נקי" or "הון עצמי", the band's figure again. */
+/** The bottom line under the groups: "רווח" or "הון עצמי", the band's figure again. */
 export function ReportBottomLine({ label, amount, currency }: { label: string; amount: bigint; currency: string }) {
   return <ReportTotal label={label} amount={<Amount agorot={amount} currency={currency} loss={amount < 0n} />} strong />;
 }

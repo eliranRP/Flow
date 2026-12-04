@@ -132,7 +132,7 @@ export function saleFormula(r: MemberShareResult, member: MemberShare | null): F
 }
 
 /** FLOW-1124: why a property has no all-in, in a few words. */
-export const PROFIT_MISSING_WORDS = { purchase: "אין מחיר קנייה", rehab: "אין עלות שיפוץ במטבע הנכס" } as const;
+export const PROFIT_MISSING_WORDS = { purchase: "אין מחיר רכישה", rehab: "אין עלות שיפוץ במטבע הנכס" } as const;
 
 /** Why one property has no all-in: no purchase, or no renovation figure in its currency. */
 export function noAllInText(p: PropertyShare): string {
@@ -140,7 +140,7 @@ export function noAllInText(p: PropertyShare): string {
 }
 
 /** The all-in's hint: what it is made of. */
-export const ALL_IN_HINT = "קנייה, שיפוץ והחזקה";
+export const ALL_IN_HINT = "רכישה, שיפוץ והחזקה";
 
 /**
  * FLOW-1124: the profit at the sale, as the investment page's net profit: value − selling costs − the all-in
@@ -213,7 +213,7 @@ export function propertySaleFormula(p: PropertyShare, member: Share): Formula {
 /** One property's all-in: purchase + renovation + holding (FLOW-1124). */
 export function allInParts(p: PropertyShare): { label: string; minor: bigint }[] {
   return [
-    { label: "קנייה", minor: p.purchaseMinor ?? 0n },
+    { label: "רכישה", minor: p.purchaseMinor ?? 0n },
     { label: "שיפוץ", minor: p.rehabMinor ?? 0n },
     { label: "החזקה", minor: p.holdingMinor ?? 0n },
   ];

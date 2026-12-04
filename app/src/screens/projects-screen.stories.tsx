@@ -179,8 +179,8 @@ function newProjectStory(kind: "שיפוץ" | "השכרה" | "פרויקט" | "�
   };
 }
 
-export const ProjectsNewRenovation: Story = { name: "Projects, new project, renovation", ...newProjectStory("שיפוץ", ["מחיר קנייה", "תקציב שיפוץ", "שווי צפוי אחרי שיפוץ"]) };
-export const ProjectsNewRental: Story = { name: "Projects, new project, rental", ...newProjectStory("השכרה", ["מחיר קנייה", "שווי הנכס היום"]) };
+export const ProjectsNewRenovation: Story = { name: "Projects, new project, renovation", ...newProjectStory("שיפוץ", ["מחיר רכישה", "תקציב שיפוץ", "שווי צפוי אחרי שיפוץ"]) };
+export const ProjectsNewRental: Story = { name: "Projects, new project, rental", ...newProjectStory("השכרה", ["מחיר רכישה", "שווי הנכס היום"]) };
 export const ProjectsNewClient: Story = { name: "Projects, new project, client", ...newProjectStory("פרויקט", ["סכום החוזה"]) };
 export const ProjectsNewOverhead: Story = { name: "Projects, new project, overhead", ...newProjectStory("תקורה", []) };
 

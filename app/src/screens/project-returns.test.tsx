@@ -597,7 +597,7 @@ describe("the investment page's returns cards", () => {
     expect(purchase).toHaveTextContent("$331,600");
     // FLOW-1047, FLOW-1068: the band's figure is the net profit, and איך מחושב opens its calculation.
     fireEvent.click(screen.getByRole("button", { name: "איך מחושב" }));
-    const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח הנקי" });
+    const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח" });
     expect(within(dialog).getByRole("link", { name: /רכישה וסגירה \(מהתנועות\)/ })).toHaveAttribute("href", "/projects/p1/investment/returns/acquisition");
     const loan = within(dialog).getByRole("link", { name: new RegExp(TAKEN_OVER_LABEL) });
     expect(loan).toHaveAttribute("href", "/loans/loan-maple");

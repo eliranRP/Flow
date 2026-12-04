@@ -47,32 +47,39 @@ beforeEach(() => {
 
 describe("/reports", () => {
   it("is the hub: a card for each report, then the three breakdowns", () => {
-    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, months: REPORTS_MONTHS, balance: REPORTS_BALANCE }} />, { route: "/reports" });
+    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, balance: REPORTS_BALANCE }} />, { route: "/reports" });
     const pnl = screen.getByRole("link", { name: /רווח והפסד.*\$29,000/ });
     expect(pnl).toHaveAttribute("href", "/reports/pnl?view=category");
     expect(screen.getByRole("link", { name: /מאזן.*\$285,000/ })).toHaveAttribute("href", "/reports/balance?view=assets");
     expect(screen.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveAttribute("href", "/reports/pnl?view=project");
     expect(screen.getByRole("link", { name: /רווח והפסד לפי חודש/ })).toHaveAttribute("href", "/reports/pnl?view=month");
     expect(screen.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveAttribute("href", "/reports/balance?view=project");
-    expect(screen.getByText("הרווחי ביותר: Cedar St · +$13,000")).toBeInTheDocument();
-    // The mini charts are decoration: the figures are written beside them.
-    for (const chart of document.querySelectorAll(".ui-rep-hub-bars, .ui-rep-hub-split")) expect(chart).toHaveAttribute("aria-hidden", "true");
+    // FLOW-1411: a card is its name, its one figure and a muted line with the two behind it; no chart, no figures in the breakdowns.
+    expect(pnl).toHaveTextContent(/^רווח והפסדרווח\$29,000הכנסות \+\$96,000 · הוצאות \$67,000$/);
+    expect(screen.getByRole("link", { name: /מאזן.*\$285,000/ })).toHaveTextContent(/^מאזןהון עצמי\$285,000נכסים \$814,500 · התחייבויות \$529,500$/);
+    expect(document.querySelector(".ui-rep-hub-bars, .ui-rep-hub-split, .ui-rep-hub-facts")).toBeNull();
+    const cutsList = document.querySelector<HTMLElement>(".ui-rep-hub-cuts");
+    expect(cutsList).not.toBeNull();
+    const cuts = within(cutsList as HTMLElement);
+    expect(cuts.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveTextContent(/^רווח והפסד לפי פרויקטההוצאות הכלליות בנפרד$/);
+    expect(cuts.getByRole("link", { name: /רווח והפסד לפי חודש/ })).toHaveTextContent(/^רווח והפסד לפי חודש$/);
+    expect(cuts.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveTextContent(/^מאזן לפי פרויקטשווי פחות הלוואה$/);
+    expect(cutsList?.textContent).not.toMatch(/\d/);
   });
 
   it("keeps each card on its own read: a failed balance read keeps the P&L card and shows a retry line", () => {
-    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, months: REPORTS_MONTHS, failed: ["balance"] }} />, { route: "/reports" });
+    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, failed: ["balance"] }} />, { route: "/reports" });
     expect(screen.getByRole("link", { name: /רווח והפסד.*\$29,000/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /מאזן.*\$285,000/ })).toBeNull();
     expect(screen.queryByText("הדוחות לא נטענו")).toBeNull();
     expect(screen.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
   });
 
-  it("shows a retry line for a failed months or by-project read, and keeps the cards", () => {
-    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, balance: REPORTS_BALANCE, failed: ["months", "byProject"] }} />, { route: "/reports" });
+  it("shows a retry line for a failed by-project read, and keeps the cards", () => {
+    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, balance: REPORTS_BALANCE, failed: ["byProject"] }} />, { route: "/reports" });
     expect(screen.getByRole("link", { name: /רווח והפסד.*\$29,000/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /מאזן.*\$285,000/ })).toBeInTheDocument();
-    expect(document.querySelector(".ui-rep-hub-bars")).toBeNull();
-    expect(screen.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
   });
 
   it("fails as a whole only when both reports failed", () => {
@@ -169,7 +176,7 @@ describe("the P&L", () => {
     renderPnl({ drilled: REPORTS_CEDAR }, `/reports/pnl?view=project&project=${CEDAR}`);
     expect(screen.getByRole("heading", { level: 1, name: "Cedar St" })).toBeInTheDocument();
     expect(band()?.textContent).toContain("$13,000");
-    expect(band()?.textContent).toContain("מתוך רווח נקי $29,000");
+    expect(band()?.textContent).toContain("מתוך רווח $29,000");
     expect(screen.queryByRole("radiogroup", { name: "תצוגה" })).toBeNull();
     expect(screen.getByRole("heading", { name: "הוצאות" }).closest(".ui-group-head-line")?.textContent).toContain("$17,000");
     expect(screen.getByRole("link", { name: /לדף הפרויקט/ })).toHaveAttribute("href", `/projects/${CEDAR}`);

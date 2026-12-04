@@ -232,7 +232,7 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       <>
         <ViewGroups id="pnl-drill" groups={groups} currency={drilledRow.currency} {...(linesHref == null ? {} : { href: linesHref })} />
         {/* The groups' own sum: it equals the row tapped and the band (a test). */}
-        <ReportBottomLine label="רווח נקי" amount={groupsNet(groups)} currency={drilledRow.currency} />
+        <ReportBottomLine label="רווח" amount={groupsNet(groups)} currency={drilledRow.currency} />
         {onward == null ? null : <ReportGoOn label={onward.label} to={onward.to} />}
       </>
     );
@@ -244,9 +244,9 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       const open = (key: string) => pnlPath({ ...route, drill: { kind: "project", key } }, search);
       body = (
         <>
-          <NetGroup id="pnl-projects" title="רווח נקי לפי פרויקט" rows={groups.projects} currency={base} open={(row) => open(row.key)} />
+          <NetGroup id="pnl-projects" title="רווח לפי פרויקט" rows={groups.projects} currency={base} open={(row) => open(row.key)} />
           <NetGroup id="pnl-general" title="כלליות · לא פרויקט" rows={groups.general} currency={base} open={(row) => open(row.key)} />
-          <ReportBottomLine label="רווח נקי" amount={netTotal(groups.projects) + netTotal(groups.general)} currency={base} />
+          <ReportBottomLine label="רווח" amount={netTotal(groups.projects) + netTotal(groups.general)} currency={base} />
         </>
       );
     }
@@ -257,8 +257,8 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       const rows = pnlMonthRows(months, base);
       body = (
         <>
-          <NetGroup id="pnl-months" title="רווח נקי לפי חודש" rows={rows} currency={base} open={(row) => pnlPath({ ...route, drill: { kind: "month", month: row.key } }, search)} />
-          <ReportBottomLine label="רווח נקי" amount={netTotal(rows)} currency={base} />
+          <NetGroup id="pnl-months" title="רווח לפי חודש" rows={rows} currency={base} open={(row) => pnlPath({ ...route, drill: { kind: "month", month: row.key } }, search)} />
+          <ReportBottomLine label="רווח" amount={netTotal(rows)} currency={base} />
         </>
       );
     }
@@ -269,7 +269,7 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
           <div key={row.currency} className="ui-rep-v3-currency">
             {index > 0 ? <h2 className="t-section ui-rep-currency-title">{`ב־${row.currency}`}</h2> : null}
             <ViewGroups id={`pnl-${row.currency}`} groups={statementGroups(row)} currency={row.currency} href={(item) => (item.category == null ? undefined : reportLinesPath(range, item.category.side, item.category, location.search, row.currency, null))} />
-            <ReportBottomLine label="רווח נקי" amount={row.net_minor} currency={row.currency} />
+            <ReportBottomLine label="רווח" amount={row.net_minor} currency={row.currency} />
             <KeptOut row={row} />
           </div>
         ))}
@@ -302,9 +302,9 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
               },
             }
           : { label: pnlChipLabel(route.period, today), onOpen: () => { period.setOpen(true); } }}
-        figureLabel="רווח נקי"
+        figureLabel="רווח"
         figure={figure}
-        {...(drill == null ? (top == null ? {} : { figureSub: marginText(top) }) : top == null ? {} : { figureSub: `מתוך רווח נקי ${amountText(top.net_minor, top.currency)}` })}
+        {...(drill == null ? (top == null ? {} : { figureSub: marginText(top) }) : top == null ? {} : { figureSub: `מתוך רווח ${amountText(top.net_minor, top.currency)}` })}
         rows={shownRow == null ? [] : [{ label: "הכנסות", amount: shownRow.income_minor }, { label: "הוצאות", amount: shownRow.expense_minor }]}
         onShare={ready ? () => { setShareOpen(true); } : null}
         control={drill == null ? (onBand, scrollUnderBar) => (

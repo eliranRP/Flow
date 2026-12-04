@@ -352,7 +352,7 @@ export function ProjectDetailScreen({
       : summary == null ? null : <InvestmentSummary figures={summary} href={sectionHref("investment")} />;
   const firstMonth = monthRow?.first_month?.slice(0, 7) ?? null;
   const links: ProjectLink[] = [
-    ...(investment == null || summary != null ? [] : [{ id: "investment", title: "השקעה והלוואות", hint: investment.hint ?? "מחיר קנייה, שווי והלוואות", text: investment.figure, href: sectionHref("investment") }]),
+    ...(investment == null || summary != null ? [] : [{ id: "investment", title: "השקעה והלוואות", hint: investment.hint ?? "מחיר רכישה, שווי והלוואות", text: investment.figure, href: sectionHref("investment") }]),
     ...(lifetimeRow == null && !lifetimeLoading ? [] : [{
       id: "since",
       title: "רווח מתחילת הפרויקט",

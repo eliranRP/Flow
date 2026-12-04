@@ -24,7 +24,6 @@ import {
   firstMissing,
   infiniteTotal,
   missingHint,
-  purchaseRows,
   sellingText,
   type EditField,
   type FigureValue,
@@ -85,7 +84,7 @@ function missingNote(value: FigureValue): string | null {
 }
 
 /** One part of the figure: its bar shade, its name and a line under it, its figure, and what it opens. */
-export type Part = { key: string; label: string; hint: string; value: FigureValue; open: PartOpen; shade: number };
+export type Part = { key: string; label: string; hint?: string; value: FigureValue; open: PartOpen; shade: number };
 /** A link, an ⓘ sheet, or nothing (a viewer's missing input). */
 type PartOpen = { kind: "target"; target: Target } | { kind: "info"; key: InfoKey } | null;
 
@@ -102,70 +101,47 @@ export function rentParts(r: PropertyReturns): Part[] {
 }
 
 /**
- * A renovation's profit (FLOW-1068): what it cost (the purchase, the renovation so far, the holding
- * costs and the costs of selling), and what is left at the ARV, the net profit.
+ * A renovation's costs (FLOW-1068, FLOW-1408): what the purchase, the renovation so far, the holding costs
+ * and the costs of selling took. The profit they leave is the band's figure, so it is no part of this list;
+ * the rows are the bar's legend, each with its figure and no more words than the one estimate.
  */
 export function flipParts(r: PropertyReturns): Part[] {
-  const [purchase] = purchaseRows(r, "", true);
   const rehab = r.inputs.rehabMinor;
-  const net = r.deal.netProfitMinor;
   const selling = r.deal.sellingCostMinor;
-  const profit: FigureValue = net != null ? { kind: "money", minor: net, income: net > 0n } : sourceValue(null, r, ["arv", "purchase"]);
   return [
-    {
-      key: "purchase",
-      label: "מחיר קנייה",
-      hint: r.inputs.purchaseSource === "lines" ? "מהתנועות · רכישה וסגירה" : r.inputs.purchaseMinor == null ? missingHint("purchase") : "מנתוני הנכס",
-      // A loan taken over at closing is inside the price (decision 0246): the part is the whole purchase.
-      value: r.inputs.purchaseMinor == null ? { kind: "missing", add: "purchase" } : { kind: "money", minor: -r.inputs.purchaseMinor },
-      open: purchase?.target == null ? null : { kind: "target", target: purchase.target },
-      shade: 1,
-    },
-    { key: "rehab", label: "שיפוץ עד היום", hint: "מחושב מההוצאות", value: rehab == null ? { kind: "text", text: "לא מחושב" } : { kind: "money", minor: -rehab }, open: { kind: "target", target: { kind: "part", part: "rehab" } }, shade: 2 },
+    // A loan taken over at closing is inside the price (decision 0246): the part is the whole purchase.
+    { key: "purchase", label: "מחיר רכישה", value: r.inputs.purchaseMinor == null ? { kind: "missing", add: "purchase" } : { kind: "money", minor: -r.inputs.purchaseMinor }, open: null, shade: 1 },
+    { key: "rehab", label: "שיפוץ עד היום", value: rehab == null ? { kind: "text", text: "לא מחושב" } : { kind: "money", minor: -rehab }, open: null, shade: 2 },
     // No holding costs (all of them counted in the renovation): no part of ₪0.
-    ...(r.deal.holdingMinor === 0n ? [] : [
-      // FLOW-1071: the holding costs rehab does not count, opening their own lines (deal_holding), which add up to it.
-      { key: "holding", label: "החזקה", hint: "ריבית ועלויות שלא נספרו בשיפוץ", value: { kind: "money", minor: r.deal.holdingMinor }, open: { kind: "target", target: { kind: "line", line: "deal_holding" } }, shade: 3 } satisfies Part,
-    ]),
-    {
-      key: "selling",
-      label: "עלויות מכירה",
-      hint: `${sellingText(r)} מה־ARV · ${r.deal.sellingCostDefault ? "הערכה" : "שלך"} · עריכה`,
-      value: selling == null ? { kind: "missing", add: "arv" } : { kind: "money", minor: -selling },
-      // With no ARV the costs of selling wait for it: the part opens the ARV's sheet.
-      open: { kind: "target", target: { kind: "edit", field: selling == null ? "arv" : "selling_cost" } },
-      shade: 4,
-    },
-    { key: "profit", label: "רווח נקי צפוי", hint: missingNote(profit) ?? "מה שנשאר אחרי כל העלויות", value: profit, open: { kind: "target", target: { kind: "part", part: "profit" } }, shade: 5 },
+    ...(r.deal.holdingMinor === 0n ? [] : [{ key: "holding", label: "החזקה", value: { kind: "money", minor: r.deal.holdingMinor }, open: null, shade: 3 } satisfies Part]),
+    // The one estimate on the page; the owner edits it in "איך מחושב".
+    { key: "selling", label: "עלויות מכירה", hint: `${sellingText(r)} מה־ARV, ${r.deal.sellingCostDefault ? "הערכה" : "שלך"}`, value: selling == null ? { kind: "missing", add: "arv" } : { kind: "money", minor: -selling }, open: null, shade: 4 },
   ];
 }
 
-/** The bar's shares for a renovation: each part's size against the ARV (the costs drawn as their size). */
+/** The bar's shares for a renovation: each cost's size against the costs together. */
 function flipShares(parts: readonly Part[]): number[] {
   const sizes = parts.map((part) => (part.value.kind === "money" ? Number(part.value.minor < 0n ? -part.value.minor : part.value.minor) : 0));
-  const last = parts.length - 1;
-  const profit = parts[last]?.value;
-  // A loss draws no profit part: the costs alone fill the bar.
-  if (profit?.kind === "money" && profit.minor < 0n) sizes[last] = 0;
   const sum = sizes.reduce((total, size) => total + size, 0);
   return sizes.map((size) => (sum === 0 ? 0 : Math.round((size / sum) * 100)));
 }
 
-function PartRow({ part, currency, resolve, onInfo, onAdd }: { part: Part; currency: string; resolve: Resolve; onInfo: OnInfo; onAdd: ((field: EditField) => void) | undefined }) {
-  const add = part.value.kind === "missing" ? part.value.add : null;
+function PartRow({ part, currency, resolve, onInfo, onAdd, legend }: { part: Part; currency: string; resolve: Resolve; onInfo: OnInfo; onAdd: ((field: EditField) => void) | undefined; legend: boolean }) {
+  const add = !legend && part.value.kind === "missing" ? part.value.add : null;
   const body: ReactNode = (
     <>
       <span className={`ui-ret-swatch ui-ret-shade-${String(part.shade)}`} aria-hidden="true" />
       <span className="ui-pinv-row-text">
         <span className="ui-pinv-row-title">{part.label}</span>
-        <span className="ui-pinv-hint">{part.hint}</span>
+        {part.hint == null ? null : <span className="ui-pinv-hint">{part.hint}</span>}
       </span>
       <span className="ui-pinv-value">
         {add != null && onAdd != null ? <span className="ui-ret-add">הוספה</span> : <FigureText value={part.value} currency={currency} />}
       </span>
-      <span className="ui-pinv-chevron" aria-hidden="true"><ChevronIcon size={18} /></span>
+      {legend ? null : <span className="ui-pinv-chevron" aria-hidden="true"><ChevronIcon size={18} /></span>}
     </>
   );
+  if (legend) return <div className="ui-pinv-row ui-pinv-part ui-pinv-legend">{body}</div>;
   // A missing input opens its sheet; else the part's page, or its calculation sheet.
   if (add != null && onAdd != null) {
     return <button type="button" className="ui-pinv-row ui-pinv-part m-press" onClick={() => { onAdd(add); }}>{body}</button>;
@@ -205,7 +181,7 @@ export function PartsSection({ kind, returns: r, resolve, onInfo, onAdd }: {
         </div>
       ) : null}
       <div className="ui-pinv-part-rows">
-        {parts.map((part) => <PartRow key={part.key} part={part} currency={r.currency} resolve={resolve} onInfo={onInfo} onAdd={onAdd} />)}
+        {parts.map((part) => <PartRow key={part.key} part={part} currency={r.currency} resolve={resolve} onInfo={onInfo} onAdd={onAdd} legend={kind === "flip"} />)}
       </div>
     </section>
   );
@@ -248,7 +224,7 @@ export function rentBandFigure(r: PropertyReturns): BandFigure {
   return { label: "תשואה כוללת · שנה · על הכסף בעסקה", short: "תשואה כוללת", figure, sub, partial, bar };
 }
 
-/** A renovation (FLOW-1068): the net profit the sale at the ARV leaves, and its ROI on the cash in the deal. */
+/** A renovation (FLOW-1068): the profit the sale at the ARV leaves, and its ROI on the cash in the deal. */
 export function flipBandFigure(r: PropertyReturns): BandFigure {
   const net = r.deal.netProfitMinor;
   const missing = firstMissing(r, ["arv", "purchase"]);
@@ -260,8 +236,8 @@ export function flipBandFigure(r: PropertyReturns): BandFigure {
     ? (missing == null ? "ARV פחות כל העלויות" : missingHint(missing))
     : roi.kind === "text" ? <>{/* An isolate, so the line stays right to left though it starts with Latin. */}<bdi dir="ltr">ROI</bdi>{" "}<bdi dir="ltr" className="ui-num">{roi.text}</bdi>{" על הכסף בעסקה"}</> : "ARV פחות כל העלויות";
   return {
-    label: "רווח נקי צפוי במכירה",
-    short: "רווח נקי צפוי",
+    label: "רווח צפוי במכירה",
+    short: "רווח צפוי",
     figure,
     sub,
     partial: null,
@@ -280,7 +256,6 @@ export function bandRows(kind: InvestmentKind, r: PropertyReturns): BandRow[] {
     ];
   }
   return [
-    { key: "arv", label: "שווי אחרי שיפוץ (ARV)", value: r.inputs.arvMinor == null ? { kind: "missing", add: "arv" } : { kind: "money", minor: r.inputs.arvMinor }, open: { kind: "target", target: { kind: "edit", field: "arv" } } },
     { key: "money-in", label: "כסף בעסקה", value: sourceValue(r.equity.moneyInMinor, r, ["purchase"]), open: { kind: "target", target: { kind: "part", part: "money-in" } } },
   ];
 }

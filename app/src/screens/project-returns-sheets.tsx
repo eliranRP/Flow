@@ -111,7 +111,7 @@ export function totalRateFormula(r: PropertyReturns): Formula {
 
 const HOW = {
   rent: { learn: "total", title: "איך מחושבת התשואה הכוללת", body: "תזרים, החזר קרן, עליית ערך וחיסכון מס ב־12 החודשים האחרונים, חלקי הכסף שעדיין בעסקה." },
-  flip: { learn: "profit", title: "איך מחושב הרווח הנקי", body: "השווי אחרי השיפוץ, פחות עלויות המכירה, מחיר הקנייה, השיפוץ עד היום וההחזקה." },
+  flip: { learn: "profit", title: "איך מחושב הרווח", body: "השווי אחרי השיפוץ, פחות עלויות המכירה, מחיר הרכישה, השיפוץ עד היום וההחזקה." },
 } as const;
 
 /** "איך מחושב" from the band: the figure's calculation, each row opening its source, and הבנתי. */

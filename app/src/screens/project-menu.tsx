@@ -242,7 +242,7 @@ export function ProjectMenu({
               <ListRow
                 variant="item"
                 title="השקעה והלוואות"
-                hint="מחיר קנייה, ARV, שווי והלוואות"
+                hint="מחיר רכישה, ARV, שווי והלוואות"
                 icon={<InvestIcon />}
                 href={investmentTo}
                 chevron
@@ -330,7 +330,7 @@ export function ProjectMenu({
           <>
             {overhead}
             <List>
-              <ListRow variant="item" title="נתוני השקעה" hint="מחיר קנייה, ARV, שווי והלוואות" href={investmentTo} chevron />
+              <ListRow variant="item" title="נתוני השקעה" hint="מחיר רכישה, ARV, שווי והלוואות" href={investmentTo} chevron />
             </List>
             {groups == null ? (groupsLoading ? (
               // FLOW-1231: the row's place while the groups load, so the שמירה button does not move when the row lands.

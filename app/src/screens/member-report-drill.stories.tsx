@@ -76,7 +76,7 @@ export const ProfitRowsOpen: Story = {
 export const ProfitMissingPurchase: Story = {
   render: () => <Report sample={{ ...MEMBER_REPORT, properties: MEMBER_REPORT.properties.map((p, i) => (i === 2 ? { ...p, all_in_minor: null, purchase_minor: null } : p)) }} />,
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByText("לא ברווח: Sable Ct (אין מחיר קנייה).")).toBeInTheDocument();
+    await expect(await within(canvasElement).findByText("לא ברווח: Sable Ct (אין מחיר רכישה).")).toBeInTheDocument();
   },
 };
 

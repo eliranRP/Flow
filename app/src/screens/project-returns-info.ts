@@ -198,7 +198,7 @@ export function taxFormula(r: PropertyReturns): Formula {
   const bracket = r.inputs.taxBracketBp;
   return {
     rows: [
-      { key: "building", op: "", label: "עלות הבניין", hint: "קנייה ושיפוץ, בלי הקרקע", value: computed(r.sources.buildingMinor, r, ["purchase", "land"]), target: { kind: "part", part: "building" } },
+      { key: "building", op: "", label: "עלות הבניין", hint: "רכישה ושיפוץ, בלי הקרקע", value: computed(r.sources.buildingMinor, r, ["purchase", "land"]), target: { kind: "part", part: "building" } },
       { key: "years", op: "÷", label: "פחת בשנה", hint: "לאורך 27.5 שנים", value: computed(r.sources.depreciationYearMinor, r, ["purchase", "land"]) },
       { key: "bracket", op: "×", label: "מדרגת המס", hint: "שלך · עריכה", value: bracket == null ? missing("tax_bracket") : { kind: "text", text: bracketText(bracket) }, target: { kind: "edit", field: "tax_bracket" } },
     ],
@@ -301,7 +301,7 @@ export function sellingText(r: PropertyReturns): string {
   return bracketText(r.deal.sellingCostBp);
 }
 
-export const NET_PROFIT_BODY = "מה שיישאר אחרי המכירה: השווי אחרי השיפוץ, פחות עלויות המכירה, הקנייה, השיפוץ וההחזקה.";
+export const NET_PROFIT_BODY = "מה שיישאר אחרי המכירה: השווי אחרי השיפוץ, פחות עלויות המכירה, הרכישה, השיפוץ וההחזקה.";
 
 /**
  * FLOW-1068 (decision 0261): a renovation's net profit at the sale, the four cost buckets of Real
@@ -320,7 +320,7 @@ export function profitFormula(r: PropertyReturns): Formula {
       // Only what rehab does not count (the review of #1012), opening its own lines, deal_holding (FLOW-1071).
       { key: "holding", op: "−", label: "החזקה", hint: "ריבית ועלויות שלא נספרו בשיפוץ", value: money(r.deal.holdingMinor), target: { kind: "line", line: "deal_holding" } },
     ],
-    result: { key: "profit", op: "=", label: "רווח נקי צפוי", value: computed(r.deal.netProfitMinor, r, ["arv", "purchase"]) },
+    result: { key: "profit", op: "=", label: "רווח צפוי", value: computed(r.deal.netProfitMinor, r, ["arv", "purchase"]) },
   };
 }
 
@@ -427,7 +427,7 @@ export function partPage(part: PartKey, r: PropertyReturns, rehab: readonly Reha
   if (part === "building") {
     return {
       title: "עלות הבניין",
-      meta: "קנייה ושיפוץ, בלי הקרקע",
+      meta: "רכישה ושיפוץ, בלי הקרקע",
       body: "מה שהנכס עלה, בלי הקרקע: קרקע לא מתבלה, ולכן אין עליה פחת. מחלקים ב־27.5 שנה, תקופת הפחת של בניין מגורים.",
       back: "חיסכון",
       formula: buildingFormula(r),
@@ -436,7 +436,7 @@ export function partPage(part: PartKey, r: PropertyReturns, rehab: readonly Reha
   if (part === "money-in") {
     return { title: "כסף בעסקה", meta: MONEY_IN_CAPTION, body: MONEY_IN_BODY, back: "השקעה", formula: moneyInFormula(r) };
   }
-  return { title: "רווח נקי צפוי", meta: "ARV פחות מכירה, קנייה, שיפוץ והחזקה", body: NET_PROFIT_BODY, back: "השקעה", formula: profitFormula(r) };
+  return { title: "רווח צפוי", meta: "ARV פחות מכירה, רכישה, שיפוץ והחזקה", body: NET_PROFIT_BODY, back: "השקעה", formula: profitFormula(r) };
 }
 
 /* -- the metrics ---------------------------------------------------------------------------------- */

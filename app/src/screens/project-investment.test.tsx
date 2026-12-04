@@ -192,34 +192,37 @@ describe("the page", () => {
     renderPage();
     await ready();
     // FLOW-1047, FLOW-1068: a project with an ARV is a renovation: its band is the net profit at the ARV, its ROI on
-    // the money in the deal under it, then the ARV and the money in.
-    expect(await within(band()).findByText("רווח נקי צפוי במכירה")).toBeInTheDocument();
+    // the money in the deal under it, then the money in (the ARV is edited under נתוני הנכס, FLOW-1408).
+    expect(await within(band()).findByText("רווח צפוי במכירה")).toBeInTheDocument();
     expect(band().querySelector(".ui-pinv-band-figure")).toHaveTextContent("₪186K");
     expect(band()).toHaveTextContent("ROI 24.3% על הכסף בעסקה");
-    expect(within(band()).getByRole("button", { name: /^שווי אחרי שיפוץ \(ARV\)/ })).toHaveTextContent("₪1,900,000");
+    expect(within(band()).queryByText(/שווי אחרי שיפוץ/)).toBeNull();
     expect(within(band()).getByRole("link", { name: /^כסף בעסקה/ })).toHaveTextContent("₪762,400");
     expect(figures().getByText("₪1,250,000")).toBeInTheDocument();
     expect(figures().getByText("₪1,650,000")).toBeInTheDocument();
     expect(figures().getByText("₪312,400")).toBeInTheDocument();
     expect(screen.getByText("01/10/2026").parentElement).toHaveTextContent("נכון ל־01/10/2026");
-    // The state line under the title, and the project's name as Back's label.
-    expect(screen.getByText("flip · בשיפוץ")).toBeInTheDocument();
+    // FLOW-1408: the state line under the title is the state alone, and the project's name is Back's label.
+    expect(screen.getByText("בשיפוץ")).toBeInTheDocument();
+    expect(screen.queryByText("flip · בשיפוץ")).toBeNull();
     expect(rpc.calls.filter((call) => call.name === "get_project").every((call) => basisOf(call) !== "cash")).toBe(true);
   });
 
-  it("shows where the profit comes from, each part opening its calculation", async () => {
+  it("lists the costs as the bar's legend: no profit row, no chevrons, one estimate's hint (FLOW-1408)", async () => {
     serve();
     renderPage();
     const card = await screen.findByRole("region", { name: "מאיפה הרווח" });
-    // FLOW-1068: the four cost buckets; no holding costs here, so no holding part.
-    expect(within(card).getByRole("img")).toHaveAccessibleName(/^מחיר קנייה \d+%, שיפוץ עד היום \d+%, עלויות מכירה \d+%, רווח נקי צפוי \d+%$/);
-    expect(within(card).getByRole("button", { name: /^מחיר קנייה/ })).toHaveTextContent("−₪1,250,000");
-    expect(within(card).getByRole("link", { name: /^שיפוץ עד היום/ })).toHaveAttribute("href", "/projects/p1/investment/part/rehab");
-    const selling = within(card).getByRole("button", { name: /^עלויות מכירה/ });
-    expect(selling).toHaveTextContent("−₪152,000");
-    expect(selling).toHaveTextContent("8% מה־ARV · הערכה · עריכה");
-    expect(within(card).getByRole("link", { name: /^רווח נקי צפוי/ })).toHaveAttribute("href", "/projects/p1/investment/part/profit");
-    fireEvent.click(selling);
+    // FLOW-1068: the cost buckets; no holding costs here, so no holding part. The profit is the band's figure.
+    expect(within(card).getByRole("img")).toHaveAccessibleName(/^מחיר רכישה \d+%, שיפוץ עד היום \d+%, עלויות מכירה \d+%$/);
+    expect(within(card).queryByRole("link")).toBeNull();
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(card.querySelector(".ui-pinv-chevron")).toBeNull();
+    const rows = [...card.querySelectorAll(".ui-pinv-part")].map((row) => row.textContent);
+    expect(rows).toEqual(["מחיר רכישה−₪1,250,000", "שיפוץ עד היום−₪312,400", "עלויות מכירה8% מה־ARV, הערכה−₪152,000"]);
+    // The estimate is edited where the profit is worked out.
+    fireEvent.click(await screen.findByRole("button", { name: "איך מחושב" }));
+    const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^פחות עלויות מכירה/ }));
     expect(await screen.findByRole("dialog", { name: "עלויות מכירה" })).toBeInTheDocument();
   });
 
@@ -228,8 +231,8 @@ describe("the page", () => {
     renderPage();
     await ready();
     fireEvent.click(await screen.findByRole("button", { name: "איך מחושב" }));
-    const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח הנקי" });
-    expect(within(dialog).getByRole("list", { name: "רווח נקי צפוי" })).toHaveTextContent("₪185,600");
+    const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח" });
+    expect(within(dialog).getByRole("list", { name: "רווח צפוי" })).toHaveTextContent("₪185,600");
     fireEvent.click(within(dialog).getByRole("button", { name: "הבנתי" }));
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
   });

@@ -47,7 +47,7 @@ function Hub({ entry = "/reports", sample = {} }: { entry?: string; sample?: Par
   return (
     <StoryRoute entry={entry} tabs>
       <ExampleBar />
-      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, months: REPORTS_MONTHS, balance: REPORTS_BALANCE, ...sample }} />
+      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, balance: REPORTS_BALANCE, ...sample }} />
     </StoryRoute>
   );
 }
@@ -136,14 +136,14 @@ async function hintsWhole(canvasElement: HTMLElement) {
 
 // ---- The hub -------------------------------------------------------------------------------------
 
-/** The two reports' cards, each with its figure, a decorative chart and two facts, then the three breakdowns. */
+/** The two reports' cards, each with its name, one figure and a muted line, then the three breakdowns (FLOW-1411). */
 export const HubStory: Story = {
   name: "Hub",
   render: () => <Hub />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveAttribute("href", "/reports/pnl?view=project");
-    for (const chart of canvasElement.querySelectorAll(".ui-rep-hub-bars, .ui-rep-hub-split")) await expect(chart).toHaveAttribute("aria-hidden", "true");
+    await expect(canvasElement.querySelector(".ui-rep-hub-bars, .ui-rep-hub-split")).toBeNull();
     await fits(canvasElement);
   },
 };
@@ -160,25 +160,6 @@ export const HubBalanceFailed: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: /רווח והפסד.*\$29,000/ })).toBeInTheDocument();
     await expect(canvas.queryByRole("link", { name: /מאזן.*\$285,000/ })).toBeNull();
-    await expect(canvas.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
-    await fits(canvasElement);
-  },
-};
-
-/** FLOW-1139: the months are still being read: the P&L card's chart strip holds its place in skeleton bars. */
-export const HubMonthsLoading: Story = { name: "Hub · months loading", render: () => <Hub sample={{ months: undefined }} />, play: async ({ canvasElement }) => {
-  await expect(canvasElement.querySelectorAll(".ui-chart-skel-mini .ui-skeleton-bar")).toHaveLength(10);
-  await fits(canvasElement);
-} };
-
-/** The months read failed: the cards stay, the P&L card shows the retry line in place of its chart. */
-export const HubMonthsFailed: Story = {
-  name: "Hub · balance loaded, months failed",
-  render: () => <Hub sample={{ months: undefined, failed: ["months"] }} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /מאזן.*\$285,000/ })).toBeInTheDocument();
-    await expect(canvasElement.querySelector(".ui-rep-hub-bars")).toBeNull();
     await expect(canvas.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
     await fits(canvasElement);
   },

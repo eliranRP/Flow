@@ -61,6 +61,11 @@ const TABS: { value: InvestmentTab; label: string }[] = [
 /** The line under the band's title, when the project has no state of its own to say. */
 const KIND_LINES: Record<InvestmentKind, string> = { rent: "השכרה · 12 חודשים אחרונים", flip: "שיפוץ ומכירה" };
 
+/** FLOW-1408: a project's label reads "flip • בשיפוץ"; the band says the state alone ("בשיפוץ"), the kind being in its figures. */
+export function stateOnly(label: string): string {
+  return label.split(/\s[•·]\s/u).at(-1) ?? label;
+}
+
 export type { InvestmentPatch } from "./project-investment-sheets";
 
 type SaveRequest = { patch: InvestmentPatch; field: InvestmentField };
@@ -528,7 +533,8 @@ export function ProjectInvestmentScreen({
   };
   const onAdd = readOnly ? undefined : openEdit;
   const name = project?.name;
-  const stateLine = project == null ? null : projectStateLine(project);
+  const projectState = project == null ? null : projectStateLine(project);
+  const stateLine = projectState == null ? null : stateOnly(projectState);
   const back = backTo ?? `/projects/${projectId}${search}`;
   const kind = investmentKind({
     overhead: data?.isOverhead === true,
@@ -718,7 +724,7 @@ function InvestmentEmpty({ back, name }: { back: string; name: string | undefine
         heroClassName="ui-pinv-hero"
         hero={<FocusTitle className="t-name">השקעה והלוואות</FocusTitle>}
       />
-      <EmptyState title="אין עדיין נתונים" body="מחיר הקנייה, השווי וההלוואות של הנכס יופיעו כאן." />
+      <EmptyState title="אין עדיין נתונים" body="מחיר הרכישה, השווי וההלוואות של הנכס יופיעו כאן." />
     </div>
   );
 }

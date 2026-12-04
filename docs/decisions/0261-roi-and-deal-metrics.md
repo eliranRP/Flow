@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-06
 **Status:** Accepted
+**Amended by:** [0270](0270-refinance-costs-not-holding.md): a refinance closing's rental costs are not the renovation's holding. [0278](0278-profit-says-profit.md): "net profit" is "רווח" in the app.
 
 ## Context
 
