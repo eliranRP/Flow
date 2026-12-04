@@ -334,6 +334,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1417"></a>[FLOW-1417](tasks/FLOW-1417.md) | Detail page heads say status, date and type once | SMALL UI |
 | <a id="flow-1418"></a>[FLOW-1418](tasks/FLOW-1418.md) | קבועים tiles show one figure each | SMALL UI |
 | <a id="flow-1419"></a>[FLOW-1419](tasks/FLOW-1419.md) | Attention cards lose the ✕ | PLAN FIRST |
+| <a id="flow-1420"></a>[FLOW-1420](tasks/FLOW-1420.md) | Exports and the MCP statement say "רווח" | SMALL CYCLE (edge functions) |
 
 ## Transactions and app UX
 

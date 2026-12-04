@@ -384,7 +384,7 @@ Good: content appears at once, a saved row eases in over about 200ms, the figure
 
 **How to check** Grep `transition-all`, `animate-bounce`, `spring`, raw `ms` values outside tokens, and animated `width`, `height`, `top`, `left`. Test with reduced motion on. Count animations running on route load. Ignore the skeleton and spinner components when grepping `animate-pulse` and `animate-spin`.
 
-**Flow note** Adapted. "No page-load choreography" is relaxed to what the repo allows: one page-enter stagger of the first five blocks at 40ms, press at 120ms with scale .985, the one-time cold-start splash, and the other `--motion-*` tokens in §2.7. `--motion-bar-grow` (480ms) is the longest transition on a page; the splash, the peek hint (900ms) and the loading loops (pull spin, pulse, indeterminate bar) run longer by design. The pull-to-refresh screen moving by `top` is the one allowed non-transform animation (DESIGN-RULES §2.7).
+**Flow note** Adapted. "No page-load choreography" is relaxed to what the repo allows: one page-enter stagger of the first five blocks at 40ms, press at 120ms with scale .985, the one-time cold-start splash, and the other `--motion-*` tokens in §2.7. `--motion-bar-grow` (480ms) is the longest transition on a page; the splash, the peek hint (900ms) and the loading loops (spinner, pull spin, pulse, indeterminate bar) run longer by design. The pull-to-refresh screen moving by `top` is the one allowed non-transform animation (DESIGN-RULES §2.7).
 
 **Source** NN/g animation duration; Carbon motion; Apple motion guidance; impeccable (operate, quieter); Vercel web-interface-guidelines; unslop; motion § 1, § 3, § 15.
 
