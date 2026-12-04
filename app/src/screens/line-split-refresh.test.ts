@@ -17,7 +17,7 @@ function held<T>() {
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
   const key = lineSplitQueryKey("a");
-  const txnGate = held<void>();
+  const txnGate = held<undefined>();
   const calls = { txn: 0, split: 0 };
   client.setQueryData(["txn", "off", "a"], { id: "a" });
   client.setQueryData(key, "OLD", { updatedAt: 1 });
@@ -57,7 +57,7 @@ describe("refreshSplitAfterWrite (FLOW-1400)", () => {
   it("a seed that landed stays fresh: reopening sends no split read", async () => {
     const { client, key, calls, txnGate, txnObserver, invalidate, reopen } = setup();
     const stopTxn = txnObserver.subscribe(() => undefined);
-    txnGate.release();
+    txnGate.release(undefined);
     await refreshSplitAfterWrite(client, invalidate, "a");
     expect(client.getQueryData(key)).toBe("NEW");
     expect(client.getQueryState(key)?.isInvalidated).toBe(false);
@@ -85,7 +85,7 @@ describe("refreshSplitAfterWrite (FLOW-1400)", () => {
     // The old read lands after the transaction request was sent; its time makes the seed refuse and the split look seeded.
     oldRead.release("OLD");
     await new Promise((resolve) => setTimeout(resolve, 5));
-    txnGate.release();
+    txnGate.release(undefined);
     await done;
     expect(client.getQueryData(key)).toBe("OLD");
     expect(client.getQueryState(key)?.isInvalidated).toBe(true);

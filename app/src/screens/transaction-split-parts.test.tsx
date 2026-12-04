@@ -490,9 +490,9 @@ describe("the editor's open belongs to its line (FLOW-1400 r1)", () => {
     // t1 is fresh at its open; t2 was cached 31 minutes ago (a success at mount, and stale).
     client.setQueryData(["txn", "off", "t1"], schemas.transactionDetailSchema.parse(lineAnswer("t1")));
     client.setQueryData(["txn", "off", "t2"], schemas.transactionDetailSchema.parse(lineAnswer("t2")), { updatedAt: Date.now() - 31 * 60_000 });
-    let go: (to: string) => void = () => undefined;
+    const steer = { go: null as ReturnType<typeof useNavigate> | null };
     function Steer() {
-      go = useNavigate();
+      steer.go = useNavigate();
       return null;
     }
     render(
@@ -514,7 +514,7 @@ describe("the editor's open belongs to its line (FLOW-1400 r1)", () => {
     expect(countOf("get_line_split")).toBe(1);
     let release: () => void = () => undefined;
     server.gate = new Promise<void>((resolve) => { release = resolve; });
-    act(() => { go("/transactions/t2/split-category"); });
+    act(() => { void steer.go?.("/transactions/t2/split-category"); });
     await waitFor(() => { expect(countOf("get_transaction")).toBe(1); });
     await settle();
     // t2's transaction refetch is out: its split read waits for the answer, which seeds it.

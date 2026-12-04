@@ -121,7 +121,7 @@ describe("invalidateKeys with a split read in flight (FLOW-1400 r1)", () => {
   it("ends on the new parts when the old read lands after the transaction request was sent", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
     const oldRead = held<string>();
-    const txnGate = held<void>();
+    const txnGate = held<undefined>();
     const calls = { txn: 0, split: 0 };
     client.setQueryData(["txn", "off", "a"], { id: "a" });
     client.setQueryData(["line-split", "a"], "OLD", { updatedAt: 1 });
@@ -153,7 +153,7 @@ describe("invalidateKeys with a split read in flight (FLOW-1400 r1)", () => {
     // The old read lands after the transaction request went out, then the transaction answers.
     oldRead.release("OLD");
     await new Promise((resolve) => setTimeout(resolve, 5));
-    txnGate.release();
+    txnGate.release(undefined);
     await done;
     expect(client.getQueryData(["line-split", "a"])).toBe("NEW");
     for (const stop of stops) stop();
