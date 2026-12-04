@@ -238,7 +238,6 @@ describe("the page", () => {
   });
 
   it("asks for a missing ARV in a card with no ✕ that opens its sheet", async () => {
-    window.localStorage.removeItem("flow.not-relevant.project:p1");
     serve(payload({ arv_minor: null, forced_equity_minor: null }, { budget_agorot: 50_000_000 }), null, returnsOf({ forcedMinor: null }, { arvMinor: null }));
     renderPage();
     await ready();
@@ -252,35 +251,79 @@ describe("the page", () => {
     expect(screen.queryByText("₪0")).not.toBeInTheDocument();
   });
 
-  it("marks the ARV לא רלוונטי from its sheet: the card leaves for good, and ביטול brings it back (FLOW-1419)", async () => {
-    window.localStorage.removeItem("flow.not-relevant.project:p1");
-    serve(payload({ arv_minor: null, forced_equity_minor: null }, { budget_agorot: 50_000_000 }), null, returnsOf({ forcedMinor: null }, { arvMinor: null }));
-    const first = renderPage({ entry: "/projects/p1/investment?edit=arv" });
+  /**
+   * FLOW-1422: the project read answers the marks (not_relevant) and set_project_not_relevant writes them, as the
+   * server does; `fail` makes the write refuse.
+   */
+  function serveMarks(marked: string[], fail = false) {
+    const marks = new Set(marked);
+    rpc.impl = (name, args) => {
+      if (name === "set_project_not_relevant") {
+        if (fail) return Promise.resolve({ data: null, error: { message: "Failed to fetch" } });
+        const { p_kind: kind, p_marked: on } = args as { p_kind: string; p_marked: boolean };
+        if (on) marks.add(kind);
+        else marks.delete(kind);
+        return Promise.resolve({ data: { kind, marked: on, not_relevant: [...marks] }, error: null });
+      }
+      if (name === "get_property_returns") return Promise.resolve({ data: returnsOf({ forcedMinor: null }, { arvMinor: null }), error: null });
+      if (name === "get_project") {
+        return Promise.resolve({ data: payload({ arv_minor: null, forced_equity_minor: null }, { budget_agorot: 50_000_000, not_relevant: [...marks] }), error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    };
+    return marks;
+  }
+
+  const markWrites = () => rpc.calls.filter((call) => call.name === "set_project_not_relevant").map((call) => call.args);
+
+  it("marks the ARV לא רלוונטי on the server from its sheet: the card leaves, and ביטול brings it back (FLOW-1419, FLOW-1422)", async () => {
+    const marks = serveMarks([]);
+    renderPage({ entry: "/projects/p1/investment?edit=arv" });
     await ready();
     const sheet = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
     const quiet = within(sheet).getByRole("button", { name: "לא רלוונטי" });
     expect(quiet).toHaveClass("ui-btn-link", "ui-btn-quiet");
     fireEvent.click(quiet);
     await waitFor(() => { expect(screen.queryByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" })).toBeNull(); });
-    expect(rpc.calls.filter((call) => call.name === "set_project_investment")).toHaveLength(0);
+    // The card leaves at once, before the server answers.
     expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
-    expect(JSON.parse(window.localStorage.getItem("flow.not-relevant.project:p1") ?? "[]")).toEqual(["arv"]);
-    // The toast's ביטול takes the mark back.
+    expect(saves()).toHaveLength(0);
+    await waitFor(() => { expect(markWrites()).toEqual([{ p_project_id: "p1", p_kind: "arv", p_marked: true }]); });
+    expect(marks.has("arv")).toBe(true);
+    // After the write's refetch the read holds the mark: the card stays away.
+    await waitFor(() => { expect(rpc.calls.filter((call) => call.name === "get_project").length).toBeGreaterThan(1); });
+    expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
+    // The toast's ביטול takes the mark back on the server.
     expect(await screen.findByText("סומן כלא רלוונטי")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "ביטול" }));
     expect(await screen.findByRole("link", { name: /חסר ARV/ })).toBeInTheDocument();
-    expect(window.localStorage.getItem("flow.not-relevant.project:p1")).toBeNull();
-    first.unmount();
-    // Marked on an earlier visit: no card; its sheet's quiet row reads as the state, and its ביטול brings the card back.
-    window.localStorage.setItem("flow.not-relevant.project:p1", JSON.stringify(["arv"]));
+    await waitFor(() => { expect(markWrites()).toHaveLength(2); });
+    expect(markWrites()[1]).toEqual({ p_project_id: "p1", p_kind: "arv", p_marked: false });
+    expect(marks.has("arv")).toBe(false);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("reads a mark another device made: no card, and the sheet's ביטול clears it on the server (FLOW-1422)", async () => {
+    const marks = serveMarks(["arv"]);
     renderPage({ entry: "/projects/p1/investment?edit=arv" });
     await ready();
     expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
-    const again = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
-    expect(within(again).getByText("ARV · לא רלוונטי")).toBeInTheDocument();
-    fireEvent.click(within(again).getByRole("button", { name: "ביטול" }));
-    expect(within(again).getByRole("button", { name: "לא רלוונטי" })).toBeInTheDocument();
-    expect(window.localStorage.getItem("flow.not-relevant.project:p1")).toBeNull();
+    const sheet = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
+    expect(within(sheet).getByText("ARV · לא רלוונטי")).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "ביטול" }));
+    expect(within(sheet).getByRole("button", { name: "לא רלוונטי" })).toBeInTheDocument();
+    await waitFor(() => { expect(markWrites()).toEqual([{ p_project_id: "p1", p_kind: "arv", p_marked: false }]); });
+    expect(marks.size).toBe(0);
+  });
+
+  it("puts the card back and says so when the mark cannot be saved (FLOW-1422)", async () => {
+    serveMarks([], true);
+    renderPage({ entry: "/projects/p1/investment?edit=arv" });
+    await ready();
+    const sheet = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "לא רלוונטי" }));
+    expect(await screen.findByText("לא הצלחנו לשמור.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /חסר ARV/ })).toBeInTheDocument();
   });
 
   it("says another currency blocks the equity and lists the loan apart", async () => {

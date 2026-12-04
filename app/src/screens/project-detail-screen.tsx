@@ -345,10 +345,12 @@ export function ProjectDetailScreen({
   // A rental's card is its returns: the investment summary, once its purchase or value is entered.
   const summary = kind === "rental" && figures != null && (figures.purchaseMinor != null || figures.valueMinor != null) ? figures : null;
   const budgetMinor = project.budget_agorot ?? null;
+  // FLOW-1422: a sample or preview page keeps a לא רלוונטי tap on the page and writes nothing.
+  const localMarks = sample != null || preview !== "off";
   const kindCard = kind === "renovation" && (budgetMinor != null || (!fresh && project.status !== "finished"))
-    ? <ProjectBudget project={project} type={monthRow?.type ?? null} spentAgorot={absAgorot(project.direct_agorot) + absAgorot(project.shared_agorot)} />
+    ? <ProjectBudget project={project} type={monthRow?.type ?? null} local={localMarks} spentAgorot={absAgorot(project.direct_agorot) + absAgorot(project.shared_agorot)} />
     : kind === "client" && budgetMinor != null
-      ? <ProjectBudget project={project} type={monthRow?.type ?? null} contract spentAgorot={lifetimeRow?.[0]?.income_minor ?? 0n} />
+      ? <ProjectBudget project={project} type={monthRow?.type ?? null} contract local={localMarks} spentAgorot={lifetimeRow?.[0]?.income_minor ?? 0n} />
       : summary == null ? null : <InvestmentSummary figures={summary} href={sectionHref("investment")} />;
   const firstMonth = monthRow?.first_month?.slice(0, 7) ?? null;
   const links: ProjectLink[] = [
@@ -482,19 +484,21 @@ function LegacyEmptyProject() {
  * FLOW-445: the budget card when a budget is set. FLOW-961: with none, a dashed card in its place whose
  * הוספת תקציב opens the edit sheet at the budget. FLOW-1419 (decision 0279): its quiet לא רלוונטי puts the card away
  * for this project for good (a toast offers ביטול); the same quiet row then says "תקציב · לא רלוונטי" with ביטול.
+ * FLOW-1422 (decision 0280): the mark is the server's, so a viewer, who may not write it, is offered neither.
  */
-function ProjectBudget({ project, type, spentAgorot, contract = false }: { project: NonNullable<ProjectDetail>; type: string | null; spentAgorot: bigint; contract?: boolean }) {
+function ProjectBudget({ project, type, spentAgorot, contract = false, local = false }: { project: NonNullable<ProjectDetail>; type: string | null; spentAgorot: bigint; contract?: boolean; local?: boolean }) {
   const [editing, setEditing] = useState(false);
   const budget = project.budget_agorot ?? null;
   const currency = useCompanyCurrency();
-  // Kept per project on this device; עריכת פרטים in ⋯ still sets a budget.
-  const notRelevant = useNotRelevant(`project:${project.id}`);
+  // Kept on the server per project (FLOW-1422); עריכת פרטים in ⋯ still sets a budget. A sample or preview page writes nothing.
+  const notRelevant = useNotRelevant(project.id, project.not_relevant, local);
+  const holdWrites = useHoldWrites();
   return (
     <>
-      {budget == null ? notRelevant.marked.has("budget") ? (
+      {budget == null ? notRelevant.marked.has("budget") ? holdWrites ? null : (
         <NotRelevantRow marked subject="תקציב" onMark={() => { notRelevant.mark("budget"); }} onUnmark={() => { notRelevant.unmark("budget"); }} />
       ) : (
-        <BudgetEmptyCard onAdd={() => { setEditing(true); }} onNotRelevant={() => { notRelevant.mark("budget"); }} />
+        <BudgetEmptyCard onAdd={() => { setEditing(true); }} onNotRelevant={holdWrites ? undefined : () => { notRelevant.mark("budget"); }} />
       ) : (
         <BudgetCard spentMinor={spentAgorot} budgetMinor={budget} currency={currency} contract={contract} onEdit={() => { setEditing(true); }} />
       )}

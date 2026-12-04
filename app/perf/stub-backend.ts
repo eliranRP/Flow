@@ -187,10 +187,12 @@ type Writes = {
   cash: Map<string, boolean>;
   hidden: Map<string, boolean>;
   projects: Map<string, string>;
+  /** FLOW-1422: per project, the kinds marked לא רלוונטי (set_project_not_relevant), as get_project answers them. */
+  notRelevant: Map<string, Set<string>>;
 };
 
 function newWrites(): Writes {
-  return { approved: new Set(), paid: new Map(), cash: new Map(), hidden: new Map(), projects: new Map() };
+  return { approved: new Set(), paid: new Map(), cash: new Map(), hidden: new Map(), projects: new Map(), notRelevant: new Map() };
 }
 
 function text(value: unknown): string {
@@ -214,6 +216,13 @@ function persist(name: string, args: Record<string, unknown>, writes: Writes, an
     case "set_invoice_paid":
       writes.paid.set(text(args.p_id), args.p_paid === true);
       return [];
+    case "set_project_not_relevant": {
+      const kinds = new Set(writes.notRelevant.get(text(args.p_project_id)) ?? []);
+      if (args.p_marked === true) kinds.add(text(args.p_kind));
+      else kinds.delete(text(args.p_kind));
+      writes.notRelevant.set(text(args.p_project_id), kinds);
+      return { project_id: text(args.p_project_id), kind: text(args.p_kind), marked: args.p_marked === true, not_relevant: [...kinds].sort() };
+    }
     case "set_transaction_cash":
       writes.cash.set(text(args.p_id), args.p_in_cash === true);
       return [];
@@ -235,6 +244,11 @@ function persist(name: string, args: Record<string, unknown>, writes: Writes, an
       return rows(answer)?.filter((row) => writes.paid.get(text(row.id)) !== true) ?? answer;
     case "list_categories":
       return rows(answer)?.map((row) => ({ ...row, hidden: writes.hidden.get(text(row.id)) ?? row.hidden })) ?? answer;
+    case "get_project": {
+      const kinds = writes.notRelevant.get(text(args.p_id));
+      if (answer == null || typeof answer !== "object" || kinds == null) return answer;
+      return { ...answer, not_relevant: [...kinds].sort() };
+    }
     case "get_transaction": {
       if (answer == null || typeof answer !== "object") return answer;
       const id = text(args.p_id);

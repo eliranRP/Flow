@@ -216,6 +216,8 @@ insert into pg_allowed (sig) values
     ('mcp_set_overhead_project(text,uuid)'),
     ('mcp_set_project_forecast_edit(text,uuid,text,jsonb)'),
     ('mcp_set_project_group(text,uuid,uuid)'),
+    -- FLOW-1422: the project's לא רלוונטי marks.
+    ('mcp_set_project_not_relevant(text,uuid,text,boolean)'),
     ('mcp_set_land_account(text,uuid)'),
     ('mcp_set_member_report(text,jsonb)'),
     ('mcp_refresh_treasury_yields(text)'),
@@ -293,6 +295,7 @@ insert into pg_allowed (sig) values
     ('set_payment_recurring(uuid,boolean,uuid)'),
     ('set_project_forecast_edit(uuid,text,jsonb)'),
     ('set_project_group(uuid,uuid)'),
+    ('set_project_not_relevant(uuid,text,boolean)'),
     ('set_land_account(uuid)'),
     ('set_member_report(jsonb)'),
     ('refresh_treasury_yields()'),
