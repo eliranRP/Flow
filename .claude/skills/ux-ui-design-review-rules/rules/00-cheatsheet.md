@@ -72,3 +72,18 @@ Every number below is copied from the rule files (no new numbers). "reel demo" =
 13. Motion 200–300 ms ease-out, exits faster, reduced motion respected (motion § 1, § 15).
 14. Contrast 4.5:1 / 3:1, visible focus, real semantics and keyboard (visual § 7–9).
 15. Spacing, type, radius and colour come from tokens/scales — no off-scale values (visual § 1–5).
+
+## Clean & Lean checks (clean-and-lean.md)
+
+Find the screen's one job and its hero number first; run § 23 last.
+
+1. One job, one primary control; no primary button inside a row or card (§ 1).
+2. One dominant number; each value encoded once, with a named baseline (§ 2, § 3).
+3. Delete narrating chrome: eyebrows, repeating subtitles, "label: value ·" strings, helper text that describes the control (§ 4).
+4. First view shows the frequent items; rare ones behind one labelled trigger, two levels at most (§ 5).
+5. Space and the 4px tokens group things; no row hairlines on flat lists, no card in a card (§ 6, § 7).
+6. Violet for the action, green only for money in with "+", red only for a real problem; sign or ▲/▼ always with colour (§ 8, § 9).
+7. Every size and weight is a role token; every amount goes through the shared formatter (₪ before the digits, whole shekels on summaries) (§ 10, § 11).
+8. Empty state: icon, one-line title, one line, at most one button; skeleton after 300 ms at the height of the real content (§ 13, § 14).
+9. Copy: no exclamation marks, greetings or emoji; one word per concept; noun buttons (§ 15, § 16).
+10. Final cut: try deleting every element; if none can go, report "already lean" (§ 23).

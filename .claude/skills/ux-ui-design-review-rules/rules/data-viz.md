@@ -38,6 +38,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Count saturated hues per chart; >1 needs a reason.
 **Source:** https://www.facebook.com/reel/2112714999632984, https://www.facebook.com/reel/3087307248136449, https://designmotionhq.com/patterns/charts-that-lie
 
+**See also** clean-and-lean § 8
+
 ### 4. Label lines directly where they end
 
 **Rule:** Put each series name at the line's end instead of in a separate legend.
@@ -60,6 +62,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** For each chart write the question it answers; check the type matches.
 **Source:** https://www.facebook.com/reel/3087307248136449, https://designmotionhq.com/patterns/charts-that-lie
 
+**See also** clean-and-lean § 20
+
 ### 7. Kill the chartjunk: maximise data-ink
 
 **Rule:** Strip gridlines, 3D, shadows, gradients and boxed legends until nearly every pixel is data.
@@ -79,6 +83,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Each chart title states a finding, not just a metric name.
 **Source:** https://www.facebook.com/reel/3087307248136449, https://designmotionhq.com/patterns/charts-that-lie
 
+**See also** clean-and-lean § 20
+
 ### 10. Never encode meaning by colour alone
 
 **Rule:** Pair colour with icons, arrows, patterns or labels.
@@ -86,12 +92,16 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Greyscale screenshot: every distinction still readable.
 **Source:** https://designmotionhq.com/patterns/color-accessibility
 
+**See also** clean-and-lean § 8, 9
+
 ### 11. Dashboard KPIs need hierarchy, not four identical tiles
 
 **Rule:** Make the primary metric bigger and give it context (e.g. "+12.5% from last month", breakdown "Subscriptions / One-time"); don't put four same-size, same-weight cards each with its own coloured icon tile. Shadows only on what floats (menus, popovers), not on every card. Replace "Welcome back, Name" with the real context, e.g. "Revenue · Aug 1 to Aug 31, 2026". Show changes in the right unit ("+0.4 pt" for a rate, not "+12.5%" pasted on every tile).
 **Why:** These are the "AI-made dashboard" tells: gradients with nothing to say, four colours for four numbers, same size/weight, everything floating, filler copy.
 **How to check:** Is one KPI visually dominant? Are icon tiles multi-coloured? Count shadowed non-floating cards. Does the header state the date range?
 **Source:** https://www.facebook.com/reel/1562348875576398
+
+**See also** clean-and-lean § 2
 
 ### 12. Tabular, right-aligned numbers (merged)
 
@@ -103,6 +113,8 @@ See **tables-and-responsive.md § 7 (Numbers right, tabular figures)** — canon
 **Numbers:** 1K = 1,000; 1M = 1,000,000; 1B = 1,000,000,000.
 **How to check:** Values over ~7 digits in KPIs/axes are abbreviated and the exact value is reachable.
 **Source:** https://www.facebook.com/reel/28747148424888259
+
+**See also** clean-and-lean § 11
 
 ### 14. Relative time under a day, absolute after
 
@@ -116,6 +128,8 @@ See **tables-and-responsive.md § 7 (Numbers right, tabular figures)** — canon
 **Good vs Bad:** Bad: `$1,000.00 / $9.99` glued and ragged. Good: `$ 1,000.00 / $     9.99` decimals stacked.
 **How to check:** Decimal points in a money column form one vertical line.
 **Source:** https://www.facebook.com/reel/28747148424888259
+
+**See also** clean-and-lean § 11
 
 ### 16. Honest averages in ratings
 

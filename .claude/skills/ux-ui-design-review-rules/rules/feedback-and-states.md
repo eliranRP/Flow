@@ -71,6 +71,8 @@ const showSkeleton = useDelayed(isLoading, 300);
 **How to check** For each fetch, record typical latency and the indicator used; flag skeletons visible < 300 ms, spinners shown > 3 s, full-page spinners for local actions.
 **Source** https://www.facebook.com/reel/966287759692721, https://designmotionhq.com/patterns/loading-states-system, https://designmotionhq.com/patterns/skeleton-loading
 
+**See also** clean-and-lean § 13
+
 ### 3. Optimistic only for reversible actions; roll back on failure (merged)
 
 See **motion.md § 9 (Optimistic UI for reversible actions)** — canonical rule; merged here to avoid duplication.
