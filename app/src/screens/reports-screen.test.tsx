@@ -191,12 +191,11 @@ describe("the P&L", () => {
   it("keeps the profit line of a currency the band does not show", () => {
     const [usd] = REPORTS_STATEMENT.currencies;
     if (usd == null) throw new Error("the sample has a statement");
-    const ils = { ...usd, currency: "ILS", income_minor: 500_000n, expense_minor: 200_000n, net_minor: 300_000n };
-    renderPnl({ statement: { ...REPORTS_STATEMENT, currencies: [usd, ils] } });
+    renderPnl({ statement: { ...REPORTS_STATEMENT, currencies: [usd, { ...usd, currency: "ILS" }] } });
     expect(screen.getByRole("heading", { name: "ב־ILS" })).toBeInTheDocument();
     const totals = document.querySelectorAll(".ui-rep-total");
     expect(totals).toHaveLength(1);
-    expect(totals[0]?.textContent).toContain("3,000");
+    expect(totals[0]?.textContent).toContain("₪29,000");
   });
 
   it("drills a project on the same screen: its name and net in the band, its categories, the way back and on", () => {

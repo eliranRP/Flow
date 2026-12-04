@@ -210,7 +210,7 @@ export const ByMonth: Story = {
 const [USD_ROW] = REPORTS_STATEMENT.currencies;
 const TWO_CURRENCIES = USD_ROW == null ? REPORTS_STATEMENT : {
   ...REPORTS_STATEMENT,
-  currencies: [USD_ROW, { ...USD_ROW, currency: "ILS", income_minor: 500_000n, expense_minor: 200_000n, net_minor: 300_000n }],
+  currencies: [USD_ROW, { ...USD_ROW, currency: "ILS" }],
 };
 
 export const TwoCurrencies: Story = {
