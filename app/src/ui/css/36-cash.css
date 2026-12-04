@@ -46,7 +46,7 @@
   margin-block-start: var(--space-2);
 }
 
-/* The segments (the side, and the currency on a month with two) and the order chips under the head; the
+/* The segments (the side, and the currency on a month with two) and the grouping link under the head; the
    segments dock into the compact bar once they reach it (DockSlot keeps their place). */
 .ui-lines-filter {
   display: flex;
@@ -65,26 +65,9 @@
   inline-size: 100%;
 }
 
-/* The order chips bleed to the screen's edge and scroll sideways; their first chip lines up with the text. */
-.ui-lines-chips {
-  display: flex;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  /* Room for the 44px hit area and the focus ring around the chips, without moving them. */
-  margin-block: calc(var(--space-1) * -1);
-  margin-inline: calc(var(--space-side) * -1);
-  padding-block: var(--space-1);
-  padding-inline: var(--space-side);
-}
-
-/* A chip keeps its words: the row scrolls sideways instead of shortening them. */
-.ui-lines-chips > * {
-  flex: none;
-  max-width: none;
+/* FLOW-1415: the one grouping control is an accent link ("לפי תאריך ▾") at the start of its own line. */
+.ui-lines-order {
+  align-self: flex-start;
 }
 
 /* The board's tag line sits right under its hint (the hint and tag share one block). */

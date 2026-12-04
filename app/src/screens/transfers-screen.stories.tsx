@@ -77,7 +77,7 @@ export const TransfersError: Story = {
   ),
 };
 
-/** FLOW-1049: כן, העברה takes the card away and the toast offers ביטול. */
+/** FLOW-1049: העברה takes the card away and the toast offers ביטול. */
 export const TransfersAnswered: Story = {
   name: "Transfers, answered",
   render: () => (
@@ -87,7 +87,7 @@ export const TransfersAnswered: Story = {
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
-    const [yes] = within(canvasElement).getAllByRole("button", { name: "כן, העברה" });
+    const [yes] = within(canvasElement).getAllByRole("button", { name: "העברה" });
     await userEvent.click(yes as HTMLElement);
     await expect(await within(document.body).findByText("סומן כהעברה")).toBeInTheDocument();
   },

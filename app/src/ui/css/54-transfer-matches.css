@@ -8,11 +8,12 @@
   padding-block: var(--space-2) var(--space-4);
 }
 
+/* FLOW-1414: the one muted line over the pairs. */
 .ui-xfer-lead {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: var(--type-line2-size);
-  line-height: var(--type-note-line);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
 }
 
 .ui-xfer-card {
@@ -53,12 +54,35 @@
   min-width: 0;
 }
 
-/* The account's name wraps rather than losing its last four digits on a narrow phone. */
+/* The account's name and last 4 share one line: a long name ends in an ellipsis, never the last 4. */
 .ui-xfer-leg-title {
-  overflow-wrap: anywhere;
+  display: flex;
+  min-width: 0;
   color: var(--color-text);
   font-size: var(--type-body-size);
   line-height: var(--type-body-line);
+}
+
+.ui-xfer-leg-way {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ui-xfer-acct {
+  display: inline-flex;
+  min-width: 0;
+  gap: 0.25em;
+}
+
+.ui-xfer-acct-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-xfer-acct-last {
+  flex: none;
 }
 
 .ui-xfer-leg-meta,
@@ -99,25 +123,29 @@
   border-radius: var(--radius-chip);
 }
 
-/* Two halves side by side; on a phone too narrow for both labels the row wraps whole, never a label. */
+/* FLOW-1414: the two answers are 44px pills, half the row each: העברה tinted, לא העברה outlined. */
 .ui-xfer-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .ui-xfer-actions > .ui-btn {
   flex: 1 1 0;
-  min-inline-size: max-content;
+  min-inline-size: 0;
 }
 
-/* V3-Transfers: the answers are 44px pills at 16/500 on one line. */
 .ui-xfer-actions .ui-btn {
   min-block-size: var(--touch-min);
   block-size: var(--touch-min);
   padding-inline: var(--space-2);
   font-size: var(--type-btn-2-size);
   white-space: nowrap;
+}
+
+.ui-xfer-actions .ui-btn.ui-xfer-yes {
+  border-color: transparent;
+  background: var(--color-tint);
+  color: var(--color-accent-text);
 }
 
 .ui-xfer-actions .ui-btn-label {

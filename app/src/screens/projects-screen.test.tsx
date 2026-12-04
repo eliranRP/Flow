@@ -23,7 +23,13 @@ describe("ProjectsScreen (FLOW-445b, FLOW-1044)", () => {
     expect(within(group("השכרה")).getByRole("link", { name: /^Birch St/ })).toBeInTheDocument();
     const overhead = within(group("תקורה")).getByRole("link", { name: /^משרד החברה \/ תקורה/ });
     expect(overhead).toHaveAttribute("href", "/projects/p0");
-    expect(overhead).toHaveTextContent("תקורה · לא פרויקט");
+    // FLOW-1410: the head says תקורה, so the row says nothing more.
+    expect(overhead).not.toHaveTextContent("לא פרויקט");
+    expect(overhead.querySelector(".ui-row-hint")).toBeNull();
+    // A hint that adds something stays; the kind word the head already says goes.
+    const lark = within(group("שיפוץ")).getByRole("link", { name: /^Lark Hill/ });
+    expect(lark.querySelector(".ui-row-hint")).toBeNull();
+    expect(within(group("השכרה")).getByRole("link", { name: /^Birch St/ }).querySelector(".ui-row-hint")?.textContent).toBe("מושכר");
     expect(group("שיפוץ").querySelector(".ui-group-summary")?.textContent).toBe("2 · −$24,693");
     expect(document.querySelector('a[href*="/projects/groups/"]')).toBeNull();
   });

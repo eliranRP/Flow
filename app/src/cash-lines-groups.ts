@@ -8,13 +8,13 @@ import { LOAN_PART_LABEL } from "./ui/loan-part-terms";
  * the page total add up to the figure Home shows for the side.
  */
 
-/** FLOW-1048 (V3-Lines): the chips' order: by date, recurring or one-off (FLOW-1035's flag), project, category, amount. */
-export const LINES_ORDERS = ["date", "recurring", "project", "category", "amount"] as const;
+/** FLOW-1048 (V3-Lines): the orders: by date, recurring or one-off (FLOW-1035's flag), project, category, supplier (FLOW-1415), amount. */
+export const LINES_ORDERS = ["date", "recurring", "project", "category", "supplier", "amount"] as const;
 export type LinesOrder = (typeof LINES_ORDERS)[number];
 
 /** The order in the URL (`?order=`). Date is the absent value. */
 export function linesOrder(value: string | null | undefined): LinesOrder {
-  return value === "amount" || value === "project" || value === "category" || value === "recurring" ? value : "date";
+  return value === "amount" || value === "project" || value === "category" || value === "supplier" || value === "recurring" ? value : "date";
 }
 
 export const LINES_ORDER_LABEL: Record<LinesOrder, string> = {
@@ -22,7 +22,18 @@ export const LINES_ORDER_LABEL: Record<LinesOrder, string> = {
   recurring: "קבוע / חד-פעמי",
   project: "לפי פרויקט",
   category: "לפי קטגוריה",
+  supplier: "לפי ספק",
   amount: "לפי סכום",
+};
+
+/** FLOW-1415: the same orders as the rows of the grouping sheet, one word each (the link says "לפי …"). */
+export const LINES_ORDER_CHOICE: Record<LinesOrder, string> = {
+  date: "תאריך",
+  recurring: "קבוע / חד-פעמי",
+  project: "פרויקט",
+  category: "קטגוריה",
+  supplier: "ספק",
+  amount: "סכום",
 };
 
 /**
@@ -120,6 +131,7 @@ export function groupLines(rows: readonly CashLine[], order: LinesOrder, side: C
   }
   if (order === "project") return byKey(rows, side, (row) => row.project_name, "בלי פרויקט");
   if (order === "category") return byKey(rows, side, (row) => row.category_name, "בלי קטגוריה");
+  if (order === "supplier") return byKey(rows, side, (row) => row.supplier_name ?? row.description, "בלי ספק");
   const days = new Map<string, CashLine[]>();
   for (const row of rows) days.set(row.cash_month_date, [...(days.get(row.cash_month_date) ?? []), row]);
   return [...days.keys()]

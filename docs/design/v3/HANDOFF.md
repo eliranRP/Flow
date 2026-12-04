@@ -79,7 +79,7 @@ Board names are the canvas file names. The routes are today's routes. "New" mean
 | `V3-Unpaid` | List | `/unpaid` | Check button marks paid (undo) · rows → `V3-Invoice` |
 | `V3-Invoice` | Detail | `/unpaid/:invoiceId` | Pinned "סימון כשולם" (undo) |
 | `V3-Review` | Detail queue | `/review` | One item at a time, a progress bar of 3, the card slides out on אישור or דלג, then a "הכול אושר" end state |
-| `V3-Transfers` | List | `/transfers` | Pair cards with "כן, העברה" or "לא, צירוף מקרים", toast with undo |
+| `V3-Transfers` | List | `/transfers` | Pair cards with "העברה" or "לא העברה" (FLOW-1414), toast with undo |
 | `V3-Add` | Sheet | `/add` | Amount first, then grouped rows (who, when, method, project) |
 | `V3-Search` | List | `/search` | Idle shows "שווה לבדוק" and recent searches · typing shows grouped results · zero results never a dead end |
 | `V3-Settings` | Settings | `/settings` | Grouped rows with live hints · מראה opens a sheet that switches the theme live |

@@ -19,6 +19,8 @@ import { useToast } from "../ui/toast";
 // The pair cards' own CSS; none of it is in Home's first load.
 import "../ui/css/54-transfer-matches.css";
 
+/** FLOW-1414: the one muted line over the pairs. */
+const LEAD = "סכום שיצא מחשבון אחד ונכנס לאחר לא נספר ברווח";
 const FAILED = "לא הצלחנו לעדכן את השורות.";
 
 /** "יום אחד בין השורות" / "באותו יום", and the name hint when one side names the other organisation. */
@@ -34,8 +36,12 @@ function TransferLeg({ side, income }: { side: TransferSide; income: boolean }) 
     <li className="ui-xfer-leg">
       <span className="ui-xfer-leg-text">
         <span className="ui-xfer-leg-title">
-          {income ? "נכנס ל־" : "יצא מ־"}
-          <bdi dir="ltr">{transferAccountName(side)}</bdi>
+          <span className="ui-xfer-leg-way">{income ? "נכנס ל־" : "יצא מ־"}</span>
+          {/* FLOW-1414: a long name ends in an ellipsis; the last 4 stay on the line. */}
+          <bdi dir="ltr" className="ui-xfer-acct" title={transferAccountName(side)} data-clip-ok="">
+            <span className="ui-xfer-acct-name">{side.account_name ?? "Mercury"}</span>
+            {side.account_last4 == null ? null : <span className="ui-xfer-acct-last">{`••${side.account_last4}`}</span>}
+          </bdi>
         </span>
         <span className="ui-xfer-leg-meta">
           <HintParts parts={[
@@ -64,8 +70,9 @@ export function TransferMatchCard({ match, readOnly, onAnswer }: { match: Transf
       <p className="ui-xfer-why"><HintParts text={pairNote(match)} /></p>
       {readOnly ? null : (
         <div className="ui-xfer-actions">
-          <Button onClick={() => { onAnswer(true); }}>כן, העברה</Button>
-          <Button variant="secondary" onClick={() => { onAnswer(false); }}>לא, צירוף מקרים</Button>
+          {/* FLOW-1414: no filled button per card: a tinted yes and an outlined no, half the row each. */}
+          <Button variant="secondary" className="ui-xfer-yes" onClick={() => { onAnswer(true); }}>העברה</Button>
+          <Button variant="secondary" onClick={() => { onAnswer(false); }}>לא העברה</Button>
         </div>
       )}
     </section>
@@ -82,7 +89,6 @@ function TransfersSkeleton() {
       <p className="sr-only" role="status">טוען…</p>
       <span className="ui-xfer-skel-lead">
         <Skeleton width="lg" />
-        <Skeleton width="md" />
       </span>
       {[0, 1].map((card) => (
         <div key={card} className="ui-xfer-card">
@@ -167,7 +173,6 @@ export function TransfersScreen({ sample }: { sample?: TransferMatch[] } = {}) {
   return (
     <ScreenState
       title="העברות לבדיקה"
-      subtitle={rows.length === 1 ? "זוג אחד לבדיקה" : `${String(rows.length)} זוגות לבדיקה`}
       kicker="בית"
       backTo={`/${search}`}
       phase={phase}
@@ -185,7 +190,7 @@ export function TransfersScreen({ sample }: { sample?: TransferMatch[] } = {}) {
       )}
     >
       <div className="ui-page-pad ui-xfer-page">
-        <p className="ui-xfer-lead">אותו סכום יצא מחשבון אחד ונכנס לחשבון אחר. העברה בין החשבונות שלכם לא נספרת כהכנסה או כהוצאה.</p>
+        <p className="ui-xfer-lead">{LEAD}</p>
         {rows.map((match) => (
           <TransferMatchCard key={transferMatchKey(match)} match={match} readOnly={holdWrites && live} onAnswer={(same) => void answer(match, same)} />
         ))}
