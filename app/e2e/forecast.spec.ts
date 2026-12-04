@@ -76,29 +76,39 @@ test("צפי: opening the small charges shows every one of them, not just the fi
   expect(client).toBeGreaterThanOrEqual(scroll);
 });
 
-test("תזרים צפוי: the title, the month's end, the card's whole sum and the chart in progress (spec-cash2)", async ({ page }) => {
+test("תזרים צפוי: the title, the month's end once, the sum as a plain list and the chart in progress (spec-cash2, FLOW-1406)", async ({ page }) => {
   await page.goto("/e2e/forecast?preview=1&kind=board");
   await expect(page.getByRole("heading", { level: 1, name: "תזרים צפוי" })).toBeVisible();
   await expect(page.locator(".ui-forecast-big")).toHaveText("−$5,741");
-  // Today's figure lives in the card: the sum from today to the month's end, top to bottom.
+  // Today's figure lives in the list: the sum from today to the month's end, top to bottom; the month's end is the figure above it.
   await expect(page.locator(".ui-forecast-today")).toHaveCount(0);
-  const card = page.locator(".ui-forecast-fc .ui-fc-card");
-  await expect(card.locator(".ui-fc-start")).toHaveText("תזרים היום−$17,191");
-  await expect(card.locator(".ui-fc-col").first()).toContainText("+$19,750");
-  await expect(card.locator(".ui-fc-col").nth(1)).toContainText("$8,300");
-  await expect(card.locator(".ui-fc-net-strong")).toHaveText("תזרים בסוף אוקטובר−$5,741");
+  const sum = page.locator(".ui-forecast-fc .ui-forecast-sum");
+  await expect(sum.locator("> li")).toHaveCount(3);
+  await expect(sum.locator("> li").nth(0)).toHaveText("תזרים היום−$17,191");
+  await expect(sum.locator("> li").nth(1)).toContainText("צפוי להיכנס");
+  await expect(sum.locator("> li").nth(1)).toContainText("+$19,750");
+  await expect(sum.locator("> li").nth(2)).toHaveText("צפוי לצאת$8,300");
+  // The month-end figure is drawn once: no card, no closing row, no chart heading that repeats it.
+  await expect(page.locator(".ui-fc-card")).toHaveCount(0);
+  await expect(page.locator(".ui-forecast-screen > :not(.ui-compact-bar)").filter({ hasText: "−$5,741" })).toHaveCount(1);
+  await expect(page.getByText("להיסגר")).toHaveCount(0);
+  await expect(page.getByText("תזרים בסוף")).toHaveCount(0);
+  await expect(page.getByText("פירוט למטה")).toHaveCount(0);
   const chart = page.getByRole("img", { name: /^נכנס ויצא לפי חודש, מאי עד סוף אוקטובר\. אוקטובר עד היום/ });
   await expect(chart).toBeVisible();
   await expect(chart.locator(".ui-fc-now .ui-fc-cap")).toHaveCount(2);
-  // FLOW-970: the chart's heading is where the month ends. FLOW-1048: the views are the v3 segment, 40px
-  // options in a 48px track (the board): the track is the 44px target, each option at least 40.
-  await expect(page.getByRole("heading", { level: 2, name: /^אוקטובר צפוי להיסגר ב־/ })).toContainText("−$5,741");
+  // FLOW-1406: the chart is titled "נכנס ויצא לפי חודש" alone, with direct labels instead of a legend row.
+  await expect(page.getByRole("heading", { level: 2, name: "נכנס ויצא לפי חודש" })).toBeVisible();
+  await expect(page.locator(".ui-fc-direct-first")).toHaveText("נכנסיצא");
+  await expect(chart.locator(".ui-fc-now .ui-fc-bar-label")).toHaveText("אוק׳ (צפי)");
+  await expect(page.locator(".ui-fc-legend")).toHaveCount(0);
+  // FLOW-1048: the views are the v3 segment, 40px options in a 48px track (the board): the track is the 44px target, each option at least 40.
   expect((await page.getByRole("radiogroup", { name: "תצוגה לפי" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   for (const name of ["פריטים", "קטגוריות"]) {
     expect((await page.getByRole("radio", { name }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40);
   }
-  // The card is not a control: the list is right below it.
-  await expect(card.locator("a, button")).toHaveCount(0);
+  // The sum is not a control: the list is right below it.
+  await expect(sum.locator("a, button")).toHaveCount(0);
   // A row's page goes back to תזרים צפוי.
   await page.getByRole("button", { name: /^Northgate Co,/ }).click();
   const back = page.getByRole("button", { name: "חזרה לתזרים צפוי" });
