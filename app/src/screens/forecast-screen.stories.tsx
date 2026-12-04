@@ -101,15 +101,21 @@ export const ChangeItemPace: Story = {
 
 /**
  * FLOW-1048 (V3-Forecast): scrolled past the views, the 56px bar with the month-end figure, the views docked in it.
- * FLOW-1406: it opens on לפי פרויקט, whose list is long. With the card and the footnotes gone the items list ends
- * barely below the views at 390x844, so a short page could not scroll far enough to dock them (the page docks
- * only once it can scroll past the views).
+ * FLOW-1406: the play scrolls to the views' own mark (what the dock watches), not to a fixed offset, and the frame is
+ * לפי פרויקט, whose list is long: with the card and the footnotes gone the items list ends barely below the views at
+ * 390x844, so that page cannot scroll far enough to carry the mark under the bar (a page docks only when it can
+ * scroll past the views).
  */
 export const ForecastDocked: Story = {
   name: "Forecast · docked views",
   render: () => <BoardForecast variant="project" />,
   play: async ({ canvasElement }) => {
-    window.scrollTo({ top: 1400, behavior: "instant" });
+    const mark = await waitFor(() => {
+      const found = canvasElement.querySelector(".ui-forecast-views .ui-compact-mark");
+      if (found == null) throw new Error("the views' mark is not drawn yet");
+      return found;
+    });
+    window.scrollTo({ top: mark.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
     await waitFor(() => expect(canvasElement.querySelector(".ui-compact-dock")).toHaveAttribute("data-open"));
   },
 };
