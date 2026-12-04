@@ -43,9 +43,9 @@ test("change sheet picks, remembers, splits, and saves", async ({ page }) => {
 
 test("open invoices: the list adds up, a marked row leaves it, and ביטול brings it back", async ({ page }) => {
   await page.goto("/e2e/invoices");
-  // FLOW-367: the fixture's open total, and the one invoice over 30 days.
+  // FLOW-367: the fixture's open total. FLOW-1416: no separate over-30-days line; the late row says its days.
   await expect(page.locator(".ui-inv-total")).toContainText("21,300");
-  await expect(page.locator(".ui-inv-overdue")).toContainText("12,500");
+  await expect(page.locator(".ui-inv-overdue")).toHaveCount(0);
   const larkspur = page.getByRole("link", { name: /^Larkspur HOA/ });
   await larkspur.locator("xpath=ancestor::li").getByRole("button", { name: "סימון כשולם" }).click();
   await toast(page, "סומן כשולם");
@@ -61,8 +61,8 @@ test("open invoices: the list adds up, a marked row leaves it, and ביטול br
 test("a transaction shows its VAT, changes, and confirms delete", async ({ page }) => {
   await page.goto("/e2e/txn?preview=1");
   await expect(page.getByRole("button", { name: "חשבונית ותשלום" })).toHaveCount(0);
-  await expect(page.getByText(/^לפני מע״מ · מע״מ \(משוער\) ₪[\d,.]+$/)).toBeVisible();
-  // The date sits on the meta line above the VAT line (FLOW-366).
+  // FLOW-1416: one meta line — before VAT, the VAT, then the date.
+  await expect(page.getByText(/^לפני מע״מ · מע״מ \(משוער\) ₪[\d,.]+ · \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
   await expect(page.locator(".ui-txn-meta").first()).toContainText(/\d{2}\/\d{2}\/\d{4}/);
   await page.getByRole("button", { name: "עוד" }).click();
   await page.getByRole("button", { name: "מחיקה" }).click();
