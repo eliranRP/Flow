@@ -89,6 +89,8 @@ It is built on `useScrolledPast` (`screen-header.tsx`): the same observer the st
 
 ### 3.5 Attention row-cards
 
+> **Superseded by [0279](../../decisions/0279-attention-leaves-when-handled.md) (FLOW-1419):** the cards have no ✕ and no per-device hiding (`dismissKey`, `storageKey` are gone). A card leaves when its issue is handled. The plan below is history.
+
 `attention-cards.tsx` and `css/63-attention-cards.css`:
 
 ```ts

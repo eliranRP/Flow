@@ -42,6 +42,7 @@ The owner liked v2's look and asked to keep it. v3 rearranges today's components
   - Heads stick under the compact bar with a 1px `--color-line` under them. The next head pushes the previous one out.
   - The sticky offset follows the bar: 0, 64px, or 124px when docked under Home's band bar. Under the 44px list bar of a List screen it is 44px, or 104px when docked; under the 56px detail bar 56px, or 116px (the component's bars win over the boards' 56px).
 - **Dismissable row-cards ("דורש טיפול"):**
+  - **Superseded by [0279](../../decisions/0279-attention-leaves-when-handled.md) (FLOW-1419): no X and no hiding. A card leaves when its issue is handled; the kinds with no fix get a quiet "לא רלוונטי" on their own screen. The X and hide lines below are history.**
   - 56px tall, surface fill with a line border, radius 16 (`--radius-card-tight`), icon or dot, one-line title, chevron, and a 44px X with `aria-label="הסתרה: <title>"`.
   - The X slides the card 24px toward it, then folds it: `max-height` 220ms `--ease-exit`, opacity 160ms.
   - "N הוסתרו · הצגה" restores. When every card is hidden, the section folds to one line, "אין מה לטפל · הכול נסקר", with הצגת הכול (FLOW-1102: brings back every card; ביטול is only the toast's).
