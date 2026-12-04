@@ -1,7 +1,10 @@
 import { formatAmountText, type CashCurrencyRow } from "@flow/shared";
+import { useRef, useState } from "react";
 import { type CashListSide, notInProfitMinor, notInProfitRest } from "../cash";
+import { LINES_ORDER_CHOICE, LINES_ORDER_LABEL, type LinesOrder } from "../cash-lines-groups";
 import { Amount } from "../ui/amount";
 import { Button } from "../ui/button";
+import { ChoiceSheet } from "../ui/choice-sheet";
 import { EmptyState } from "../ui/empty-state";
 import { DocumentIcon } from "../ui/icons";
 import { SegmentedControl } from "../ui/segmented-control";
@@ -122,4 +125,32 @@ export function linesCountParts(summary: { count: number; notInProfit: bigint },
   const parts = [summary.count === 1 ? "תנועה אחת" : `${String(summary.count)} תנועות`];
   if (summary.notInProfit > 0n) parts.push(`${formatAmountText(summary.notInProfit, currency)} לא נספרים ברווח`);
   return parts;
+}
+
+/**
+ * FLOW-1415 (clean-and-lean § 5; DESIGN-RULES §3.7, FLOW-415): the one grouping control, an accent word with ▾ ("לפי תאריך")
+ * that opens a radio sheet of every grouping. It replaces the row of order chips. Picking applies at once and closes.
+ */
+export function LinesOrderLink({ order, orders, onChange }: { order: LinesOrder; orders: readonly LinesOrder[]; onChange: (next: LinesOrder) => void }) {
+  const [open, setOpen] = useState(false);
+  const link = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button variant="link" className="ui-lines-order" buttonRef={link} expanded={open} aria-haspopup="dialog" onClick={() => { setOpen(true); }}>
+        {LINES_ORDER_LABEL[order]}
+      </Button>
+      <ChoiceSheet<LinesOrder>
+        copy={{ historyKey: "lines-order", title: "קיבוץ", choices: orders.map((value) => ({ value, label: LINES_ORDER_CHOICE[value] })) }}
+        open={open}
+        onOpenChange={setOpen}
+        value={order}
+        saving={null}
+        returnFocusRef={link}
+        onPick={(next, close) => {
+          onChange(next);
+          close();
+        }}
+      />
+    </>
+  );
 }

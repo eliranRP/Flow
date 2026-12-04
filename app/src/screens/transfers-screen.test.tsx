@@ -77,11 +77,23 @@ describe("TransfersScreen", () => {
     expect(cards).toHaveLength(2);
     const first = cards[0] as HTMLElement;
     expect(within(first).getByText("זו העברה בין החשבונות שלכם?")).toBeTruthy();
-    expect(within(first).getByText("Operations ••4821")).toBeTruthy();
-    expect(within(first).getByText("Main ••9034")).toBeTruthy();
+    expect(within(first).getByTitle("Operations ••4821")).toBeTruthy();
+    expect(within(first).getByTitle("Main ••9034")).toBeTruthy();
     expect(within(first).getByText("יום אחד בין השורות")).toBeTruthy();
     expect(within(first).getByText("השם תואם")).toBeTruthy();
     expect(within(cards[1] as HTMLElement).getByText("באותו יום")).toBeTruthy();
+  });
+
+  it("has no filled button, no count line and one muted line of help (FLOW-1414)", async () => {
+    db.hold = false;
+    renderScreen(transfersSample());
+    await screen.findAllByRole("region", { name: /העברה אפשרית/ });
+    expect(screen.queryByText(/זוגות לבדיקה|זוג אחד לבדיקה/)).toBeNull();
+    expect(screen.getByText("סכום שיצא מחשבון אחד ונכנס לאחר לא נספר ברווח")).toBeTruthy();
+    const buttons = screen.getAllByRole("button", { name: /העברה/ });
+    expect(buttons).toHaveLength(4);
+    expect(buttons.some((button) => button.classList.contains("ui-btn-primary"))).toBe(false);
+    expect(screen.getAllByRole("button", { name: "העברה" }).every((button) => button.classList.contains("ui-xfer-yes"))).toBe(true);
   });
 
   it("names the card with the amount as shown, cents and all", async () => {
@@ -107,7 +119,7 @@ describe("TransfersScreen", () => {
     db.hold = false;
     renderScreen();
     const [first] = await screen.findAllByRole("region", { name: /העברה אפשרית/ });
-    fireEvent.click(within(first as HTMLElement).getByRole("button", { name: "כן, העברה" }));
+    fireEvent.click(within(first as HTMLElement).getByRole("button", { name: "העברה" }));
     const toast = await screen.findByRole("status");
     expect(within(toast).getByText("סומן כהעברה")).toBeTruthy();
     expect(screen.getAllByRole("region", { name: /העברה אפשרית/ })).toHaveLength(1);
@@ -124,11 +136,11 @@ describe("TransfersScreen", () => {
     db.hold = false;
     renderScreen();
     const cards = await screen.findAllByRole("region", { name: /העברה אפשרית/ });
-    fireEvent.click(within(cards[1] as HTMLElement).getByRole("button", { name: "לא, צירוף מקרים" }));
+    fireEvent.click(within(cards[1] as HTMLElement).getByRole("button", { name: "לא העברה" }));
     expect(within(await screen.findByRole("status")).getByText("לא נציע שוב")).toBeTruthy();
     expect((db.rpcs[0]?.args as { p_same: boolean }).p_same).toBe(false);
     db.fail = true;
-    fireEvent.click(within(screen.getAllByRole("region", { name: /העברה אפשרית/ })[0] as HTMLElement).getByRole("button", { name: "כן, העברה" }));
+    fireEvent.click(within(screen.getAllByRole("region", { name: /העברה אפשרית/ })[0] as HTMLElement).getByRole("button", { name: "העברה" }));
     await waitFor(() => { expect(screen.getByText("לא הצלחנו לעדכן את השורות.")).toBeTruthy(); });
     expect(screen.getAllByRole("region", { name: /העברה אפשרית/ })).toHaveLength(1);
   });

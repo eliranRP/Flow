@@ -12,7 +12,7 @@ import {
   orderActiveProjects,
   monthPayments,
   projectLineGroups,
-  projectMeta,
+  projectHint,
   projectsMonthTotals,
   resolveProjectKind,
   rowKind,
@@ -39,11 +39,18 @@ function row(over: Partial<ProjectCashRow> & { id: string; name: string }): Proj
 const ILS = "ILS";
 
 describe("project list helpers (FLOW-445)", () => {
-  it("meta is the type then the status, or פעיל when neither", () => {
-    expect(projectMeta(row({ id: "a", name: "x", type: "flip", first_month: null }))).toBe("flip · חדש");
-    expect(projectMeta(row({ id: "a", name: "x", type: "השכרה" }))).toBe("השכרה");
-    expect(projectMeta(row({ id: "a", name: "x" }))).toBe("פעיל");
-    expect(projectMeta(row({ id: "a", name: "x", type: "flip", status: "finished" }))).toBe("flip · הסתיים");
+  it("the hint drops the kind word its group head says (FLOW-1410), and keeps what adds something", () => {
+    // "flip" is the head שיפוץ; the status stays.
+    expect(projectHint(row({ id: "a", name: "x", type: "flip", first_month: null }))).toBe("חדש");
+    expect(projectHint(row({ id: "a", name: "x", type: "flip" }))).toBeUndefined();
+    expect(projectHint(row({ id: "a", name: "x", type: "השכרה" }))).toBeUndefined();
+    expect(projectHint(row({ id: "a", name: "x" }))).toBeUndefined();
+    expect(projectHint(row({ id: "a", name: "x", type: "השכרה · מושכר" }))).toBe("מושכר");
+    expect(projectHint(row({ id: "a", name: "x", type: "דופלקס להשכרה · 2 יחידות" }))).toBe("דופלקס להשכרה · 2 יחידות");
+    // A word for another kind is information, not the head.
+    expect(projectHint(row({ id: "a", name: "x", type: "שיפוץ · לפני השכרה" }))).toBe("לפני השכרה");
+    expect(projectHint(row({ id: "a", name: "x", is_overhead: true, type: "תקורה" }))).toBeUndefined();
+    expect(projectHint(row({ id: "a", name: "x", type: "flip", status: "finished" }))).toBeUndefined();
   });
 
   it("over budget only when spent is above the budget", () => {

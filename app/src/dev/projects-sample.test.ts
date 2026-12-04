@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupProjectRows, netIn, orderActiveProjects, projectMeta } from "../project-list";
+import { groupProjectRows, netIn, orderActiveProjects, projectHint } from "../project-list";
 import { sampleBoardCashMonths } from "./cash-sample";
 import { devProjectsCash } from "./projects-sample";
 
@@ -20,13 +20,13 @@ describe("projects list sample", () => {
     expect(home?.net_minor).toBe(-1_719_200n);
   });
 
-  it("reads each row's own type and status, like the board", () => {
+  it("drops the kind word the group head says (FLOW-1410)", () => {
     const active = orderActiveProjects(devProjectsCash.projects, devProjectsCash.base_currency);
-    expect(active.map((row) => projectMeta(row))).toEqual([
+    expect(active.map((row) => projectHint(row))).toEqual([
       "עבודת לקוח · תשלום 2 מתוך 4",
-      "flip · בשיפוץ",
-      "שיפוץ · לפני השכרה",
-      "השכרה · מושכר",
+      undefined,
+      "לפני השכרה",
+      "מושכר",
       "דופלקס להשכרה · 2 יחידות",
       "תיקון גג · חשבונית פתוחה",
       "מטבח · עבודת לקוח",

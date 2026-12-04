@@ -1,6 +1,6 @@
 import type { CashLine } from "@flow/shared";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { longHebrew } from "../ui/story-support";
 import { LinesSkeleton } from "../ui/screen-skeletons";
 import { cashMonthKey } from "../cash";
@@ -52,6 +52,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ByDate: Story = { args: { side: "out", order: "date" } };
+
+/** FLOW-1415: the one grouping control is the link "לפי תאריך ▾"; it opens a radio sheet of every grouping. */
+export const GroupingSheet: Story = {
+  name: "Grouping sheet",
+  args: { side: "out", order: "date", lines: "recurring" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "לפי תאריך" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const sheet = await body.findByRole("radiogroup", { name: "קיבוץ" });
+    await expect(within(sheet).getByRole("radio", { name: "תאריך" })).toHaveAttribute("aria-checked", "true");
+    await expect(within(sheet).getAllByRole("radio")).toHaveLength(6);
+  },
+};
+
+/** FLOW-1415: grouped by project, the link names it and the groups are the projects, the largest first. */
+export const ByProject: Story = { args: { side: "out", order: "project" } };
 
 /** FLOW-965: lines waiting for approval are the filled review button; the count line keeps the out-of-profit part. */
 export const Pending: Story = {
@@ -124,7 +141,7 @@ export const Failed: Story = {
   },
 };
 
-/** The compact bar shows once the chips have scrolled under the top of the screen. */
+/** The compact bar shows once the segment has scrolled under the top of the screen. */
 export const Scrolled: Story = {
   args: { side: "out", order: "date", lines: "flagged" },
   play: ({ canvasElement }) => {
@@ -178,21 +195,22 @@ export const CashLinesKept: Story = {
   },
 };
 
-/** FLOW-1048: every line carries FLOW-1035's flag: the קבוע / חד-פעמי chip, and the two groups it orders. */
+/** FLOW-1048: every line carries FLOW-1035's flag: the link says קבוע / חד-פעמי, and the two groups it orders. */
 export const RecurringOrder: Story = {
   args: { side: "out", order: "recurring", lines: "recurring" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("radio", { name: "קבוע / חד-פעמי" })).toHaveAttribute("aria-checked", "true");
+    await expect(canvas.getByRole("button", { name: "קבוע / חד-פעמי" })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "קבועים" })).toBeInTheDocument();
   },
 };
 
-/** FLOW-1048: an older server sends no flag: the chip is hidden, and the page orders by date. */
+/** FLOW-1048: an older server sends no flag: the order is not offered, and the page orders by date. */
 export const RecurringOrderNoFlag: Story = {
   args: { side: "out", order: "recurring", lines: "plain" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("radio", { name: "קבוע / חד-פעמי" })).toBeNull();
+    await expect(within(canvasElement).queryByRole("button", { name: "קבוע / חד-פעמי" })).toBeNull();
+    await expect(within(canvasElement).getByRole("button", { name: "לפי תאריך" })).toBeInTheDocument();
   },
 };
 

@@ -8,7 +8,7 @@ import { cashMonthName } from "../cash";
 import { monthPeriod, shiftMonthKey } from "../period";
 import { useProjectsCashMonth } from "../project-cash";
 import { withPeriodSearch } from "../project-period";
-import { groupProjectRows, isOverBudget, netIn, projectMeta, projectsMonthTotals, unassignedCountLabel, type ProjectsFilter } from "../project-list";
+import { groupProjectRows, isOverBudget, netIn, projectHint, projectsMonthTotals, unassignedCountLabel, type ProjectsFilter } from "../project-list";
 import { useHomePreview, usePreviewSearch } from "../preview";
 import { screenPhase, type ScreenPhase } from "../query-phase";
 import { useDashboardQuery } from "../use-books";
@@ -317,7 +317,7 @@ function ProjectsOverview({
 }
 
 /**
- * One project's row: initials, name, its type and status, and this month's cash. A finished one shows its
+ * One project's row: initials, name, what its group head does not say (FLOW-1410), and this month's cash. A finished one shows its
  * final result, named רווח כולל, with a tick. The overhead project's circle is dashed.
  */
 function ProjectCashRowItem({ row, currency, search }: { row: ProjectCashRow; currency: string; search: string }) {
@@ -327,7 +327,7 @@ function ProjectCashRowItem({ row, currency, search }: { row: ProjectCashRow; cu
       <ListRow
         variant="project"
         title={row.name}
-        hint={row.type ?? "הסתיים"}
+        hint={projectHint(row)}
         icon={<span className="ui-row-initials ui-row-done" aria-hidden="true"><CheckIcon size={18} /></span>}
         agorot={BigInt(row.profit_all_minor)}
         currency={currency}
@@ -343,7 +343,7 @@ function ProjectCashRowItem({ row, currency, search }: { row: ProjectCashRow; cu
       <ListRow
         variant="project"
         title={row.name}
-        hint="תקורה · לא פרויקט"
+        hint={projectHint(row)}
         icon={<span className="ui-row-initials ui-row-dashed" aria-hidden="true"><HomeIcon size={18} /></span>}
         agorot={BigInt(net)}
         currency={currency}
@@ -352,6 +352,8 @@ function ProjectCashRowItem({ row, currency, search }: { row: ProjectCashRow; cu
       />
     );
   }
+  const hint = projectHint(row);
+  const overBudget = isOverBudget(row);
   // Cash outside the base currency lists each line; the order stays on the base currency.
   const lines = row.cash.map((line) => ({ minor: BigInt(line.net_minor), currency: line.currency }));
   const elsewhere = lines.length > 1 || lines.some((line) => line.currency !== currency);
@@ -359,9 +361,10 @@ function ProjectCashRowItem({ row, currency, search }: { row: ProjectCashRow; cu
     <ListRow
       variant="project"
       title={row.name}
-      // FLOW-961: the flag leads the line, so a long type never cuts it off.
+      // FLOW-961: the flag leads the line, so a long type never cuts it off. FLOW-1410: the row drops what its group
+      // head says, so a row with nothing to add has no hint and its title centres.
       // A long type ends in an ellipsis on one line (board V3-States, long content).
-      hint={<span className="ui-proj-hint-line" data-clip-ok="">{isOverBudget(row) ? <span className="ui-proj-over">מעל התקציב · </span> : null}{projectMeta(row)}</span>}
+      hint={overBudget || hint != null ? <span className="ui-proj-hint-line" data-clip-ok="">{overBudget ? <span className="ui-proj-over">{hint == null ? "מעל התקציב" : "מעל התקציב · "}</span> : null}{hint}</span> : undefined}
       icon={<Avatar name={row.name} fallback="person" />}
       agorot={BigInt(net)}
       currency={currency}

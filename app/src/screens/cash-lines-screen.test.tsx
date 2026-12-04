@@ -151,7 +151,9 @@ describe("Cash lines", () => {
       p_currency: "ILS",
       p_offset: 0,
     });
-    expect(screen.getByRole("heading", { name: "יצא" })).toBeInTheDocument();
+    // FLOW-1415: one title; the segment names the direction.
+    expect(screen.getByRole("heading", { name: "תנועות" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab", { name: "יצא" })[0]).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByText(/^−₪1,200/)).toBeNull();
     expect(screen.getByRole("link", { name: /בנק לדוגמה/ })).toHaveAttribute("href", "/transactions/t1");
   });
@@ -238,7 +240,7 @@ describe("Cash lines", () => {
   it("flips the side in place and keeps the order chip", async () => {
     wrap(`/cash/${earlier}/out/ILS?order=amount`);
     await screen.findByText("בנק לדוגמה");
-    // FLOW-965: the side switch is a tab list (two views of the month), the order chips one choice.
+    // FLOW-965: the side switch is a tab list (two views of the month), the grouping one link that opens a sheet.
     expect(screen.getAllByRole("tablist", { name: "כיוון" }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("tab", { name: "נכנס" })[0] as HTMLElement);
     await waitFor(() => {
@@ -246,49 +248,21 @@ describe("Cash lines", () => {
     });
   });
 
-  it("sets the order from the chips, and groups by project with the largest first", async () => {
+  it("FLOW-1415: one link names the grouping and opens a radio sheet; a pick groups the lines and closes it", async () => {
     wrap(`/cash/${earlier}/out/ILS`);
     await screen.findByText("בנק לדוגמה");
-    const chips = () => screen.getAllByRole("radiogroup", { name: "סדר" })[0] as HTMLElement;
-    expect(within(chips()).getByRole("radio", { name: "לפי תאריך" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(within(chips()).getByRole("radio", { name: "לפי פרויקט" }));
+    // No row of chips: the one control is the link.
+    expect(screen.queryByRole("radiogroup", { name: "סדר" })).toBeNull();
+    const link = screen.getByRole("button", { name: "לפי תאריך" });
+    expect(link).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(link);
+    const sheet = await screen.findByRole("radiogroup", { name: "קיבוץ" });
+    for (const name of ["תאריך", "פרויקט", "קטגוריה", "ספק", "סכום"]) expect(within(sheet).getByRole("radio", { name })).toBeInTheDocument();
+    expect(within(sheet).getByRole("radio", { name: "תאריך" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "פרויקט" }));
     expect(await screen.findByRole("heading", { name: "בית לדוגמה" })).toBeInTheDocument();
-    expect(within(chips()).getByRole("radio", { name: "לפי פרויקט" })).toHaveAttribute("aria-checked", "true");
-    expect(within(chips()).getByRole("radio", { name: "לפי תאריך" })).toHaveAttribute("tabindex", "-1");
-  });
-
-  it("moves the order with the arrow keys, right to left", async () => {
-    wrap(`/cash/${earlier}/out/ILS`);
-    await screen.findByText("בנק לדוגמה");
-    const chips = () => screen.getAllByRole("radiogroup", { name: "סדר" })[0] as HTMLElement;
-    const group = chips();
-    group.style.direction = "rtl";
-    const byDate = within(group).getByRole("radio", { name: "לפי תאריך" });
-    // A key acts on the focused chip, as a keyboard does.
-    byDate.focus();
-    fireEvent.keyDown(byDate, { key: "ArrowLeft" });
-    await waitFor(() => {
-      expect(within(chips()).getByRole("radio", { name: "לפי פרויקט" })).toHaveAttribute("aria-checked", "true");
-    });
-  });
-
-  it("Home and End jump to the first and the last order", async () => {
-    wrap(`/cash/${earlier}/out/ILS`);
-    await screen.findByText("בנק לדוגמה");
-    const chips = () => screen.getAllByRole("radiogroup", { name: "סדר" })[0] as HTMLElement;
-    const radios = () => within(chips()).getAllByRole("radio");
-    const first = radios()[0] as HTMLElement;
-    first.focus();
-    fireEvent.keyDown(first, { key: "End" });
-    await waitFor(() => {
-      expect(radios().at(-1)).toHaveAttribute("aria-checked", "true");
-    });
-    const last = radios().at(-1) as HTMLElement;
-    last.focus();
-    fireEvent.keyDown(last, { key: "Home" });
-    await waitFor(() => {
-      expect(radios()[0]).toHaveAttribute("aria-checked", "true");
-    });
+    expect(screen.getByRole("button", { name: "לפי פרויקט" })).toBeInTheDocument();
+    await waitFor(() => { expect(screen.queryByRole("radiogroup", { name: "קיבוץ" })).toBeNull(); });
   });
 });
 
@@ -353,8 +327,10 @@ describe("Cash lines groups", () => {
     };
     wrap(`/cash/${earlier}/out/ILS?order=recurring`);
     await screen.findByText("r1");
-    expect(screen.getAllByRole("radio", { name: "קבוע / חד-פעמי" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["קבועים", "חד-פעמי"]);
+    // The link says the order; its sheet offers it.
+    fireEvent.click(screen.getByRole("button", { name: "קבוע / חד-פעמי" }));
+    expect(within(await screen.findByRole("radiogroup", { name: "קיבוץ" })).getByRole("radio", { name: "קבוע / חד-פעמי" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("without the flag, has no recurring chip and orders ?order=recurring by date", async () => {
@@ -366,8 +342,9 @@ describe("Cash lines groups", () => {
     };
     wrap(`/cash/${earlier}/out/ILS?order=recurring`);
     await screen.findByText("o1");
-    expect(screen.queryByRole("radio", { name: "קבוע / חד-פעמי" })).toBeNull();
     expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).not.toContain("קבועים");
+    fireEvent.click(screen.getByRole("button", { name: "לפי תאריך" }));
+    expect(within(await screen.findByRole("radiogroup", { name: "קיבוץ" })).queryByRole("radio", { name: "קבוע / חד-פעמי" })).toBeNull();
   });
 
   it("shows the group sum on יצא with no sign, and orders the groups by their totals", async () => {
@@ -383,4 +360,18 @@ describe("Cash lines groups", () => {
     expect(headings).toEqual(["בית דרום", "בית צפון"]);
     expect(groupSum("בית דרום")).toBe("₪2,000");
   });
+
+  it("FLOW-1415: groups by supplier", async () => {
+    const two = [group("s1", "בית צפון", "out", 80_000), group("s2", "בית דרום", "out", 200_000)];
+    rpc.impl = (name) => {
+      if (name === "cash_months") return Promise.resolve({ data: months, error: null });
+      if (name === "cash_month_lines") return Promise.resolve({ data: { rows: two, has_more: false }, error: null });
+      return Promise.resolve({ data: null, error: null });
+    };
+    wrap(`/cash/${earlier}/out/ILS?order=supplier`);
+    await screen.findByRole("region", { name: "s1" });
+    expect(screen.getByRole("button", { name: "לפי ספק" })).toBeInTheDocument();
+    expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["s2", "s1"]);
+  });
 });
+

@@ -16,7 +16,6 @@ import {
 } from "../cash";
 import {
   groupLines,
-  LINES_ORDER_LABEL,
   LINES_ORDERS,
   lineInitials,
   linesKnowRecurring,
@@ -48,8 +47,7 @@ import { SegmentedControl } from "../ui/segmented-control";
 import { SplitPartsHint } from "../ui/split-parts-hint";
 import { txnListState } from "../txn-nav";
 import { reviewItems, reviewMinutes } from "../weekly-summary";
-import { OrderChips } from "../ui/order-chips";
-import { CashCurrencySwitch, CashLinesEmpty, CashLinesHead, linesCountParts, LinesTotal, cashLinesFigures } from "./cash-lines-parts";
+import { CashCurrencySwitch, CashLinesEmpty, CashLinesHead, linesCountParts, LinesOrderLink, LinesTotal, cashLinesFigures } from "./cash-lines-parts";
 
 /**
  * FLOW-366, FLOW-1048 (V3-Lines, the List pattern). The lines behind one month's נכנס or יצא (or FLOW-418 the
@@ -104,8 +102,6 @@ export function monthOf(data: CashMonths | undefined, key: string) {
   return data?.months.find((month) => cashMonthKey(month.month) === key);
 }
 
-const ORDER_OPTIONS = LINES_ORDERS.map((value) => ({ value, label: LINES_ORDER_LABEL[value] }));
-
 /** V3-Lines: נכנס on the start side, יצא after it. */
 const SIDE_OPTIONS: Array<{ value: "out" | "in"; label: string }> = [
   { value: "in", label: "נכנס" },
@@ -153,7 +149,9 @@ function CashLinesBody({
   const rows = useHeldOrder(loaded, (row) => `${row.transaction_id}:${row.part ?? ""}`);
   const allLoaded = sample != null || (!hasNextPage && !lines.isPlaceholderData);
   const requested = linesOrder(locationParams.get("order"));
-  const title = cashSideLabel(side);
+  // FLOW-1415: the segment names the direction, so the title is "תנועות"; the page of what profit leaves out has no segment and keeps its name.
+  const sideLabel = cashSideLabel(side);
+  const title = side === "kept" ? sideLabel : "תנועות";
   const kicker = cashTitle(monthKey);
   const data = sample?.months ?? months.data ?? null;
   const isThisMonth = monthKey === israelToday().slice(0, 7);
@@ -183,7 +181,7 @@ function CashLinesBody({
         loading={<LinesSkeleton />}
         failed={(retry, offline) => (
           <div className="ui-lines-state">
-            <PageLoadFailed title={`${title} של ${monthName} לא נטען`} offline={offline} onRetry={retry} />
+            <PageLoadFailed title={`${sideLabel} של ${monthName} לא נטען`} offline={offline} onRetry={retry} />
           </div>
         )}
       />
@@ -216,11 +214,10 @@ function CashLinesBody({
       }}
     />
   );
-  const chips = (
-    <OrderChips
-      className="ui-lines-chips"
-      value={order}
-      options={knowsRecurring ? ORDER_OPTIONS : ORDER_OPTIONS.filter((option) => option.value !== "recurring")}
+  const orderLink = (
+    <LinesOrderLink
+      order={order}
+      orders={knowsRecurring ? LINES_ORDERS : LINES_ORDERS.filter((value) => value !== "recurring")}
       onChange={(value) => {
         void navigate(cashLinesPath(monthKey, side, currency, searchWith(scoped, value)), { replace: true });
       }}
@@ -280,7 +277,7 @@ function CashLinesBody({
       <div className="ui-lines-filter">
         <span ref={markRef} className="ui-compact-mark" aria-hidden="true" />
         <DockSlot docked={docked}>{segments}</DockSlot>
-        {chips}
+        {orderLink}
       </div>
       {/* The נכנס / יצא tabs' panel: what the list below shows. */}
       <div className="ui-lines-body" role={side === "kept" ? undefined : "tabpanel"} aria-label={side === "kept" ? undefined : side === "in" ? "נכנס" : "יצא"}>

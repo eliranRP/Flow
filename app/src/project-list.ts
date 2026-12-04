@@ -20,12 +20,6 @@ export function projectStatusWord(row: Pick<ProjectCashRow, "status" | "first_mo
   return undefined;
 }
 
-/** The meta line: the owner's own type, then the status; "פעיל" when there is neither. */
-export function projectMeta(row: ProjectCashRow): string {
-  const parts = [row.type ?? undefined, projectStatusWord(row)].filter((part): part is string => part != null && part !== "");
-  return parts.length > 0 ? parts.join(" · ") : "פעיל";
-}
-
 /** True when spent is over the budget (the "מעל התקציב" hint). */
 export function isOverBudget(row: Pick<ProjectCashRow, "budget_minor" | "spent_minor">): boolean {
   return row.budget_minor != null && row.spent_minor > row.budget_minor;
@@ -111,6 +105,29 @@ export function rowKind(row: Pick<ProjectCashRow, "is_overhead" | "type" | "budg
 
 export function kindLabel(kind: ProjectKind): string {
   return PROJECT_KINDS.find((entry) => entry.kind === kind)?.label ?? "";
+}
+
+/** FLOW-1410: one word of the owner's type that only names the row's own kind ("flip" under שיפוץ). */
+function namesOwnKind(part: string, kind: ProjectKind): boolean {
+  return !/\s/u.test(part.trim()) && kindFromType(part) === kind;
+}
+
+/**
+ * FLOW-1410 (DESIGN-RULES §3.7): the row's hint drops what its group head already says. The owner's type keeps the
+ * parts that add something ("מושכר", "תשלום 2 מתוך 4"), a new project says "חדש", and a finished one says nothing
+ * (its tick and "רווח כולל" do). Undefined when nothing is left, so the title centres.
+ */
+export function projectHint(row: ProjectCashRow): string | undefined {
+  const kind = rowKind(row);
+  const parts = (row.type ?? "")
+    .split("·")
+    .map((part) => part.trim())
+    .filter((part) => part !== "" && !namesOwnKind(part, kind));
+  if (row.status !== "finished") {
+    const status = projectStatusWord(row);
+    if (status != null) parts.push(status);
+  }
+  return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
 /** The list's filter, in the board's order: פעילים, הסתיימו, הכול. */
