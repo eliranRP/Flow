@@ -9,7 +9,7 @@ test("the menu opens the investment page, the ARV row opens its sheet, Back retu
   await page.getByRole("link", { name: /^השקעה והלוואות/ }).click();
   await expect(page).toHaveURL(/\/e2e\/project-investment/);
   await expect(page.getByRole("heading", { name: "השקעה והלוואות" })).toBeVisible();
-  // FLOW-1047: the band's ARV row and the נכס group's ARV row both open the sheet; the group's row carries its note.
+  // FLOW-1047, FLOW-1408: the ARV is edited from the נכס group's row only (the band has none); that row carries its note.
   await page.getByRole("button", { name: /^שווי אחרי שיפוץ \(ARV\) הערכה שלך/ }).click();
   const dialog = page.getByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
   await expect(dialog).toBeVisible();

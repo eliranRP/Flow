@@ -32,7 +32,7 @@ test("projects list, finished projects, and the new-project sheet", async ({ pag
   // FLOW-1044: the kind is picked first, and its fields follow it.
   const kind = dialog.getByRole("radiogroup", { name: "סוג" });
   await expect(kind.getByRole("radio", { name: "שיפוץ" })).toBeChecked();
-  await expect(dialog.getByRole("textbox", { name: "מחיר קנייה" })).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "מחיר רכישה" })).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: "תקציב שיפוץ" })).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: "שווי צפוי אחרי שיפוץ" })).toBeVisible();
   await kind.getByRole("radio", { name: "השכרה" }).click();
@@ -40,7 +40,7 @@ test("projects list, finished projects, and the new-project sheet", async ({ pag
   await expect(dialog.getByRole("textbox", { name: "תקציב שיפוץ" })).toHaveCount(0);
   await kind.getByRole("radio", { name: "פרויקט" }).click();
   await expect(dialog.getByRole("textbox", { name: "סכום החוזה" })).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "מחיר קנייה" })).toHaveCount(0);
+  await expect(dialog.getByRole("textbox", { name: "מחיר רכישה" })).toHaveCount(0);
   await kind.getByRole("radio", { name: "תקורה" }).click();
   await expect(dialog.getByRole("textbox", { name: "סכום החוזה" })).toHaveCount(0);
   await kind.getByRole("radio", { name: "שיפוץ" }).click();
