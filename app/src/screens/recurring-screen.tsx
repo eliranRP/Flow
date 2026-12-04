@@ -148,7 +148,7 @@ export function recurringView(allRows: readonly ScheduleRow[], today: string, pr
   }));
   return {
     project: projectName,
-    subtitle: `${monthTitle(today)} • נכון ל־${dayMonth(today)} • ${String(rows.length)} קבועים`,
+    subtitle: `${monthTitle(today)} • נכון ל־${dayMonth(today)}`,
     currency: rows[0]?.currency ?? "ILS",
     outflow: monthOutflow(lines),
     inflow: monthInflow(lines),

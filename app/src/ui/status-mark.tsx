@@ -5,8 +5,8 @@ export type StatusMarkKind = "due" | "late" | "paid" | "once";
 
 /**
  * FLOW-1043 (BUILD-PLAN §3.6): the 24px mark at the start of a row, passed as a ListRow `icon`. Shape tells the
- * kinds apart: a dashed ring (due, in the signal colour when late), a check on a tint disc (paid), a 6px dot
- * (once). It is decorative: the row's own text says the state in words ("איחר", "צפוי ב-15").
+ * kinds apart: a dashed ring (due, in the signal colour when late: the ring is the only red, the words stay muted), a check on a tint disc (paid), a 6px dot
+ * (once). It is decorative: the row's own text says the state in words ("באיחור", "צפוי ב-15").
  */
 export function StatusMark({ kind }: { kind: StatusMarkKind }) {
   return (

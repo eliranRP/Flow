@@ -147,7 +147,7 @@ export function scheduleActivity(
     return key != null && skipped.has(key);
   };
   const left = due.filter((item) => !out(item)).map((item) =>
-    item.state === "late" ? row(item, "late", "איחר", item.typical_amount_minor) : row(item, "due", `צפוי ב־${String(item.typical_day)}`, item.typical_amount_minor),
+    item.state === "late" ? row(item, "late", "באיחור", item.typical_amount_minor) : row(item, "due", `צפוי ב־${String(item.typical_day)}`, item.typical_amount_minor),
   );
   const skippedRows = due.filter(out).map((item) => row(item, "due", `לא צפוי ב${monthLabel}`, item.typical_amount_minor));
   const paid = schedule
@@ -448,7 +448,6 @@ function ActivityLine({ row, skipped }: { row: ActivityRow; skipped: boolean }) 
             className={skipped ? "ui-home-act-skipped" : row.mark === "due" || row.mark === "late" ? "ui-home-act-due" : undefined}
             title={row.title}
             hint={row.meta}
-            tone={row.mark === "late" ? "warning" : undefined}
             icon={<StatusMark kind={row.mark} />}
             agorot={row.minor}
             currency={row.currency}
