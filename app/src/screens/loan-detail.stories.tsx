@@ -88,6 +88,7 @@ export const NoteConfirmed: Story = {
     const sheet = await body.findByRole("dialog", { name: "הפרטים נכונים?" });
     await userEvent.click(within(sheet).getByRole("button", { name: "אישור התשלומים" }));
     await waitFor(() => expect(within(canvasElement).queryByRole("region", { name: "ממתין לבדיקה" })).toBeNull());
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "הפרטים נכונים?" })).toBeNull());
     await waitFor(() => expect(body.getByText("התשלום אושר")).toBeVisible());
     await expect(body.queryByRole("button", { name: "ביטול" })).toBeNull();
   },

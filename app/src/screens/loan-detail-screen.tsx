@@ -253,6 +253,8 @@ function LoanDetailReady({
   const [projectSaving, setProjectSaving] = useState<{ id: string | null } | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // The count the confirm sheet names, kept from its opening, so the closing sheet does not read 0 once they clear.
+  const [confirmCount, setConfirmCount] = useState(0);
   const [reopening, setReopening] = useState(false);
   const [linkSaving, setLinkSaving] = useState(false);
   /** Saves in flight: the sheet stays open while any runs, so an overlapping save ending first does not release it. */
@@ -414,7 +416,7 @@ function LoanDetailReady({
               <LoanCheckCard
                 count={flagged.length}
                 editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`}
-                onConfirm={holdWrites ? null : () => { open("confirm"); }}
+                onConfirm={holdWrites ? null : () => { setConfirmCount(flagged.length); open("confirm"); }}
               />
             ) : null}
             <LoanPaidCard loan={loan} payments={payments} categories={categories} today={today} onOpenPart={holdWrites ? null : (item) => { setPart(item); open("part"); }} />
@@ -604,7 +606,7 @@ function LoanDetailReady({
               }}
               title="הפרטים נכונים?"
               item={loan.name}
-              consequence={loanConfirmReviewConsequence(flagged.length)}
+              consequence={loanConfirmReviewConsequence(confirmCount)}
               confirmLabel="אישור התשלומים"
               busy={confirming}
               returnFocusRef={returnRef}
