@@ -298,6 +298,7 @@ Deno.test("tools/list returns the read and write tools and does not throttle a v
     "refile_utility_refund",
     "leave_held_change",
     "set_project_not_relevant",
+    "confirm_loan_review",
   ], "read and write tools");
   const lookup = calls.find((call) => call.url.endsWith("/lookup_mcp_credential"));
   assertEquals(lookup?.body?.p_token_hash, hash, "lookup hash");
