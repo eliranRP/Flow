@@ -335,6 +335,9 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1418"></a>[FLOW-1418](tasks/FLOW-1418.md) | קבועים tiles show one figure each | SMALL UI |
 | <a id="flow-1419"></a>[FLOW-1419](tasks/FLOW-1419.md) | Attention cards lose the ✕ | PLAN FIRST |
 | <a id="flow-1420"></a>[FLOW-1420](tasks/FLOW-1420.md) | Exports and the MCP statement say "רווח" | SMALL CYCLE (edge functions) |
+| <a id="flow-1421"></a>[FLOW-1421](tasks/FLOW-1421.md) | The P&L ends without a repeated profit row | SMALL UI |
+| <a id="flow-1422"></a>[FLOW-1422](tasks/FLOW-1422.md) | "לא רלוונטי" is kept on the server | SMALL CYCLE |
+| <a id="flow-1423"></a>[FLOW-1423](tasks/FLOW-1423.md) | A loan's flagged payments can be confirmed as correct | SMALL CYCLE |
 
 ## Transactions and app UX
 
