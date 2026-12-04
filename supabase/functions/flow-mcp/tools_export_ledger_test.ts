@@ -198,6 +198,43 @@ Deno.test("one account: an unknown account is not_found; a currency with only an
   assertEquals(report.grids.map((g) => [g.currency, g.rows[0].amounts_minor]), [["EUR", [null, null, 700]]]);
 });
 
+Deno.test("a trial balance and a cash flow name the currency that does not add up, and leave the one that does", async () => {
+  // The warning is per currency. A file with two currencies must not stamp the broken one onto the sound one,
+  // and a sound currency keeps the ordinary note so the warning cannot be stuck on.
+  const trialBody = structuredClone(ANSWERS.mcp_trial_balance) as { currencies: { currency: string; balanced: boolean }[] };
+  trialBody.currencies.push({ ...trialBody.currencies[0], currency: "ILS", balanced: false });
+  const cashBody = structuredClone(ANSWERS.mcp_cash_flow_statement) as { currencies: { currency: string; reconciles: boolean }[] };
+  cashBody.currencies.push({ ...cashBody.currencies[0], currency: "ILS", reconciles: false });
+  const depBody = structuredClone(ANSWERS.mcp_depreciation_schedule) as { assets: { currency: string; planned_minor: number }[] };
+  depBody.assets.push({ ...depBody.assets[0], currency: "ILS", planned_minor: 0 });
+  const { rpc: call } = rpcOf((name) => ({
+    status: 200,
+    json: name === "mcp_trial_balance"
+      ? trialBody
+      : name === "mcp_cash_flow_statement"
+      ? cashBody
+      : name === "mcp_depreciation_schedule"
+      ? depBody
+      : ANSWERS[name] ?? null,
+  }));
+  const notes = (grids: { currency: string; notes: string[] }[]) => Object.fromEntries(grids.map((g) => [g.currency, g.notes]));
+  const trial = jsonOf(await exportReport({ kind: "trial_balance", format: "json", as_of: "2026-06-30" }, call, NOW)).reports[0];
+  assertEquals(notes(trial.grids), {
+    USD: ["הכנסות והוצאות מ־01/01/2026; הרווח שלפני כן בשורת העודפים."],
+    ILS: ["החובה והזכות אינם שווים."],
+  });
+  const cash = jsonOf(await exportReport({ kind: "cash_flow", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW)).reports[0];
+  assertEquals(notes(cash.grids), {
+    USD: ["שיטה עקיפה; מתאים לשינוי בחשבונות הבנק."],
+    ILS: ["השינוי אינו מתאים לשינוי בחשבונות הבנק."],
+  });
+  const dep = jsonOf(await exportReport({ kind: "depreciation_schedule", format: "json", year: 2026 }, call, NOW)).reports[0];
+  assertEquals(notes(dep.grids), {
+    ILS: [],
+    USD: ["פחת השנה כולל חודשים שעוד לא נרשמו (נרשמים בסוף כל חודש)."],
+  });
+});
+
 Deno.test("as_of and year default to today's date, as the P&L's do", async () => {
   const { calls, rpc: call } = rpc();
   await exportReport({ kind: "trial_balance", format: "json" }, call, NOW);
