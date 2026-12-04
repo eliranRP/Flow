@@ -41,18 +41,20 @@ test("change sheet picks, remembers, splits, and saves", async ({ page }) => {
   await expect(page).toHaveURL(/\/review\?preview=1$/);
 });
 
-test("open invoices: the list adds up, a row marks paid, and ביטול clears the mark", async ({ page }) => {
+test("open invoices: the list adds up, a marked row leaves it, and ביטול brings it back", async ({ page }) => {
   await page.goto("/e2e/invoices");
   // FLOW-367: the fixture's open total, and the one invoice over 30 days.
   await expect(page.locator(".ui-inv-total")).toContainText("21,300");
   await expect(page.locator(".ui-inv-overdue")).toContainText("12,500");
-  const larkspur = page.getByRole("link", { name: /^Larkspur HOA/ }).locator("xpath=ancestor::li");
-  await larkspur.getByRole("button", { name: "סימון כשולם" }).click();
+  const larkspur = page.getByRole("link", { name: /^Larkspur HOA/ });
+  await larkspur.locator("xpath=ancestor::li").getByRole("button", { name: "סימון כשולם" }).click();
   await toast(page, "סומן כשולם");
-  await expect(larkspur).toContainText("סומן כשולם ידנית");
+  // FLOW-1403: a marked invoice is no longer open, so it leaves the list.
+  await expect(larkspur).toHaveCount(0);
   await expect(page.locator(".ui-inv-total")).toContainText("15,700");
   await page.locator(".ui-toast").getByRole("button", { name: "ביטול" }).click();
   await toast(page, "הסימון בוטל.");
+  await expect(larkspur).toHaveCount(1);
   await expect(page.locator(".ui-inv-total")).toContainText("21,300");
 });
 

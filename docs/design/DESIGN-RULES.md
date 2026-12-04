@@ -701,7 +701,7 @@ First-run setup replaces this strip. The old strips are removed; their notes sta
 - Entry: the unpaid figure on Home.
 - Steps: list invoices that are not in the cash P&L until paid or marked paid. [0004](../decisions/0004-cash-basis-for-v1.md), [0007](../decisions/0007-bank-statement-is-primary-input.md).
 - Back: chevron.
-- Success: one tap marks a row paid (FLOW-330). The row stays listed, reads "סומן כשולם · ממתין לסנכרון" with a muted title, and leaves every unpaid total. Empty state when none remain.
+- Success: one tap marks a row paid (FLOW-330). FLOW-1403: the row leaves the list and every unpaid total at once; the toast's ביטול brings it back. Empty state ("הכל שולם") when none remain.
 
 ### 13 Notifications reference
 

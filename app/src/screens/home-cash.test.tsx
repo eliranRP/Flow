@@ -205,8 +205,8 @@ describe("Home's unpaid row (FLOW-1392)", () => {
     return Promise.resolve({ data: null, error: null });
   };
 
-  it("with the flag on, reads list_unpaid once and draws the open count as before (a marked-paid row is out of it, a second currency's invoice is in)", async () => {
-    rpc.impl = answers(true, [invoice("a", 2_000_000), invoice("b", 340_000), invoice("c", 100_000, { marked_paid_at: "2026-10-05T00:00:00Z" }), invoice("d", 90_000, { currency: "USD" })]);
+  it("with the flag on, reads list_unpaid once and draws the open count as before (a second currency's invoice is in)", async () => {
+    rpc.impl = answers(true, [invoice("a", 2_000_000), invoice("b", 340_000), invoice("d", 90_000, { currency: "USD" })]);
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
     const link = await screen.findByRole("link", { name: /^3 חשבוניות פתוחות/ });
     expect(link).toHaveAttribute("href", "/unpaid");

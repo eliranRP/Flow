@@ -1,6 +1,6 @@
 import type { UnpaidRow } from "@flow/shared";
 import { describe, expect, it } from "vitest";
-import { unpaidDocumentUrl, unpaidMayBeOpen, unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "./unpaid";
+import { unpaidDocumentUrl, unpaidMayBeOpen, unpaidOpenGross, unpaidTotals } from "./unpaid";
 
 function row(id: string, gross: bigint, extra: Partial<UnpaidRow> = {}): UnpaidRow {
   return {
@@ -16,30 +16,25 @@ function row(id: string, gross: bigint, extra: Partial<UnpaidRow> = {}): UnpaidR
 }
 
 describe("unpaid totals (FLOW-330)", () => {
-  it("adds the open gross per currency, ILS first, and leaves marked rows out", () => {
+  it("adds the open gross per currency, ILS first", () => {
     const rows = [
       row("a", 50_000n),
       row("b", 20_000n, { currency: "USD" }),
-      row("c", 30_000n, { marked_paid_at: "2026-10-01T10:00:00Z" }),
+      row("c", 30_000n),
       row("d", 10_000n, { currency: "EUR" }),
-      row("e", 5_000n, { currency: "USD", marked_paid_at: "2026-10-02T10:00:00Z" }),
+      row("e", 5_000n, { currency: "USD" }),
     ];
-    expect(unpaidOpenRows(rows).map((open) => open.id)).toEqual(["a", "b", "d"]);
     expect(unpaidTotals(rows)).toEqual([
-      { currency: "ILS", minor: 50_000n },
+      { currency: "ILS", minor: 80_000n },
       { currency: "EUR", minor: 10_000n },
-      { currency: "USD", minor: 20_000n },
+      { currency: "USD", minor: 25_000n },
     ]);
-    expect(unpaidOpenGross(rows, "ILS")).toBe(50_000n);
+    expect(unpaidOpenGross(rows, "ILS")).toBe(80_000n);
   });
 
-  it("keeps ILS at zero and drops another currency whose rows are all marked", () => {
-    const rows = [
-      row("a", 50_000n, { marked_paid_at: "2026-10-01T10:00:00Z" }),
-      row("b", 20_000n, { currency: "USD", marked_paid_at: "2026-10-01T10:00:00Z" }),
-    ];
-    expect(unpaidTotals(rows)).toEqual([{ currency: "ILS", minor: 0n }]);
-    expect(unpaidOpenRows(rows)).toHaveLength(0);
+  it("keeps ILS at zero when no row is left (FLOW-1403: every invoice marked paid)", () => {
+    expect(unpaidTotals([])).toEqual([{ currency: "ILS", minor: 0n }]);
+    expect(unpaidOpenGross([], "ILS")).toBe(0n);
   });
 
   it("reads a credit note's minus as an open amount, as the list shows it", () => {

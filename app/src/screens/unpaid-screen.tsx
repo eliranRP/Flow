@@ -18,9 +18,9 @@ import { useScrolledPast } from "../ui/screen-header";
 import { SegmentedControl } from "../ui/segmented-control";
 import { LinesSkeleton } from "../ui/screen-skeletons";
 import { DelayedSkeleton } from "../ui/skeleton";
-import { unpaidDaysOpen, unpaidIsMarked, unpaidOverdueMinor, unpaidTotals, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
+import { unpaidDaysOpen, unpaidOverdueMinor, unpaidTotals, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
 import { usePreviewSearch } from "../preview";
-import { UNPAID_MARKED, useUnpaidActions } from "./unpaid-actions";
+import { useUnpaidActions } from "./unpaid-actions";
 
 /** The list bar's height (the compact bar at list size), the docking hook's `bar`. */
 const LIST_BAR = 44;
@@ -28,17 +28,16 @@ const LIST_BAR = 44;
 /** כל הפתוחות, or only the ones open more than UNPAID_OVERDUE_DAYS days. */
 export type UnpaidFilter = "all" | "late";
 
-/** FLOW-1049: the rows a filter shows. A marked row is not late: it is paid, as the owner said. */
+/** FLOW-1049: the rows a filter shows. */
 export function unpaidFiltered(rows: readonly UnpaidInvoice[], filter: UnpaidFilter, today: string): UnpaidInvoice[] {
   if (filter === "all") return [...rows];
-  return rows.filter((row) => !unpaidIsMarked(row) && unpaidDaysOpen(row.doc_date, today) > UNPAID_OVERDUE_DAYS);
+  return rows.filter((row) => unpaidDaysOpen(row.doc_date, today) > UNPAID_OVERDUE_DAYS);
 }
 
-/** The row's line under the name: its age (or the mark) and the invoice number. A bank match shows on the invoice. */
+/** The row's line under the name: its age and the invoice number. A bank match shows on the invoice. */
 function rowHint(row: UnpaidInvoice, days: number): string {
-  const marked = unpaidIsMarked(row);
   return [
-    marked ? UNPAID_MARKED : `פתוחה ${String(days)} ימים`,
+    `פתוחה ${String(days)} ימים`,
     row.doc_number ? `#${row.doc_number}` : null,
   ].filter((part): part is string => part != null).join(" · ");
 }
@@ -46,12 +45,13 @@ function rowHint(row: UnpaidInvoice, days: number): string {
 /**
  * FLOW-367, FLOW-1049 (V3-Unpaid, the List pattern): Back to Home, the title, the count line, the open total,
  * the over-30 line, then the כל הפתוחות / באיחור 30+ segment, which docks into the compact bar. Each row opens
- * the invoice; its check button marks it paid (set_invoice_paid) with a ביטול toast. Over 30 days reads in the signal colour.
+ * the invoice; its check button marks it paid (set_invoice_paid), which takes it off the list (FLOW-1403), with a ביטול
+ * toast that brings it back. Over 30 days reads in the signal colour. With no row left, "הכל שולם".
  */
 export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: UnpaidInvoice[]; summary?: UnpaidSummary; offlineSince?: number } = {}) {
   const search = usePreviewSearch();
   const actions = useUnpaidActions(sample, summary);
-  const { rows, open, all, holdWrites } = actions;
+  const { rows, all, holdWrites } = actions;
   const online = useOnline();
   const [filter, setFilter] = useState<UnpaidFilter>("all");
   const [titleMark, setTitleMark] = useState<HTMLElement | null>(null);
@@ -102,7 +102,7 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
         {hasRows ? (
           <>
             <p className="ui-inv-list-sub t-meta">
-              {`${String(open.length)} חשבוניות`}
+              {`${String(all.length)} חשבוניות`}
             </p>
             {totals.map((total) => (
               <p key={total.currency} className="ui-inv-total t-detail">
@@ -151,9 +151,8 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
           ) : (
             <ul className="ui-inv-list" aria-label="חשבוניות פתוחות">
               {shown.map((row) => {
-                const marked = unpaidIsMarked(row);
                 const days = unpaidDaysOpen(row.doc_date, today);
-                const over = days > UNPAID_OVERDUE_DAYS && !marked;
+                const over = days > UNPAID_OVERDUE_DAYS;
                 const name = row.customer_name ?? row.description;
                 return (
                   <li key={row.id} className="ui-inv-item">
@@ -168,9 +167,7 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
                       currency={row.currency ?? "ILS"}
                       amountDirection="income"
                     />
-                    {holdWrites ? null : marked ? (
-                      <button type="button" className="ui-inv-undo" onClick={() => { actions.setPaid(row.id, false); }}>ביטול</button>
-                    ) : (
+                    {holdWrites ? null : (
                       <IconButton label={`סימון כשולם: ${name}`} className="ui-inv-check" onClick={() => { actions.setPaid(row.id, true); }}>
                         <span className="ui-inv-check-ring" aria-hidden="true"><CheckIcon size={14} stroke={2.6} /></span>
                       </IconButton>

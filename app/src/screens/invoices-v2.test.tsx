@@ -36,9 +36,6 @@ vi.mock("../lib/supabase", () => ({
       if (name === "undismiss_invoice_match" && db.undismissFails) {
         return Promise.resolve({ data: null, error: { message: "conflict", code: "P0001" } });
       }
-      if (name === "set_invoice_paid") {
-        db.rows = db.rows.map((row) => (row.id === args.p_id ? { ...row, marked_paid_at: args.p_paid === true ? "2026-10-26T10:00:00Z" : null } : row));
-      }
       return Promise.resolve({ data: null, error: null });
     },
   }),
@@ -46,7 +43,7 @@ vi.mock("../lib/supabase", () => ({
 
 const invoice = (id: string, name: string, extra: Partial<UnpaidRow> = {}): UnpaidRow => ({
   id, description: "חשבונית", doc_date: "2026-09-01", customer_name: name, project_name: null,
-  open_gross_agorot: 10_000n, open_net_agorot: 10_000n, currency: "ILS", direction: "income", marked_paid_at: null,
+  open_gross_agorot: 10_000n, open_net_agorot: 10_000n, currency: "ILS", direction: "income",
   ...extra,
 });
 
@@ -118,18 +115,20 @@ describe("Invoice toasts (FLOW-968, decision 0218)", () => {
     expect(failed.closest("[data-place]")).toHaveAttribute("data-place", "top");
   });
 
-  it("clearing a mark offers ביטול, which marks it again", async () => {
-    db.rows = [invoice("a", "לקוח א", { marked_paid_at: "2026-10-26T09:00:00Z" })];
+  it("a mark's toast hangs under the header with ביטול, whose own toast offers no further undo", async () => {
+    db.rows = [invoice("a", "לקוח א")];
     db.rpcs = [];
     renderPage(<UnpaidScreen />);
     const row = (await screen.findByRole("link", { name: /לקוח א/ })).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "ביטול" }));
+    fireEvent.click(within(row).getByRole("button", { name: /^סימון כשולם/ }));
     const toast = await screen.findByRole("status");
-    expect(within(toast).getByText("הסימון בוטל.")).toBeInTheDocument();
+    expect(within(toast).getByText("סומן כשולם")).toBeInTheDocument();
     expect(toast.closest("[data-place]")).toHaveAttribute("data-place", "top");
     fireEvent.click(within(toast).getByRole("button", { name: "ביטול" }));
     await waitFor(() => { expect(db.rpcs).toHaveLength(2); });
-    expect(db.rpcs[1]).toEqual({ name: "set_invoice_paid", args: { p_id: "a", p_paid: true } });
+    expect(db.rpcs[1]).toEqual({ name: "set_invoice_paid", args: { p_id: "a", p_paid: false } });
+    const cleared = await screen.findByText("הסימון בוטל.");
+    expect(within(cleared.closest("[role=status]") as HTMLElement).queryByRole("button", { name: "ביטול" })).toBeNull();
   });
 });
 

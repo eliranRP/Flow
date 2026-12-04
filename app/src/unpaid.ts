@@ -10,19 +10,13 @@ export function unpaidMayBeOpen(dashboard: Pick<Dashboard, "has_open_imported_in
   return dashboard?.has_open_imported_invoices === true;
 }
 
-/** FLOW-330. A row the owner marked paid waits for the sync and is out of every unpaid total. */
-export function unpaidIsMarked(row: UnpaidRow): boolean {
-  return row.marked_paid_at != null;
-}
-
-export function unpaidOpenRows(rows: readonly UnpaidRow[]): UnpaidRow[] {
-  return rows.filter((row) => !unpaidIsMarked(row));
-}
-
-/** The open rows' gross per currency, ILS first. A row with no currency is ILS (older payloads). */
+/**
+ * The rows' open gross per currency, ILS first. A row with no currency is ILS (older payloads). Every row is open:
+ * list_unpaid leaves out an invoice the owner marked paid (FLOW-1403), and the app drops one as it marks it.
+ */
 export function unpaidTotals(rows: readonly UnpaidRow[]): { currency: string; minor: bigint }[] {
   const totals = new Map<string, bigint>();
-  for (const row of unpaidOpenRows(rows)) {
+  for (const row of rows) {
     const currency = row.currency ?? "ILS";
     totals.set(currency, (totals.get(currency) ?? 0n) + absAgorot(row.open_gross_agorot));
   }
@@ -91,9 +85,9 @@ export function unpaidDaysOpen(iso: string, today: string): number {
   return Math.max(0, Math.round((end - start) / 86_400_000));
 }
 
-/** The open rows in one currency that are older than UNPAID_OVERDUE_DAYS. */
+/** The rows in one currency that are open more than UNPAID_OVERDUE_DAYS. */
 export function unpaidOverdueMinor(rows: readonly UnpaidRow[], currency: string, today: string): bigint {
-  return unpaidOpenRows(rows)
+  return rows
     .filter((row) => (row.currency ?? "ILS") === currency && unpaidDaysOpen(row.doc_date, today) > UNPAID_OVERDUE_DAYS)
     .reduce((sum, row) => sum + absAgorot(row.open_gross_agorot), 0n);
 }

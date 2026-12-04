@@ -6,21 +6,20 @@ import { type ForecastBuild, forecastTotal, type ForecastItem } from "../../../p
 import { fail, READ_REFUSED, type ToolResult, type ToolRpc } from "./tools_args.ts";
 
 /**
- * FLOW-330. list_unpaid rows in minor units, with open and marked totals per currency and
- * direction: customer invoices (income) and supplier invoices (expense, negative) never mix.
+ * FLOW-330. list_unpaid rows in minor units, with open totals per currency and direction: customer
+ * invoices (income) and supplier invoices (expense, negative) never mix. A marked invoice is not listed
+ * (FLOW-1403, decision 0277), so marked_paid_at is null and marked_gross_minor 0, kept for the shape.
  */
 export function unpaidReport(rows: unknown[], overview: Record<string, unknown> = {}) {
-  const totals = new Map<string, { currency: string; direction: string; open_gross_minor: bigint; marked_gross_minor: bigint }>();
+  const totals = new Map<string, { currency: string; direction: string; open_gross_minor: bigint }>();
   const invoices = rows.map((raw) => {
     const row = (raw ?? {}) as Record<string, unknown>;
     const currency = typeof row.currency === "string" ? row.currency : "ILS";
     const direction = row.direction === "expense" ? "expense" : "income";
     const gross = BigInt(String(row.open_gross_agorot ?? 0));
-    const markedAt = typeof row.marked_paid_at === "string" ? row.marked_paid_at : null;
     const key = `${currency}|${direction}`;
-    const total = totals.get(key) ?? { currency, direction, open_gross_minor: 0n, marked_gross_minor: 0n };
-    if (markedAt == null) total.open_gross_minor += gross;
-    else total.marked_gross_minor += gross;
+    const total = totals.get(key) ?? { currency, direction, open_gross_minor: 0n };
+    total.open_gross_minor += gross;
     totals.set(key, total);
     return {
       id: row.id,
@@ -32,7 +31,8 @@ export function unpaidReport(rows: unknown[], overview: Record<string, unknown> 
       customer_name: row.customer_name ?? null,
       open_gross_minor: Number(gross),
       open_net_minor: Number(BigInt(String(row.open_net_agorot ?? 0))),
-      marked_paid_at: markedAt,
+      // FLOW-1403 (decision 0277): list_unpaid leaves out a marked invoice; the key stays for the output's shape.
+      marked_paid_at: null,
       document_url: typeof row.document_url === "string" ? row.document_url : null,
       days_open: typeof row.days_open === "number" ? row.days_open : null,
       match: unpaidMatch(row.match),
@@ -53,7 +53,7 @@ export function unpaidReport(rows: unknown[], overview: Record<string, unknown> 
         currency: t.currency,
         direction: t.direction,
         open_gross_minor: Number(t.open_gross_minor),
-        marked_gross_minor: Number(t.marked_gross_minor),
+        marked_gross_minor: 0,
       })),
   };
 }

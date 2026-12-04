@@ -25,14 +25,25 @@ describe("Unpaid rows (FLOW-357, FLOW-367)", () => {
     expect(within(two).getByText("פתוחה 1 ימים")).toBeInTheDocument();
   });
 
-  it("marks a marked row with its line and a ביטול, and no date", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-08T09:00:00Z"));
-    renderList([{ id: "a", description: "חשבונית", doc_date: "2026-09-01", customer_name: "לקוח א", project_name: "פרויקט דוגמה", open_gross_agorot: 10_000n, open_net_agorot: 10_000n, marked_paid_at: "2026-10-08T08:00:00Z" }]);
-    const row = screen.getByRole("link", { name: /לקוח א/ }).closest("li") as HTMLElement;
-    expect(within(row).getAllByText("סומן כשולם ידנית").length).toBeGreaterThan(0);
-    expect(within(row).getByRole("button", { name: "ביטול" })).toBeInTheDocument();
-    expect(row.textContent).not.toContain("01/09");
+  it("FLOW-1403: a marked row leaves the list, and with every row marked the page says הכל שולם", () => {
+    renderList(twoRows());
+    expect(screen.getByText("2 חשבוניות")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "סימון כשולם: לקוח א" }));
+    expect(screen.queryByRole("link", { name: /לקוח א/ })).toBeNull();
+    expect(screen.getByText("1 חשבוניות")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "סימון כשולם: לקוח ב" }));
+    expect(screen.queryByRole("list", { name: "חשבוניות פתוחות" })).toBeNull();
+    expect(screen.getByText("הכל שולם")).toBeInTheDocument();
+    expect(screen.queryByText(/0 חשבוניות/)).toBeNull();
+  });
+
+  it("FLOW-1403: the mark toast's ביטול brings the row back", () => {
+    renderList(twoRows());
+    fireEvent.click(screen.getByRole("button", { name: "סימון כשולם: לקוח א" }));
+    expect(screen.queryByRole("link", { name: /לקוח א/ })).toBeNull();
+    fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "ביטול" }));
+    expect(screen.getByRole("link", { name: /לקוח א/ })).toBeInTheDocument();
+    expect(screen.getByText("2 חשבוניות")).toBeInTheDocument();
   });
 
   it("marks an over-30-days row in the signal colour", () => {
@@ -97,27 +108,28 @@ describe("Invoice page document and mark (FLOW-335, FLOW-367)", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("marks the invoice paid from the page, and ביטול clears the mark", () => {
+  it("marks the invoice paid from the page, which then says it is no longer open, and the toast's ביטול brings it back", () => {
     renderInvoice([invoice("a", "לקוח א", null)], "a");
     fireEvent.click(screen.getByRole("button", { name: "סימון כשולם" }));
-    expect(screen.getByRole("button", { name: "ביטול הסימון" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "ביטול הסימון" }));
+    expect(screen.getByText("החשבונית כבר לא פתוחה")).toBeInTheDocument();
+    expect(screen.getByText("היא סומנה או חוברה לתשלום, ולכן לא נשארה ברשימה.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "ביטול" }));
     expect(screen.getByRole("button", { name: "סימון כשולם" })).toBeInTheDocument();
   });
 });
-// FLOW-1049: the באיחור 30+ filter keeps the invoices open more than 30 days, and leaves out a marked one.
+// FLOW-1049: the באיחור 30+ filter keeps the invoices open more than 30 days.
 describe("unpaidFiltered (FLOW-1049)", () => {
-  const row = (id: string, doc_date: string, marked_paid_at: string | null = null): UnpaidInvoice => ({
+  const row = (id: string, doc_date: string): UnpaidInvoice => ({
     id, description: "חשבונית", doc_date, customer_name: `לקוח ${id}`, project_name: null,
-    open_gross_agorot: 10_000n, open_net_agorot: 10_000n, marked_paid_at,
+    open_gross_agorot: 10_000n, open_net_agorot: 10_000n,
   });
-  const rows = [row("old", "2026-09-01"), row("new", "2026-10-07"), row("marked", "2026-08-01", "2026-10-08T08:00:00Z")];
+  const rows = [row("old", "2026-09-01"), row("new", "2026-10-07")];
 
-  it("all keeps every row, marked ones too", () => {
-    expect(unpaidFiltered(rows, "all", "2026-10-08").map((item) => item.id)).toEqual(["old", "new", "marked"]);
+  it("all keeps every row", () => {
+    expect(unpaidFiltered(rows, "all", "2026-10-08").map((item) => item.id)).toEqual(["old", "new"]);
   });
 
-  it("late keeps only the rows over 30 days that are not marked", () => {
+  it("late keeps only the rows over 30 days", () => {
     expect(unpaidFiltered(rows, "late", "2026-10-08").map((item) => item.id)).toEqual(["old"]);
   });
 

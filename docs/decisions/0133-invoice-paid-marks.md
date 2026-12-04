@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-08
 **Status:** Accepted (owner chose option (a), "store it", for FLOW-330 on 2026-10-08)
+**Amended by:** [0277](0277-marked-paid-leaves-unpaid.md): a marked row leaves list_unpaid (FLOW-1403).
 
 ## Context
 

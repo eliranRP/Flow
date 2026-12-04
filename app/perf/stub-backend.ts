@@ -231,7 +231,8 @@ function persist(name: string, args: Record<string, unknown>, writes: Writes, an
       return { ...page, items: open, total: open.length };
     }
     case "list_unpaid":
-      return rows(answer)?.map((row) => ({ ...row, marked_paid_at: writes.paid.get(text(row.id)) === true ? "2026-10-11T08:00:00Z" : null })) ?? answer;
+      // FLOW-1403: list_unpaid leaves out an invoice marked paid.
+      return rows(answer)?.filter((row) => writes.paid.get(text(row.id)) !== true) ?? answer;
     case "list_categories":
       return rows(answer)?.map((row) => ({ ...row, hidden: writes.hidden.get(text(row.id)) ?? row.hidden })) ?? answer;
     case "get_transaction": {

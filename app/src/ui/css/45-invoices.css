@@ -70,18 +70,6 @@
   border-radius: var(--radius-chip);
 }
 
-.ui-inv-undo {
-  flex: none;
-  min-block-size: var(--touch-min);
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--color-accent-text);
-  font-size: var(--type-meta-size);
-  font-weight: var(--type-chip-weight);
-  cursor: pointer;
-}
-
 .ui-inv-age[data-over="true"] {
   color: var(--color-signal-soft);
 }

@@ -21,7 +21,6 @@ export function invoicesSample(state?: string | null): UnpaidInvoice[] {
       open_net_agorot: 1_250_000n,
       currency: "USD",
       direction: "income",
-      marked_paid_at: null,
       document_url: "https://pay.sumit.co.il/example/inv-1043",
       match: null,
     },
@@ -36,7 +35,6 @@ export function invoicesSample(state?: string | null): UnpaidInvoice[] {
       open_net_agorot: 560_000n,
       currency: "USD",
       direction: "income",
-      marked_paid_at: null,
       document_url: "https://pay.sumit.co.il/example/inv-1047",
       match: null,
     },
@@ -51,7 +49,6 @@ export function invoicesSample(state?: string | null): UnpaidInvoice[] {
       open_net_agorot: 320_000n,
       currency: "USD",
       direction: "income",
-      marked_paid_at: null,
       document_url: "https://pay.sumit.co.il/example/inv-1051",
       match: {
         transaction_id: "tx-1051",

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { InvoiceScreen } from "./invoice-screen";
 import { UnpaidScreen } from "./unpaid-screen";
 import { invoicesSample, invoicesSummary } from "../dev/invoices-sample";
-import { unpaidOpenRows, unpaidTotals } from "../unpaid";
+import { unpaidTotals } from "../unpaid";
 import { israelToday, shiftDays } from "../ui/date-math";
 import { ToastProvider } from "../ui/toast";
 
@@ -16,7 +16,7 @@ describe("Open invoices (FLOW-367)", () => {
     const rows = invoicesSample();
     const total = unpaidTotals(rows).find((item) => item.currency === "USD");
     expect(total?.minor).toBe(2_130_000n);
-    expect(unpaidOpenRows(rows)).toHaveLength(3);
+    expect(rows).toHaveLength(3);
   });
 
   it("shows the over-30-days line for the oldest invoice, and not when none is over 30", () => {
@@ -42,10 +42,10 @@ describe("Open invoices (FLOW-367)", () => {
     expect(screen.getByRole("button", { name: "סימון כשולם" })).toBeInTheDocument();
   });
 
-  it("marks an unpaid invoice with no match from its page, and ביטול shows, with no match card", () => {
+  it("marks an unpaid invoice with no match from its page, which then says it is no longer open (FLOW-1403)", () => {
     renderPage("inv-1043");
     fireEvent.click(screen.getByRole("button", { name: "סימון כשולם" }));
-    expect(screen.getByRole("button", { name: "ביטול הסימון" })).toBeInTheDocument();
+    expect(screen.getByText("החשבונית כבר לא פתוחה")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "תשלום תואם בבנק" })).toBeNull();
   });
 });
@@ -89,13 +89,13 @@ describe("Invoice page follows the board (FLOW-367b)", () => {
 
 // FLOW-1049: the pinned "סימון כשולם" toasts with ביטול, and ביטול puts the invoice back to open.
 describe("Invoice mark-paid toast (FLOW-1049)", () => {
-  it("ביטול on the mark's toast clears the mark and brings the pinned button back", () => {
+  it("ביטול on the mark's toast clears the mark and brings the invoice and its pinned button back", () => {
     renderPage("inv-1043");
     fireEvent.click(screen.getByRole("button", { name: "סימון כשולם" }));
     expect(screen.getByText("סומן כשולם")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "ביטול" }));
     expect(screen.getByRole("button", { name: "סימון כשולם" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "ביטול הסימון" })).toBeNull();
+    expect(screen.queryByText("החשבונית כבר לא פתוחה")).toBeNull();
   });
 });
 
