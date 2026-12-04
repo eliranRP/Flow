@@ -283,6 +283,21 @@ export function closingPaidLoanStore(options: Parameters<typeof memoryLoanStore>
   return memoryLoanStore(samples, { projects: SAMPLE_LOAN_PROJECTS, ...options });
 }
 
+/**
+ * FLOW-1423: the note with both payments waiting for a check, and txn-n1's parts no longer matching its bank line, so
+ * הפרטים נכונים can clear txn-n2 only.
+ */
+export function twoFlaggedNoteStore(options: Parameters<typeof memoryLoanStore>[1] = {}): MemoryLoanStore {
+  const samples = sampleLoans()
+    .filter((sample) => sample.loan.id === "loan-note")
+    .map((sample) => ({
+      ...sample,
+      payments: sample.payments.map((item) => ({ ...item, needsReview: true })),
+      loan: { ...sample.loan, flaggedParts: sample.payments.reduce((sum, item) => sum + item.parts, 0) },
+    }));
+  return memoryLoanStore(samples, { projects: SAMPLE_LOAN_PROJECTS, keepFlagged: ["txn-n1"], ...options });
+}
+
 let devStore: MemoryLoanStore | null = null;
 
 /** The dev e2e route's store: the list and the loan page share it, so a delete shows on both. */

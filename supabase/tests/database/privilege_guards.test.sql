@@ -54,6 +54,9 @@ insert into pg_allowed (sig) values
     ('company_forecast_edits_for(text)'),
     ('company_next_month_inputs(date,boolean)'),
     ('company_pnl_basis()'),
+    -- FLOW-1423: the loan page's הפרטים נכונים (clear_loan_split_review per line; that one stays revoked).
+    ('confirm_loan_split_review(uuid)'),
+    ('loan_split_review_clearable(uuid)'),
     ('count_transfer_matches()'),
     ('create_category(text,text,uuid)'),
     ('create_category(text,text)'),
@@ -218,6 +221,8 @@ insert into pg_allowed (sig) values
     ('mcp_set_project_group(text,uuid,uuid)'),
     -- FLOW-1422: the project's לא רלוונטי marks.
     ('mcp_set_project_not_relevant(text,uuid,text,boolean)'),
+    -- FLOW-1423: the MCP's confirm_loan_review.
+    ('mcp_confirm_loan_split_review(text,uuid)'),
     ('mcp_set_land_account(text,uuid)'),
     ('mcp_set_member_report(text,jsonb)'),
     ('mcp_refresh_treasury_yields(text)'),

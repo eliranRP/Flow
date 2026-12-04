@@ -144,10 +144,15 @@ export function LoanBand({ loan, outlook, rows, back, onMore, ended, next }: {
 
 /**
  * FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with this card; עריכה opens the first payment
- * that waits. FLOW-1419 (decision 0279): nothing hides it; it leaves once each payment is checked and saved, as the
- * loans list's card does.
+ * that waits. FLOW-1419 (decision 0279): nothing hides it; it leaves once its payments are checked, as the loans list's
+ * card does. FLOW-1423: הפרטים נכונים confirms them all on the server, after a confirm sheet; a viewer gets no button.
  */
-export function LoanCheckCard({ count, editHref }: { count: number; editHref: string }) {
+export function LoanCheckCard({ count, editHref, onConfirm }: {
+  count: number;
+  editHref: string;
+  /** Opens the confirm sheet. null: no button (a viewer, writes on hold). */
+  onConfirm: (() => void) | null;
+}) {
   return (
     <Card as="section" className="ui-loan-card ui-loan-check" aria-label="ממתין לבדיקה">
       <p className="ui-loan-check-title">
@@ -155,6 +160,7 @@ export function LoanCheckCard({ count, editHref }: { count: number; editHref: st
       </p>
       <p className="ui-loan-card-text">הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בדקו אותם לפני שהם נכנסים לדוחות.</p>
       <div className="ui-loan-check-actions">
+        {onConfirm == null ? null : <Button onClick={onConfirm}>הפרטים נכונים</Button>}
         <Button variant="secondary" to={editHref}>עריכה</Button>
       </div>
     </Card>

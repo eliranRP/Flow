@@ -48,4 +48,17 @@ describe("the loan page's live writes", () => {
     await expect(liveLoanWrites.deleteRate("rate-2")).rejects.toMatchObject({ code: "42501" });
     expect(from).not.toHaveBeenCalled();
   });
+
+  it("confirms a loan's flagged payments, and asks first how many it can clear (FLOW-1423)", async () => {
+    rpc.mockResolvedValueOnce({ data: { loan_id: "loan-1", flagged: 2, clearable: 1 }, error: null });
+    await expect(liveLoanWrites.reviewClearable("loan-1")).resolves.toEqual({ clearable: 1 });
+    expect(rpc).toHaveBeenLastCalledWith("loan_split_review_clearable", { p_loan_id: "loan-1" });
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(liveLoanWrites.reviewClearable("loan-1")).resolves.toEqual({ clearable: 0 });
+    rpc.mockResolvedValueOnce({ data: { loan_id: "loan-1", confirmed: 1, left: 1 }, error: null });
+    await expect(liveLoanWrites.confirmReview("loan-1")).resolves.toEqual({ confirmed: 1, left: 1 });
+    expect(rpc).toHaveBeenLastCalledWith("confirm_loan_split_review", { p_loan_id: "loan-1" });
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "forbidden", code: "42501" } });
+    await expect(liveLoanWrites.confirmReview("loan-1")).rejects.toMatchObject({ code: "42501" });
+  });
 });

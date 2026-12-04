@@ -258,6 +258,37 @@ export function loanDeleteConsequence(payments: number): string {
   return `${lost} ${String(payments)} התשלומים שכבר שויכו יישארו בתנועות ויחזרו לקטגוריה שלהם.`;
 }
 
+/**
+ * FLOW-1423: the confirm sheet before הפרטים נכונים. It asks first because the toast cannot undo it: only the server
+ * flags a payment for review (DESIGN-RULES: "asks first, because the toast cannot undo it"). It names only the
+ * payments the server can clear (`count`); `others` flagged payments do not match their bank line and stay for עריכה.
+ */
+export function loanConfirmReviewConsequence(count: number, others = 0): string {
+  const what = count === 1 ? "התשלום ייכנס לדוחות כפי שמולא" : `${String(count)} התשלומים ייכנסו לדוחות כפי שמולאו`;
+  const rest = others <= 0
+    ? ""
+    : others === 1
+      ? " תשלום אחד אחר לא תואם לשורה מהבנק ונשאר לעריכה."
+      : ` ${String(others)} תשלומים אחרים לא תואמים לשורות מהבנק ונשארים לעריכה.`;
+  return `${what}.${rest} אפשר לשנות כל תשלום גם אחר כך, מהתנועה שלו.`;
+}
+
+/**
+ * FLOW-1423: the toast after a confirm. `expectedLeft` payments were named in the sheet as staying for עריכה; only
+ * more left than that (the server's loan rules refused one in the meantime) reads as info, and the card stays.
+ */
+export function loanReviewConfirmedToast(
+  { confirmed, left }: { confirmed: number; left: number },
+  expectedLeft = 0,
+): { message: string; tone: "ok" | "info" } {
+  if (left <= expectedLeft) return { message: confirmed === 1 ? "התשלום אושר" : "התשלומים אושרו", tone: "ok" };
+  const waits = left === 1
+    ? "תשלום אחד לא תואם לשורה מהבנק. פתחו אותו בעריכה."
+    : `${String(left)} תשלומים לא תואמים לשורות מהבנק. פתחו אותם בעריכה.`;
+  if (confirmed === 0) return { message: waits, tone: "info" };
+  return { message: `${confirmed === 1 ? "תשלום אחד אושר" : `${String(confirmed)} תשלומים אושרו`}. ${waits}`, tone: "info" };
+}
+
 /** FLOW-962: why a loan closed before its term. paid_off is נפרעה במלואה, closed is מימון מחדש. */
 export type LoanCloseReason = Exclude<LoanStatus, "open">;
 

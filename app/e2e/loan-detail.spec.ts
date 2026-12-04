@@ -53,7 +53,7 @@ test("the list puts paid-off and closed loans under נסגרו, and a row opens 
 });
 
 test("the band opens the loans summary, its switch moves to this year, and a row opens its loan (FLOW-142)", async ({ page }) => {
-  await page.goto("/e2e/loans?reset=1");
+  await page.goto("/e2e/loans");
   await page.getByRole("link", { name: /^נשאר לשלם/ }).first().click();
   await expect(page).toHaveURL(/\/e2e\/loans\/summary$/);
   await expect(page.getByRole("heading", { level: 1, name: "סיכום הלוואות" })).toBeVisible();
@@ -105,6 +105,25 @@ test("סגירת ההלוואה takes why and a day from the last payment on, th
   await page.getByRole("radio", { name: /^נסגרו · 3/ }).click();
   // The closed row's line is when it closed, then its project.
   await expect(page.getByRole("button", { name: /^הלוואת גישור, .*נסגרה 10\/2026 · בית דוגמה 9$/ })).toBeVisible();
+});
+
+test("הפרטים נכונים confirms the flagged payment, and the check card leaves the page and the list (FLOW-1423)", async ({ page }) => {
+  await page.goto("/e2e/loans");
+  await expect(page.getByText(/^שטר דוגמה · .*לבדיקה$/)).toBeVisible();
+  await page.getByRole("button", { name: /^שטר דוגמה, / }).click();
+  const card = page.getByRole("region", { name: "ממתין לבדיקה" });
+  // The button comes once the dry run says the payment can be cleared (the owner's pick, 2026-12-04).
+  await card.getByRole("button", { name: "הפרטים נכונים" }).click();
+  const sheet = page.getByRole("dialog", { name: "הפרטים נכונים?" });
+  await expect(sheet.getByText(/^התשלום ייכנס לדוחות כפי שמולא\. אפשר לשנות/)).toBeVisible();
+  await sheet.getByRole("button", { name: "אישור התשלומים" }).click();
+  await expect(toast(page, "התשלום אושר")).toBeVisible();
+  await expect(toast(page, "התשלום אושר").getByRole("button", { name: "ביטול" })).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: /^חזרה/ }).first().click();
+  await expect(page).toHaveURL(/\/e2e\/loans$/);
+  await expect(page.getByRole("button", { name: /^שטר דוגמה, / })).toBeVisible();
+  await expect(page.getByText(/^שטר דוגמה · .*לבדיקה$/)).toHaveCount(0);
 });
 
 test("a part's category saves on tap, and undo puts the default back", async ({ page }) => {

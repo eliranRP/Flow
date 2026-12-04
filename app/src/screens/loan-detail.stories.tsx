@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Route, Routes } from "react-router-dom";
-import { closingPaidLoanStore, oneLoanStore, sampleLoanStore } from "../dev/loan-detail-sample";
+import { closingPaidLoanStore, oneLoanStore, sampleLoanStore, twoFlaggedNoteStore } from "../dev/loan-detail-sample";
 import { StoryRoute } from "../ui/story-route";
 import { LoanDetailScreen } from "./loan-detail-screen";
 import type { MemoryLoanStore } from "./loan-detail-store";
@@ -48,14 +48,74 @@ export const InterestOnlyRates: Story = {
     await expect(kind.scrollWidth - kind.clientWidth).toBeLessThanOrEqual(1);
   },
 };
-/** FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with עריכה; FLOW-1419: nothing hides it. */
+/** FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with הפרטים נכונים and עריכה (FLOW-1423). */
 export const NoteWaitingCheck: Story = {
   name: "Note waiting for a check",
   ...loan("loan-note"),
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "ממתין לבדיקה" });
+    await expect(await within(card).findByRole("button", { name: "הפרטים נכונים" })).toBeVisible();
+    await expect(within(card).getByRole("link", { name: "עריכה" })).toBeVisible();
+  },
+};
+/**
+ * FLOW-1423 (the owner's pick, 2026-12-04): the payment's parts no longer match its bank line, so the server can clear
+ * nothing, and the card offers עריכה only.
+ */
+export const NoteWaitingCheckNothingClearable: Story = {
+  name: "Note waiting for a check, nothing to confirm",
+  ...loan("loan-note", { keepFlagged: ["txn-n2"] }),
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("region", { name: "ממתין לבדיקה" });
+    await expect(within(card).getByRole("link", { name: "עריכה" })).toBeVisible();
+    // The dry run answers 0: the button never comes.
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    await expect(within(card).queryByRole("button")).toBeNull();
+  },
+};
+/** FLOW-1423: a viewer sees the check card with עריכה only. */
+export const NoteWaitingCheckViewer: Story = {
+  name: "Note waiting for a check, viewer",
+  args: { loanId: "loan-note", store: () => oneLoanStore("loan-note"), viewer: true },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("region", { name: "ממתין לבדיקה" });
     await expect(within(card).getByRole("link", { name: "עריכה" })).toBeVisible();
     await expect(within(card).queryByRole("button")).toBeNull();
+  },
+};
+/** FLOW-1423: הפרטים נכונים asks first, since the toast cannot undo it. */
+export const NoteConfirmSheet: Story = {
+  name: "Note waiting for a check, confirm sheet",
+  ...loan("loan-note"),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "הפרטים נכונים" }));
+    const sheet = await bodyOf(canvasElement).findByRole("dialog", { name: "הפרטים נכונים?" });
+    await expect(within(sheet).getByRole("button", { name: "אישור התשלומים" })).toBeVisible();
+  },
+};
+/** FLOW-1423: two payments wait and one can clear: the sheet names that one, and says the other stays for עריכה. */
+export const NoteConfirmSheetOthers: Story = {
+  name: "Note waiting for a check, confirm sheet with one left for edit",
+  args: { loanId: "loan-note", store: () => twoFlaggedNoteStore() },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "הפרטים נכונים" }));
+    const sheet = await bodyOf(canvasElement).findByRole("dialog", { name: "הפרטים נכונים?" });
+    await expect(within(sheet).getByText(/תשלום אחד אחר לא תואם לשורה מהבנק ונשאר לעריכה/)).toBeVisible();
+  },
+};
+/** FLOW-1423: confirmed, the card leaves and the toast has no ביטול. */
+export const NoteConfirmed: Story = {
+  name: "Note waiting for a check, confirmed",
+  ...loan("loan-note"),
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement);
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "הפרטים נכונים" }));
+    const sheet = await body.findByRole("dialog", { name: "הפרטים נכונים?" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "אישור התשלומים" }));
+    await waitFor(() => expect(within(canvasElement).queryByRole("region", { name: "ממתין לבדיקה" })).toBeNull());
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "הפרטים נכונים?" })).toBeNull());
+    await waitFor(() => expect(body.getByText("התשלום אושר")).toBeVisible());
+    await expect(body.queryByRole("button", { name: "ביטול" })).toBeNull();
   },
 };
 export const Demand: Story = { name: "Demand", ...loan("loan-partner") };

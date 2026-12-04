@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { oneLoanStore, sampleLoanStore } from "../dev/loan-detail-sample";
+import { oneLoanStore, sampleLoanStore, twoFlaggedNoteStore } from "../dev/loan-detail-sample";
 import { renderWithProviders } from "../test-render";
 import { ViewerPreview } from "../use-is-viewer";
 import { LoanDetailScreen } from "./loan-detail-screen";
@@ -353,10 +353,88 @@ describe("loan page v3 (FLOW-1046)", () => {
     await waitFor(() => { expect(store.read("loan-bridge")).toMatchObject({ bundle: { loan: { status: "open", closedOn: null } } }); });
   });
 
-  it("opens a loan whose payments wait for a check with עריכה only: nothing hides the card (FLOW-1419)", () => {
-    renderLoan(sampleLoanStore(), "loan-note");
+  it("confirms a loan's flagged payments on the server after a confirm sheet, and the card leaves with no ביטול (FLOW-1423)", async () => {
+    const store = sampleLoanStore();
+    renderLoan(store, "loan-note");
     const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
     expect(within(card).getByRole("link", { name: "עריכה" })).toHaveAttribute("href", "/transactions/txn-n2");
+    fireEvent.click(await within(card).findByRole("button", { name: "הפרטים נכונים" }));
+    const sheet = screen.getByRole("dialog", { name: "הפרטים נכונים?" });
+    expect(within(sheet).getByText("שטר דוגמה")).toBeInTheDocument();
+    expect(within(sheet).getByText("התשלום ייכנס לדוחות כפי שמולא. אפשר לשנות כל תשלום גם אחר כך, מהתנועה שלו.")).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "אישור התשלומים" }));
+    await waitFor(() => { expect(screen.queryByRole("region", { name: "ממתין לבדיקה" })).not.toBeInTheDocument(); });
+    await waitFor(() => { expect(screen.queryByRole("dialog", { name: "הפרטים נכונים?" })).not.toBeInTheDocument(); });
+    const done = toast("התשלום אושר") as HTMLElement;
+    expect(within(done).queryByRole("button", { name: "ביטול", hidden: true })).toBeNull();
+    // The loans list reads the same store: its check:loan-note card goes with it.
+    expect(store.rows().find((row) => row.id === "loan-note")?.flaggedParts).toBe(0);
+  });
+
+  it("writes nothing when the confirm sheet is closed with ביטול", async () => {
+    const store = sampleLoanStore();
+    const confirm = vi.spyOn(store, "confirmReview");
+    renderLoan(store, "loan-note");
+    fireEvent.click(await screen.findByRole("button", { name: "הפרטים נכונים" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "הפרטים נכונים?" })).getByRole("button", { name: "ביטול" }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument();
+  });
+
+  it("offers עריכה only when the server can clear none of the flagged payments (the owner's pick, 2026-12-04)", async () => {
+    const store = sampleLoanStore({ keepFlagged: ["txn-n2"] });
+    const asked = vi.spyOn(store, "reviewClearable");
+    renderLoan(store, "loan-note");
+    const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
+    await waitFor(() => { expect(asked).toHaveBeenCalledWith("loan-note"); });
+    await waitFor(() => { expect(within(card).getByRole("link", { name: "עריכה" })).toBeInTheDocument(); });
+    expect(within(card).queryByRole("button")).toBeNull();
+  });
+
+  it("names only the payments it will clear, and says the others stay for עריכה", async () => {
+    const store = twoFlaggedNoteStore();
+    renderLoan(store, "loan-note");
+    fireEvent.click(await screen.findByRole("button", { name: "הפרטים נכונים" }));
+    const sheet = screen.getByRole("dialog", { name: "הפרטים נכונים?" });
+    expect(within(sheet).getByText(
+      "התשלום ייכנס לדוחות כפי שמולא. תשלום אחד אחר לא תואם לשורה מהבנק ונשאר לעריכה. אפשר לשנות כל תשלום גם אחר כך, מהתנועה שלו.",
+    )).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "אישור התשלומים" }));
+    // The one the sheet named as staying is no surprise: the toast says the confirm, and the card stays for it.
+    await waitFor(() => { expect(toast("התשלום אושר")).toBeDefined(); });
+    expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument();
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "הפרטים נכונים" })).toBeNull(); });
+    expect(store.rows()[0]?.flaggedParts).toBe(4);
+  });
+
+  it("keeps the card and says to edit a payment the server refused after all (the safety net)", async () => {
+    const store = sampleLoanStore({ keepFlagged: ["txn-n2"] });
+    // The dry run said it could clear it; by the confirm a re-sync changed the line.
+    vi.spyOn(store, "reviewClearable").mockResolvedValue({ clearable: 1 });
+    renderLoan(store, "loan-note");
+    fireEvent.click(await screen.findByRole("button", { name: "הפרטים נכונים" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "הפרטים נכונים?" })).getByRole("button", { name: "אישור התשלומים" }));
+    await waitFor(() => { expect(toast("תשלום אחד לא תואם לשורה מהבנק. פתחו אותו בעריכה.")).toBeDefined(); });
+    expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument();
+  });
+
+  it("names the closed books when the server refuses the confirm, and the card stays", async () => {
+    const store = sampleLoanStore();
+    vi.spyOn(store, "confirmReview").mockRejectedValueOnce(new Error("the books are closed through 2026-09-30"));
+    renderLoan(store, "loan-note");
+    fireEvent.click(await screen.findByRole("button", { name: "הפרטים נכונים" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "הפרטים נכונים?" })).getByRole("button", { name: "אישור התשלומים" }));
+    await waitFor(() => { expect(toast(/^הספרים סגורים עד 30\/09\/2026\./)).toBeDefined(); });
+    expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument();
+  });
+
+  it("shows a viewer the check card with עריכה only, and does not ask the server", () => {
+    const store = sampleLoanStore();
+    const asked = vi.spyOn(store, "reviewClearable");
+    renderLoan(store, "loan-note", (ui) => <ViewerPreview>{ui}</ViewerPreview>);
+    expect(asked).not.toHaveBeenCalled();
+    const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
+    expect(within(card).getByRole("link", { name: "עריכה" })).toBeInTheDocument();
     expect(within(card).queryByRole("button")).toBeNull();
   });
 
