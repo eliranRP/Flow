@@ -13,11 +13,15 @@ import { formatDisplay } from "../ui/date-math";
 
 /**
  * FLOW-1417: the status line's words, only where the status changes what the number means: a line still waiting
- * for its review, or an invoice not yet paid or received. An approved or paid line says nothing (the page's rows show it).
+ * for its review, or an invoice with an open balance (not yet paid or received). `paid` alone is not enough: the
+ * server reads it from the cash date, so every approved line without one is "not paid". The open balance is
+ * signed like amount_gross (a supplier bill's is negative), so any non-zero balance counts. Anything else says
+ * nothing (the page's rows show it).
  */
 export function txnStatus(txn: NonNullable<TransactionDetail>): { text: string; open: boolean } | null {
   if (txn.review_status === "open") return { text: "ממתין לאישור", open: true };
-  if (txn.paid === false) return { text: txn.direction === "income" ? "לא התקבל" : "לא שולם", open: false };
+  const open = txn.open_gross_agorot;
+  if (open != null && open !== 0n) return { text: txn.direction === "income" ? "לא התקבל" : "לא שולם", open: false };
   return null;
 }
 

@@ -38,7 +38,7 @@ function TransactionStory({ pending = false, unpaid = false }: { pending?: boole
           review_status: pending ? "open" : "approved",
           review_id: pending ? "r-sample" : null,
           paid: !unpaid,
-          open_gross_agorot: unpaid ? 1_003_000n : null,
+          open_gross_agorot: unpaid ? -1_003_000n : null,
         }}
         sampleProjects={[
           { id: "holon", name: "בניין מגורים חולון", code: "P-14" },

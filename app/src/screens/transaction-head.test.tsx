@@ -26,14 +26,21 @@ const base = {
 const meta = (partial: Partial<TxnMeta>) => partial as TxnMeta;
 
 describe("txnStatus (FLOW-366, FLOW-1417)", () => {
-  it("reads an open review as waiting, and a line not paid as לא שולם", () => {
+  it("reads an open review as waiting, and an invoice with an open balance as not paid or not received", () => {
     expect(txnStatus({ ...base, review_status: "open" })).toEqual({ text: "ממתין לאישור", open: true });
-    expect(txnStatus({ ...base, paid: false })).toEqual({ text: "לא שולם", open: false });
+    expect(txnStatus({ ...base, review_status: "open", paid: false, open_gross_agorot: -50_000n })).toEqual({ text: "ממתין לאישור", open: true });
+    expect(txnStatus({ ...base, paid: false, open_gross_agorot: -50_000n })).toEqual({ text: "לא שולם", open: false });
+    expect(txnStatus({ ...base, direction: "income", paid: false, open_gross_agorot: 50_000n })).toEqual({ text: "לא התקבל", open: false });
   });
 
   it("says nothing for an approved or paid line, or when neither the review nor the payment is known", () => {
     expect(txnStatus(base)).toBeNull();
     expect(txnStatus({ ...base, review_status: null, paid: null })).toBeNull();
+  });
+
+  it("says nothing for a line without a cash date that has no open balance", () => {
+    expect(txnStatus({ ...base, paid: false })).toBeNull();
+    expect(txnStatus({ ...base, paid: false, open_gross_agorot: 0n })).toBeNull();
   });
 });
 
