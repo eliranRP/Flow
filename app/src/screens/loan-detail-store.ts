@@ -27,7 +27,7 @@ function nextOf(loan: Parameters<typeof nextPaymentOf>[0]): Pick<LoanListRow, "n
 /**
  * FLOW-106 B / FLOW-110: where the loan page reads and writes. Live reads go through react-query;
  * writes go through RPCs (update_loan, save_loan_rate, delete_loan_rate, delete_loan, restore_loan;
- * FLOW-854). Stories, the dev fixture and tests use `memoryLoanStore`, with the same write shape, so
+ * FLOW-854; confirm_loan_split_review, FLOW-1423). Stories, the dev fixture and tests use `memoryLoanStore`, with the same write shape, so
  * every sheet and undo runs with no network.
  */
 
@@ -71,7 +71,23 @@ export type LoanWrites = {
   restoreLoan: (loanId: string) => Promise<void>;
   /** FLOW-466 set_loan_closing_paid: what the loan paid at closing (null: the whole principal). Returns the amount before. */
   setClosingPaid: (loanId: string, minor: bigint | null) => Promise<{ prior: bigint | null }>;
+  /**
+   * FLOW-1423 confirm_loan_split_review: the loan's flagged payments are correct. Returns how many were confirmed and how
+   * many the loan rules kept flagged (their parts no longer match the line). No undo: only the server flags a payment.
+   */
+  confirmReview: (loanId: string) => Promise<LoanReviewConfirmed>;
 };
+
+export type LoanReviewConfirmed = { confirmed: number; left: number };
+
+/** The RPC's answer, read defensively. */
+export function readReviewConfirmed(data: unknown): LoanReviewConfirmed {
+  const row = data as { confirmed?: unknown; left?: unknown } | null;
+  return {
+    confirmed: typeof row?.confirmed === "number" ? row.confirmed : 0,
+    left: typeof row?.left === "number" ? row.left : 0,
+  };
+}
 
 const PART_COLUMN: Record<LoanSplitPart, "interest_category_id" | "escrow_category_id" | "principal_category_id" | "fees_category_id"> = {
   interest: "interest_category_id",
@@ -197,6 +213,13 @@ export const liveLoanWrites: LoanWrites = {
     const prior = (result.data as { prior?: unknown } | null)?.prior;
     return { prior: typeof prior === "number" ? BigInt(prior) : null };
   },
+  confirmReview: async (loanId) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("supabase");
+    const result = await supabase.rpc("confirm_loan_split_review", { p_loan_id: loanId });
+    assertNoError(result);
+    return readReviewConfirmed(result.data);
+  },
 };
 
 export type LoanRead =
@@ -298,7 +321,9 @@ export function memoryLoanStore(
   options: {
     projects?: LoanProjectChoice[];
     phase?: "loading" | "error";
-    refuse?: Partial<Record<"update" | "saveRate" | "deleteRate" | "deleteLoan" | "restoreLoan" | "setClosingPaid", string>>;
+    refuse?: Partial<Record<"update" | "saveRate" | "deleteRate" | "deleteLoan" | "restoreLoan" | "setClosingPaid" | "confirmReview", string>>;
+    /** FLOW-1423: payments (transaction ids) whose parts the loan rules refuse, so a confirm leaves them flagged. */
+    keepFlagged?: readonly string[];
     /** Milliseconds each write waits, so a busy state can be seen. */
     delayMs?: number;
   } = {},
@@ -403,6 +428,22 @@ export function memoryLoanStore(
       live.set(loanId, { ...sample, loan: { ...sample.loan, closingPaidMinor: minor } });
       emit();
       return { prior: sample.loan.closingPaidMinor };
+    },
+    confirmReview: async (loanId) => {
+      await wait();
+      guard("confirmReview");
+      const sample = find(loanId);
+      const keep = new Set(options.keepFlagged ?? []);
+      let confirmed = 0;
+      const payments = sample.payments.map((payment) => {
+        if (!payment.needsReview || keep.has(payment.transactionId)) return payment;
+        confirmed += 1;
+        return { ...payment, needsReview: false };
+      });
+      const flaggedParts = payments.reduce((sum, payment) => sum + (payment.needsReview ? payment.parts : 0), 0);
+      live.set(loanId, { ...sample, payments, loan: { ...sample.loan, flaggedParts } });
+      emit();
+      return { confirmed, left: payments.filter((payment) => payment.needsReview).length };
     },
     restoreLoan: async (loanId) => {
       await wait();

@@ -18,17 +18,20 @@ import { useToast } from "../ui/toast";
 import { useHomePreview, usePreviewSearch } from "../preview";
 import { useDashboardQuery } from "../use-books";
 import { useHoldWrites, ViewerNote, ViewerScope } from "../use-is-viewer";
+import { booksClosedMessage } from "../use-write";
 import {
   LOAN_KIND_LIST_LABEL,
   LOAN_PART_LABEL,
   LOAN_STATUS_LABEL,
   loanClosedLine,
   loanClosedToast,
+  loanConfirmReviewConsequence,
   loanDeleteConsequence,
   loanDeletedToast,
   loanFailure,
   loanRefusalOf,
   loanRefusalPlace,
+  loanReviewConfirmedToast,
   type LoanCopyContext,
   type LoanRefusalPlace,
 } from "./loan-copy";
@@ -74,7 +77,7 @@ import { loanOutlook, paymentsLeft } from "./loan-outlook";
 export const LOAN_ERROR_TITLE = "ההלוואה לא נטענה";
 export const LOAN_MISSING_TITLE = "ההלוואה לא נמצאה";
 
-type SheetName = "kind" | "rate" | "close" | "link" | "part" | "project" | "closing" | "delete";
+type SheetName = "kind" | "rate" | "close" | "link" | "part" | "project" | "closing" | "delete" | "confirm";
 
 /** FLOW-962: the loan page's toasts hang under its bar, and an undo stays 5s (decision 0214, extending 0212). */
 const LOAN_TOAST = { place: "top", durationMs: 5000 } as const;
@@ -249,6 +252,7 @@ function LoanDetailReady({
   const [rate, setRate] = useState<LoanRateRow | null>(null);
   const [projectSaving, setProjectSaving] = useState<{ id: string | null } | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [linkSaving, setLinkSaving] = useState(false);
   /** Saves in flight: the sheet stays open while any runs, so an overlapping save ending first does not release it. */
@@ -407,7 +411,11 @@ function LoanDetailReady({
               />
             )}
             {flagged.length > 0 && !closed ? (
-              <LoanCheckCard count={flagged.length} editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`} />
+              <LoanCheckCard
+                count={flagged.length}
+                editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`}
+                onConfirm={holdWrites ? null : () => { open("confirm"); }}
+              />
             ) : null}
             <LoanPaidCard loan={loan} payments={payments} categories={categories} today={today} onOpenPart={holdWrites ? null : (item) => { setPart(item); open("part"); }} />
             <LoanRowsCard className="ui-loan-terms" rows={termRows} />
@@ -588,11 +596,51 @@ function LoanDetailReady({
                 void deleteLoan();
               }}
             />
+            <ConfirmSheet
+              open={sheet === "confirm"}
+              onOpenChange={(next) => {
+                if (!next && confirming) return;
+                setSheet(next);
+              }}
+              title="הפרטים נכונים?"
+              item={loan.name}
+              consequence={loanConfirmReviewConsequence(flagged.length)}
+              confirmLabel="אישור התשלומים"
+              busy={confirming}
+              returnFocusRef={returnRef}
+              onConfirm={() => {
+                if (confirming) return;
+                setConfirming(true);
+                void confirmReview();
+              }}
+            />
           </>
       )}
     </ViewerScope>
   );
 
+
+  /**
+   * FLOW-1423: הפרטים נכונים, after its confirm sheet. The server clears every flagged payment that passes the loan
+   * rules; the card leaves (here and on the loans list) once none waits. No ביטול: only the server flags a payment.
+   */
+  async function confirmReview() {
+    try {
+      const result = await writes.confirmReview(loan.id);
+      // The confirmed payments now count: the balance, the P&L and the lines change.
+      await refresh(LOAN_WRITE_KEYS);
+      const done = loanReviewConfirmedToast(result);
+      setSheet(false);
+      toast.show({ message: done.message, tone: done.tone, place: LOAN_TOAST.place, ...(done.tone === "ok" ? { durationMs: LOAN_TOAST.durationMs } : {}) });
+    } catch (raw) {
+      const error = raw instanceof Error ? raw : new Error("failed");
+      const failure = loanFailure(error, ctx);
+      setSheet(false);
+      toast.show({ tone: "bad", message: booksClosedMessage(error) ?? (typeof failure === "string" ? failure : failure.message), place: LOAN_TOAST.place });
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   async function deleteLoan() {
     const loanId = loan.id;

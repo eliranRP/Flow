@@ -258,6 +258,25 @@ export function loanDeleteConsequence(payments: number): string {
   return `${lost} ${String(payments)} התשלומים שכבר שויכו יישארו בתנועות ויחזרו לקטגוריה שלהם.`;
 }
 
+/**
+ * FLOW-1423: the confirm sheet before הפרטים נכונים. It asks first because the toast cannot undo it: only the server
+ * flags a payment for review (DESIGN-RULES: "asks first, because the toast cannot undo it").
+ */
+export function loanConfirmReviewConsequence(count: number): string {
+  const what = count === 1 ? "התשלום ייכנס לדוחות כפי שמולא" : `${String(count)} התשלומים ייכנסו לדוחות כפי שמולאו`;
+  return `${what}. אפשר לשנות כל תשלום גם אחר כך, מהתנועה שלו.`;
+}
+
+/** FLOW-1423: the toast after a confirm. Payments the loan rules kept flagged wait for עריכה, and the card stays. */
+export function loanReviewConfirmedToast({ confirmed, left }: { confirmed: number; left: number }): { message: string; tone: "ok" | "info" } {
+  if (left === 0) return { message: confirmed === 1 ? "התשלום אושר" : "התשלומים אושרו", tone: "ok" };
+  const waits = left === 1
+    ? "תשלום אחד לא תואם לשורה מהבנק. פתחו אותו בעריכה."
+    : `${String(left)} תשלומים לא תואמים לשורות מהבנק. פתחו אותם בעריכה.`;
+  if (confirmed === 0) return { message: waits, tone: "info" };
+  return { message: `${confirmed === 1 ? "תשלום אחד אושר" : `${String(confirmed)} תשלומים אושרו`}. ${waits}`, tone: "info" };
+}
+
 /** FLOW-962: why a loan closed before its term. paid_off is נפרעה במלואה, closed is מימון מחדש. */
 export type LoanCloseReason = Exclude<LoanStatus, "open">;
 

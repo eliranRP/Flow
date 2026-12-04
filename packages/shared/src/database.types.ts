@@ -1953,6 +1953,9 @@ isOneToOne: false
 "company_pnl_basis":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"confirm_loan_split_review":
+{ Args: { "p_loan_id": string }; Returns: Json
+                           },
 "count_transfer_matches":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

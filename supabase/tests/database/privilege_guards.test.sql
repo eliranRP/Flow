@@ -54,6 +54,8 @@ insert into pg_allowed (sig) values
     ('company_forecast_edits_for(text)'),
     ('company_next_month_inputs(date,boolean)'),
     ('company_pnl_basis()'),
+    -- FLOW-1423: the loan page's הפרטים נכונים (clear_loan_split_review per line; that one stays revoked).
+    ('confirm_loan_split_review(uuid)'),
     ('count_transfer_matches()'),
     ('create_category(text,text,uuid)'),
     ('create_category(text,text)'),
