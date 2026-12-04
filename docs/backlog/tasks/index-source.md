@@ -314,6 +314,20 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-1403
 - FLOW-1404
 - FLOW-1405
+- FLOW-1406
+- FLOW-1407
+- FLOW-1408
+- FLOW-1409
+- FLOW-1410
+- FLOW-1411
+- FLOW-1412
+- FLOW-1413
+- FLOW-1414
+- FLOW-1415
+- FLOW-1416
+- FLOW-1417
+- FLOW-1418
+- FLOW-1419
 
 ## Transactions and app UX
 
