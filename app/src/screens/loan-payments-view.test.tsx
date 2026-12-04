@@ -3,7 +3,6 @@ import type { LoanScheduleRow } from "@flow/shared";
 import { SAMPLE_BALLOON, sampleLoanStore } from "../dev/loan-detail-sample";
 import { loanBandRows } from "./loan-detail-cards";
 import { loanPaymentYears } from "./loan-detail-view-data";
-import { loanOutlook } from "./loan-outlook";
 import { upcomingPaymentYears } from "./loan-payments-view";
 
 // FLOW-1046: the payments' year groups (paid, newest first; upcoming, soonest first) and the band's rows by kind.

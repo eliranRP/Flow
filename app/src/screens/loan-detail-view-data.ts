@@ -1,5 +1,4 @@
 import type { LoanSplitPart } from "@flow/shared";
-import { LOAN_KIND_LIST_LABEL } from "./loan-copy";
 import { keyedCategory, type LoanCategory, type LoanDetail, type LoanPayment } from "./loan-detail-data";
 import { formatLoanMoney, type LoanCurrency } from "./loan-form";
 import { wholeMinor, type LoanOutlook } from "./loan-outlook";
