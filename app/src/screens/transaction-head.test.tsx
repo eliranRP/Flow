@@ -51,14 +51,14 @@ describe("TxnHead (FLOW-1417)", () => {
     const { container } = render(<TxnHead txn={line} party="ספק" moneyIn={false} />);
     const metas = container.querySelectorAll(".ui-txn-meta");
     expect(metas).toHaveLength(1);
-    expect(metas[0]?.textContent?.replace(/[\u2066\u2069]/g, "")).toBe("לפני מע״מ · מע״מ ₪1,530 · 10/09/2026");
+    expect(metas[0]?.textContent.replace(/[\u2066\u2069]/g, "")).toBe("לפני מע״מ · מע״מ ₪1,530 · 10/09/2026");
     expect(container.querySelector(".ui-txn-status")).toBeNull();
     expect(container.textContent).not.toMatch(/הוצאה|הכנסה|שורת בנק|חשבונית/);
   });
 
   it("is the date alone for a foreign-currency line, which shows no VAT", () => {
     const { container } = render(<TxnHead txn={base} party="ספק" moneyIn={false} />);
-    expect(container.querySelector(".ui-txn-meta")?.textContent?.replace(/[\u2066\u2069]/g, "")).toBe("10/09/2026");
+    expect(container.querySelector(".ui-txn-meta")?.textContent.replace(/[\u2066\u2069]/g, "")).toBe("10/09/2026");
   });
 });
 
