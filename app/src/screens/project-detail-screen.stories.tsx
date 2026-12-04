@@ -348,9 +348,16 @@ function markNotRelevant(items: readonly string[]) {
   };
 }
 
+// The budget card is a renovation's: with no budget, the row's type word ("שיפוץ") is what makes the project one.
+const renovationRow = devProjectsCash.projects.find((project) => project.id === "p3");
 const noBudget = () => (
   <StoryRoute entry={`/projects/${PROJECT_ID}`} tabs>
-    <ProjectDetailScreen example={exampleOnBand} sample={{ ...periodProject, budget_agorot: null, pending_count: 2 }} sectionTo={sectionTo} />
+    <ProjectDetailScreen
+      example={exampleOnBand}
+      sample={{ ...periodProject, budget_agorot: null, pending_count: 2 }}
+      sampleMenuRow={renovationRow && { ...renovationRow, id: PROJECT_ID, budget_minor: null, deletable: false }}
+      sectionTo={sectionTo}
+    />
   </StoryRoute>
 );
 
