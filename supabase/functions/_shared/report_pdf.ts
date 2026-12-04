@@ -280,7 +280,7 @@ function statementBlock(layout: Layout, row0: StatementCurrency, expand: boolean
   };
   side("הכנסות", money0(row0.income_minor), row0.income, 1n, "סה״כ הכנסות");
   side("הוצאות", money0(-row0.expense_minor), row0.expense, -1n, "סה״כ הוצאות");
-  row(layout, "רווח נקי", [money0(row0.net_minor), percentOf(row0.net_minor, row0.income_minor)], columns, { kind: "total" });
+  row(layout, "רווח", [money0(row0.net_minor), percentOf(row0.net_minor, row0.income_minor)], columns, { kind: "total" });
   layout.endTable();
   if (row0.kept_out.length > 0) {
     layout.y -= 8;
@@ -313,7 +313,7 @@ function pnlPages(layout: Layout, part: PnlPart) {
     }
     const margin = marginPercent(row0);
     boxes(layout, [
-      { label: "רווח נקי", value: money(row0.net_minor, row0.currency) },
+      { label: "רווח", value: money(row0.net_minor, row0.currency) },
       { label: "הכנסות", value: money(row0.income_minor, row0.currency) },
       { label: "הוצאות", value: money(-row0.expense_minor, row0.currency) },
       { label: "מההכנסות", value: margin == null ? "—" : percent(margin) },

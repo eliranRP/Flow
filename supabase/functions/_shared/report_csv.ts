@@ -58,7 +58,7 @@ function pnlRows(part: PnlPart, rows: string[][]) {
     rows.push(["סה״כ הכנסות", "", "", row.currency, decimal(row.income_minor)]);
     side(row, "הוצאות", row.expense, -1n);
     rows.push(["סה״כ הוצאות", "", "", row.currency, decimal(-row.expense_minor)]);
-    rows.push(["רווח נקי", "", "", row.currency, decimal(row.net_minor)]);
+    rows.push(["רווח", "", "", row.currency, decimal(row.net_minor)]);
     for (const item of row.kept_out) {
       const account = item.account_name == null ? "" : systemAccountName(item.account_name);
       rows.push(["לא נספר ברווח", categoryName(item.name), account === categoryName(item.name) ? "" : account, row.currency, decimal(item.direction === "income" ? item.amount_minor : -item.amount_minor)]);

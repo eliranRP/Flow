@@ -5,11 +5,11 @@ import { bidiRuns, visualSegments } from "./report_text.ts";
 const visual = (text: string) => visualSegments(text).map((segment) => segment.text).join("");
 
 Deno.test("a Hebrew line reads right to left: its letters are reversed", () => {
-  assertEquals(visual("רווח נקי"), "יקנ חוור");
+  assertEquals(visual("רווח החודש"), "שדוחה חוור");
 });
 
 Deno.test("an amount and a date keep their order inside a Hebrew line", () => {
-  assertEquals(visual("רווח נקי $29,000"), "$29,000 יקנ חוור");
+  assertEquals(visual("רווח החודש $29,000"), "$29,000 שדוחה חוור");
   assertEquals(visual("נכון ל־31/10/2026"), "31/10/2026־ל ןוכנ");
   assertEquals(visual("הוצאות −$47,200"), "−$47,200 תואצוה");
 });

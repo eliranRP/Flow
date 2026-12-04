@@ -162,7 +162,7 @@ export function pnlGrid(by: GridBy, currency: string, columns: PnlColumn[], expa
   const expense = side("הוצאות", "expense", -1n, "סה״כ הוצאות");
   const plus = [income, expense].filter((at): at is number => at != null);
   const netCells = per.map((_, index) => plus.reduce((sum, at) => sum + (rows[at]!.cells[index] ?? 0n), 0n));
-  rows.push({ kind: "net", label: "רווח נקי", cells: netCells, total: sumOf(netCells), plus });
+  rows.push({ kind: "net", label: "רווח", cells: netCells, total: sumOf(netCells), plus });
   const incomeTotal = income == null ? 0n : rows[income]!.total ?? 0n;
   const expenseTotal = expense == null ? 0n : rows[expense]!.total ?? 0n;
   const net = incomeTotal + expenseTotal;
@@ -188,7 +188,7 @@ export function pnlGrid(by: GridBy, currency: string, columns: PnlColumn[], expa
     hasTotal: by !== "total",
     rows,
     kpis: [
-      { label: "רווח נקי", value: money(net, currency) },
+      { label: "רווח", value: money(net, currency) },
       { label: "הכנסות", value: money(incomeTotal, currency) },
       { label: "הוצאות", value: money(expenseTotal, currency) },
       { label: "מההכנסות", value: margin(incomeTotal, net) },
