@@ -1,0 +1,1 @@
+- Backlog: FLOW-1420 to FLOW-1423 are done (#1395 to #1398) and deployed; follow-ups FLOW-1424 (the returns sheet's "רווח" and the guard's prefixed forms), FLOW-1425 (the loans list counts payments) and FLOW-1426 (the loan check count and its words) are filed.

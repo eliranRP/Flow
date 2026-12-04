@@ -338,6 +338,9 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1421"></a>[FLOW-1421](tasks/FLOW-1421.md) | The P&L ends without a repeated profit row | SMALL UI |
 | <a id="flow-1422"></a>[FLOW-1422](tasks/FLOW-1422.md) | "לא רלוונטי" is kept on the server | SMALL CYCLE |
 | <a id="flow-1423"></a>[FLOW-1423](tasks/FLOW-1423.md) | A loan's flagged payments can be confirmed as correct | SMALL CYCLE |
+| <a id="flow-1424"></a>[FLOW-1424](tasks/FLOW-1424.md) | The returns sheet says "רווח", and the guard catches prefixed forms | SMALL UI |
+| <a id="flow-1425"></a>[FLOW-1425](tasks/FLOW-1425.md) | The loans list counts flagged payments, not loan parts | SMALL CYCLE |
+| <a id="flow-1426"></a>[FLOW-1426](tasks/FLOW-1426.md) | The loan check count never blocks a sync, and its words fit every reason | SMALL CYCLE |
 
 ## Transactions and app UX
 
