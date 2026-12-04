@@ -194,7 +194,34 @@ export const ByProject: Story = {
   },
 };
 
-export const ByMonth: Story = { name: "P&L · by month", render: () => <Pnl entry="/reports/pnl?view=month" /> };
+/** FLOW-1421: the band says the profit; the months' head counts them, and no "רווח" row closes the list. */
+export const ByMonth: Story = {
+  name: "P&L · by month",
+  render: () => <Pnl entry="/reports/pnl?view=month" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const head = canvas.getByRole("heading", { name: "רווח לפי חודש" }).closest(".ui-group-head");
+    await expect(head?.querySelector(".ui-group-summary")?.textContent).toMatch(/^\d+ חודשים$/);
+    await expect(canvasElement.querySelector(".ui-rep-total")).toBeNull();
+  },
+};
+
+/** FLOW-1421: a second currency has no band, so its profit keeps its line under its groups; the band's currency has none. */
+const [USD_ROW] = REPORTS_STATEMENT.currencies;
+const TWO_CURRENCIES = USD_ROW == null ? REPORTS_STATEMENT : {
+  ...REPORTS_STATEMENT,
+  currencies: [USD_ROW, { ...USD_ROW, currency: "ILS" }],
+};
+
+export const TwoCurrencies: Story = {
+  name: "P&L · two currencies",
+  render: () => <Pnl sample={{ statement: TWO_CURRENCIES }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "ב־ILS" })).toBeInTheDocument();
+    await expect(canvasElement.querySelectorAll(".ui-rep-total")).toHaveLength(1);
+  },
+};
 
 /** FLOW-1082: at 320 a row's hint stays on one line with short figures ($9.6K), none cut. */
 export const ByMonth320: Story = {
