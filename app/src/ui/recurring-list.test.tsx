@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { RecurringScreen, recurringView } from "../screens/recurring-screen";
 import { RecurringList, RecurringListEmpty } from "./recurring-list";
 import { RECURRING_FIXTURE, RECURRING_MISSING_FIXTURE } from "../recurring-sample";
@@ -31,14 +31,6 @@ function renderView(skip?: Parameters<typeof recurringView>[5]) {
     </QueryClientProvider>,
   );
 }
-
-beforeEach(() => {
-  localStorage.clear();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe("קבועים v3 (FLOW-1048, V3-Recurring)", () => {
   it("heads with Back to בית, the title, the month line and what is still to pay", () => {

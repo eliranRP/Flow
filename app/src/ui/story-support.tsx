@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TxnMeta } from "../txn-meta";
 import { lineMetaQueryKey } from "../use-books";
 import { SheetSurface } from "./sheet";
-import { ToastProvider } from "./toast";
 
 export const longHebrew =
   "שיפוץ דירת הגג ברחוב הרצל שתים עשרה, כולל הריסה, חשמל, אינסטלציה, ריצוף וצבע";
