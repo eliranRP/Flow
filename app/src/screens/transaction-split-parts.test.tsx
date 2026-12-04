@@ -405,14 +405,14 @@ describe("what the split editor sends after a save and on a stale open (FLOW-140
     expect(countOf("get_line_split") - before.split).toBe(0);
   });
 
-  it("a save whose split read fails after a transaction answer with no parts keeps the plain saved toast (FLOW-1375, #1370 review)", async () => {
+  it("a save whose split read fails after a transaction answer with no parts says the figures update on the next load (FLOW-1404, #1370 review)", async () => {
     await openEditorOnEdit();
-    // The save's refetch answers without parts (nothing to seed from), so the split is read, and that read fails.
+    // The save's refetch answers without parts (nothing to seed from), so the split is read, and that read fails:
+    // the toast carries the FLOW-1375 note, as the #1370 review suggested (FLOW-1404).
     server.unreadable = true;
     server.splitFails = true;
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(await screen.findByText("הפיצול נשמר", {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.queryByText(/יתעדכנו בטעינה הבאה/)).toBeNull();
+    expect(await screen.findByText("הפיצול נשמר · הנתונים יתעדכנו בטעינה הבאה", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(countOf("get_line_split")).toBeGreaterThan(0);
   }, 15_000);
 
