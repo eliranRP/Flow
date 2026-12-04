@@ -1,6 +1,5 @@
 // MCP tools: the tool descriptions and input schemas each scope lists (toolsFor).
 // Split out of tools.ts (FLOW-807). Decision 0080.
-
 import { READ_TOOL_NAMES, SYNC_STATUS_TOOL, UNDO_KINDS, WRITE_TOOL_NAMES } from "./tools_schemas.ts";
 import { LEDGER_READ_SPECS, LEDGER_WRITE_SPECS } from "./tools_ledger_specs.ts";
 import { THREAD_READ_SPECS, THREAD_WRITE_SPECS } from "./tools_thread.ts";
