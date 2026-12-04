@@ -275,7 +275,7 @@ Deno.test("export_report json by project: a column per project and כללי; the
   const data = (result.structuredContent as { data: { reports: { grids: { columns: string[]; rows: { label: string; amounts_minor: number[]; total_minor: number }[] }[] }[] } }).data;
   const grid = data.reports[0]!.grids[0]!;
   assertEquals(grid.columns, ["Maple Ave", "Riverside Commons Phase Two Townhomes", "כללי"]);
-  const net = grid.rows.find((row) => row.label === "רווח נקי")!;
+  const net = grid.rows.find((row) => row.label === "רווח")!;
   assertEquals(net.amounts_minor, [2_100_000, 1_420_000, -620_000]);
   assertEquals(net.total_minor, 2_900_000);
 });
