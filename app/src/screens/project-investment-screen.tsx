@@ -292,8 +292,9 @@ export function ProjectInvestmentScreen({
   const hasFigures = data != null && !data.isOverhead && data.figures != null;
   const returnsRead = usePropertyReturnsQuery(projectId, !sampled && hasFigures);
   const returns = sampled ? (sampleRet ?? null) : (returnsRead.data ?? null);
-  // FLOW-1419: a renovation's ARV the owner marked לא רלוונטי (its sheet), kept per project on this device.
-  const notRelevant = useNotRelevant(`project:${projectId}`);
+  // FLOW-1419: a renovation's ARV the owner marked לא רלוונטי (its sheet), kept on the server per project (FLOW-1422).
+  // A sample or preview page keeps the tap on the page and writes nothing.
+  const notRelevant = useNotRelevant(projectId, project?.not_relevant, sample != null || sampled || preview !== "off");
 
   // `?edit=land` (a part's or a metric's page) opens that figure's sheet on arrival.
   const linked = editFieldOf(new URLSearchParams(location.search).get("edit"));

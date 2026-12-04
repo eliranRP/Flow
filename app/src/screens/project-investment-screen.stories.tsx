@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
 import { expect, within } from "storybook/test";
 import { birchLaneInvestment, birchLaneNegativeInvestment, birchLaneNoArvInvestment, mapleCourtSub2Investment } from "../dev/investment-sample";
 import { project as sampleProject } from "../dev/project-cash-sample";
@@ -66,31 +65,17 @@ type Args = {
   how?: boolean;
   tab?: InvestmentTab;
   viewer?: boolean;
-  /** FLOW-1419: the figures marked לא רלוונטי on this device (flow.not-relevant.project:p1). */
+  /** FLOW-1419: the kinds the project read says are marked לא רלוונטי (get_project not_relevant, FLOW-1422). */
   notRelevant?: string[];
   /** The returns are still out (FLOW-1138). */
   pending?: boolean;
 };
 
-/** The marks a story starts with; every story sets its own, so none leaks into the next. */
-function useNotRelevantSeed(items: readonly string[]) {
-  useState(() => {
-    try {
-      if (items.length === 0) window.localStorage.removeItem("flow.not-relevant.project:p1");
-      else window.localStorage.setItem("flow.not-relevant.project:p1", JSON.stringify(items));
-    } catch {
-      // Storage blocked: the story shows every card.
-    }
-    return null;
-  });
-}
-
 function Screen({ data = "flip", returns = "complete", rent = false, sheet = null, info = null, how = false, tab = "property", viewer = false, notRelevant = [], pending = false }: Args) {
-  useNotRelevantSeed(notRelevant);
   return (
     <StoryRoute entry="/projects/p1/investment" viewer={viewer}>
       <ProjectInvestmentScreen
-        sample={rent ? RENTAL_PROJECT : sampleProject}
+        sample={{ ...(rent ? RENTAL_PROJECT : sampleProject), not_relevant: notRelevant }}
         sampleInvestment={rent ? RENTAL : DATA[data]}
         sampleReturns={pending ? undefined : rent ? rental(RETURNS[returns]) : RETURNS[returns]}
         initialSheet={sheet}

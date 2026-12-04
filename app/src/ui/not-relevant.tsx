@@ -1,66 +1,79 @@
 import { useCallback, useState } from "react";
+import { getSupabase } from "../lib/supabase";
+import { assertNoError, useWrite } from "../use-write";
 import { Button } from "./button";
 import { useToast } from "./toast";
 
 // FLOW-1419 (decision 0279): an attention card with no natural fix (a renovation's ARV the owner will not set, a project
-// with no budget) can be marked "לא רלוונטי" on its item's screen; the card then leaves for good. A mark is kept on this
-// device, per item, as the old per-item hide was (decision 0256): `flow.not-relevant.<scope>` holds the marked items,
-// e.g. `flow.not-relevant.project:p1` = ["arv", "budget"]. Every read and write is in try/catch: with storage blocked,
-// the mark holds for the visit only.
+// with no budget) can be marked "לא רלוונטי" on its item's screen; the card then leaves for good. FLOW-1422 (decision
+// 0280): the mark is kept on the server, per project and kind (projects.not_relevant, which get_project answers), so
+// every device and member sees it. The members who may edit the project write it (set_project_not_relevant).
 
-const PREFIX = "flow.not-relevant.";
+/** The kinds a project can mark: its ARV and its budget. */
+export type NotRelevantKind = "arv" | "budget";
 
 /** How long the "סומן כלא רלוונטי" toast offers ביטול (the old hide toast's 4 seconds, FLOW-1094). */
 export const NOT_RELEVANT_UNDO_MS = 4000;
 
-export function readNotRelevant(scope: string): ReadonlySet<string> {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(PREFIX + scope) ?? "[]");
-    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
-/** Marks or unmarks one item, on top of what storage holds now, and returns the new set. */
-export function writeNotRelevant(scope: string, item: string, marked: boolean): ReadonlySet<string> {
-  const next = new Set(readNotRelevant(scope));
-  if (marked) next.add(item);
-  else next.delete(item);
-  try {
-    if (next.size === 0) window.localStorage.removeItem(PREFIX + scope);
-    else window.localStorage.setItem(PREFIX + scope, JSON.stringify([...next]));
-  } catch {
-    // Storage blocked: the mark holds for this visit only.
-  }
-  return next;
-}
+type Change = { kind: NotRelevantKind; on: boolean };
+/** What a tap drew over the read, per kind, until the read agrees (after the write's refetch). */
+type Drawn = Partial<Record<NotRelevantKind, boolean>>;
 
 /**
- * The items marked לא רלוונטי under `scope`. `mark` shows a toast whose ביטול takes the mark back (it works after the
- * page is left too); `unmark` is the item screen's own way back.
+ * The project's kinds marked לא רלוונטי. `saved` is the project read's `not_relevant`; a tap shows at once (decision
+ * 0180) and the write runs behind it; a failure takes the tap back and toasts. `mark` shows a toast whose ביטול takes the
+ * mark back (it works after the page is left too); `unmark` is the item screen's own way back. `local` (a sample page:
+ * stories, a preview) keeps the tap on the page and writes nothing.
  */
-export function useNotRelevant(scope: string): {
+export function useNotRelevant(projectId: string, saved: readonly string[] | undefined, local = false): {
   marked: ReadonlySet<string>;
-  mark: (item: string) => void;
-  unmark: (item: string) => void;
+  mark: (kind: NotRelevantKind) => void;
+  unmark: (kind: NotRelevantKind) => void;
 } {
-  const [state, setState] = useState(() => ({ scope, marked: readNotRelevant(scope) }));
+  const [drawn, setDrawn] = useState<{ projectId: string; kinds: Drawn }>(() => ({ projectId, kinds: {} }));
   const toast = useToast();
-  let marked = state.marked;
-  if (state.scope !== scope) {
-    marked = readNotRelevant(scope);
-    setState({ scope, marked });
+  let kinds = drawn.kinds;
+  if (drawn.projectId !== projectId) {
+    kinds = {};
+    setDrawn({ projectId, kinds });
   }
-  const write = useCallback((item: string, on: boolean) => {
-    const next = writeNotRelevant(scope, item, on);
-    setState((current) => (current.scope === scope ? { scope, marked: next } : current));
-  }, [scope]);
-  const unmark = useCallback((item: string) => { write(item, false); }, [write]);
-  const mark = useCallback((item: string) => {
-    write(item, true);
-    toast.show({ message: "סומן כלא רלוונטי", action: "ביטול", durationMs: NOT_RELEVANT_UNDO_MS, onAction: () => { write(item, false); } });
-  }, [toast, write]);
+  /** Drops what a tap drew for `kind` while it still shows `on`, so the read shows again. */
+  const settle = useCallback((kind: NotRelevantKind, on: boolean) => {
+    setDrawn((current) => {
+      if (current.projectId !== projectId || current.kinds[kind] !== on) return current;
+      const { [kind]: _dropped, ...rest } = current.kinds;
+      return { projectId, kinds: rest };
+    });
+  }, [projectId]);
+  const write = useWrite<Change>({
+    keys: ["project"],
+    // A mark and its ביטול go to the server in the order tapped.
+    scope: `not-relevant:${projectId}`,
+    failure: "לא הצלחנו לשמור.",
+    run: async ({ kind, on }) => {
+      if (local) return;
+      const supabase = getSupabase();
+      if (!supabase || projectId === "") throw new Error("supabase");
+      assertNoError(await supabase.rpc("set_project_not_relevant", { p_project_id: projectId, p_kind: kind, p_marked: on }));
+    },
+    apply: ({ kind, on }) => {
+      setDrawn((current) => (current.projectId === projectId ? { projectId, kinds: { ...current.kinds, [kind]: on } } : current));
+      return () => { settle(kind, on); };
+    },
+    // The project read was refetched before this runs: it holds the write now.
+    onSuccess: ({ kind, on }) => { if (!local) settle(kind, on); },
+  });
+  const marked = new Set(saved ?? []);
+  for (const [kind, on] of Object.entries(kinds)) {
+    if (on) marked.add(kind);
+    else marked.delete(kind);
+  }
+  const { mutate } = write;
+  const unmark = useCallback((kind: NotRelevantKind) => { mutate({ kind, on: false }); }, [mutate]);
+  const mark = useCallback((kind: NotRelevantKind) => {
+    mutate({ kind, on: true });
+    toast.show({ message: "סומן כלא רלוונטי", action: "ביטול", durationMs: NOT_RELEVANT_UNDO_MS, onAction: () => { mutate({ kind, on: false }); } });
+  }, [mutate, toast]);
   return { marked, mark, unmark };
 }
 

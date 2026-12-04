@@ -3,6 +3,7 @@
 **Date:** 2026-12-04
 **Status:** Accepted (owner, 2026-12-04: "a card leaves when its issue is handled", picked for FLOW-1419 in place of the task's plan to move the hide to the item's screen)
 **Amends:** [0256](0256-design-v3-composition.md)
+**Amended by:** [0280](0280-not-relevant-on-the-server.md): the לא רלוונטי marks are kept on the server, per project and kind, with an MCP tool (FLOW-1422).
 
 Amends [0256](0256-design-v3-composition.md): attention row-cards are no longer hidden per device.
 

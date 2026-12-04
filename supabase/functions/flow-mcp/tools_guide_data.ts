@@ -31,7 +31,7 @@ export const TOOL_GROUPS: GuideGroup[] = [
     tools: [
       "list_projects", "get_project", "get_project_categories", "list_project_groups", "get_project_group",
       "create_project", "create_projects", "update_project", "delete_project", "create_project_group",
-      "set_project_group", "set_project_investment", "set_overhead_project",
+      "set_project_group", "set_project_investment", "set_overhead_project", "set_project_not_relevant",
       "get_property_returns", "get_property_return_lines",
       "get_member_report", "get_member_share", "get_member_projection", "set_member_report", "refresh_treasury_yields",
     ],

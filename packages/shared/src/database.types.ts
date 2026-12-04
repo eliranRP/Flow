@@ -1271,13 +1271,13 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "after_overhead": boolean | null,"arv_minor": number | null,"budget_agorot": number | null,"company_id": string,"created_at": string,"finished_on": string | null,"group_id": string | null,"id": string,"investment_currency": string,"land_minor": number | null,"name": string,"purchase_minor": number | null,"selling_cost_bp": number | null,"state_label": string | null,"status": Database["public"]['Enums']["project_status"],"sumit_budget_section_id": number | null,"units": number | null,"updated_at": string,"value_date": string | null,"value_minor": number | null
+                    "after_overhead": boolean | null,"arv_minor": number | null,"budget_agorot": number | null,"company_id": string,"created_at": string,"finished_on": string | null,"group_id": string | null,"id": string,"investment_currency": string,"land_minor": number | null,"name": string,"not_relevant": (string)[] | null,"purchase_minor": number | null,"selling_cost_bp": number | null,"state_label": string | null,"status": Database["public"]['Enums']["project_status"],"sumit_budget_section_id": number | null,"units": number | null,"updated_at": string,"value_date": string | null,"value_minor": number | null
                   }
                   Insert: {
-                    "after_overhead"?: boolean | null,"arv_minor"?: number | null,"budget_agorot"?: number | null,"company_id": string,"created_at"?: string,"finished_on"?: string | null,"group_id"?: string | null,"id"?: string,"investment_currency"?: string,"land_minor"?: number | null,"name": string,"purchase_minor"?: number | null,"selling_cost_bp"?: number | null,"state_label"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"sumit_budget_section_id"?: number | null,"units"?: number | null,"updated_at"?: string,"value_date"?: string | null,"value_minor"?: number | null
+                    "after_overhead"?: boolean | null,"arv_minor"?: number | null,"budget_agorot"?: number | null,"company_id": string,"created_at"?: string,"finished_on"?: string | null,"group_id"?: string | null,"id"?: string,"investment_currency"?: string,"land_minor"?: number | null,"name": string,"not_relevant"?: (string)[] | null,"purchase_minor"?: number | null,"selling_cost_bp"?: number | null,"state_label"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"sumit_budget_section_id"?: number | null,"units"?: number | null,"updated_at"?: string,"value_date"?: string | null,"value_minor"?: number | null
                   }
                   Update: {
-                    "after_overhead"?: boolean | null,"arv_minor"?: number | null,"budget_agorot"?: number | null,"company_id"?: string,"created_at"?: string,"finished_on"?: string | null,"group_id"?: string | null,"id"?: string,"investment_currency"?: string,"land_minor"?: number | null,"name"?: string,"purchase_minor"?: number | null,"selling_cost_bp"?: number | null,"state_label"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"sumit_budget_section_id"?: number | null,"units"?: number | null,"updated_at"?: string,"value_date"?: string | null,"value_minor"?: number | null
+                    "after_overhead"?: boolean | null,"arv_minor"?: number | null,"budget_agorot"?: number | null,"company_id"?: string,"created_at"?: string,"finished_on"?: string | null,"group_id"?: string | null,"id"?: string,"investment_currency"?: string,"land_minor"?: number | null,"name"?: string,"not_relevant"?: (string)[] | null,"purchase_minor"?: number | null,"selling_cost_bp"?: number | null,"state_label"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"sumit_budget_section_id"?: number | null,"units"?: number | null,"updated_at"?: string,"value_date"?: string | null,"value_minor"?: number | null
                   }
                   Relationships: [
                     {
@@ -2593,6 +2593,9 @@ isOneToOne: false
 "mcp_set_project_investment":
 { Args: { "p_idempotency_key": string,"p_patch": Json,"p_project_id": string }; Returns: Json
                            },
+"mcp_set_project_not_relevant":
+{ Args: { "p_idempotency_key": string,"p_kind": string,"p_marked": boolean,"p_project_id": string }; Returns: Json
+                           },
 "mcp_set_reconciliation":
 { Args: { "p_action": string,"p_idempotency_key": string,"p_reason"?: string,"p_reconciliation_id": string }; Returns: Json
                            },
@@ -2942,6 +2945,9 @@ isOneToOne: false
                            },
 "set_project_investment":
 { Args: { "p_patch": Json,"p_project_id": string }; Returns: Json
+                           },
+"set_project_not_relevant":
+{ Args: { "p_kind": string,"p_marked": boolean,"p_project_id": string }; Returns: Json
                            },
 "set_supplier_settings":
 { Args: { "p_id": string,"p_vat_exempt": boolean }; Returns: undefined

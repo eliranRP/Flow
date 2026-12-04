@@ -235,7 +235,8 @@ insert into muc_sweep (kind, write_id, p_id)
 select k, gen_random_uuid(),
   case
     when k in ('project_forecast', 'index_rate', 'loan_part_category', 'loan_category_from', 'recurring_handover',
-      'utility_payer', 'utility_refund', 'utility_refunds_seen', 'utility_refile', 'loan_review') then null
+      'utility_payer', 'utility_refund', 'utility_refunds_seen', 'utility_refile', 'project_not_relevant',
+      'loan_review') then null
     when k in ('cash_basis', 'company', 'loan_order', 'company_currency', 'jev_mode', 'books_closed', 'tax_bracket', 'land_account', 'member_report') then pg_temp.id('b')
     else pg_temp.id('target')
   end
@@ -256,6 +257,7 @@ from unnest(array[
   'utility_payer', 'utility_refund', 'utility_refunds_seen', 'utility_refile', 'held_change_left',
   'fixed_asset_create', 'fixed_asset_update', 'fixed_asset_dispose', 'fixed_asset_delete',
   'reconcile_start', 'reconcile_clear', 'reconcile_finish', 'reconcile_reopen', 'reconcile_delete',
+  'project_not_relevant',
   'loan_review'
 ]) k;
 update muc_sweep set p_id = write_id where p_id is null;
@@ -274,7 +276,7 @@ select s.write_id, pg_temp.id('tok_b'), tests.get_supabase_uid('muc_user'),
     'undo', '[]'::jsonb, 'row', '{}'::jsonb, 'direction', 'expense', 'connection_id', t.id,
     'in_transaction_id', t.id, 'note_id', t.id, 'file_id', t.id, 'supplier_id', t.id,
     'part', 'interest', 'moved', '[]'::jsonb, 'account_id', t.id, 'schedule_id', t.id,
-    'review_id', t.id, 'fingerprint', 'example-fingerprint', 'asset_id', t.id, 'reconciliation_id', t.id, 'lines', '[]'::jsonb
+    'review_id', t.id, 'fingerprint', 'example-fingerprint', 'asset_id', t.id, 'reconciliation_id', t.id, 'kind', 'arv', 'lines', '[]'::jsonb
   )
 from muc_sweep s cross join (select pg_temp.id('target') as id) t;
 
@@ -296,7 +298,7 @@ select is(
 );
 select is(
   (select count(*)::int from muc_sweep),
-  94,
+  95,
   'the sweep covers every undo kind but the two forecast ones'
 );
 
@@ -304,7 +306,7 @@ select is(
 select is(
   (select count(*)::int from private.mcp_writes w join muc_sweep s on s.write_id = w.id
    where w.company_id = pg_temp.id('b')),
-  94,
+  95,
   'the swept writes keep the company they were stored with'
 );
 select is(

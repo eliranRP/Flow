@@ -340,6 +340,8 @@ export const projectDetailSchema = z
     state_label: z.string().nullable(),
     /** FLOW-1243: the project's group (projects.group_id); the ⋯ menu's current group. */
     group_id: z.string().nullable().optional(),
+    /** FLOW-1422 (0280): the kinds marked לא רלוונטי on the project (projects.not_relevant: arv, budget); [] when none. */
+    not_relevant: z.array(z.string()).optional(),
     budget_agorot: agorotOrNull,
     income_agorot: agorotSchema,
     direct_agorot: agorotSchema,
