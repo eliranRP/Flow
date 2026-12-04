@@ -20,6 +20,7 @@ Each rule is `### n. Title` with these fields (some omit fields that don't apply
 - **Good vs Bad**: concrete examples.
 - **How to check**: a testable inspection step.
 - **Source**: pattern page and reel URLs.
+- **Flow note**: (only in `clean-and-lean.md`) where a rule was adapted to a Flow decision in DESIGN-RULES.
 
 Rules titled "(merged)" are one-line cross-references to the canonical rule in another file.
 

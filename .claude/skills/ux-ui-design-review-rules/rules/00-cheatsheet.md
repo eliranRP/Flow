@@ -77,7 +77,7 @@ Every number below is copied from the rule files (no new numbers). "reel demo" =
 
 Find the screen's one job and its hero number first; run § 23 last.
 
-1. One job, one primary control; no primary button inside a row or card (§ 1).
+1. One job, one primary control; never in a list row, and a card's only when it is the focused item (§ 1).
 2. One dominant number; each value encoded once, with a named baseline (§ 2, § 3).
 3. Delete narrating chrome: eyebrows, repeating subtitles, "label: value ·" strings, helper text that describes the control (§ 4).
 4. First view shows the frequent items; rare ones behind one labelled trigger, two levels at most (§ 5).

@@ -2,9 +2,9 @@
 
 Rules for cutting a screen down to what the user needs: one job, one hero number, few words, calm colour, no repeated facts. Built from agent design skills on GitHub and design guidance from Apple, Microsoft, IBM, Atlassian, Shopify, GOV.UK, Stripe, Mercury, Monzo, Intuit and Nielsen Norman Group (sources at the end). Written for a Hebrew, right-to-left, mobile-first bookkeeping PWA. Sample data is invented.
 
-**Flow decisions win.** [docs/design/DESIGN-RULES.md](../../../../docs/design/DESIGN-RULES.md) and the other rule files come first. Where a rule here would contradict them, the rule is adapted and a **Flow note** says how. Rules 3, 5, 9, 13, 17, 21, 22 and 23 are new; the others refine a rule that already exists (each has a "See also" line there).
+**Flow decisions win.** [docs/design/DESIGN-RULES.md](../../../../docs/design/DESIGN-RULES.md) and the other rule files come first. Where a rule here would contradict them, the rule is adapted and a **Flow note** says how. Rules 3, 5 and 17 are new; the others refine rules that already exist, and each of those rules has a "See also" line pointing here.
 
-Severity hint: 1, 2, 9, 11 and 22 are usually **high** (they mislead or break the numbers); the rest are **medium/low**.
+Severity hint: 2, 9, 11 and 22 are usually **high** (they mislead or break the numbers); the rest are **medium/low**.
 
 Format: `### n. Title (CLn)`, then **Rule**, **Why**, **Good vs Bad**, **How to check**, **Source**. "Flow note" appears only where the repo's decisions change the rule.
 
@@ -12,7 +12,7 @@ Format: `### n. Title (CLn)`, then **Rule**, **Why**, **Good vs Bad**, **How to 
 
 ### 1. One job, one primary action per screen (CL1)
 
-**Rule** Name the screen's job in one sentence. Exactly one filled/accent control serves it. Everything else is secondary, a text link, or in a menu. A card or a row never holds a primary button.
+**Rule** Name the screen's job in one sentence. Exactly one filled/accent control serves it. Everything else is secondary, a text link, or in a menu. A primary button never sits in a list row; a card holds at most one, and only when it is the focused item (the review card's אישור).
 
 **Why** Equal buttons force a choice before every task, and every extra element competes with the relevant ones (NN/g).
 
@@ -22,7 +22,7 @@ Bad : Home has filled buttons "הוצאה", "הכנסה", "סריקת קבלה",
 Good: one + button opens a sheet with income, expense and scan; export lives in a menu
 ```
 
-**How to check** Count primary-variant buttons per route (at most 1, none inside rows or cards). Blur a screenshot: one control should still stand out.
+**How to check** Count primary-variant buttons per route (at most 1, none inside a list row; a card's only when it is the focused item). Blur a screenshot: one control should still stand out.
 
 **Flow note** The repo already allows "filled violet at most about twice per screen area" (DESIGN-RULES §2.1, §5). Treat that as the ceiling, one as the goal.
 
@@ -70,7 +70,7 @@ Good: the header names the page; each row has one "באיחור" cue
 
 ### 4. Label only what is ambiguous; delete chrome that narrates (CL4)
 
-**Rule** Delete: eyebrow labels above headings, subtitles that repeat the heading, helper text that describes what a control visibly does, "·"-joined `label: value` strings, decorative badges and coloured edge stripes. Form fields always keep a visible label.
+**Rule** Delete: eyebrow labels that only restate the heading, subtitles that repeat the heading, helper text that describes what a control visibly does, "·"-joined `label: value` strings, decorative badges and coloured edge stripes. Form fields always keep a visible label.
 
 **Why** Chrome looks like content and pushes the real figures down a 375px screen.
 
@@ -84,7 +84,7 @@ Good: "דלק" on the start side, "₪350" on the end side
 
 **How to check** Grep for uppercase or tracked label classes above headings, and for helper text starting "כאן" or "לחצו". For each paragraph under a heading ask: does it add a fact?
 
-**Flow note** A short status or time line may still use the Hebrew middle dot (DESIGN-RULES §3.6, §3.7); the cut applies to joining labelled fields. The IconRow label above its value is a defined component, not an eyebrow.
+**Flow note** A short status or time line may still use the Hebrew middle dot (DESIGN-RULES §3.6, §3.7); the cut applies to joining labelled fields. The ScreenHeader kicker that becomes Back's label (§3.7) stays, and so does the IconRow label above its value.
 
 **Source** unslop-ui (U1, U3, U4, U6, U7, U9, U24); Anthropic frontend-design skill; hallmark (Floor rules); hierarchy-and-actions § 9; tables-and-responsive § 5.
 
@@ -159,7 +159,7 @@ Good: a heading and three list rows
 **Good vs Bad**
 ```
 Bad : rainbow category pills, a gradient header, a green "הוספה" button beside a green profit
-Good: categories in neutral text, violet only on the primary button, red only for an overdue invoice
+Good: categories in neutral text, violet only on the primary button, red only for an invoice over 30 days
 ```
 
 **How to check** List the non-neutral colours on each screen. Grep `bad`/`warning`/`income` tokens on things that are not statuses. Every coloured status also has text, a sign or a mark.
@@ -224,7 +224,7 @@ Good: "₪48,210", "₪124,860", "₪12,500"
 
 **How to check** Grep for template strings like `` `₪${ ``, `toFixed(2)` and "ש״ח" glued to numbers. Confirm amounts go through `formatAmount` or `<Amount>`. Grep `tabular-nums`.
 
-**Flow note** Adapted. Do **not** use `Intl.NumberFormat('he-IL', {style:'currency'})`: it puts ₪ after the number. Flow writes `₪200,000` (before the digits, no space), whole shekels on summaries, agorot only on detail, the review card and edit fields and only when non-zero, and never "1.3M" or "אלף" (DESIGN-RULES §3.5). That also overrides data-viz § 13 (abbreviate, exact on hover) for Flow's figures.
+**Flow note** Adapted. Do **not** use `Intl.NumberFormat('he-IL', {style:'currency'})`: it puts ₪ after the number. Flow writes `₪200,000` (before the digits, no space), whole shekels on summaries, agorot only on detail, the review card and edit fields and only when non-zero, and never "1.3M" or "אלף" (DESIGN-RULES §3.5). Transaction rows show small raised cents, ".00" included (decision 0120 point 6; §2.8 #5). That also overrides data-viz § 13 (abbreviate, exact on hover) for Flow's figures.
 
 **Source** Intuit content design (numbers); Shopify grammar and mechanics; Atlassian language and grammar; unslop (numbers); Vercel web-interface-guidelines (`tabular-nums`); visual-system-and-accessibility § 4; data-viz § 15.
 
@@ -244,7 +244,7 @@ Good: two-line rows, amount at the end; tapping opens the detail
 
 **How to check** Amount cells are end-aligned with `tabular-nums`. All rows in a list share one height. No buttons inside a row.
 
-**Flow note** A row may end in one trailing control (a chevron when it opens something, a switch on a settings row), and a swipe action must have a visible fallback (tables § 26). No hairlines on flat lists (see § 6).
+**Flow note** Flat lists have no chevrons, except a transaction row that opens its detail (§2.8 transaction row, FLOW-328); an inset row uses the ListRow `control` (chevron, radio, check or switch, §2.8 #3). A swipe action must have a visible fallback (tables § 26). No hairlines on flat lists (see § 6).
 
 **Source** Mercury (new transactions post); GOV.UK table component; Carbon data table; Shopify layout; tables-and-responsive § 3 and § 7.
 
@@ -262,7 +262,7 @@ Bad : a full-screen spinner every time the month changes
 Good: the old month stays, a small indicator after 300ms, new rows crossfade in
 ```
 
-**How to check** Throttle to Fast 3G: no layout shift when content lands, navigation stays visible, a fast response shows no loader at all. Grep stray `animate-pulse` and `animate-spin`.
+**How to check** Throttle to Fast 3G: no layout shift when content lands, navigation stays visible, a fast response shows no loader at all. Grep stray `animate-pulse` and `animate-spin`, ignoring the skeleton and spinner components.
 
 **Flow note** Matches the repo's tokens: `--skeleton-delay` 300ms, `--motion-fade` 200ms crossfade, a skeleton that counts the hints its rows will carry (DESIGN-RULES §2.7, §3.7). The shimmer is the one allowed gradient. See also feedback-and-states § 2 for the wait thresholds.
 
@@ -319,12 +319,12 @@ Good: "דצמבר 2026", "הוצאה חדשה", "ההוצאה נשמרה"
 **Good vs Bad**
 ```
 Bad : 💰 "הכנסות", 📉 "הוצאות", tinted icon discs on every row, "המשך →"
-Good: plain labels, one muted chevron on rows that open something
+Good: plain labels; a chevron only where a row opens a detail
 ```
 
 **How to check** Grep emoji in strings. One icon source and one size token. No icon repeating the label beside it. Directional icons follow RTL.
 
-**Flow note** Chevrons are SVG: `back` already points right, so do not flip it again; do not mirror +, ✓, ✕, search, calendar or ▼/▲ (DESIGN-RULES §3.4). Transaction rows keep their one grey source icon.
+**Flow note** Flat lists carry no chevron, except a transaction row that opens its detail (§2.8 transaction row, FLOW-328); inset rows use the ListRow `control` chevron (§2.8 #3). Chevrons are SVG: `back` already points right, so do not flip it again; do not mirror +, ✓, ✕, search, calendar or ▼/▲ (DESIGN-RULES §3.4). Transaction rows keep their one grey source icon.
 
 **Source** NN/g icon usability; unslop (icons); unslop-ui (U11, U21); hallmark (Floor rules); visual-system-and-accessibility § 13.
 
@@ -372,7 +372,7 @@ Good: month heads "דצמבר", 64px rows, date only where it differs
 
 ### 19. Calm motion (CL19)
 
-**Rule** Motion only explains a change. Durations and easings come from the motion tokens. Animate only `transform` and `opacity`. No loops, no bounce, no `transition: all`, no hover scale, no figure that counts up from zero. Honour reduced motion.
+**Rule** Motion only explains a change. Durations and easings come from the motion tokens. Animate only `transform` and `opacity`. No loops except the skeleton pulse and the inline spinner, no bounce, no `transition: all`, no hover scale, no figure that counts up from zero. Honour reduced motion.
 
 **Why** A bookkeeping app opens many times a day, so motion on frequent actions becomes waiting (Apple, NN/g).
 
@@ -382,9 +382,9 @@ Bad : every card staggers in on every visit, the balance counts up from 0, butto
 Good: content appears at once, a saved row eases in over about 200ms, the figure updates in place
 ```
 
-**How to check** Grep `transition-all`, `animate-bounce`, `spring`, raw `ms` values outside tokens, and animated `width`, `height`, `top`, `left`. Test with reduced motion on. Count animations running on route load.
+**How to check** Grep `transition-all`, `animate-bounce`, `spring`, raw `ms` values outside tokens, and animated `width`, `height`, `top`, `left`. Test with reduced motion on. Count animations running on route load. Ignore the skeleton and spinner components when grepping `animate-pulse` and `animate-spin`.
 
-**Flow note** Adapted. "No page-load choreography" is relaxed to what the repo allows: one page-enter stagger of the first five blocks at 40ms, press at 120ms with scale .985, and the one-time cold-start splash. Nothing else. `--motion-bar-grow` (480ms) is the longest token. The pull-to-refresh screen moving by `top` is the one allowed non-transform animation (DESIGN-RULES §2.7).
+**Flow note** Adapted. "No page-load choreography" is relaxed to what the repo allows: one page-enter stagger of the first five blocks at 40ms, press at 120ms with scale .985, the one-time cold-start splash, and the other `--motion-*` tokens in §2.7. `--motion-bar-grow` (480ms) is the longest token. The pull-to-refresh screen moving by `top` is the one allowed non-transform animation (DESIGN-RULES §2.7).
 
 **Source** NN/g animation duration; Carbon motion; Apple motion guidance; impeccable (operate, quieter); Vercel web-interface-guidelines; unslop; motion § 1, § 3, § 15.
 
