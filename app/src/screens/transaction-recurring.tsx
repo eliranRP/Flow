@@ -81,7 +81,6 @@ export function TxnRecurring({
   const isRecurring = sampleState !== undefined ? sampleState.recurring : (recurring?.override ?? recurring?.detected ?? false);
   const pace: RecurringPace = sampleState !== undefined ? sampleState.pace : (recurring?.pace ?? recurring?.detected_pace ?? DEFAULT_PACE);
   const income = recurring?.party?.direction === "income" || (recurring?.party == null && txn.direction === "income");
-  const overridden = sampleState !== undefined ? true : recurring?.override != null;
   const detectedPace = recurring?.detected_pace ?? null;
 
   const write = useWrite<PaceChange>({
