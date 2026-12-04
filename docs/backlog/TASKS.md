@@ -313,6 +313,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1396"></a>[FLOW-1396](tasks/FLOW-1396.md) | The new accounting tools read only what one answer needs | MEDIUM (perf, MCP; plan first) |
 | <a id="flow-1397"></a>[FLOW-1397](tasks/FLOW-1397.md) | A line's audit history shows edits made in place to the rows that point at it | SMALL (bug, MCP + DB; for the accounting lane) |
 | <a id="flow-1398"></a>[FLOW-1398](tasks/FLOW-1398.md) | A line's P&L parts read does not depend on the row count stored for legs | MEDIUM (perf, DB) |
+| <a id="flow-1400"></a>[FLOW-1400](tasks/FLOW-1400.md) | The split editor and the bank status send no read they already hold | MEDIUM (perf, app) |
 
 ## Transactions and app UX
 
