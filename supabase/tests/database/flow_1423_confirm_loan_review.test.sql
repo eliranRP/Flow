@@ -1,12 +1,13 @@
 -- FLOW-1423: confirm_loan_split_review confirms a loan's flagged payments as correct
 -- (20261204153656_flow_1423_confirm_loan_review.sql). An editor clears the lines whose parts pass the loan rules
 -- and keeps the flag on one they refuse; a viewer, another company and anon are refused and change nothing; the
--- books-closed lock refuses the whole call. Invented names and figures, @example.com only. Dates follow
+-- books-closed lock refuses the whole call. loan_split_review_clearable answers how many the confirm would clear,
+-- and changes nothing. Invented names and figures, @example.com only. Dates follow
 -- current_date.
 
 begin;
 
-select plan(21);
+select plan(28);
 
 do $users$
 begin
@@ -95,6 +96,10 @@ select ok(has_function_privilege('authenticated', 'public.confirm_loan_split_rev
 select ok(not has_function_privilege('anon', 'public.confirm_loan_split_review(uuid)', 'execute')
   and not has_function_privilege('service_role', 'public.confirm_loan_split_review(uuid)', 'execute'),
   'anon and the service role may not');
+select ok(has_function_privilege('authenticated', 'public.loan_split_review_clearable(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.loan_split_review_clearable(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'public.loan_split_review_clearable(uuid)', 'execute'),
+  'the app may ask how many it can clear; anon and the service role may not');
 select ok(not has_function_privilege('authenticated', 'public.clear_loan_split_review(uuid)', 'execute'),
   'the one-line clear stays revoked from the app');
 
@@ -107,9 +112,14 @@ select tests.authenticate_as('f1423_viewer');
 select throws_ok(format('select public.confirm_loan_split_review(%L)', pg_temp.id('loan')), '42501', 'forbidden',
   'a viewer is refused with forbidden');
 reset role;
+select throws_ok(format('select public.loan_split_review_clearable(%L)', pg_temp.id('loan')), '42501', 'forbidden',
+  'and is not asked how many it can clear');
+reset role;
 select is(pg_temp.flagged('good') + pg_temp.flagged('bad'), 6, 'and the flags stay');
 
 select tests.authenticate_as('f1423_other');
+select throws_ok(format('select public.loan_split_review_clearable(%L)', pg_temp.id('loan')), '42501', 'forbidden',
+  'another company''s owner is not told how many it can clear');
 select throws_ok(format('select public.confirm_loan_split_review(%L)', pg_temp.id('loan')), '42501', 'forbidden',
   'another company''s owner is refused with forbidden');
 select throws_ok(format('select public.confirm_loan_split_review(%L)', gen_random_uuid()), '42501', 'forbidden',
@@ -117,7 +127,15 @@ select throws_ok(format('select public.confirm_loan_split_review(%L)', gen_rando
 reset role;
 select is(pg_temp.flagged('good') + pg_temp.flagged('bad'), 6, 'and the flags stay');
 
--- 2. The editor confirms: good clears, bad keeps its flag, gone is not touched.
+-- 2. The editor asks first: of the two flagged lines (gone is not counted) one can clear, and asking clears nothing.
+select tests.authenticate_as('f1423_editor');
+select is(public.loan_split_review_clearable(pg_temp.id('loan')),
+  jsonb_build_object('loan_id', pg_temp.id('loan'), 'flagged', 2, 'clearable', 1),
+  'the editor is told one of the two flagged payments can be confirmed');
+reset role;
+select is(pg_temp.flagged('good') + pg_temp.flagged('bad'), 6, 'asking clears nothing');
+
+-- The editor confirms: good clears, bad keeps its flag, gone is not touched.
 select tests.authenticate_as('f1423_editor');
 select is(public.confirm_loan_split_review(pg_temp.id('loan')) - 'loan_id', '{"confirmed": 1, "left": 1}'::jsonb,
   'an editor confirms the line whose parts add up and leaves the one they do not');
@@ -136,6 +154,8 @@ select is(
 select tests.authenticate_as('f1423_owner');
 select is(public.confirm_loan_split_review(pg_temp.id('loan')), jsonb_build_object('loan_id', pg_temp.id('loan'), 'confirmed', 0, 'left', 1),
   'a second tap (or a second device) clears nothing more');
+select is(public.loan_split_review_clearable(pg_temp.id('loan')) - 'loan_id', '{"flagged": 1, "clearable": 0}'::jsonb,
+  'and the line left is not one it can clear');
 reset role;
 
 -- 3. The books are closed: a flagged line in the closed period refuses the whole call.
@@ -148,6 +168,8 @@ select tests.authenticate_as('f1423_owner');
 select throws_ok(format('select public.confirm_loan_split_review(%L)', pg_temp.id('loan2')), 'P0001',
   'the books are closed through ' || to_char(pg_temp.closed(), 'YYYY-MM-DD'),
   'a flagged line in the closed period refuses the confirm');
+select is(public.loan_split_review_clearable(pg_temp.id('loan2')) - 'loan_id', '{"flagged": null, "clearable": 0}'::jsonb,
+  'so it can clear none of them');
 reset role;
 select is(pg_temp.flagged('shut') + pg_temp.flagged('open'), 6, 'nothing is cleared, the open line included');
 

@@ -2208,6 +2208,9 @@ isOneToOne: false
 "loan_outlooks":
 { Args: { "p_today"?: string }; Returns: Json
                            },
+"loan_split_review_clearable":
+{ Args: { "p_loan_id": string }; Returns: Json
+                           },
 "lookup_mcp_credential":
 { Args: { "p_pepper_kid": string,"p_token_hash": string }; Returns: Json
                            },
@@ -2293,6 +2296,9 @@ isOneToOne: false
                            },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mcp_confirm_loan_split_review":
+{ Args: { "p_idempotency_key": string,"p_loan_id": string }; Returns: Json
                            },
 "mcp_create_account":
 { Args: { "p_description"?: string,"p_idempotency_key": string,"p_name": string,"p_type": string }; Returns: Json

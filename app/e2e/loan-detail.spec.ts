@@ -112,8 +112,10 @@ test("הפרטים נכונים confirms the flagged payment, and the check card
   await expect(page.getByText(/^שטר דוגמה · .*לבדיקה$/)).toBeVisible();
   await page.getByRole("button", { name: /^שטר דוגמה, / }).click();
   const card = page.getByRole("region", { name: "ממתין לבדיקה" });
+  // The button comes once the dry run says the payment can be cleared (the owner's pick, 2026-12-04).
   await card.getByRole("button", { name: "הפרטים נכונים" }).click();
   const sheet = page.getByRole("dialog", { name: "הפרטים נכונים?" });
+  await expect(sheet.getByText(/^התשלום ייכנס לדוחות כפי שמולא\. אפשר לשנות/)).toBeVisible();
   await sheet.getByRole("button", { name: "אישור התשלומים" }).click();
   await expect(toast(page, "התשלום אושר")).toBeVisible();
   await expect(toast(page, "התשלום אושר").getByRole("button", { name: "ביטול" })).toHaveCount(0);

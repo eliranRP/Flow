@@ -94,9 +94,10 @@
   line-height: var(--type-caption-line);
 }
 
-/* The note waiting for a check (V3-Loan-Note): what to check, then עריכה. */
+/* The note waiting for a check (V3-Loan-Note): what to check, then הפרטים נכונים and עריכה. */
 /* FLOW-1055 (V3-Loan-Note): the check card on the tint, 16px by 18px inside, 10px between its title (17/500),
-   its words (15, secondary) and its 44px עריכה pill at its own width (FLOW-1419: no הפרטים נכונים). */
+   its words (15, secondary) and its 44px pills at their own width: הפרטים נכונים (FLOW-1423, only when the server can
+   clear a flagged payment) and עריכה. */
 .ui-card.ui-loan-check {
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);

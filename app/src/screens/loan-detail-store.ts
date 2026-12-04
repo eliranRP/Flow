@@ -27,7 +27,7 @@ function nextOf(loan: Parameters<typeof nextPaymentOf>[0]): Pick<LoanListRow, "n
 /**
  * FLOW-106 B / FLOW-110: where the loan page reads and writes. Live reads go through react-query;
  * writes go through RPCs (update_loan, save_loan_rate, delete_loan_rate, delete_loan, restore_loan;
- * FLOW-854; confirm_loan_split_review, FLOW-1423). Stories, the dev fixture and tests use `memoryLoanStore`, with the same write shape, so
+ * FLOW-854; confirm_loan_split_review and its dry run loan_split_review_clearable, FLOW-1423). Stories, the dev fixture and tests use `memoryLoanStore`, with the same write shape, so
  * every sheet and undo runs with no network.
  */
 
@@ -76,9 +76,15 @@ export type LoanWrites = {
    * many the loan rules kept flagged (their parts no longer match the line). No undo: only the server flags a payment.
    */
   confirmReview: (loanId: string) => Promise<LoanReviewConfirmed>;
+  /**
+   * FLOW-1423 loan_split_review_clearable: confirmReview's dry run (it writes nothing). How many of the flagged payments
+   * a confirm would clear; the page offers הפרטים נכונים only when it is above 0 (the owner's pick, 2026-12-04).
+   */
+  reviewClearable: (loanId: string) => Promise<LoanReviewClearable>;
 };
 
 export type LoanReviewConfirmed = { confirmed: number; left: number };
+export type LoanReviewClearable = { clearable: number };
 
 /** The RPC's answer, read defensively. */
 export function readReviewConfirmed(data: unknown): LoanReviewConfirmed {
@@ -87,6 +93,12 @@ export function readReviewConfirmed(data: unknown): LoanReviewConfirmed {
     confirmed: typeof row?.confirmed === "number" ? row.confirmed : 0,
     left: typeof row?.left === "number" ? row.left : 0,
   };
+}
+
+/** The dry run's answer, read defensively: anything unreadable is 0, so the page offers nothing. */
+export function readReviewClearable(data: unknown): LoanReviewClearable {
+  const row = data as { clearable?: unknown } | null;
+  return { clearable: typeof row?.clearable === "number" ? row.clearable : 0 };
 }
 
 const PART_COLUMN: Record<LoanSplitPart, "interest_category_id" | "escrow_category_id" | "principal_category_id" | "fees_category_id"> = {
@@ -219,6 +231,13 @@ export const liveLoanWrites: LoanWrites = {
     const result = await supabase.rpc("confirm_loan_split_review", { p_loan_id: loanId });
     assertNoError(result);
     return readReviewConfirmed(result.data);
+  },
+  reviewClearable: async (loanId) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("supabase");
+    const result = await supabase.rpc("loan_split_review_clearable", { p_loan_id: loanId });
+    assertNoError(result);
+    return readReviewClearable(result.data);
   },
 };
 
@@ -444,6 +463,12 @@ export function memoryLoanStore(
       live.set(loanId, { ...sample, payments, loan: { ...sample.loan, flaggedParts } });
       emit();
       return { confirmed, left: payments.filter((payment) => payment.needsReview).length };
+    },
+    reviewClearable: async (loanId) => {
+      await wait();
+      const keep = new Set(options.keepFlagged ?? []);
+      const clearable = find(loanId).payments.filter((payment) => payment.needsReview && !keep.has(payment.transactionId)).length;
+      return { clearable };
     },
     restoreLoan: async (loanId) => {
       await wait();

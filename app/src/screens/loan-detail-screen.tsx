@@ -1,5 +1,5 @@
 import "../ui/lazy.css";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { LoanSplitPart } from "@flow/shared";
@@ -253,8 +253,8 @@ function LoanDetailReady({
   const [projectSaving, setProjectSaving] = useState<{ id: string | null } | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  // The count the confirm sheet names, kept from its opening, so the closing sheet does not read 0 once they clear.
-  const [confirmCount, setConfirmCount] = useState(0);
+  // What the confirm sheet names, kept from its opening, so the closing sheet does not read 0 once they clear.
+  const [confirmPlan, setConfirmPlan] = useState({ clearable: 0, others: 0 });
   const [reopening, setReopening] = useState(false);
   const [linkSaving, setLinkSaving] = useState(false);
   /** Saves in flight: the sheet stays open while any runs, so an overlapping save ending first does not release it. */
@@ -358,6 +358,15 @@ function LoanDetailReady({
   const projectName = loan.projectId == null ? null : (projects.rows.find((row) => row.id === loan.projectId)?.name ?? null);
   const flagged = payments.filter((item) => item.needsReview);
   const closed = loan.status !== "open";
+  // FLOW-1423 (the owner's pick, 2026-12-04): הפרטים נכונים shows only when the server can clear a flagged payment.
+  // The dry run answers per set of flagged payments, so a confirm or an edit asks again; a failure offers nothing.
+  const clearable = useQuery({
+    queryKey: ["loans", "review-clearable", loan.id, flagged.map((item) => item.transactionId).join(",")],
+    enabled: flagged.length > 0 && !closed && !holdWrites,
+    retry: false,
+    queryFn: () => writes.reviewClearable(loan.id),
+  });
+  const canConfirm = clearable.data?.clearable ?? 0;
   const linked = loan.refinancedIntoId == null ? null : (loanChoices.find((choice) => choice.id === loan.refinancedIntoId) ?? null);
   const outlook = loanOutlook(loan, today);
   const lastPaid = lastPaymentDate(payments);
@@ -416,7 +425,10 @@ function LoanDetailReady({
               <LoanCheckCard
                 count={flagged.length}
                 editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`}
-                onConfirm={holdWrites ? null : () => { setConfirmCount(flagged.length); open("confirm"); }}
+                onConfirm={holdWrites || canConfirm <= 0 ? null : () => {
+                  setConfirmPlan({ clearable: canConfirm, others: Math.max(0, flagged.length - canConfirm) });
+                  open("confirm");
+                }}
               />
             ) : null}
             <LoanPaidCard loan={loan} payments={payments} categories={categories} today={today} onOpenPart={holdWrites ? null : (item) => { setPart(item); open("part"); }} />
@@ -606,7 +618,7 @@ function LoanDetailReady({
               }}
               title="הפרטים נכונים?"
               item={loan.name}
-              consequence={loanConfirmReviewConsequence(confirmCount)}
+              consequence={loanConfirmReviewConsequence(confirmPlan.clearable, confirmPlan.others)}
               confirmLabel="אישור התשלומים"
               busy={confirming}
               returnFocusRef={returnRef}
@@ -625,13 +637,14 @@ function LoanDetailReady({
   /**
    * FLOW-1423: הפרטים נכונים, after its confirm sheet. The server clears every flagged payment that passes the loan
    * rules; the card leaves (here and on the loans list) once none waits. No ביטול: only the server flags a payment.
+   * The payments the sheet said stay for עריכה are expected to be left; more than those reads as info.
    */
   async function confirmReview() {
     try {
       const result = await writes.confirmReview(loan.id);
       // The confirmed payments now count: the balance, the P&L and the lines change.
       await refresh(LOAN_WRITE_KEYS);
-      const done = loanReviewConfirmedToast(result);
+      const done = loanReviewConfirmedToast(result, confirmPlan.others);
       setSheet(false);
       toast.show({ message: done.message, tone: done.tone, place: LOAN_TOAST.place, ...(done.tone === "ok" ? { durationMs: LOAN_TOAST.durationMs } : {}) });
     } catch (raw) {
