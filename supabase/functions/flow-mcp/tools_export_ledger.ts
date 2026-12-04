@@ -177,7 +177,7 @@ async function cashFlow(rpc: ToolRpc, a: Args) {
       for (const change of list(isObject(part) ? part.changes : [])) rows.push(row("child", text(change.name), [big(change.amount_minor)]));
       rows.push(row("sub", subtitle, [big(isObject(part) ? part.total_minor : 0)]));
     };
-    section("פעילות שוטפת", c.operating, "מזומנים מפעילות שוטפת", [row("row", "רווח נקי", [big(c.net_income_minor)]), row("row", "פחת", [big(c.depreciation_minor)])]);
+    section("פעילות שוטפת", c.operating, "מזומנים מפעילות שוטפת", [row("row", "רווח", [big(c.net_income_minor)]), row("row", "פחת", [big(c.depreciation_minor)])]);
     section("פעילות השקעה", c.investing, "מזומנים מפעילות השקעה");
     section("פעילות מימון", c.financing, "מזומנים מפעילות מימון");
     rows.push(row("net", "שינוי במזומנים", [big(c.net_change_minor)]));

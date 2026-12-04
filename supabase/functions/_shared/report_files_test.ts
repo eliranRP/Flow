@@ -30,7 +30,7 @@ Deno.test("the CSV opens in Excel: a byte-order mark, the same totals as the rep
   assertStringIncludes(csv, "סה״כ הוצאות,,,USD,-67200.00");
   // FLOW-991: the by-project grid, a column per project and the total last.
   assertStringIncludes(csv, "חשבון,מטבע,Maple Ave,Riverside Commons Phase Two Townhomes,הוצאות כלליות,סה״כ");
-  assertStringIncludes(csv, "רווח נקי,USD,21000.00,14200.00,-6200.00,29000.00");
+  assertStringIncludes(csv, "רווח,USD,21000.00,14200.00,-6200.00,29000.00");
   assertStringIncludes(csv, "התחייבויות והון,,USD,615000.00");
   assertStringIncludes(csv, "לא נספר ברווח,קרן הלוואה,,USD,-12000.00");
   assertEquals(SAMPLE_BALANCE.currencies[0]?.total_liabilities_and_equity_minor, 61_500_000n);
@@ -70,7 +70,7 @@ Deno.test("Hebrew is drawn right to left: the font engine lays each run out in t
     }
   }
   // Read right to left, the drawn line is the text itself.
-  assertEquals([...visualSegments("רווח נקי").map((segment) => segment.text).join("")].reverse().join(""), "רווח נקי");
+  assertEquals([...visualSegments("רווח החודש").map((segment) => segment.text).join("")].reverse().join(""), "רווח החודש");
 });
 
 Deno.test("a file name stays short and plain, whatever the project is called", () => {
@@ -105,8 +105,8 @@ Deno.test("the P&L by project: the total column equals the company's statement, 
   const company = SAMPLE_STATEMENT.currencies[0]!;
   assertEquals(rowOf(SAMPLE_PNL_GRID, "סה״כ הכנסות").total, company.income_minor);
   assertEquals(rowOf(SAMPLE_PNL_GRID, "סה״כ הוצאות").total, -company.expense_minor);
-  assertEquals(rowOf(SAMPLE_PNL_GRID, "רווח נקי").total, company.net_minor);
-  assertEquals(rowOf(SAMPLE_PNL_GRID, "רווח נקי").cells, SAMPLE_STATEMENT.projects.map((project) => project.currencies[0]!.net_minor));
+  assertEquals(rowOf(SAMPLE_PNL_GRID, "רווח").total, company.net_minor);
+  assertEquals(rowOf(SAMPLE_PNL_GRID, "רווח").cells, SAMPLE_STATEMENT.projects.map((project) => project.currencies[0]!.net_minor));
   // A category is one row across the projects, its sub-categories under it adding up to it.
   const parent = rowOf(SAMPLE_PNL_GRID, "הוצאות הנכסים");
   assertEquals(parent.kind, "parent");
