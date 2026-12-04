@@ -313,6 +313,7 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-1402
 - FLOW-1403
 - FLOW-1404
+- FLOW-1405
 
 ## Transactions and app UX
 
