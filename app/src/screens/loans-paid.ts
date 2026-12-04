@@ -1,7 +1,7 @@
 import type { LoanSplitPart } from "@flow/shared";
 import { LOAN_STATUS_LABEL } from "./loan-copy";
 import type { LoanDetail, LoanPayment } from "./loan-detail-data";
-import { formatLoanMoney, type LoanCurrency } from "./loan-form";
+import type { LoanCurrency } from "./loan-form";
 import { paidInPeriod, type PartTotals } from "./loan-outlook";
 import { dayMonth, monthYear, wholeMoney } from "./loan-detail-view-data";
 import { HEBREW_MONTHS } from "../ui/date-math";
@@ -23,11 +23,6 @@ export const PAID_PARTS: ReadonlyArray<{ part: LoanSplitPart; tone: "accent" | "
   { part: "escrow", tone: "muted" },
   { part: "fees", tone: "band-past" },
 ];
-
-/** An amount with its cents when it has some ($5,512.50), whole otherwise ($87,200): the board's rule for paid sums. */
-export function paidMoney(minor: bigint, currency: LoanCurrency): string {
-  return minor % 100n === 0n ? wholeMoney(minor, currency) : formatLoanMoney(minor, currency);
-}
 
 /** A share in whole percent; 0 when there is no whole. */
 export function percentOf(part: bigint, whole: bigint): number {

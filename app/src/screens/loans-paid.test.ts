@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_AMORTIZING, SAMPLE_CLOSED, SAMPLE_INTEREST_ONLY } from "../dev/loan-detail-sample";
 import type { LoanDetail, LoanPayment } from "./loan-detail-data";
-import { loanMonthRange, loanPaidCard, loanPaidParts, loansMonth, loansPaid, paidMoney, percentOf } from "./loans-paid";
+import { loanMonthRange, loanPaidCard, loanPaidParts, loansMonth, loansPaid, percentOf } from "./loans-paid";
 
 const TODAY = "2026-10-17";
 
@@ -108,12 +108,7 @@ describe("loanPaidCard", () => {
   });
 });
 
-describe("paidMoney and percentOf", () => {
-  it("keeps cents only when there are some", () => {
-    expect(paidMoney(551_250n, "USD")).toBe("$5,512.50");
-    expect(paidMoney(8_720_000n, "USD")).toBe("$87,200");
-  });
-
+describe("percentOf", () => {
   it("rounds a share to whole percent, 0 with no whole", () => {
     expect(percentOf(6_350_000n, 24_000_000n)).toBe(26);
     expect(percentOf(1n, 0n)).toBe(0);
