@@ -34,9 +34,9 @@ describe("חיובים שהשתנו (FLOW-1021)", () => {
     const links = screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/recurring/expense/"));
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/recurring/expense/s-power?project=p1", "/recurring/expense/s-arnona?project=p2"]);
     expect(links[0]?.textContent).toContain("חשמל עלה");
-    expect(links[0]?.textContent).toContain("₪2,550 במקום ₪1,850");
+    expect(links[0]?.textContent).toContain("במקום ₪1,850");
     expect(links[1]?.textContent).toContain("ארנונה עירונית ירד");
-    expect(links[1]?.textContent).toContain("₪910 במקום ₪1,300");
+    expect(links[1]?.textContent).toContain("במקום ₪1,300");
   });
 
   it("narrows to the project named in the address", () => {

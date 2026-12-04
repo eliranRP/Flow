@@ -67,7 +67,7 @@ export type RecurringListGroup = {
 export type RecurringListProps = {
   /** The project the list is narrowed to, named above the title. */
   project?: string;
-  /** "אוקטובר 2026 • נכון ל־11/10 • 15 קבועים". */
+  /** "אוקטובר 2026 • נכון ל־11/10". */
   subtitle: string;
   currency: string;
   outflow: { total: bigint; paid: bigint; toCome: bigint };
@@ -159,12 +159,6 @@ const FILTERS: { value: RecurringFilter; label: string }[] = [
   { value: "in", label: "הכנסות" },
 ];
 
-/** "5 מתוך 11": the charges of a side still to come, out of all of them. */
-function leftOf(groups: readonly RecurringListGroup[], income: boolean): string {
-  const rows = groups.filter((group) => group.income === income).flatMap((group) => group.rows);
-  return `${String(rows.filter((row) => !row.paid && row.skipped !== true).length)} מתוך ${String(rows.length)}`;
-}
-
 /**
  * FLOW-447, FLOW-1048 (V3-Recurring, the List pattern): Back to בית, the title and the month line; two cards, what
  * is still to pay and still to come in; the late charges as "לא הגיעו" cards (hidden on this device until they are
@@ -201,12 +195,10 @@ export function RecurringList({ project, subtitle, currency, outflow, inflow, la
           <div className="ui-recurring-sum">
             <span className="ui-recurring-sum-label">עוד לשלם</span>
             <bdi dir="ltr" className="ui-recurring-sum-figure">{money(outflow.toCome)}</bdi>
-            <span className="ui-recurring-sum-note">{leftOf(groups, false)} · שולם <bdi dir="ltr">{money(outflow.paid)}</bdi></span>
           </div>
           <div className="ui-recurring-sum">
             <span className="ui-recurring-sum-label">עוד לקבל</span>
             <bdi dir="ltr" className="ui-recurring-sum-figure ui-recurring-income">{`+${money(inflow.toCome)}`}</bdi>
-            <span className="ui-recurring-sum-note">{leftOf(groups, true)} · התקבל <bdi dir="ltr">{money(inflow.got)}</bdi></span>
           </div>
         </section>
         <AttentionCards rows={late.map((row) => lateCard(row, money))} storageKey="recurring" title="לא הגיעו" />
@@ -226,8 +218,7 @@ export function RecurringList({ project, subtitle, currency, outflow, inflow, la
                   className={row.paid ? undefined : "ui-recurring-due"}
                   icon={<StatusMark kind={row.mark} />}
                   title={row.name}
-                  hint={[row.status, row.place].filter((part) => part != null && part !== "").join(" · ")}
-                  tone={row.mark === "late" ? "warning" : undefined}
+                  hintParts={[row.status, row.place].filter((part): part is string => part != null && part !== "")}
                   agorot={row.minor}
                   currency={currency}
                   amountDirection={row.income ? "income" : undefined}

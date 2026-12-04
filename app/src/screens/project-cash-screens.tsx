@@ -98,7 +98,7 @@ function ChargeRow({ row, search, skippedIn }: { row: ScheduleRow; search: strin
     ? `לא צפוי ב${skippedIn}`
     : arrived
       ? row.direction === "income" ? "התקבל החודש" : "שולם החודש"
-      : late ? `איחר · צפוי ב-${day}` : `צפוי ב-${day}`;
+      : late ? `באיחור · צפוי ב-${day}` : `צפוי ב-${day}`;
   return (
     <ListRow
       variant="project"

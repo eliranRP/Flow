@@ -319,7 +319,7 @@ export const HomeFilterFixed: Story = {
   },
 };
 
-/** FLOW-1036: the filter on נותר לשלם: only what is still due, late first, "איחר" in words. */
+/** FLOW-1036: the filter on נותר לשלם: only what is still due, late first, "באיחור" in words. */
 export const HomeFilterLeft: Story = {
   name: "Home activity, נותר לשלם",
   render: () => <CashHomeStory filter="left" />,
@@ -327,7 +327,7 @@ export const HomeFilterLeft: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "נותר לשלם" })).toBeInTheDocument();
     await expect(canvas.queryByRole("heading", { name: "קבועים ששולמו" })).toBeNull();
-    await expect(canvas.getAllByText("איחר").length).toBeGreaterThan(0);
+    await expect(canvas.getAllByText("באיחור").length).toBeGreaterThan(0);
   },
 };
 

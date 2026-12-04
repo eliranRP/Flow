@@ -36,7 +36,7 @@ function hrefOf(row: RecurringChange, fallback: string, search: string): string 
 
 /**
  * FLOW-1021, FLOW-1048 (V3-Changes, the List pattern): Home's "N חיובים קבועים השתנו" opens this list of just those
- * charges, each with its arrow, its amount and its usual one ("₪2,550 במקום ₪1,850"), opening its charge page. The
+ * charges, each with its arrow, its amount and, under the name, its usual one ("במקום ₪1,850"), opening its charge page. The
  * X marks the change as seen with the existing ignore-alert write (`dismiss_recurring_alert('change', …)`) and a
  * ביטול toast; a later change brings it back here and on Home. `?project=` reads the project's own changes (FLOW-441).
  * FLOW-1030: opened from a project, Back names the project and goes back to its page.
@@ -156,7 +156,7 @@ export function RecurringChangesScreen({ sample }: { sample?: readonly Recurring
                       variant="project"
                       icon={view.down ? <TrendDownIcon size={24} stroke={1.9} /> : <TrendUpIcon size={24} stroke={1.9} />}
                       title={view.title}
-                      hint={<><bdi dir="ltr">{view.now}</bdi> במקום <bdi dir="ltr">{view.usual}</bdi></>}
+                      hint={<>במקום <bdi dir="ltr">{view.usual}</bdi></>}
                       agorot={row.amount_minor < 0n ? -row.amount_minor : row.amount_minor}
                       currency={row.currency}
                       endSub={`${percent < 0 ? "▼" : "▲"} ${String(Math.abs(percent))}%`}

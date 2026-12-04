@@ -20,7 +20,7 @@ export const Single: Story = {};
 export const OnRows: Story = {
   render: () => (
     <List>
-      <ListRow variant="static" title="חדר כושר · הולמס פלייס" hint="איחר · בדרך כלל ב-3" icon={<StatusMark kind="late" />} />
+      <ListRow variant="static" title="חדר כושר · הולמס פלייס" hint="באיחור · בדרך כלל ב-3" icon={<StatusMark kind="late" />} />
       <ListRow variant="static" title="ארנונה · עירייה" hint="צפוי ב-15" icon={<StatusMark kind="due" />} />
       <ListRow variant="static" title="אינטרנט · בזק" hint="2 בנוב׳ · שולם" icon={<StatusMark kind="paid" />} />
       <ListRow variant="static" title="סופר · רמי לוי" hint="3 בנוב׳ · חד-פעמי" icon={<StatusMark kind="once" />} />

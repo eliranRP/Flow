@@ -45,8 +45,17 @@ describe("קבועים v3 (FLOW-1048, V3-Recurring)", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "קבועים" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "חזרה לבית" })).toBeTruthy();
-    expect(screen.getByText("אוקטובר 2026 • נכון ל־11/10 • 15 קבועים")).toBeTruthy();
+    expect(screen.getByText("אוקטובר 2026 • נכון ל־11/10")).toBeTruthy();
     expect(document.querySelector(".ui-recurring-sum-figure")?.textContent).toBe("$962");
+  });
+
+  it("shows one figure on each month card, with no count or paid line under it (FLOW-1418)", () => {
+    renderScreen();
+    const cards = document.querySelectorAll(".ui-recurring-sum");
+    expect(cards).toHaveLength(2);
+    for (const card of cards) expect(card.children).toHaveLength(2);
+    expect(document.querySelector(".ui-recurring-sum-note")).toBeNull();
+    expect(screen.queryByText(/מתוך/)).toBeNull();
   });
 
   it("filters the groups to the expenses or the income with the segment (V3-Recurring)", () => {
@@ -98,6 +107,9 @@ describe("קבועים v3 (FLOW-1048, V3-Recurring)", () => {
     expect(power).toHaveAttribute("href", "/recurring/expense/power");
     expect(power.querySelector(".ui-status-mark-late")).not.toBeNull();
     expect(within(power).getByText(/באיחור 8 ימים/)).toBeTruthy();
+    // FLOW-1409: the ring is the row's only red; its words are not in the warning tone, and the word is never "איחר".
+    expect(power.className).not.toContain("ui-row-tone-warning");
+    expect(power.textContent).not.toMatch(/(^|[^ב])איחר/);
   });
 
   it("heads each group on one line, with what is left and what was paid", () => {

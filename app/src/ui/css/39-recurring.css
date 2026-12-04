@@ -63,12 +63,6 @@
   text-align: end;
 }
 
-.ui-recurring-sum-note {
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
-  color: var(--color-text-secondary);
-}
-
 /* The groups sit 8px closer to the segment and to each other than the column's gap (the board's −8px). */
 .ui-recurring-group {
   margin-top: calc(var(--space-2) * -1);

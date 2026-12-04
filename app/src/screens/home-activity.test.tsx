@@ -19,7 +19,7 @@ describe("the month's activity groups (FLOW-1036)", () => {
     expect(left.map((row) => row.title)).toEqual([
       "Elm Row unit 2", "Brightline Power", "Juniper Pointe HOA", "Harborlink Internet", "Keystone Mutual", "Clearway Waste", "Docsuite",
     ]);
-    expect(left[0]).toMatchObject({ mark: "late", meta: "איחר", income: true, minor: 165_000n });
+    expect(left[0]).toMatchObject({ mark: "late", meta: "באיחור", income: true, minor: 165_000n });
     expect(left.find((row) => row.title === "Keystone Mutual")).toMatchObject({ mark: "due", meta: "צפוי ב־20", income: false });
     expect(paid.map((row) => row.title)).toEqual(["Bayside Water Utility", "Signalpoint Mobile", "Brightside Pest", "Birch Lane rent", "Juniper Ct rent"]);
     // An arrived charge shows what came, not its usual amount; it opens the charge's page.
@@ -120,7 +120,10 @@ describe("HomeActivity", () => {
     renderActivity({});
     expect(screen.getByRole("heading", { name: "נותר לשלם" }).nextElementSibling?.textContent).toBe("7 · $962 לתשלום · +$1,650 להיכנס");
     expect(screen.getByRole("heading", { name: "חד-פעמי" }).nextElementSibling?.textContent).toBe("4 · $1,472 יצא · +$5,040 נכנס");
-    expect(screen.getAllByText("איחר")).toHaveLength(2);
+    expect(screen.getAllByText("באיחור")).toHaveLength(2);
+    // FLOW-1409: the ring is the only red; the words stay muted.
+    expect(document.querySelectorAll(".ui-status-mark-late")).toHaveLength(2);
+    expect(document.querySelector(".ui-row-tone-warning")).toBeNull();
     expect(screen.getByRole("link", { name: "כל הקבועים" })).toHaveAttribute("href", "/recurring");
   });
 
