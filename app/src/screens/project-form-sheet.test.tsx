@@ -76,7 +76,7 @@ describe("the project sheet (FLOW-445)", () => {
     renderSheet();
     expect(screen.getByRole("radio", { name: "שיפוץ" })).toHaveAttribute("aria-checked", "true");
     fireEvent.change(screen.getByRole("textbox", { name: "שם הפרויקט" }), { target: { value: "  Lark Hill  " } });
-    fireEvent.change(screen.getByRole("textbox", { name: "מחיר קנייה" }), { target: { value: "185000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "מחיר רכישה" }), { target: { value: "185000" } });
     fireEvent.change(screen.getByRole("textbox", { name: "תקציב שיפוץ" }), { target: { value: "1500" } });
     fireEvent.change(screen.getByRole("textbox", { name: "שווי צפוי אחרי שיפוץ" }), { target: { value: "310000" } });
     fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));
@@ -94,7 +94,7 @@ describe("the project sheet (FLOW-445)", () => {
   it("the fields follow the kind: a rental, a client's contract, and none for overhead (FLOW-1044)", async () => {
     renderSheet();
     fireEvent.click(screen.getByRole("radio", { name: "השכרה" }));
-    expect(screen.getByRole("textbox", { name: "מחיר קנייה" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "מחיר רכישה" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "שווי הנכס היום" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "תקציב שיפוץ" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "פרויקט" }));
@@ -122,7 +122,7 @@ describe("the project sheet (FLOW-445)", () => {
     const onCreated = vi.fn();
     renderSheet(undefined, onCreated);
     fireEvent.change(screen.getByRole("textbox", { name: "שם הפרויקט" }), { target: { value: "Lark Hill" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "מחיר קנייה" }), { target: { value: "185000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "מחיר רכישה" }), { target: { value: "185000" } });
     const create = screen.getByRole("button", { name: "יצירת פרויקט" });
     fireEvent.click(create);
     expect(await screen.findByText("הפרויקט נוצר, אבל הנתונים לא נשמרו. נסו שוב.")).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("the project sheet (FLOW-445)", () => {
     const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
     renderSheet();
     fireEvent.change(screen.getByRole("textbox", { name: "שם הפרויקט" }), { target: { value: "Lark Hill" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "מחיר קנייה" }), { target: { value: "185000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "מחיר רכישה" }), { target: { value: "185000" } });
     fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));
     expect(await screen.findByText("הפרויקט נוצר, אבל הנתונים לא נשמרו. נסו שוב.")).toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["projects-cash"] });
@@ -185,7 +185,7 @@ describe("the project sheet (FLOW-445)", () => {
 
   async function createWithFailedFigures() {
     fireEvent.change(screen.getByRole("textbox", { name: "שם הפרויקט" }), { target: { value: "Lark Hill" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "מחיר קנייה" }), { target: { value: "185000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "מחיר רכישה" }), { target: { value: "185000" } });
     fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));
     expect(await screen.findByText("הפרויקט נוצר, אבל הנתונים לא נשמרו. נסו שוב.")).toBeInTheDocument();
   }
@@ -212,7 +212,7 @@ describe("the project sheet (FLOW-445)", () => {
     fireEvent.click(screen.getByText("reopen"));
     const name = await screen.findByRole("textbox", { name: "שם הפרויקט" });
     expect(name).toHaveValue("");
-    expect(screen.getByRole("textbox", { name: "מחיר קנייה" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "מחיר רכישה" })).toHaveValue("");
     rpc.impl = () => Promise.resolve({ data: "p10", error: null });
     fireEvent.change(name, { target: { value: "Okafor" } });
     fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));

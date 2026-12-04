@@ -186,9 +186,9 @@ function dealFormula(metric: DealMetricKey, r: PropertyReturns): string {
     case "ltv": return "יתרת הלוואה ÷ שווי היום";
     case "grm": return "מחיר ÷ שכירות שנתית";
     case "expense-ratio": return "הוצאות תפעול ÷ הכנסות";
-    case "flip-roi": return "רווח נקי ÷ כסף בעסקה";
+    case "flip-roi": return "רווח ÷ כסף בעסקה";
     case "flip-roi-year": return r.deal.heldDays == null ? "ROI לשנה, מהקנייה" : `${heldText(r)} · מהקנייה`;
-    case "arv-margin": return "רווח נקי ÷ ARV";
+    case "arv-margin": return "רווח ÷ ARV";
     case "rule-70": {
       const paid = r.inputs.purchaseMinor;
       const max = maxPrice(r);
@@ -264,7 +264,7 @@ function incomeRow(r: PropertyReturns): FormulaRow {
 }
 
 function profitRow(r: PropertyReturns): FormulaRow {
-  return { key: "profit", op: "", label: "רווח נקי צפוי", hint: "ARV פחות כל העלויות", value: computed(r.deal.netProfitMinor, r, ["arv", "purchase"]), target: { kind: "part", part: "profit" } };
+  return { key: "profit", op: "", label: "רווח צפוי", hint: "ARV פחות כל העלויות", value: computed(r.deal.netProfitMinor, r, ["arv", "purchase"]), target: { kind: "part", part: "profit" } };
 }
 
 function arvRow(r: PropertyReturns, op: FormulaRow["op"]): FormulaRow {
@@ -386,7 +386,7 @@ function dealParts(metric: DealMetricKey, r: PropertyReturns): { sections: Metri
     }
     case "flip-roi":
       return {
-        sections: [oneRow("profit", "רווח נקי צפוי", profitRow(r)), moneyInSection(r)],
+        sections: [oneRow("profit", "רווח צפוי", profitRow(r)), moneyInSection(r)],
         division: r.deal.netProfitMinor == null || moneyIn == null || moneyIn <= 0n ? null : `${c(r.deal.netProfitMinor)} ÷ ${c(moneyIn)}`,
       };
     case "flip-roi-year": {
@@ -395,7 +395,7 @@ function dealParts(metric: DealMetricKey, r: PropertyReturns): { sections: Metri
       return {
         sections: [
           // FLOW-1071: each part opens what it is made of: the ROI its own page, the time the purchase lines.
-          oneRow("roi", "ROI על הכסף בעסקה", { key: "roi", op: "", label: "ROI על הכסף בעסקה", hint: "רווח נקי ÷ כסף בעסקה", value: dealMetricValue("flip-roi", r), target: { kind: "metric", metric: "flip-roi" } }),
+          oneRow("roi", "ROI על הכסף בעסקה", { key: "roi", op: "", label: "ROI על הכסף בעסקה", hint: "רווח ÷ כסף בעסקה", value: dealMetricValue("flip-roi", r), target: { kind: "metric", metric: "flip-roi" } }),
           oneRow("held", "זמן בעסקה", { key: "held", op: "", label: "זמן בעסקה", hint: since, value: r.deal.heldDays == null ? text("לא מחושב") : text(daysText(r.deal.heldDays)), target: { kind: "line", line: "acquisition" } }),
         ],
         division: roi == null || r.deal.heldDays == null ? null : `${percentText(roi)} × 365 ÷ ${String(r.deal.heldDays)}`,
@@ -403,7 +403,7 @@ function dealParts(metric: DealMetricKey, r: PropertyReturns): { sections: Metri
     }
     case "arv-margin":
       return {
-        sections: [oneRow("profit", "רווח נקי צפוי", profitRow(r)), oneRow("arv", "שווי אחרי שיפוץ (ARV)", arvRow(r, ""))],
+        sections: [oneRow("profit", "רווח צפוי", profitRow(r)), oneRow("arv", "שווי אחרי שיפוץ (ARV)", arvRow(r, ""))],
         division: r.deal.netProfitMinor == null || r.inputs.arvMinor == null || r.inputs.arvMinor <= 0n ? null : `${c(r.deal.netProfitMinor)} ÷ ${c(r.inputs.arvMinor)}`,
       };
     case "rule-70": {

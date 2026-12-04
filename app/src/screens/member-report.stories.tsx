@@ -3,7 +3,7 @@ import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MEMBER_REPORT, MEMBER_REPORT_EMPTY, MEMBER_REPORT_LEFT_OUT } from "../dev/member-report-sample";
-import { REPORTS_BALANCE, REPORTS_BY_PROJECT, REPORTS_MONTHS, REPORTS_STATEMENT, REPORTS_TODAY } from "../dev/reports-sample";
+import { REPORTS_BALANCE, REPORTS_BY_PROJECT, REPORTS_STATEMENT, REPORTS_TODAY } from "../dev/reports-sample";
 import { OFFLINE_WAIT_WORDS } from "../ui/offline-wait";
 import { ExampleBar } from "../ui/screen-stories-support";
 import { StoryRoute } from "../ui/story-route";
@@ -81,7 +81,7 @@ export const HubCard: Story = {
   render: () => (
     <StoryRoute entry="/reports" tabs>
       <ExampleBar />
-      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, months: REPORTS_MONTHS, balance: REPORTS_BALANCE, member: MEMBER_REPORT }} />
+      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, balance: REPORTS_BALANCE, member: MEMBER_REPORT }} />
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
@@ -97,7 +97,7 @@ export const HubCard: Story = {
 export const HubCardFailed: Story = {
   render: () => (
     <StoryRoute entry="/reports" tabs>
-      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, months: REPORTS_MONTHS, balance: REPORTS_BALANCE, failed: ["member"] }} />
+      <ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, byProject: REPORTS_BY_PROJECT, balance: REPORTS_BALANCE, failed: ["member"] }} />
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {

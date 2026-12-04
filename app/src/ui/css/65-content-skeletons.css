@@ -34,20 +34,6 @@
   block-size: 10px;
 }
 
-/* The reports hub's P&L strip (.ui-rep-hub-bars): ten bars from the bottom of its 40px slot. */
-.ui-chart-skel-mini {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: var(--space-1);
-  block-size: var(--space-10);
-}
-
-.ui-chart-skel-mini-bar {
-  border-radius: var(--radius-chart-bar);
-}
-
 /* The forecast page: the display figure, the card and the chart, the views, then the sections' rows. */
 .ui-forecast-skel {
   display: flex;

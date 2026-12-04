@@ -92,7 +92,7 @@ describe("the net profit", () => {
     expect(formula.rows.find((row) => row.key === "selling")?.target).toEqual({ kind: "edit", field: "selling_cost" });
     expect(formula.rows.find((row) => row.key === "selling")?.hint).toBe("8% מה־ARV · הערכה · עריכה");
     expect(formula.result?.value).toEqual({ kind: "money", minor: 3_710_000n, income: false });
-    expect(partPage("profit", birchLaneReturns).title).toBe("רווח נקי צפוי");
+    expect(partPage("profit", birchLaneReturns).title).toBe("רווח צפוי");
   });
 
   it("sets the costs of selling in sample mode as the server does, and null goes back to 8%", () => {

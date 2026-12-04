@@ -486,7 +486,7 @@ function ProfitSection({ result, member, currency, resolve }: { result: MemberSh
   return (
     <CalcSection title="רווח מול העלות הכוללת" total={null}>
       {counted === 0 ? (
-        <p className="ui-msr-note">אין עדיין מחיר קנייה לאף נכס. הוסיפו אותו בעמוד ההשקעה של הנכס.</p>
+        <p className="ui-msr-note">אין עדיין מחיר רכישה לאף נכס. הוסיפו אותו בעמוד ההשקעה של הנכס.</p>
       ) : (
         <FormulaList formula={profitFormula(result, member)} currency={currency} resolve={resolve} label="רווח" />
       )}

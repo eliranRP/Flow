@@ -144,6 +144,11 @@
   gap: var(--space-3);
 }
 
+/* A renovation's parts are the bar's legend (FLOW-1408): a row is its figure, no chevron, so it is not a tap target. */
+.ui-pinv-parts .ui-pinv-legend {
+  min-block-size: var(--touch-min);
+}
+
 /* A group under the segment: rows of 64px or more on the gutter, no hairlines (the head draws its own). */
 .ui-pinv-group .ui-pinv-row,
 .ui-pinv-group .ui-pinv-loan,

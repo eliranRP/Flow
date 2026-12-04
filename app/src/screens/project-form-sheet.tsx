@@ -31,7 +31,7 @@ const KIND_HELP: Record<ProjectKind, string> = {
 type AmountField = "purchase" | "budget" | "arv" | "value";
 
 const FIELD_LABEL: Record<AmountField, string> = {
-  purchase: "מחיר קנייה",
+  purchase: "מחיר רכישה",
   budget: "תקציב שיפוץ",
   arv: "שווי צפוי אחרי שיפוץ",
   value: "שווי הנכס היום",

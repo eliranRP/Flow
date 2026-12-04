@@ -76,7 +76,7 @@ export function InvestmentSummary({ figures, href }: { figures: InvestmentFigure
       </div>
       <dl className="ui-investment-grid">
         <div>
-          <dt>מחיר קנייה</dt>
+          <dt>מחיר רכישה</dt>
           <dd>{figures.purchaseMinor == null ? "—" : <bdi dir="ltr">{roundedThousands(figures.purchaseMinor, cur)}</bdi>}</dd>
         </div>
         <div>

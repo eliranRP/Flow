@@ -458,16 +458,6 @@
   line-height: var(--type-title-line);
 }
 
-.ui-rep-hub-fact-label {
-  color: var(--color-text-secondary);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-title-line);
-}
-
-.ui-rep-hub-fact .t-body {
-  line-height: var(--type-title-line);
-}
-
 .ui-rep-hub-title svg {
   color: var(--color-text-muted);
 }
@@ -479,56 +469,11 @@
   min-inline-size: 0;
 }
 
-/* The mini chart: decoration, ten bars at most, the last in the accent colour (the figure is written above it). */
-.ui-rep-hub-bars {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: var(--space-1);
-  block-size: var(--space-10);
-}
-
-/* The bars in the board's bar colour (the strong tint: #382A5E dark, #D9CBF6 light), the last in the accent. */
-.ui-rep-hub-bar {
-  border-radius: var(--radius-chart-bar);
-  background: var(--color-tint-strong);
-}
-
-.ui-rep-hub-bar[data-loss] {
-  background: var(--color-signal-soft);
-}
-
-.ui-rep-hub-bar[data-last] {
-  background: var(--color-accent);
-}
-
-/* The balance sheet's chart: how much of the assets the loans hold; the rest is equity. FLOW-1054: the chart slot's 40px, as
-   the board's bars, so both cards keep the board's height (the board's equity trend needs a read Flow does not have yet). */
-.ui-rep-hub-split {
-  display: flex;
-  block-size: var(--space-10);
-  overflow: hidden;
-  border-radius: var(--radius-chart-bar);
-  background: var(--color-accent);
-}
-
-.ui-rep-hub-split-owed {
-  background: var(--color-tint-strong);
-}
-
-.ui-rep-hub-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  padding-block-start: var(--space-2);
-  border-block-start: var(--stroke-hairline) solid var(--color-line);
-}
-
-.ui-rep-hub-fact {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
+/* The card's muted line: the two figures behind its one figure. */
+.ui-rep-hub-sub {
+  color: var(--color-text-secondary);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-title-line);
 }
 
 .ui-rep-hub-cuts {
