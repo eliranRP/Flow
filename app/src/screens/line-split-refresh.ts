@@ -10,7 +10,8 @@ import { LINE_SPLIT_KEYS } from "./line-split-parts";
  * seed did not load. A failed transaction refetch adds nothing to read: the note says the figures update on
  * the next load (FLOW-1375), and the split stays stale for that next load.
  *
- * Returns the toast's note: " · הנתונים יתעדכנו בטעינה הבאה" when the transaction read failed, else "".
+ * Returns the toast's note: " · הנתונים יתעדכנו בטעינה הבאה" when the transaction read failed, or the fallback split
+ * read failed (FLOW-1404), else "".
  * `invalidate` is the books' invalidation (`useInvalidateBooks`): it marks every read stale and refetches the keys.
  */
 export async function refreshSplitAfterWrite(
@@ -31,7 +32,13 @@ export async function refreshSplitAfterWrite(
   // read that was in flight at the start: the old read's timestamp can make `seeded` true with the old parts (and
   // clears the stale mark), so the mark is made again, as before, and the next open reads the split.
   const seeded = (client.getQueryState(lineSplitQueryKey(lineId))?.dataUpdatedAt ?? 0) >= startedAt;
-  if (!seeded && !txnFailed) await invalidate(["line-split"]).catch(() => undefined);
-  else if (readInFlight) await client.invalidateQueries({ queryKey: lineSplitQueryKey(lineId), refetchType: "none" });
-  return txnFailed ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
+  let splitFailed = false;
+  if (!seeded && !txnFailed) {
+    await invalidate(["line-split"]).catch(() => undefined);
+    // FLOW-1404: the fallback read failed too, so the split still holds the old parts. Only an error stamped by this
+    // refetch counts, not one left from an earlier read.
+    const after = client.getQueryState(lineSplitQueryKey(lineId));
+    splitFailed = after?.status === "error" && after.errorUpdatedAt >= startedAt;
+  } else if (readInFlight) await client.invalidateQueries({ queryKey: lineSplitQueryKey(lineId), refetchType: "none" });
+  return txnFailed || splitFailed ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
 }

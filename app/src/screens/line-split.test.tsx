@@ -84,8 +84,9 @@ function SplitRead({ id, load }: { id: string; load: () => Promise<{ lines: numb
 /**
  * FLOW-1365: the editor over an active split read; `refetches` counts the refetches a save sends it.
  * FLOW-1375: `txnRefetchFails` makes the active transaction read's refetch reject, the read a save awaits.
+ * FLOW-1404: `splitRefetchFails` makes the split read's refetch reject (the answer carries no seed, so it is the fallback read).
  */
-function renderWithSplitRead(fail?: Error, txnRefetchFails = false) {
+function renderWithSplitRead(fail?: Error, txnRefetchFails = false, splitRefetchFails = false) {
   const line = SAMPLE_EXPENSE_LINE;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["line-split", line.id], { lines: 0 });
@@ -94,7 +95,7 @@ function renderWithSplitRead(fail?: Error, txnRefetchFails = false) {
   const refetches = { count: 0 };
   const load = () => {
     refetches.count += 1;
-    return Promise.resolve({ lines: 0 });
+    return splitRefetchFails ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve({ lines: 0 });
   };
   const loadTxn = () => (txnRefetchFails ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve({ id: "new" }));
   renderWithProviders(
@@ -336,6 +337,17 @@ describe("split by category editor (FLOW-325)", () => {
     await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(await screen.findByText("הפיצול נשמר")).toBeInTheDocument();
+    expect(probe.refetches.count).toBe(1);
+  });
+
+  it("a good write whose transaction answer has no parts and whose fallback split read fails says the figures update on the next load (FLOW-1404)", async () => {
+    const probe = renderWithSplitRead(undefined, false, true);
+    await waitFor(() => { expect(restRow()).toHaveTextContent("₪2,860"); });
+    // Count only what the save sends, not the harness's own first read.
+    probe.refetches.count = 0;
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("פרטי התנועה")).toBeInTheDocument();
+    expect(screen.getByText("הפיצול נשמר · הנתונים יתעדכנו בטעינה הבאה")).toBeInTheDocument();
     expect(probe.refetches.count).toBe(1);
   });
 
