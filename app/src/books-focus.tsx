@@ -1,22 +1,21 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { LEDGER_KEYS } from "./ledger-keys";
+import { invalidateKeys } from "./ledger-refetch";
 
 /** A focus refetch runs at most this often, so tab switches do not refetch every read. */
 const FOCUS_REFRESH_GAP_MS = 5 * 60_000;
-
-type LedgerClient = { invalidateQueries: (filters: { queryKey: readonly string[]; refetchType?: "none" }) => Promise<unknown> };
 
 /**
  * Decision 0080: when the window focuses or the document becomes visible, the ledger reads go
  * stale. `refetch` refetches the ones on screen too; without it the next screen opened reads
  * again. Returns whether it ran (a hidden document does nothing).
  */
-export function refreshLedger(client: LedgerClient, refetch = true): boolean {
+export function refreshLedger(client: QueryClient, refetch = true): boolean {
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
-  for (const key of LEDGER_KEYS) {
-    void client.invalidateQueries(refetch ? { queryKey: [key] } : { queryKey: [key], refetchType: "none" });
-  }
+  // FLOW-1400: a line's split read rides on its transaction read (ledger-refetch.ts).
+  if (refetch) void invalidateKeys(client, LEDGER_KEYS);
+  else for (const key of LEDGER_KEYS) void client.invalidateQueries({ queryKey: [key], refetchType: "none" });
   return true;
 }
 

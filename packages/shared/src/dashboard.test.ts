@@ -308,35 +308,26 @@ describe("project groups (FLOW-406)", () => {
   });
 });
 
-// FLOW-508: the Mercury status schema is written by hand; it must keep the view's columns.
+// FLOW-508: the Mercury status schema is written by hand; every column it names must be a column of the view.
+// FLOW-1400: it names only the columns the app reads, so the view may have more.
 type ConnectorStatusRow = Database["public"]["Views"]["connector_connection_status"]["Row"];
 
 describe("mercuryStatusSchema", () => {
-  it("has exactly the columns of connector_connection_status", () => {
-    expectTypeOf<keyof MercuryStatus>().toEqualTypeOf<keyof ConnectorStatusRow>();
-    const row: Record<keyof ConnectorStatusRow, null> = {
-      account_labels: null,
-      company_id: null,
-      connected: null,
-      import_from: null,
-      last_error: null,
-      last_sync_at: null,
-      next_attempt_at: null,
-      provider: null,
-      skip_count: null,
-      syncing: null,
-      slot: null,
-      org_label: null,
-      accounts_chosen: null,
-      sync_account_ids: null,
-      skip_account_ids: null,
-    };
-    expect(Object.keys(mercuryStatusSchema.shape).sort()).toEqual(Object.keys(row).sort());
-  });
-
-  it("names Mercury as the only provider (SUMIT is gone, FLOW-1384)", () => {
-    expect(mercuryStatusSchema.shape.provider.safeParse("mercury").success).toBe(true);
-    expect(mercuryStatusSchema.shape.provider.safeParse("sumit").success).toBe(false);
+  it("names only columns of connector_connection_status, and not the ones the app never reads", () => {
+    expectTypeOf<keyof MercuryStatus>().toExtend<keyof ConnectorStatusRow>();
+    const read = Object.keys(mercuryStatusSchema.shape).sort();
+    expect(read).toEqual([
+      "account_labels",
+      "accounts_chosen",
+      "import_from",
+      "last_error",
+      "last_sync_at",
+      "org_label",
+      "skip_account_ids",
+      "slot",
+      "sync_account_ids",
+      "syncing",
+    ]);
   });
 });
 

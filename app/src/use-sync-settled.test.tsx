@@ -22,7 +22,8 @@ describe("a sync that settles in another tab", () => {
     expect(invalidate).not.toHaveBeenCalled();
     rerender({ syncing: false });
     await waitFor(() => { expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard"] }); });
-    for (const key of LEDGER_KEYS) expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+    // FLOW-1400: a line's split read rides on its transaction read, so "line-split" is only marked stale here (ledger-refetch.ts).
+    for (const key of LEDGER_KEYS) expect(invalidate).toHaveBeenCalledWith(key === "line-split" ? { queryKey: [key], refetchType: "none" } : { queryKey: [key] });
     for (const key of ["projects-cash", "recurring-schedule", "recurring-changes", "missing-bills", "month-forecast", "categories", "company-currency", "loans"]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
     }

@@ -314,6 +314,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1397"></a>[FLOW-1397](tasks/FLOW-1397.md) | A line's audit history shows edits made in place to the rows that point at it | SMALL (bug, MCP + DB; for the accounting lane) |
 | <a id="flow-1398"></a>[FLOW-1398](tasks/FLOW-1398.md) | A line's P&L parts read does not depend on the row count stored for legs | MEDIUM (perf, DB) |
 | <a id="flow-1399"></a>[FLOW-1399](tasks/FLOW-1399.md) | flow-mcp get_expense skips get_line_split for a line with no split | SMALL (perf, MCP) |
+| <a id="flow-1400"></a>[FLOW-1400](tasks/FLOW-1400.md) | The split editor and the bank status send no read they already hold | MEDIUM (perf, app) |
 | <a id="flow-1401"></a>[FLOW-1401](tasks/FLOW-1401.md) | Home's unpaid row comes as early as before for a company with imported invoices | SMALL (perf, app) |
 | <a id="flow-1402"></a>[FLOW-1402](tasks/FLOW-1402.md) | The bank sync stops flipping the same lines' category back and forth on every run | MEDIUM (perf, DB; investigate first) |
 

@@ -42,7 +42,8 @@ describe("ledger focus refresh", () => {
     });
     expect(invalidate).toHaveBeenCalledTimes(LEDGER_KEYS.length);
     for (const key of LEDGER_KEYS) {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+      // FLOW-1400: a line's split read rides on its transaction read, so it is only marked stale here (ledger-refetch.ts).
+      expect(invalidate).toHaveBeenCalledWith(key === "line-split" ? { queryKey: [key], refetchType: "none" } : { queryKey: [key] });
     }
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["breakdown-lines"] });
   });
@@ -78,17 +79,19 @@ describe("ledger focus refresh", () => {
   });
 
   it("does not refresh while the document stays hidden", () => {
-    const client = { invalidateQueries: vi.fn() };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     refreshLedger(client);
-    expect(client.invalidateQueries).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it("refreshes the reads that stay fresh for 30 minutes, not only the review ones", () => {
-    const client = { invalidateQueries: vi.fn(() => Promise.resolve()) };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
     expect(refreshLedger(client)).toBe(true);
     for (const key of ["projects-cash", "recurring-schedule", "recurring-changes", "missing-bills", "month-forecast", "categories", "company-currency", "loans"]) {
-      expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: [key] });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
     }
   });
 
@@ -104,6 +107,9 @@ describe("ledger focus refresh", () => {
     );
     const refetched = () => invalidate.mock.calls.filter(([filters]) => filters?.refetchType == null).length;
     const marked = () => invalidate.mock.calls.filter(([filters]) => filters?.refetchType === "none").length;
+    // FLOW-1400: with a refetch, "line-split" is marked stale and left to its line's transaction read (ledger-refetch.ts):
+    // one fewer refetch call, one more stale mark.
+    const SPLIT_ASIDE = 1;
     // Just after load: nothing refetches what was just read, but the next screen reads again.
     await focus();
     expect(refetched()).toBe(0);
@@ -111,13 +117,13 @@ describe("ledger focus refresh", () => {
     for (const key of LEDGER_KEYS) expect(invalidate).toHaveBeenCalledWith({ queryKey: [key], refetchType: "none" });
     vi.setSystemTime(LOAD + GAP);
     await focus();
-    expect(refetched()).toBe(LEDGER_KEYS.length);
+    expect(refetched()).toBe(LEDGER_KEYS.length - SPLIT_ASIDE);
     vi.setSystemTime(LOAD + 2 * GAP - 1);
     await focus();
-    expect(refetched()).toBe(LEDGER_KEYS.length);
-    expect(marked()).toBe(LEDGER_KEYS.length * 2);
+    expect(refetched()).toBe(LEDGER_KEYS.length - SPLIT_ASIDE);
+    expect(marked()).toBe(LEDGER_KEYS.length * 2 + SPLIT_ASIDE);
     vi.setSystemTime(LOAD + 2 * GAP);
     await focus();
-    expect(refetched()).toBe(LEDGER_KEYS.length * 2);
+    expect(refetched()).toBe((LEDGER_KEYS.length - SPLIT_ASIDE) * 2);
   });
 });

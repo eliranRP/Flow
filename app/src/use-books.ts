@@ -12,6 +12,7 @@ import type {
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { createContext, createElement, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { loadReadSchemas } from "./load-read-schemas";
+import { invalidateKeys } from "./ledger-refetch";
 import { readyClient, type Ctx } from "./ready-client";
 import { defaultPeriod, type PeriodChoice } from "./period";
 import { useHomePreview, type HomePreview } from "./preview";
@@ -93,7 +94,7 @@ export function useDashboardQuery(active = true) {
   });
 }
 
-/** The open invoices and bills. FLOW-1019: Home's unpaid row and the month's forecast read this one query. */
+/** The open invoices and bills. FLOW-1019: Home's unpaid row (and its early read) and the unpaid screen share this one query. */
 export function unpaidQueryOptions(preview: string) {
   return {
     queryKey: ["unpaid", preview],
@@ -173,14 +174,14 @@ export function useMercuryStatusQuery(active = true) {
       const supabase = await readyClient();
       const { data, error } = await supabase
         .from("connector_connection_status")
-        .select("company_id, provider, connected, last_sync_at, last_error, next_attempt_at, import_from, account_labels, skip_count, syncing, slot, org_label, accounts_chosen, sync_account_ids, skip_account_ids")
+        // FLOW-1400: only what mercuryConnection reads. skip_count is a count over connector_skips per row.
+        .select("last_sync_at, last_error, import_from, account_labels, syncing, slot, org_label, accounts_chosen, sync_account_ids, skip_account_ids")
         .eq("provider", "mercury")
         .order("slot", { ascending: true });
       if (error) throw error;
       const schema = (await loadReadSchemas()).mercuryStatusSchema;
       return mercuryState(data.map((row) => schema.parse({
         ...row,
-        connected: row.connected === true,
         syncing: row.syncing === true,
       })));
     },
@@ -299,20 +300,42 @@ export function useProjectWaitingQuery(projectId: string) {
   });
 }
 
-/** The card's read. Prev and next prefetch the neighbours with the same key. */
+/**
+ * Each get_transaction request's number, by line, so only a line's latest request may seed its split
+ * (FLOW-1400). A counter, not the clock: two requests can start in the same millisecond.
+ */
+const latestTxnRequest = new Map<string, number>();
+let txnRequests = 0;
+
+/**
+ * The card's read. Prev and next prefetch the neighbours with the same key.
+ *
+ * FLOW-1400: the function does not read `signal`. In TanStack v5 a queryFn that reads it makes the query cancel
+ * and revert when its last observer leaves, so a quick step away dropped a finished answer and the next visit
+ * sent the request again (the FLOW-1363 note on `unpaidQueryOptions`). The checks below stand in for it.
+ */
 export function transactionQueryOptions(preview: HomePreview, transactionId: string) {
+  const queryKey = ["txn", preview, transactionId];
   return {
-    queryKey: ["txn", preview, transactionId],
-    queryFn: async ({ client, signal }: QueryFunctionContext): Promise<TransactionDetail> => {
+    queryKey,
+    queryFn: async ({ client }: QueryFunctionContext): Promise<TransactionDetail> => {
       const supabase = await readyClient();
       // The seed is stamped with when the request was sent: it reflects the books as of then, so a read of
-      // the split that started later must win over it. A cancelled request seeds nothing.
+      // the split that started later must win over it (seedLineSplit). A request that a newer one replaced, or
+      // that the query cancelled (it is no longer fetching), seeds nothing (FLOW-1377).
       const sentAt = Date.now();
-      const { data, error } = await supabase.rpc("get_transaction", { p_id: transactionId });
-      if (error) throw error;
-      const detail = (await loadReadSchemas()).transactionDetailSchema.parse(data);
-      if (detail != null && !signal.aborted) await seedLineSplit(client, detail, sentAt);
-      return detail;
+      const request = ++txnRequests;
+      latestTxnRequest.set(transactionId, request);
+      try {
+        const { data, error } = await supabase.rpc("get_transaction", { p_id: transactionId });
+        if (error) throw error;
+        const detail = (await loadReadSchemas()).transactionDetailSchema.parse(data);
+        const current = latestTxnRequest.get(transactionId) === request && client.getQueryState(queryKey)?.fetchStatus === "fetching";
+        if (detail != null && current) await seedLineSplit(client, detail, sentAt);
+        return detail;
+      } finally {
+        if (latestTxnRequest.get(transactionId) === request) latestTxnRequest.delete(transactionId);
+      }
     },
   };
 }
@@ -424,6 +447,6 @@ export function useInvalidateBooks() {
   const client = useQueryClient();
   return async (keys: readonly string[] = ["dashboard", "review", "unpaid", "categories", "project", "project-category", "project-waiting", "filed-today", "txn", "home", "breakdown", "breakdown-lines", "line-meta", "profit-months", "missing-bills"]) => {
     await client.invalidateQueries({ refetchType: "none" });
-    await Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })));
+    await invalidateKeys(client, keys);
   };
 }

@@ -294,16 +294,16 @@ export const projectCategoryMonthsSchema = z.object({
     .optional(),
 });
 
+/**
+ * One row of connector_connection_status, with only the columns the app reads (FLOW-1400). The view's other
+ * columns (company_id, provider, connected, next_attempt_at, skip_count) are not selected: skip_count is a
+ * count over connector_skips for every row, and the query polls every 3 seconds during a sync.
+ */
 export const mercuryStatusSchema = z.object({
-  company_id: z.string().nullable(),
-  provider: z.enum(["mercury"]).nullable(),
-  connected: z.boolean(),
   last_sync_at: z.string().nullable(),
   last_error: z.string().nullable(),
-  next_attempt_at: z.string().nullable(),
   import_from: z.string().nullable(),
   account_labels: z.unknown().nullable(),
-  skip_count: z.number().nullable(),
   syncing: z.boolean().optional(),
   /** FLOW-938: the connection's slot (a company may hold several Mercury connections). */
   slot: z.number().int().nullable(),

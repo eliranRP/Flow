@@ -10,7 +10,7 @@ vi.mock("../edge", async () => (await import("./connection-page-test-backend")).
 afterEach(resetBackend);
 
 const SYNCED = "2026-10-03T09:05:00.000Z";
-const MERCURY = mercuryStatus({ connected: true, last_sync_at: SYNCED });
+const MERCURY = mercuryStatus({ last_sync_at: SYNCED });
 
 /** An edge call that stays open until `finish` is called. */
 function holdEdge(): { finish: (value?: unknown) => void } {
