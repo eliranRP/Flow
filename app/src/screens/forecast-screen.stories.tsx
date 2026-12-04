@@ -99,17 +99,28 @@ export const ChangeItemPace: Story = {
   },
 };
 
-/** FLOW-1048 (V3-Forecast): scrolled past the views, the 56px bar with the month-end figure, the views docked in it. */
+/**
+ * FLOW-1048 (V3-Forecast): scrolled past the views, the 56px bar with the month-end figure, the views docked in it.
+ * FLOW-1406: the play scrolls to the views' own mark (what the dock watches), not to a fixed offset, and the frame is
+ * לפי פרויקט, whose list is long: with the card and the footnotes gone the items list ends barely below the views at
+ * 390x844, so that page cannot scroll far enough to carry the mark under the bar (a page docks only when it can
+ * scroll past the views).
+ */
 export const ForecastDocked: Story = {
   name: "Forecast · docked views",
-  render: () => <BoardForecast variant="board" />,
+  render: () => <BoardForecast variant="project" />,
   play: async ({ canvasElement }) => {
-    window.scrollTo({ top: 1400, behavior: "instant" });
+    const mark = await waitFor(() => {
+      const found = canvasElement.querySelector(".ui-forecast-views .ui-compact-mark");
+      if (found == null) throw new Error("the views' mark is not drawn yet");
+      return found;
+    });
+    window.scrollTo({ top: mark.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
     await waitFor(() => expect(canvasElement.querySelector(".ui-compact-dock")).toHaveAttribute("data-open"));
   },
 };
 
-/** While the forecast loads (V3-States). FLOW-1139: the page's shape, the figure, the card, the chart and rows, not list rows. */
+/** While the forecast loads (V3-States). FLOW-1139: the page's shape, the figure, the sum, the chart and rows, not list rows. */
 export const ForecastLoading: Story = {
   name: "Forecast · loading",
   render: () => (
@@ -122,7 +133,8 @@ export const ForecastLoading: Story = {
     await expect(await canvas.findByText("טוען…")).toHaveAttribute("role", "status");
     const skeleton = canvasElement.querySelector(".ui-forecast-skel[aria-busy='true']");
     await expect(skeleton?.querySelector(".ui-forecast-skel-figure")).not.toBeNull();
-    await expect(skeleton?.querySelector(".ui-fc-card")).not.toBeNull();
+    await expect(skeleton?.querySelectorAll(".ui-forecast-sum li")).toHaveLength(3);
+    await expect(skeleton?.querySelector(".ui-fc-card")).toBeNull();
     await expect(skeleton?.querySelectorAll(".ui-chart-skel-month")).toHaveLength(6);
     await expect(canvasElement.querySelector(".ui-skel-row")).toBeNull();
   },

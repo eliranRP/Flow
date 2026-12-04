@@ -7,7 +7,7 @@ import { type ForecastPatch, priorPatch, useSetForecastItem } from "../forecast-
 import { daysLeftInMonth, nextMonth, useResetForecastMonth, useRestoreForecast } from "../forecast-month-screen";
 import { useForecastMoves } from "../forecast-move";
 import { type MonthForecast, useMonthForecastQuery } from "../month-forecast-query";
-import { expenseCountNote, incomeCountNote, itemsCaption, monthEndChart, monthEndTakeaway } from "../forecast-chart";
+import { lateNote, monthEndChart } from "../forecast-chart";
 import { CHART_MONTHS, cashMonthFigures, type MonthFigures } from "../month-figures";
 import { useCategoriesQuery, useDashboardQuery } from "../use-books";
 import { useCashMonthsQuery } from "../use-cash";
@@ -19,7 +19,6 @@ import { DockSlot, useDockedFilter } from "../ui/dock-filter";
 import { FocusTitle } from "../ui/focus-title";
 import { DETAIL_BAR, ScreenHeader, useScrolledPast } from "../ui/screen-header";
 import { SegmentedControl } from "../ui/segmented-control";
-import { NextMonthCardSkeleton } from "../ui/screen-skeletons";
 import { ChartSkeleton } from "../ui/chart-skeleton";
 import { DelayedSkeleton, ListSkeleton, Skeleton } from "../ui/skeleton";
 import { EmptyState } from "../ui/empty-state";
@@ -33,9 +32,10 @@ import { type ForecastProject, forecastProjects } from "../forecast-projects";
 import { forecastCategories, type ForecastSoFar, useForecastSoFarQuery } from "./forecast-categories";
 import { FORECAST_VIEWS, ForecastCategoryView, type ForecastView } from "./forecast-category-view";
 import { ForecastItemPage } from "./forecast-item-page";
+import { ForecastSum, ForecastSumSkeleton } from "./forecast-sum";
 import { monthName } from "./home-parts";
 import { Amount } from "../ui/amount";
-import { ForecastCard, MonthChart } from "../ui/month-forecast";
+import { MonthChart } from "../ui/month-forecast";
 import { NO_CATEGORY } from "../recurring-layout";
 import { cx } from "../ui/cx";
 import { topToast } from "../ui/top-toast";
@@ -118,7 +118,7 @@ function ForecastHeadSkeleton() {
     <>
       <Skeleton className="ui-forecast-skel-figure" />
       <div className="ui-fc-block ui-forecast-fc">
-        <NextMonthCardSkeleton />
+        <ForecastSumSkeleton />
         <ChartSkeleton />
       </div>
     </>
@@ -404,22 +404,10 @@ export function ForecastScreen({ sample, openWhen = false }: { sample?: Forecast
           <p className={cx("ui-forecast-big", total < 0n && "ui-forecast-big-neg")} aria-label="תזרים צפוי לסוף החודש">
             <Amount agorot={total} size="display" currency={base} />
           </p>
-          {/* The whole sum: today's cash, what is still expected in and out, and the month's end (the big figure). */}
+          {/* The sum under the figure (today's cash, still in, still out) and the chart; the month's end is the figure above. */}
           <div className="ui-fc-block ui-forecast-fc">
-            <ForecastCard
-              title={`עד סוף ${monthName(month)}`}
-              kind="cash"
-              currency={base}
-              start={{ label: "תזרים היום", minor: net }}
-              incomeMinor={build.incomeTotal}
-              expenseMinor={build.expenseTotal}
-              incomeNote={incomeCountNote(build, today)}
-              expenseNote={expenseCountNote(build)}
-              netLabel={`תזרים בסוף ${monthName(month)}`}
-              strong
-              caption={itemsCaption(build)}
-            />
-            {chart == null ? (chartLoading ? <DelayedSkeleton><ChartSkeleton /></DelayedSkeleton> : null) : <MonthChart kind="cash" history={chart.months} forecast={null} sub={chart.sub} label={chart.label} takeaway={monthEndTakeaway(month, total, base)} />}
+            <ForecastSum start={net} incomeMinor={build.incomeTotal} expenseMinor={build.expenseTotal} currency={base} late={lateNote(build, today)} />
+            {chart == null ? (chartLoading ? <DelayedSkeleton><ChartSkeleton /></DelayedSkeleton> : null) : <MonthChart kind="cash" history={chart.months} forecast={null} sub={chart.sub} label={chart.label} direct />}
           </div>
           </>
           )}

@@ -539,15 +539,16 @@ html[data-kb="open"] .ui-sheet-body {
   }
 }
 
-/* FLOW-1051 (V3-Home): the forecast card is 64px at least, 14% white, its title 17/500 over a 13/1.4 line, the
-   figure 24/1.25 and an 18px chevron. */
+/* FLOW-1051 (V3-Home): the forecast card is 64px at least, 14% white: the label, the figure and an 18px chevron on
+   one line (FLOW-1413: no line under the label). The label wraps, never ends in "…", when a long month and a wide
+   figure meet at 320. */
 .ui-home-forecast {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-block-size: var(--row-height);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   border-radius: var(--radius-card);
   background: var(--band-track);
   color: var(--color-on-band);
@@ -561,13 +562,13 @@ html[data-kb="open"] .ui-sheet-body {
   min-inline-size: 0;
 }
 
-.ui-home-forecast-title,
 .ui-home-forecast-sub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* FLOW-1413: the label is the card's only text and is never cut with "…": with a long month and a wide figure at 320 it wraps. */
 .ui-home-forecast-title {
   margin: 0;
   font-size: var(--type-line2-size);
