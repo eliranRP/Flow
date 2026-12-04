@@ -83,7 +83,7 @@ revoke all on function public.set_project_not_relevant(uuid, text, boolean) from
 grant execute on function public.set_project_not_relevant(uuid, text, boolean) to authenticated;
 
 -- 3. get_project answers the marks.
-create function pg_temp.anchor_count(p_def text, p_anchor text)
+create or replace function pg_temp.anchor_count(p_def text, p_anchor text)
 returns integer
 language sql
 immutable
@@ -186,8 +186,8 @@ begin
 end;
 $$;
 
-revoke all on function public.mcp_set_project_not_relevant(text, uuid, text, boolean) from public, anon;
-grant execute on function public.mcp_set_project_not_relevant(text, uuid, text, boolean) to authenticated, service_role;
+revoke all on function public.mcp_set_project_not_relevant(text, uuid, text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.mcp_set_project_not_relevant(text, uuid, text, boolean) to authenticated;
 
 -- The undo of one write: the kind's mark changed since the write is a conflict; else the mark before goes back.
 create function private.undo_project_not_relevant(p_company uuid, p_write private.mcp_writes)
