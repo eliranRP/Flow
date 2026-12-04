@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-05
 **Status:** Accepted (owner, 2026-11-05: the design on the canvas, area by area, and "plan and build new design v3")
+**Amended by:** [0279](0279-attention-leaves-when-handled.md): attention cards have no ✕ and are never hidden; a card leaves when its issue is handled (FLOW-1419).
 
 ## Context
 

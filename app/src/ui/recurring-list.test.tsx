@@ -86,18 +86,11 @@ describe("קבועים v3 (FLOW-1048, V3-Recurring)", () => {
     expect(elm?.getAttribute("aria-label")).toMatch(/^Elm Row unit 2 · באיחור 10 ימים · /);
   });
 
-  it("hides a late card on this device with its X, and הצגה brings it back", () => {
-    vi.useFakeTimers();
+  it("draws the late cards with no ✕: a card leaves once its charge arrives or its alert is closed (FLOW-1419)", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: /^הסתרה: Brightline Power/ }));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
     const late = screen.getByRole("region", { name: "לא הגיעו" });
-    expect(within(late).queryByText(/Brightline Power/)).toBeNull();
-    expect(localStorage.getItem("flow.attention.recurring")).toContain("late:");
-    fireEvent.click(within(late).getByRole("button", { name: "1 הוסתרו · הצגה" }));
-    expect(within(late).getByText(/Brightline Power/)).toBeTruthy();
+    expect(within(late).queryByRole("button")).toBeNull();
+    expect(within(late).queryByText(/הוסתרו/)).toBeNull();
   });
 
   it("keeps a late charge in its group too, marked and worded as late", () => {

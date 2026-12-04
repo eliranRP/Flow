@@ -336,14 +336,68 @@ export const ProjectOverBudget: Story = {
   ),
 };
 
-/** FLOW-961: no budget yet: the dashed card in the budget's place opens the edit sheet at the budget. */
+/** The not-relevant marks a story starts with (flow.not-relevant.project:<id>), so none leaks into the next. */
+function markNotRelevant(items: readonly string[]) {
+  return () => {
+    try {
+      if (items.length === 0) window.localStorage.removeItem(`flow.not-relevant.project:${PROJECT_ID}`);
+      else window.localStorage.setItem(`flow.not-relevant.project:${PROJECT_ID}`, JSON.stringify(items));
+    } catch {
+      // Storage blocked: the story shows the card.
+    }
+  };
+}
+
+const noBudget = () => (
+  <StoryRoute entry={`/projects/${PROJECT_ID}`} tabs>
+    <ProjectDetailScreen example={exampleOnBand} sample={{ ...periodProject, budget_agorot: null, pending_count: 2 }} sectionTo={sectionTo} />
+  </StoryRoute>
+);
+
+/**
+ * FLOW-961: no budget yet: the dashed card in the budget's place opens the edit sheet at the budget. FLOW-1419: no ✕;
+ * a quiet לא רלוונטי beside הוספת תקציב.
+ */
 export const ProjectNoBudget: Story = {
   name: "Project, no budget",
-  render: () => (
-    <StoryRoute entry={`/projects/${PROJECT_ID}`} tabs>
-      <ProjectDetailScreen example={exampleOnBand} sample={{ ...periodProject, budget_agorot: null, pending_count: 2 }} sectionTo={sectionTo} />
-    </StoryRoute>
-  ),
+  render: noBudget,
+  beforeEach: markNotRelevant([]),
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole("region", { name: "אין תקציב לפרויקט" });
+    await expect(within(card).getByRole("button", { name: "לא רלוונטי" })).toHaveClass("ui-btn-quiet");
+    await expect(within(card).queryByRole("button", { name: /הסתרה/ })).toBeNull();
+  },
+};
+
+/** FLOW-1419: לא רלוונטי puts the card away; a toast offers ביטול, and the same quiet row says so with ביטול. */
+export const ProjectBudgetMarkNotRelevant: Story = {
+  name: "Project, no budget, לא רלוונטי",
+  render: noBudget,
+  beforeEach: markNotRelevant([]),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = await canvas.findByRole("region", { name: "אין תקציב לפרויקט" });
+    await userEvent.click(within(card).getByRole("button", { name: "לא רלוונטי" }));
+    const toast = await canvas.findByText("סומן כלא רלוונטי");
+    await expect(within(toast.closest(".ui-toast") ?? canvasElement).getByRole("button", { name: "ביטול" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("region", { name: "אין תקציב לפרויקט" })).toBeNull();
+    await expect(canvas.getByText("תקציב · לא רלוונטי")).toBeVisible();
+    // Held on screen for the shot: a pointer over the toast pauses its time.
+    await userEvent.hover(toast);
+  },
+};
+
+/** FLOW-1419: marked on an earlier visit: the quiet row is the state, and its ביטול brings the card back. */
+export const ProjectBudgetNotRelevant: Story = {
+  name: "Project, budget לא רלוונטי",
+  render: noBudget,
+  beforeEach: markNotRelevant(["budget"]),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("תקציב · לא רלוונטי")).toBeVisible();
+    await expect(canvas.queryByRole("region", { name: "אין תקציב לפרויקט" })).toBeNull();
+    await expect(canvas.getByText("תקציב · לא רלוונטי").closest(".ui-not-relevant")?.querySelector(".ui-btn-quiet")).toHaveTextContent("ביטול");
+  },
 };
 
 /** FLOW-961: offline, the page keeps its figures and says in the band which moment they are from. */

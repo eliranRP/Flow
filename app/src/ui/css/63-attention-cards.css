@@ -1,13 +1,12 @@
 /* FLOW-1043 (BUILD-PLAN §3.5): the "דורש טיפול" row-cards (attention-cards.tsx). Each card is 56px: surface fill,
-   a line border, radius 16, the row's icon, a one-line title, a chevron, and a 44px X. The X slides the card 24px
-   toward itself and folds it (max-height over --motion-sheet-out, the one property animated beyond transform
-   and opacity); reduced motion zeroes the tokens and the rise, so the card simply goes. */
+   a line border, radius 16, the row's icon, a one-line title and a chevron. FLOW-1419: no ✕; a card leaves when
+   its issue is handled. */
 .ui-attn {
   display: flex;
   flex-direction: column;
 }
 
-/* FLOW-1051 (V3-Home): the title row is 36px with 6px under it; the "N הוסתרו" link keeps its 44px. */
+/* FLOW-1051 (V3-Home): the title row is 36px with 6px under it. */
 .ui-attn-head {
   display: flex;
   align-items: center;
@@ -21,15 +20,6 @@
   margin: 0;
 }
 
-.ui-attn-restore {
-  min-block-size: var(--touch-min);
-  padding-inline: var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: inherit;
-}
-
 .ui-attn-list {
   display: flex;
   flex-direction: column;
@@ -38,13 +28,8 @@
   list-style: none;
 }
 
-.ui-attn-item {
-  max-block-size: calc(var(--touch-min) + var(--space-3) + var(--space-2));
-}
-
-/* FLOW-1141: the v3 row-card fold (ui/fold.tsx), shared by these cards and the utility refunds list. A
-   .ui-fold item folds from its own height, set on it when the fold starts. */
-.ui-attn-item,
+/* FLOW-1141: the v3 row-card fold (ui/fold.tsx), used by the utility refunds list. A .ui-fold item folds from its
+   own height, set on it when the fold starts. */
 .ui-fold {
   overflow: hidden;
   transition:
@@ -53,20 +38,18 @@
     transform var(--motion-sheet-out) var(--ease-exit);
 }
 
-/* Toward the X or the ✓, at the inline end: left under dir=rtl. */
-.ui-attn-item[data-leaving],
+/* Toward the ✓, at the inline end: left under dir=rtl. */
 .ui-fold[data-leaving] {
   max-block-size: 0;
   opacity: 0;
   transform: translateX(calc(-1 * var(--rise-push)));
 }
 
-.ui-attn-item[data-leaving]:dir(ltr),
 .ui-fold[data-leaving]:dir(ltr) {
   transform: translateX(var(--rise-push));
 }
 
-/* FLOW-1051 (V3-Home): 56px, 4px in at the start; the link 16px in, 12 between its parts, the X flush at the end. */
+/* FLOW-1051 (V3-Home): 56px, 4px in at the start; the link 16px in, 12 between its parts, the chevron 12px from the end. */
 .ui-attn-card {
   box-sizing: border-box;
   display: flex;
@@ -80,11 +63,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* A card without an X (the review row) keeps its chevron 12px from the card's end. */
-.ui-attn-card:not(.ui-attn-card-x) .ui-attn-link {
-  padding-inline-end: var(--space-3);
-}
-
 .ui-attn-link {
   display: flex;
   flex: 1 1 auto;
@@ -92,7 +70,7 @@
   gap: var(--space-3);
   min-inline-size: 0;
   block-size: 100%;
-  padding-inline: var(--space-4) 0;
+  padding-inline: var(--space-4) var(--space-3);
   border-radius: var(--radius-card-tight);
   color: var(--color-text);
   text-decoration: none;
@@ -113,12 +91,7 @@
   white-space: nowrap;
 }
 
-/* FLOW-1246: a named late row's title may take a second line, and its item's cap is sized to that card (two lines,
-   a finite height, so the dismiss fold still animates from it to 0). */
-.ui-attn-item:not([data-leaving]):has(> .ui-attn-card-wrap) {
-  max-block-size: calc(var(--touch-min) + var(--space-8) + var(--space-1));
-}
-
+/* FLOW-1246: a named late row's title may take a second line. */
 .ui-attn-card-wrap {
   block-size: auto;
   min-block-size: calc(var(--touch-min) + var(--space-3));
@@ -180,7 +153,7 @@
 }
 
 @media (max-width: 359px) {
-  /* The parts sit 8px apart, the icon 12px in, so a short title and its tag fit beside the chevron and the X. */
+  /* The parts sit 8px apart, the icon 12px in, so a short title and its tag fit beside the chevron. */
   .ui-attn-card {
     padding-inline-start: 0;
   }
@@ -210,44 +183,19 @@
   color: var(--color-text-muted);
 }
 
-.ui-attn-x {
-  flex: none;
-  color: var(--color-text-muted);
-}
-
-/* Every card hidden: one 44px line, a check in the income colour, and הצגת הכול (FLOW-1102). */
-.ui-attn-done {
-  flex-direction: row;
+/* FLOW-1419 (decision 0279): the quiet "לא רלוונטי" row at the spot an attention card opens (not-relevant.tsx): a
+   secondary-colour text action, never a filled button. Once marked, the same row reads "<subject> · לא רלוונטי" with
+   ביטול at its end. */
+.ui-not-relevant {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  min-block-size: var(--touch-min);
+  min-inline-size: 0;
 }
 
-.ui-attn-done-text {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
+.ui-not-relevant-state {
   min-inline-size: 0;
   color: var(--color-text-secondary);
-}
-
-.ui-attn-done-check {
-  display: inline-grid;
-  flex: none;
-  color: var(--color-income);
-}
-
-/* FLOW-1102: "הצגת הכול" stays on one line, and at 320 the line's text fits beside it: no padding on the outer side. */
-.ui-attn-undo {
-  flex: none;
-  white-space: nowrap;
-  min-block-size: var(--touch-min);
-  padding-inline: var(--space-2) 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-accent-text);
-  font-family: inherit;
 }
 
 /* FLOW-1043 (BUILD-PLAN §3.6): the status marks at the start of a row (status-mark.tsx), 24px. Shape tells them

@@ -10,6 +10,7 @@ import { screenPhase } from "../query-phase";
 import { useProjectQuery } from "../use-books";
 import { useCompanyCurrency } from "../company-currency";
 import { AttentionCards } from "../ui/attention-cards";
+import { useNotRelevant } from "../ui/not-relevant";
 import { BackButton, sheetStack, useSheetHistory } from "../ui/back";
 import { BandLoadFailed, BandOfflineLine, useOnline } from "../ui/band-states";
 import { CompactBar } from "../ui/compact-bar";
@@ -291,6 +292,8 @@ export function ProjectInvestmentScreen({
   const hasFigures = data != null && !data.isOverhead && data.figures != null;
   const returnsRead = usePropertyReturnsQuery(projectId, !sampled && hasFigures);
   const returns = sampled ? (sampleRet ?? null) : (returnsRead.data ?? null);
+  // FLOW-1419: a renovation's ARV the owner marked לא רלוונטי (its sheet), kept per project on this device.
+  const notRelevant = useNotRelevant(`project:${projectId}`);
 
   // `?edit=land` (a part's or a metric's page) opens that figure's sheet on arrival.
   const linked = editFieldOf(new URLSearchParams(location.search).get("edit"));
@@ -639,7 +642,7 @@ export function ProjectInvestmentScreen({
       />
       <div className="ui-pinv-stack ui-page-pad">
         {returns == null || !hasFigures ? null : (
-          <AttentionCards rows={investmentAttentionRows(kind, returns, base, search, readOnly)} storageKey={`investment:${projectId}`} title="חסר לחישוב" />
+          <AttentionCards rows={investmentAttentionRows(kind, returns, base, search, readOnly, notRelevant.marked)} title="חסר לחישוב" />
         )}
         {!hasFigures ? null : returns != null ? (
           <PartsSection kind={kind} returns={returns} resolve={resolve} onInfo={onInfo} onAdd={onAdd} />
@@ -693,6 +696,12 @@ export function ProjectInvestmentScreen({
             date={figures.valueDate}
             returnFocusRef={rows[editField]}
             onSave={onSave}
+            notRelevant={editField === "arv" && kind === "flip" ? {
+              subject: "ARV",
+              marked: notRelevant.marked.has("arv"),
+              onMark: () => { notRelevant.mark("arv"); },
+              onUnmark: () => { notRelevant.unmark("arv"); },
+            } : undefined}
           />
           <PercentSheet
             kind={PERCENT_KINDS.tax}

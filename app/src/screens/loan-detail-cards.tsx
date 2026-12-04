@@ -2,7 +2,6 @@ import type { LoanSplitPart } from "@flow/shared";
 import { useState, type ReactNode, type Ref } from "react";
 import { Link } from "react-router-dom";
 import { Amount } from "../ui/amount";
-import { hideRow, isRowHidden, readHidden, restoreAll } from "../ui/attention-dismiss";
 import { BackButton, useGoBack } from "../ui/back";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -144,21 +143,11 @@ export function LoanBand({ loan, outlook, rows, back, onMore, ended, next }: {
 }
 
 /**
- * FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with this card. הפרטים נכונים marks it
- * checked on this device until the count changes (the attention cards' store, `flow.attention.loan:<id>`), with
- * ביטול; עריכה opens the first payment that waits.
+ * FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with this card; עריכה opens the first payment
+ * that waits. FLOW-1419 (decision 0279): nothing hides it; it leaves once each payment is checked and saved, as the
+ * loans list's card does.
  */
-export function LoanCheckCard({ loanId, count, editHref, onChecked }: {
-  loanId: string;
-  count: number;
-  editHref: string;
-  /** After הפרטים נכונים: the page's toast with its undo. */
-  onChecked: (undo: () => void) => void;
-}) {
-  const storageKey = `loan:${loanId}`;
-  const row = { id: "check", dismissKey: `check:${String(count)}` };
-  const [checked, setChecked] = useState(() => isRowHidden(readHidden(storageKey), row));
-  if (checked) return null;
+export function LoanCheckCard({ count, editHref }: { count: number; editHref: string }) {
   return (
     <Card as="section" className="ui-loan-card ui-loan-check" aria-label="ממתין לבדיקה">
       <p className="ui-loan-check-title">
@@ -166,18 +155,6 @@ export function LoanCheckCard({ loanId, count, editHref, onChecked }: {
       </p>
       <p className="ui-loan-card-text">הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בדקו אותם לפני שהם נכנסים לדוחות.</p>
       <div className="ui-loan-check-actions">
-        <Button
-          onClick={() => {
-            hideRow(storageKey, row.id, row.dismissKey);
-            setChecked(true);
-            onChecked(() => {
-              restoreAll(storageKey);
-              setChecked(false);
-            });
-          }}
-        >
-          הפרטים נכונים
-        </Button>
         <Button variant="secondary" to={editHref}>עריכה</Button>
       </div>
     </Card>

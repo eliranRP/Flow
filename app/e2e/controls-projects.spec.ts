@@ -128,7 +128,7 @@ test("the profit page's category row opens that category, and the project page's
   await page.getByRole("region", { name: "הוצאות" }).getByRole("link", { name: /^תיקונים ותחזוקה/ }).click();
   await expect(page).toHaveURL(/\/projects\/[^/]+\/categories\/repairs/);
   await page.goto("/e2e/project-detail?preview=1");
-  // FLOW-1044: the waiting items are the first attention card, with no hide button.
+  // FLOW-1044: the waiting items are the first attention card; FLOW-1419: no card has a hide button.
   const waiting = page.getByRole("link", { name: "2 פריטים ממתינים לאישור" });
   await expect(page.getByRole("listitem").filter({ has: waiting }).getByRole("button", { name: /^הסתרה/ })).toHaveCount(0);
   await waiting.click();

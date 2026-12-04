@@ -26,7 +26,7 @@ import type { InfoKey } from "./project-returns-info";
  * FLOW-1047 (boards V3-Investment, V3-Investment-Rent, V3-States): the investment page as an Overview, by
  * kind. A renovation (the invented Birch Lane flip, with a budget and an ARV) leads with its expected
  * profit; a rental (no budget, no ARV) with its total return. Each with and without missing inputs,
- * the attention cards some and all hidden, the three tabs, the "איך מחושב" sheet and the ⓘ sheets,
+ * the ARV marked לא רלוונטי (FLOW-1419), the three tabs, the "איך מחושב" sheet and the ⓘ sheets,
  * and the loading, failed, offline and empty states.
  */
 const RENTAL_PROJECT = { ...sampleProject, budget_agorot: null, state_label: null };
@@ -57,9 +57,6 @@ const RETURNS = {
   noArv: { ...birchLaneReturns, inputs: { ...birchLaneReturns.inputs, arvMinor: null }, equity: { ...birchLaneReturns.equity, forcedMinor: null } },
 };
 
-/** The rental's missing inputs as their cards count them (flow.attention.investment:p1). */
-const ALL_HIDDEN = { "missing-value": "history:2026-10-01", "missing-land": "land", "missing-tax_bracket": "tax_bracket" };
-
 type Args = {
   data?: keyof typeof DATA;
   returns?: keyof typeof RETURNS;
@@ -69,17 +66,18 @@ type Args = {
   how?: boolean;
   tab?: InvestmentTab;
   viewer?: boolean;
-  hidden?: Record<string, string> | null;
+  /** FLOW-1419: the figures marked לא רלוונטי on this device (flow.not-relevant.project:p1). */
+  notRelevant?: string[];
   /** The returns are still out (FLOW-1138). */
   pending?: boolean;
 };
 
-/** The hidden cards a story starts with; every story sets its own, so none leaks into the next. */
-function useHiddenRows(hidden: Record<string, string> | null) {
+/** The marks a story starts with; every story sets its own, so none leaks into the next. */
+function useNotRelevantSeed(items: readonly string[]) {
   useState(() => {
     try {
-      if (hidden == null) window.localStorage.removeItem("flow.attention.investment:p1");
-      else window.localStorage.setItem("flow.attention.investment:p1", JSON.stringify(hidden));
+      if (items.length === 0) window.localStorage.removeItem("flow.not-relevant.project:p1");
+      else window.localStorage.setItem("flow.not-relevant.project:p1", JSON.stringify(items));
     } catch {
       // Storage blocked: the story shows every card.
     }
@@ -87,8 +85,8 @@ function useHiddenRows(hidden: Record<string, string> | null) {
   });
 }
 
-function Screen({ data = "flip", returns = "complete", rent = false, sheet = null, info = null, how = false, tab = "property", viewer = false, hidden = null, pending = false }: Args) {
-  useHiddenRows(hidden);
+function Screen({ data = "flip", returns = "complete", rent = false, sheet = null, info = null, how = false, tab = "property", viewer = false, notRelevant = [], pending = false }: Args) {
+  useNotRelevantSeed(notRelevant);
   return (
     <StoryRoute entry="/projects/p1/investment" viewer={viewer}>
       <ProjectInvestmentScreen
@@ -124,6 +122,33 @@ export const FlipLoans: Story = { args: { tab: "loans" } };
 export const Negative: Story = { args: { data: "negative" } };
 export const Viewer: Story = { args: { data: "noArv", returns: "noArv", viewer: true } };
 export const EditArv: Story = { args: { sheet: "arv" } };
+/** FLOW-1419 (decision 0279): the ARV card's sheet offers the quiet לא רלוונטי under its field, never a filled button. */
+export const EditArvMissing: Story = {
+  name: "Edit ARV, missing: לא רלוונטי",
+  args: { data: "noArv", returns: "noArv", sheet: "arv" },
+  play: async () => {
+    const sheet = await within(document.body).findByRole("dialog", { name: /ARV/ });
+    await expect(within(sheet).getByRole("button", { name: "לא רלוונטי" })).toHaveClass("ui-btn-quiet");
+  },
+};
+/** FLOW-1419: marked on an earlier visit: the same quiet row reads "ARV · לא רלוונטי" with ביטול. */
+export const EditArvNotRelevant: Story = {
+  name: "Edit ARV, לא רלוונטי",
+  args: { data: "noArv", returns: "noArv", sheet: "arv", notRelevant: ["arv"] },
+  play: async () => {
+    const sheet = await within(document.body).findByRole("dialog", { name: /ARV/ });
+    await expect(within(sheet).getByText("ARV · לא רלוונטי")).toBeVisible();
+    await expect(within(sheet).getByRole("button", { name: "ביטול" })).toHaveClass("ui-btn-quiet");
+  },
+};
+/** FLOW-1419: with the ARV marked לא רלוונטי, no ARV card; the purchase card, which has a fix, would stay. */
+export const FlipArvNotRelevant: Story = {
+  name: "Flip, ARV לא רלוונטי",
+  args: { data: "noArv", returns: "noArv", notRelevant: ["arv"] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("link", { name: /ARV/ })).toBeNull();
+  },
+};
 export const Sub2: Story = { args: { data: "sub2", returns: "sub2" } };
 export const Sub2ForcedSheet: Story = { args: { data: "sub2", returns: "sub2", info: "forced" } };
 
@@ -131,8 +156,6 @@ export const Sub2ForcedSheet: Story = { args: { data: "sub2", returns: "sub2", i
 export const Rental: Story = { args: { rent: true } };
 export const RentalHow: Story = { name: "Rental, איך מחושב", args: { rent: true, how: true } };
 export const RentalMissingInputs: Story = { args: { rent: true, returns: "missing" } };
-export const RentalAttentionSomeHidden: Story = { args: { rent: true, returns: "missing", hidden: { "missing-land": "land" } } };
-export const RentalAttentionAllHidden: Story = { args: { rent: true, returns: "missing", hidden: ALL_HIDDEN } };
 export const RentalMetrics: Story = { args: { rent: true, tab: "metrics" } };
 export const RentalLoans: Story = { args: { rent: true, tab: "loans" } };
 export const NegativeCashFlow: Story = { args: { rent: true, returns: "negative" } };

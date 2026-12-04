@@ -353,16 +353,11 @@ describe("loan page v3 (FLOW-1046)", () => {
     await waitFor(() => { expect(store.read("loan-bridge")).toMatchObject({ bundle: { loan: { status: "open", closedOn: null } } }); });
   });
 
-  it("opens a loan whose payments wait for a check with הפרטים נכונים and עריכה, and ביטול brings the card back", async () => {
-    window.localStorage.removeItem("flow.attention.loan:loan-note");
+  it("opens a loan whose payments wait for a check with עריכה only: nothing hides the card (FLOW-1419)", () => {
     renderLoan(sampleLoanStore(), "loan-note");
     const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
     expect(within(card).getByRole("link", { name: "עריכה" })).toHaveAttribute("href", "/transactions/txn-n2");
-    fireEvent.click(within(card).getByRole("button", { name: "הפרטים נכונים" }));
-    expect(screen.queryByRole("region", { name: "ממתין לבדיקה" })).not.toBeInTheDocument();
-    expect(toast("סומן כנבדק")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "ביטול" }));
-    await waitFor(() => { expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument(); });
+    expect(within(card).queryByRole("button")).toBeNull();
   });
 
   it("lists the payments left on the schedule under הבאים, in years", () => {

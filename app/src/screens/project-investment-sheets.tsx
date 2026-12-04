@@ -8,6 +8,7 @@ import { HoldLine } from "../ui/hold-line";
 import { CalendarIcon } from "../ui/icons";
 import { INVESTMENT_LABELS, type InvestmentField } from "../ui/investment-card";
 import { MoneyField } from "../ui/money-field";
+import { NotRelevantRow } from "../ui/not-relevant";
 import { Sheet } from "../ui/sheet";
 import { TextField } from "../ui/text-field";
 
@@ -106,6 +107,7 @@ export function InvestmentEditSheet({
   date: baseDate,
   onSave,
   returnFocusRef,
+  notRelevant,
 }: {
   field: InvestmentField;
   open: boolean;
@@ -116,6 +118,11 @@ export function InvestmentEditSheet({
   /** Resolves true once saved. A failure toasts and keeps the sheet open. */
   onSave: (patch: InvestmentPatch, kind: "save" | "clear", field: InvestmentField) => Promise<boolean>;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /**
+   * FLOW-1419 (decision 0279): a figure whose card has no fix when the owner will not set it (a renovation's ARV) offers
+   * the quiet "לא רלוונטי" here, where its card opens; once marked, the same row reads as the state with ביטול.
+   */
+  notRelevant?: { subject: string; marked: boolean; onMark: () => void; onUnmark: () => void };
 }) {
   const label = INVESTMENT_LABELS[field];
   const today = israelToday();
@@ -212,6 +219,15 @@ export function InvestmentEditSheet({
     if (await run(clearPatch(field), "clear")) setSheet(false);
   }
 
+  /** לא רלוונטי drops the draft and closes the sheet; the screen's toast offers ביטול. */
+  function markNotRelevant() {
+    if (busy || notRelevant == null) return;
+    draft.current = { raw: toRaw(field, base.current.minor), date: israelToday(), dateTouched: false };
+    discard();
+    setSheet(false);
+    notRelevant.onMark();
+  }
+
   function change(next: string) {
     setRaw(next);
     if (hold != null) {
@@ -306,6 +322,9 @@ export function InvestmentEditSheet({
           />
         </>
       ) : null}
+      {notRelevant == null ? null : (
+        <NotRelevantRow marked={notRelevant.marked} subject={notRelevant.subject} disabled={busy} onMark={markNotRelevant} onUnmark={notRelevant.onUnmark} />
+      )}
     </Sheet>
   );
 }

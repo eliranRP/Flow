@@ -45,8 +45,6 @@ export type RecurringListRow = {
   hint?: string;
   /** A bad-news hint, drawn in the danger colour. */
   alert?: boolean;
-  /** FLOW-447b: the key an ignore takes, for a late bill that still alerts; null when unknown. */
-  alertKey?: string | null;
   /** FLOW-447b: a late bill that may be another party under another name. */
   suggestion?: RecurringListSuggestion | null;
   /** FLOW-1248: taken out of this month's forecast ("לא צפוי ב…"): not part of what is still to come. */
@@ -119,12 +117,11 @@ export function RecurringListEmpty({ addLine }: { addLine?: ReactNode }) {
   );
 }
 
-/** A late charge's card: its name and how late, the dashed ring in the signal colour. Hidden until it is late again. */
+/** A late charge's card: its name and how late, the dashed ring in the signal colour. It leaves once the charge arrives or its alert is closed on its page. */
 function lateCard(row: RecurringListRow, money: (minor: bigint) => string): BannerRow {
   const words = row.suggestion != null ? "אולי הגיע בשם אחר" : row.status;
   return {
     id: `late:${row.id}`,
-    dismissKey: `late:${row.alertKey ?? row.id}`,
     to: row.href,
     icon: <StatusMark kind="late" />,
     title: <>{row.name} · {words} · <bdi dir="ltr">{money(row.minor)}</bdi></>,
@@ -161,8 +158,8 @@ const FILTERS: { value: RecurringFilter; label: string }[] = [
 
 /**
  * FLOW-447, FLOW-1048 (V3-Recurring, the List pattern): Back to בית, the title and the month line; two cards, what
- * is still to pay and still to come in; the late charges as "לא הגיעו" cards (hidden on this device until they are
- * late again); the הכול / הוצאות / הכנסות segment, which docks into the 56px bar; then the groups by category under
+ * is still to pay and still to come in; the late charges as "לא הגיעו" cards (each leaves once it arrives or its
+ * alert is closed on its page); the הכול / הוצאות / הכנסות segment, which docks into the 56px bar; then the groups by category under
  * one-line sticky heads, 64px rows with a status mark each.
  */
 export function RecurringList({ project, subtitle, currency, outflow, inflow, late, groups, offlineSince, addLine }: RecurringListProps) {
@@ -201,7 +198,7 @@ export function RecurringList({ project, subtitle, currency, outflow, inflow, la
             <bdi dir="ltr" className="ui-recurring-sum-figure ui-recurring-income">{`+${money(inflow.toCome)}`}</bdi>
           </div>
         </section>
-        <AttentionCards rows={late.map((row) => lateCard(row, money))} storageKey="recurring" title="לא הגיעו" />
+        <AttentionCards rows={late.map((row) => lateCard(row, money))} title="לא הגיעו" />
         <div className="ui-recurring-filter">
           <span ref={markRef} className="ui-compact-mark" aria-hidden="true" />
           <DockSlot docked={docked}>{segment}</DockSlot>

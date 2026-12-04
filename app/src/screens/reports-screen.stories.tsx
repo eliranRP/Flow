@@ -439,19 +439,6 @@ export const Docked: Story = {
   },
 };
 
-/** The review card hidden on this device: its section folds to one line with הצגת הכול. */
-export const AttentionHidden: Story = {
-  name: "P&L · the review card hidden",
-  render: () => {
-    try {
-      window.localStorage.setItem("flow.attention.reports", JSON.stringify({ review: "review:2" }));
-    } catch {
-      // No storage: the card shows.
-    }
-    return <Pnl />;
-  },
-};
-
 /** Long content: eight projects, one with a long Latin name, at 320. */
 export const ByProjectLong320: Story = {
   name: "P&L · by project, long names at 320",

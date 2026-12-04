@@ -143,11 +143,10 @@ describe("the P&L", () => {
     expect(screen.getByRole("heading", { name: "לא נספר ברווח" })).toBeInTheDocument();
   });
 
-  it("shows what was left out of the report as a card that hides", () => {
+  it("shows what was left out of the report as a card with no ✕, which opens the review (FLOW-1419)", () => {
     renderPnl();
     expect(screen.getByRole("link", { name: /2 תנועות לא נכללו/ })).toHaveAttribute("href", "/review");
-    fireEvent.click(screen.getByRole("button", { name: "הסתרה: 2 תנועות לא נכללו · לבדיקה" }));
-    return waitFor(() => { expect(screen.queryByRole("link", { name: /2 תנועות לא נכללו/ })).toBeNull(); });
+    expect(screen.queryByRole("button", { name: /^הסתרה/ })).toBeNull();
   });
 
   it("picks the view in the URL", async () => {

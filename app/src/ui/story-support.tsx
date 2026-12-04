@@ -18,13 +18,6 @@ export const padded: Decorator = (Story) => (
   </div>
 );
 
-/** FLOW-1094: the app's toasts, for a component story drawn without the app's providers (the attention cards' "הוסתר"). */
-export const withToasts: Decorator = (Story) => (
-  <ToastProvider>
-    <Story />
-  </ToastProvider>
-);
-
 /**
  * Draws the story on a still sheet at the bottom of the frame: grab handle, head and body
  * padding, as in the app. `parameters.sheetTitle` names it.

@@ -31,19 +31,6 @@ export const HomeLoading: Story = {
   ),
 };
 
-/** The hidden attention rows a story starts with (flow.attention.home); every story sets its own, so none leaks into the next. */
-function useHiddenRows(hidden: Record<string, string> | null) {
-  useState(() => {
-    try {
-      if (hidden == null) window.localStorage.removeItem("flow.attention.home");
-      else window.localStorage.setItem("flow.attention.home", JSON.stringify(hidden));
-    } catch {
-      // Storage blocked: the story shows every row.
-    }
-    return null;
-  });
-}
-
 /**
  * FLOW-1036: the month's activity as Home reads it: the recurring schedule (recurring-sample.ts) and this month's
  * lines, in the sample's base currency (ILS). Invented names and figures.
@@ -76,7 +63,6 @@ function samplePastActivity(monthKey: string, over: Partial<HomeActivityData> = 
 // FLOW-321. The pending card on Home: a row to Review and a row to Unpaid, each only when it has items.
 function AttentionHome({ pending, unpaidCount, unpaidGross }: { pending: number; unpaidCount: number; unpaidGross: bigint }) {
   const currentKey = israelToday().slice(0, 7);
-  useHiddenRows(null);
   return (
     <StoryRoute entry="/" tabs>
       <CashHome
@@ -114,14 +100,13 @@ export const HomeAttentionSingular: Story = {
 
 /**
  * FLOW-364 / FLOW-1036: Home's band with the month and its figures, the attention cards and the month's activity.
- * Invented figures. `review` false leaves the review card out, so every card can be hidden.
+ * Invented figures. `review` false leaves the review card out.
  */
 function CashHomeStory({
   monthBack = 0,
   pastActivity,
   attention = true,
   review = true,
-  hidden = null,
   activity = sampleActivity(),
   filter = "all",
   initialDrawerOpen = false,
@@ -139,7 +124,6 @@ function CashHomeStory({
   pastActivity?: HomeActivityData;
   attention?: boolean;
   review?: boolean;
-  hidden?: Record<string, string> | null;
   activity?: HomeActivityData | null;
   filter?: ActivityFilter;
   initialDrawerOpen?: boolean;
@@ -156,7 +140,6 @@ function CashHomeStory({
 }) {
   const data = quiet ? sampleQuietCashMonths() : sampleCashMonths();
   const currentKey = israelToday().slice(0, 7);
-  useHiddenRows(hidden);
   return (
     <StoryRoute entry="/" tabs>
       <CashHome
@@ -195,7 +178,7 @@ function CashHomeStory({
 
 /**
  * The current month: the company on row 1, the change chips on נכנס and יצא, the forecast row, the cards to review
- * (the review card has no X), then the month's activity. A first-time owner: no קבועים tip (FLOW-1015). FLOW-1052:
+ * (no card has an X, FLOW-1419), then the month's activity. A first-time owner: no קבועים tip (FLOW-1015). FLOW-1052:
  * no "Example data" strip, so the band's edges compare with V3-Home's.
  */
 export const HomeCurrent: Story = { render: () => <CashHomeStory forecast={1_250_000n} example={false} /> };
@@ -243,28 +226,6 @@ export const HomeBandMenu393: Story = {
   },
 };
 
-/** FLOW-1036: two cards hidden on this device; the head says so and brings them back. */
-export const HomeAttentionSomeHidden: Story = {
-  name: "Home attention, some hidden",
-  render: () => <CashHomeStory hidden={{ transfers: "transfers:2", unpaid: "unpaid:3:460000" }} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("button", { name: "2 הוסתרו · הצגה" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("link", { name: /חשבוניות פתוחות/ })).toBeNull();
-  },
-};
-
-/** FLOW-1036: with no review waiting, every card can be hidden: one line remains, with הצגת הכול (FLOW-1102). */
-export const HomeAttentionAllHidden: Story = {
-  name: "Home attention, all hidden",
-  render: () => <CashHomeStory review={false} hidden={{ transfers: "transfers:2", unpaid: "unpaid:3:460000" }} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("אין מה לטפל · הכול נסקר")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "הצגת הכול" })).toBeInTheDocument();
-  },
-};
-
 /** FLOW-1097 (the owner's choice B): at 320 each card is a short title and a tag on one line, the full title its name. */
 export const HomeAttention320: Story = {
   name: "Home attention, one line at 320",
@@ -277,34 +238,16 @@ export const HomeAttention320: Story = {
   },
 };
 
-/** FLOW-1036: an X slides its card out and folds it; the head counts the hidden card. */
-export const HomeAttentionDismiss: Story = {
-  name: "Home attention, an X hides a card",
+/** FLOW-1419 (decision 0279): no card has a ✕ and nothing counts hidden cards; each leaves when its issue is handled. */
+export const HomeAttentionNoX: Story = {
+  name: "Home attention, no ✕",
   render: () => <CashHomeStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: /^הסתרה: 3 חשבוניות פתוחות · /u }));
-    await expect(await canvas.findByRole("button", { name: "1 הוסתרו · הצגה" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "1 הוסתרו · הצגה" }));
-    await expect(await canvas.findByRole("link", { name: /^3 חשבוניות פתוחות · /u })).toBeInTheDocument();
-  },
-};
-
-/**
- * FLOW-1094 (the owner, 2026-11-07): an X shows "הוסתר" with ביטול for 4s, above the tab bar. Its ביטול brings
- * back that card only (attention-cards.test.tsx); the head's "N הוסתרו · הצגה" stays as the way back after.
- */
-export const HomeAttentionHideToast: Story = {
-  name: "Home attention, הוסתר with ביטול",
-  render: () => <CashHomeStory />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: /^הסתרה: 3 חשבוניות פתוחות · /u }));
-    const toast = await canvas.findByText("הוסתר");
-    await expect(within(toast.closest(".ui-toast") ?? canvasElement).getByRole("button", { name: "ביטול" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("button", { name: "1 הוסתרו · הצגה" })).toBeInTheDocument();
-    // Held on screen for the shot: a pointer over the toast pauses its time.
-    await userEvent.hover(toast);
+    const region = await canvas.findByRole("region", { name: "דורש טיפול" });
+    await expect(within(region).getAllByRole("link").length).toBeGreaterThan(1);
+    await expect(within(region).queryByRole("button", { name: /^הסתרה/ })).toBeNull();
+    await expect(canvas.queryByText(/הוסתרו|הצגת הכול/)).toBeNull();
   },
 };
 
@@ -431,7 +374,6 @@ export const HomeScheduleFailed: Story = {
  */
 function NextMonthStory({ start = FUTURE_MONTH_KEY, drawer = false, phase = "ready", empty = false }: { start?: string; drawer?: boolean; phase?: HomeFuture["phase"]; empty?: boolean }) {
   const [monthKey, setMonthKey] = useState(start);
-  useHiddenRows(null);
   return (
     <StoryRoute entry="/" tabs>
       <CashHome

@@ -79,17 +79,24 @@ describe("loanRowHint", () => {
 describe("loansAttention", () => {
   const href = (id: string) => `/loans/${id}`;
 
-  it("lists a late payment first, then the loans waiting for a check, each keyed by what it counts", () => {
+  it("lists a late payment first, then the loans waiting for a check", () => {
     const rows = [
       row("n", "שטר הזית", { flaggedParts: 1 }),
       row("b", "גישור", { next: { dueDate: "2026-12-01", amountMinor: 131_200n }, lateOn: "2026-11-01" }),
       row("c", "סגורה", { flaggedParts: 3, status: "closed" }),
     ];
     const cards = loansAttention(rows, href);
-    expect(cards.map((card) => [card.id, card.title, card.to, card.dismissKey])).toEqual([
-      ["late:b", "גישור · תשלום באיחור", "/loans/b", "late:2026-11-01"],
-      ["check:n", "שטר הזית · תשלום אחד לבדיקה", "/loans/n", "check:1"],
+    expect(cards.map((card) => [card.id, card.title, card.to])).toEqual([
+      ["late:b", "גישור · תשלום באיחור", "/loans/b"],
+      ["check:n", "שטר הזית · תשלום אחד לבדיקה", "/loans/n"],
     ]);
+  });
+
+  it("drops a loan's cards once its payment is recorded and its payments are checked (FLOW-1419)", () => {
+    const before = [row("b", "גישור", { flaggedParts: 2, lateOn: "2026-11-01" })];
+    expect(loansAttention(before, href).map((card) => card.id)).toEqual(["late:b", "check:b"]);
+    expect(loansAttention([row("b", "גישור", { flaggedParts: 2 })], href).map((card) => card.id)).toEqual(["check:b"]);
+    expect(loansAttention([row("b", "גישור", { flaggedParts: 0 })], href)).toEqual([]);
   });
 
   it("has no card for a payment that is only due soon", () => {

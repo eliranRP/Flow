@@ -104,7 +104,6 @@ describe("Home's utility refunds row", () => {
     const row = utilityRefundsRow({ notRefunded: 4, totals: [{ currency: "USD", minor: 29_539n }] }, "/utility-refunds?preview=1");
     expect(row?.to).toBe("/utility-refunds?preview=1");
     expect(row?.tag).toBe("$295.39");
-    expect(row?.dismissKey).toBe("utility-refunds:4:USD29539");
     render(<p>{row?.title}</p>);
     expect(screen.getByText(/חשבונות לא הוחזרו/).textContent).toBe("4 חשבונות לא הוחזרו · $295.39");
     const one = utilityRefundsRow({ notRefunded: 1, totals: [{ currency: "USD", minor: 4_600n }] }, "/utility-refunds");

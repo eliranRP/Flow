@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { RecurringList, RecurringListEmpty } from "../ui/recurring-list";
 import { RECURRING_FIXTURE, RECURRING_MISSING_FIXTURE } from "../recurring-sample";
 import type { ScheduleRow } from "../recurring-schedule";
 import { RecurringSkeleton } from "../ui/screen-skeletons";
 import { StoryRoute } from "../ui/story-route";
-import { longHebrew, withToasts } from "../ui/story-support";
+import { longHebrew } from "../ui/story-support";
 import { RecurringScreen, recurringView } from "./recurring-screen";
 import { ForecastAddLine } from "./forecast-add-line";
 
@@ -20,14 +20,6 @@ const LONG: ScheduleRow[] = [
   ...RECURRING_FIXTURE.map((row) => ({ ...row, party_id: `${row.party_id}-2`, party_name: `${row.party_name} 2` })),
 ];
 
-function clearHidden() {
-  try {
-    window.localStorage.removeItem("flow.attention.recurring");
-  } catch {
-    // No storage: nothing to clear.
-  }
-}
-
 function Screen(props: Partial<Parameters<typeof RecurringScreen>[0]>) {
   return (
     <StoryRoute entry="/recurring">
@@ -39,7 +31,6 @@ function Screen(props: Partial<Parameters<typeof RecurringScreen>[0]>) {
 const meta = {
   title: "Screens/Recurring",
   parameters: { flowRouter: false },
-  beforeEach: clearHidden,
   render: () => <Screen />,
 } satisfies Meta;
 
@@ -52,7 +43,6 @@ export const Default: Story = {};
 /** FLOW-1011: הוספת קבוע, at the end of the list: a project, then its add page at כל חודש. */
 export const AddLine: Story = {
   parameters: { flowRouter: true },
-  decorators: [withToasts],
   render: () => <RecurringList {...recurringView(RECURRING_FIXTURE, "2026-10-11")} addLine={addLine} />,
 };
 
@@ -60,7 +50,6 @@ export const AddLine: Story = {
 /** FLOW-1081: Brightline Power taken out of October's forecast: "לא צפוי באוקטובר", off the late cards and עוד לשלם. */
 export const SkippedThisMonth: Story = {
   parameters: { flowRouter: true },
-  decorators: [withToasts],
   render: () => <RecurringList {...recurringView(RECURRING_FIXTURE, "2026-10-11", null, undefined, "", { skipped: new Set(["party:expense:power:USD"]), base: "USD", monthLabel: "אוקטובר" })} />,
 };
 
@@ -87,21 +76,13 @@ export const Scrolled: Story = {
   },
 };
 
-/** One late card hidden: the head offers "1 הוסתרו · הצגה". */
-export const LateSomeHidden: Story = {
+/** FLOW-1419 (decision 0279): the late cards have no ✕; each leaves once its charge arrives or its alert is closed on its page. */
+export const LateNoX: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const [first] = canvas.getAllByRole("button", { name: /^הסתרה: / });
-    await userEvent.click(first as HTMLElement);
-    await expect(await canvas.findByRole("button", { name: "1 הוסתרו · הצגה" })).toBeVisible();
-  },
-};
-
-/** Every late card hidden: one line, "אין מה לטפל · הכול נסקר", with הצגת הכול. */
-export const LateAllHidden: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    for (const button of canvas.getAllByRole("button", { name: /^הסתרה: / })) await userEvent.click(button);
-    await waitFor(() => expect(canvas.getByText(/אין מה לטפל/)).toBeVisible(), { timeout: 3000 });
+    const late = await canvas.findByRole("region", { name: "לא הגיעו" });
+    await expect(within(late).getAllByRole("link").length).toBeGreaterThan(0);
+    await expect(within(late).queryByRole("button")).toBeNull();
+    await expect(canvas.queryByText(/הוסתרו|אין מה לטפל/)).toBeNull();
   },
 };

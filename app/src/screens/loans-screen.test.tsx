@@ -114,7 +114,6 @@ describe("Loans tab", () => {
   });
 
   it("puts a loan that waits for a check in דורש טיפול", () => {
-    window.localStorage.removeItem("flow.attention.loans");
     renderAt(<LoansScreen sample={{ ...business, loans: twoLoans }} />);
     expect(screen.getByRole("link", { name: /הלוואת ציוד · תשלום אחד לבדיקה/ })).toHaveAttribute("href", "/loans/l2");
   });

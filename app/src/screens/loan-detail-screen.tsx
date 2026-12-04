@@ -407,14 +407,7 @@ function LoanDetailReady({
               />
             )}
             {flagged.length > 0 && !closed ? (
-              <LoanCheckCard
-                loanId={loan.id}
-                count={flagged.length}
-                editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`}
-                onChecked={(undo) => {
-                  toast.show({ message: "סומן כנבדק", ...LOAN_TOAST, action: "ביטול", onAction: undo });
-                }}
-              />
+              <LoanCheckCard count={flagged.length} editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`} />
             ) : null}
             <LoanPaidCard loan={loan} payments={payments} categories={categories} today={today} onOpenPart={holdWrites ? null : (item) => { setPart(item); open("part"); }} />
             <LoanRowsCard className="ui-loan-terms" rows={termRows} />

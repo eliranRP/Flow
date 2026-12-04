@@ -237,21 +237,50 @@ describe("the page", () => {
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
   });
 
-  it("asks for a missing ARV in a card that opens its sheet, and hides it on this device", async () => {
-    window.localStorage.removeItem("flow.attention.investment:p1");
+  it("asks for a missing ARV in a card with no ✕ that opens its sheet", async () => {
+    window.localStorage.removeItem("flow.not-relevant.project:p1");
     serve(payload({ arv_minor: null, forced_equity_minor: null }, { budget_agorot: 50_000_000 }), null, returnsOf({ forcedMinor: null }, { arvMinor: null }));
     renderPage();
     await ready();
     const cards = await screen.findByRole("region", { name: "חסר לחישוב" });
+    expect(within(cards).queryByRole("button")).toBeNull();
     const card = within(cards).getByRole("link", { name: /חסר ARV/ });
     expect(card).toHaveAttribute("href", "/projects/p1/investment?edit=arv");
     fireEvent.click(card);
     expect(await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" })).toBeInTheDocument();
     expect(band().querySelector(".ui-pinv-band-figure")).toHaveTextContent("חסר");
     expect(screen.queryByText("₪0")).not.toBeInTheDocument();
-    fireEvent.click(within(cards).getByRole("button", { name: /^הסתרה: חסר ARV/ }));
-    await waitFor(() => { expect(window.localStorage.getItem("flow.attention.investment:p1")).toContain("missing-arv"); });
-    window.localStorage.removeItem("flow.attention.investment:p1");
+  });
+
+  it("marks the ARV לא רלוונטי from its sheet: the card leaves for good, and ביטול brings it back (FLOW-1419)", async () => {
+    window.localStorage.removeItem("flow.not-relevant.project:p1");
+    serve(payload({ arv_minor: null, forced_equity_minor: null }, { budget_agorot: 50_000_000 }), null, returnsOf({ forcedMinor: null }, { arvMinor: null }));
+    const first = renderPage({ entry: "/projects/p1/investment?edit=arv" });
+    await ready();
+    const sheet = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
+    const quiet = within(sheet).getByRole("button", { name: "לא רלוונטי" });
+    expect(quiet).toHaveClass("ui-btn-link", "ui-btn-quiet");
+    fireEvent.click(quiet);
+    await waitFor(() => { expect(screen.queryByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" })).toBeNull(); });
+    expect(rpc.calls.filter((call) => call.name === "set_project_investment")).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("flow.not-relevant.project:p1") ?? "[]")).toEqual(["arv"]);
+    // The toast's ביטול takes the mark back.
+    expect(await screen.findByText("סומן כלא רלוונטי")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "ביטול" }));
+    expect(await screen.findByRole("link", { name: /חסר ARV/ })).toBeInTheDocument();
+    expect(window.localStorage.getItem("flow.not-relevant.project:p1")).toBeNull();
+    first.unmount();
+    // Marked on an earlier visit: no card; its sheet's quiet row reads as the state, and its ביטול brings the card back.
+    window.localStorage.setItem("flow.not-relevant.project:p1", JSON.stringify(["arv"]));
+    renderPage({ entry: "/projects/p1/investment?edit=arv" });
+    await ready();
+    expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
+    const again = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
+    expect(within(again).getByText("ARV · לא רלוונטי")).toBeInTheDocument();
+    fireEvent.click(within(again).getByRole("button", { name: "ביטול" }));
+    expect(within(again).getByRole("button", { name: "לא רלוונטי" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("flow.not-relevant.project:p1")).toBeNull();
   });
 
   it("says another currency blocks the equity and lists the loan apart", async () => {
@@ -366,13 +395,13 @@ describe("the kind and the attention cards", () => {
     expect(investmentKind({ overhead: false, budget: false, arv: false, value: false, rent: false })).toBe("rent");
   });
 
-  it("asks a rental for each missing input, keyed by what it counts", () => {
+  it("asks a rental for each missing input, each opening its sheet", () => {
     const missing: PropertyReturns = { ...r, missing: ["value_history", "land", "tax_bracket"], inputs: { ...r.inputs, valueDate: "2026-10-01", landSuggestion: null } };
     const rows = investmentAttentionRows("rent", missing, "/projects/p1/investment", "", false);
-    expect(rows.map((row) => [row.id, row.dismissKey, row.to])).toEqual([
-      ["missing-value", "history:2026-10-01", "/projects/p1/investment?edit=value"],
-      ["missing-land", "land", "/projects/p1/investment?edit=land"],
-      ["missing-tax_bracket", "tax_bracket", "/projects/p1/investment?edit=tax_bracket"],
+    expect(rows.map((row) => [row.id, row.to])).toEqual([
+      ["missing-value", "/projects/p1/investment?edit=value"],
+      ["missing-land", "/projects/p1/investment?edit=land"],
+      ["missing-tax_bracket", "/projects/p1/investment?edit=tax_bracket"],
     ]);
     // A land the books suggest is taken on the figures; a viewer adds nothing.
     expect(investmentAttentionRows("rent", { ...missing, inputs: { ...missing.inputs, landSuggestion: { accountId: "a", name: "Land", minor: 1n } } }, "/b", "", false).map((row) => row.id)).not.toContain("missing-land");
@@ -382,6 +411,20 @@ describe("the kind and the attention cards", () => {
   it("asks a renovation for its ARV and its purchase only", () => {
     const rows = investmentAttentionRows("flip", { ...r, missing: ["tax_bracket"], inputs: { ...r.inputs, arvMinor: null, purchaseMinor: null } }, "/b", "?preview=on", false);
     expect(rows.map((row) => row.to)).toEqual(["/b?preview=on&edit=arv", "/b?preview=on&edit=purchase"]);
+  });
+
+  it("leaves a card once its input is set (FLOW-1419)", () => {
+    const flip = (arvMinor: bigint | null, purchaseMinor: bigint | null) => investmentAttentionRows("flip", { ...r, inputs: { ...r.inputs, arvMinor, purchaseMinor } }, "/b", "", false).map((row) => row.id);
+    expect(flip(null, null)).toEqual(["missing-arv", "missing-purchase"]);
+    expect(flip(null, 100n)).toEqual(["missing-arv"]);
+    expect(investmentAttentionRows("rent", { ...r, missing: [] }, "/b", "", false)).toEqual([]);
+  });
+
+  it("drops both ARV cards for a renovation whose ARV is לא רלוונטי, and keeps the purchase card (FLOW-1419)", () => {
+    const off = new Set(["arv"]);
+    expect(investmentAttentionRows("flip", { ...r, inputs: { ...r.inputs, arvMinor: null, purchaseMinor: null } }, "/b", "", false, off).map((row) => row.id)).toEqual(["missing-purchase"]);
+    expect(investmentAttentionRows("flip", { ...r, inputs: { ...r.inputs, arvMinor: 100n, purchaseMinor: 50n } }, "/b", "", false, off)).toEqual([]);
+    expect(investmentAttentionRows("flip", { ...r, inputs: { ...r.inputs, arvMinor: 100n, purchaseMinor: 50n } }, "/b", "", false).map((row) => row.id)).toEqual(["arv-estimate"]);
   });
 
   it("adds a rental's four sources up to the year's total, then divides it by the money in", () => {

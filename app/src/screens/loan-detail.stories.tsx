@@ -48,21 +48,14 @@ export const InterestOnlyRates: Story = {
     await expect(kind.scrollWidth - kind.clientWidth).toBeLessThanOrEqual(1);
   },
 };
-/** FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with הפרטים נכונים / עריכה. */
+/** FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with עריכה; FLOW-1419: nothing hides it. */
 export const NoteWaitingCheck: Story = {
   name: "Note waiting for a check",
   ...loan("loan-note"),
-  beforeEach: () => {
-    try {
-      window.localStorage.removeItem("flow.attention.loan:loan-note");
-    } catch {
-      // No storage: nothing to clear.
-    }
-  },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "ממתין לבדיקה" });
-    await expect(within(card).getByRole("button", { name: "הפרטים נכונים" })).toBeVisible();
     await expect(within(card).getByRole("link", { name: "עריכה" })).toBeVisible();
+    await expect(within(card).queryByRole("button")).toBeNull();
   },
 };
 export const Demand: Story = { name: "Demand", ...loan("loan-partner") };

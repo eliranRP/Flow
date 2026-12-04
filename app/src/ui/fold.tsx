@@ -6,7 +6,7 @@ import { reducedMotion } from "./period-swipe";
 export const FOLD_MS = 240;
 
 /**
- * FLOW-1141: the rows folding away, shared by the attention row-cards and the utility refunds list. `fold(id)`
+ * FLOW-1141: the rows folding away in the utility refunds list. `fold(id)`
  * marks a row leaving and resolves true once its fold ends (at once under reduced motion); `then` runs at that
  * moment, in the same task. `cancel(id)` stops it (ביטול mid-fold), and its fold resolves false. Unmounting stops
  * every fold.
