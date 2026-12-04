@@ -1,0 +1,1 @@
+Daily perf report for 2026-12-04: every screen measured on f0a1dfe, the diff since 9fe6796 reviewed (FLOW-1401 and FLOW-1402 filed; FLOW-1399 and FLOW-1400 built), FLOW-1379 and FLOW-1392 to FLOW-1395 marked done, and the cron history table rewritten with the owner's go, which shrank the database from about 161 MB to 65 MB.
