@@ -1,0 +1,1 @@
+- Backlog: the Clean & Lean findings FLOW-1406 to FLOW-1418 are done (#1385 to #1390); the clean-and-lean rules no longer call `--motion-bar-grow` the longest motion token.
