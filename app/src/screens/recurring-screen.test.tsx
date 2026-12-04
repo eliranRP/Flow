@@ -87,10 +87,9 @@ describe("recurringView (rule-25 fixture)", () => {
 
 describe("recurringView with the late bills (FLOW-447b)", () => {
 
-  it("a late charge with a bill in missing_bills is active: keyed, with its suggestion", () => {
+  it("a late charge with a bill in missing_bills is active, with its suggestion", () => {
     const view = recurringView(FIXTURE, "2026-10-11", null, alertState(FIXTURE, MISSING));
     const power = view.late.find((item) => item.id === "power");
-    expect(power?.alertKey).toBe("expense:power:USD:2026-10");
     expect(power?.suggestion).toEqual({ name: "Brightline Energy Svcs", partyId: "power-alt", minor: 19100n, date: "08/10" });
     expect(power?.href).toBe("/recurring/expense/power");
     expect(view.late.find((item) => item.id === "rent-elm")?.suggestion).toBeNull();
@@ -109,12 +108,9 @@ describe("recurringView with the late bills (FLOW-447b)", () => {
     expect(view.outflow.total).toBe(125300n);
   });
 
-  it("with no missing_bills data (a failed read) every late charge stays active, with no key to ignore it by", () => {
+  it("with no missing_bills data (a failed read) every late charge stays active", () => {
     const view = recurringView(FIXTURE, "2026-10-11", null, alertState(FIXTURE, undefined));
-    expect(view.late.map((item) => [item.id, item.alertKey])).toEqual([
-      ["power", null],
-      ["rent-elm", null],
-    ]);
+    expect(view.late.map((item) => item.id)).toEqual(["power", "rent-elm"]);
   });
 });
 
@@ -161,7 +157,7 @@ describe("recurringView: a split party in one project's view (decision 0185)", (
   it("keeps the late alert of the project's own charge, linked to it", () => {
     const view = recurringView(rows, "2026-10-11", "p-birch-lane", alertState(rows, bills));
     const late = view.late.find((item) => item.name === "Brightline Power");
-    expect(late?.alertKey).toBe("expense:power:USD:2026-10:p-birch-lane");
+    expect(late?.suggestion).not.toBeUndefined();
     expect(late?.href).toBe("/recurring/expense/power?project=p-birch-lane");
   });
 });

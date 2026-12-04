@@ -35,7 +35,6 @@ describe("a late row names its one item (FLOW-1246)", () => {
     expect(titleText(named[0]?.title)).toBe("החשבון של מים טובים לא הגיע");
     expect(named[0]?.short).toBe("לא הגיעו");
     expect(named[0]?.tag).toBe("חשבון אחד");
-    expect(named[0]?.dismissKey).toBe("missing:1");
     // A named title is one line at 393 for a typical name; a long one may take a second line, never cut its verb.
     expect(named[0]?.wrapTitle).toBe(true);
     // The name sits in its own ellipsizing box, so a long one is cut with "…" and the verb after it still shows.
@@ -61,9 +60,6 @@ describe("a named late row opens its own charge (FLOW-1247)", () => {
     expect(bill[0]?.to).toBe("/recurring/expense/s-water?preview=1");
     const income = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, missingIncome: 1, missingIncomeName: "שוכר לדוגמה", missingIncomeTarget: rent, search: "" });
     expect(income[0]?.to).toBe("/recurring/income/c-rent?project=p-flat");
-    // FLOW-1255: the hide key carries the item (party and project), so a hide on A's row does not hide B's.
-    expect(income[0]?.dismissKey).toBe("missing-income:1:c-rent:p-flat");
-    expect(bill[0]?.dismissKey).toBe("missing:1:s-water:none");
   });
 
   it("keeps the late section's list for two or more, or a named row with no party", () => {

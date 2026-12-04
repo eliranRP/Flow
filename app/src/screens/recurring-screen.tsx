@@ -134,7 +134,7 @@ export function recurringView(allRows: readonly ScheduleRow[], today: string, pr
       ...(skipped ? { skipped } : {}),
       status: skipped ? `לא צפוי ב${skip?.monthLabel ?? ""}` : statusWords(row, hint.hint, late),
       ...hint,
-      ...(alert == null ? {} : { alertKey: alert.alertKey, suggestion: alert.suggestion == null ? null : suggestionRow(alert.suggestion) }),
+      ...(alert == null ? {} : { suggestion: alert.suggestion == null ? null : suggestionRow(alert.suggestion) }),
       href: chargeHref(row.direction, row.party_id, search, isSplitParty(allRows, row) ? row.project_id : null),
     };
   };

@@ -6,7 +6,6 @@ import { devProjectsCash } from "../dev/projects-sample";
 import { shiftMonthKey } from "../period";
 import { exampleOnBand } from "../ui/screen-stories-support";
 import { StoryRoute } from "../ui/story-route";
-import { restoreAll } from "../ui/attention-dismiss";
 import { projectLinesSample, projectScheduleSample } from "./project-lines-sample";
 import { ProjectDetailScreen } from "./flow-screens";
 import { ProjectCashOverview } from "./project-cash-screens";
@@ -116,20 +115,20 @@ export const ProjectCashFinishConfirm: Story = {
   },
 };
 
-/** The attention cards on the page, one hidden and then all hidden. */
-export const ProjectCashAttentionHidden: Story = {
-  name: "Project, attention cards, hidden",
+/** FLOW-1419 (decision 0279): the page's attention cards have no ✕; the budget card leaves once the budget is raised. */
+export const ProjectCashAttention: Story = {
+  name: "Project, attention cards, no ✕",
   render: () => (
     <StoryRoute entry="/projects/p-c" tabs>
       <ProjectDetailScreen example={exampleOnBand} sample={{ ...project, pending_count: 0, budget_agorot: 7_500_000n, direct_agorot: -6_200_000n }} sampleCash={cash} sampleInvestment={investment} sampleMenuRow={flipRow} sampleSchedule={schedule} sampleLines={lines} sectionTo={sectionTo} />
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
-    restoreAll(`project:${project.id}`);
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getAllByRole("button", { name: /^הסתרה: / })[0] as HTMLElement);
-    await expect(await canvas.findByText(/אין מה לטפל/u)).toBeInTheDocument();
-    restoreAll(`project:${project.id}`);
+    const region = await canvas.findByRole("region", { name: "דורש טיפול" });
+    await expect(within(region).getByRole("link", { name: /מהתקציב|עבר את התקציב/ })).toBeInTheDocument();
+    await expect(within(region).queryByRole("button")).toBeNull();
+    await expect(canvas.queryByText(/הוסתרו|אין מה לטפל/)).toBeNull();
   },
 };
 

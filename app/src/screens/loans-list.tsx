@@ -66,7 +66,7 @@ function loanRowHintParts(row: LoanListRow, withKind: boolean): Array<{ text: st
  * FLOW-1046, FLOW-1258: the list's דורש טיפול cards. A loan with a late payment first (the more urgent), then a loan
  * whose payments wait for a check (the loan Jev filled from the bank, or a payment it split). Late: a scheduled date past its grace with no
  * payment recorded for it (latePayment). A payment merely due soon is not a card; the band shows the next one.
- * Each is keyed by what it counts, so a hidden card comes back when the count or the late date changes.
+ * A card leaves once the payment is recorded, or each payment that waits is checked and saved (decision 0279).
  */
 export function loansAttention(rows: readonly LoanListRow[], loanHref: (id: string) => string): BannerRow[] {
   const open = groupLoans(rows).open;
@@ -79,7 +79,6 @@ export function loansAttention(rows: readonly LoanListRow[], loanHref: (id: stri
     short: "לבדיקה",
     tag: countTag(row.flaggedParts, "תשלום אחד", "תשלומים"),
     icon: <AlertIcon size={20} />,
-    dismissKey: `check:${String(row.flaggedParts)}`,
   }));
   const late: BannerRow[] = open.flatMap((row) => row.lateOn == null ? [] : [{
     id: `late:${row.id}`,
@@ -90,7 +89,6 @@ export function loansAttention(rows: readonly LoanListRow[], loanHref: (id: stri
     short: row.name,
     tag: "באיחור",
     icon: <AlertIcon size={20} />,
-    dismissKey: `late:${row.lateOn}`,
   }]);
   return [...late, ...checks];
 }
@@ -281,7 +279,7 @@ export function LoansList({ ctx, closedOpen = false }: { ctx: LoansHostCtx; clos
         ) : (
           <>
             {ctx.offlineSince == null ? null : <BandOfflineLine since={ctx.offlineSince} onPage />}
-            <AttentionCards rows={loansAttention(ctx.rows, ctx.loanHref)} storageKey="loans" />
+            <AttentionCards rows={loansAttention(ctx.rows, ctx.loanHref)} />
             {hasRows ? (
               <>
                 <span ref={markRef} className="ui-compact-mark" aria-hidden="true" />

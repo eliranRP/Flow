@@ -302,39 +302,41 @@ const MISSING_SHORT: Record<EditField, [short: string, tag: string]> = {
 };
 
 /**
- * FLOW-1047: "חסר לחישוב" as attention cards, each opening its input's sheet (`?edit=`), each hidden on
- * this device until what it counts changes. A viewer adds nothing, so has none.
+ * FLOW-1047: "חסר לחישוב" as attention cards, each opening its input's sheet (`?edit=`). FLOW-1419 (decision 0279): a
+ * card leaves once its input is set; the ARV, which has no fix when the owner does not want one, also leaves once its
+ * sheet marks it לא רלוונטי (`notRelevant`). A viewer adds nothing, so has none.
  */
-export function investmentAttentionRows(kind: InvestmentKind, r: PropertyReturns, base: string, search: string, readOnly: boolean): BannerRow[] {
+export function investmentAttentionRows(kind: InvestmentKind, r: PropertyReturns, base: string, search: string, readOnly: boolean, notRelevant: ReadonlySet<string> = new Set()): BannerRow[] {
   if (readOnly) return [];
   const icon = <span className="ui-pinv-attn-dot" aria-hidden="true" />;
-  const row = (field: EditField, dismissKey: string, title = MISSING_TITLES[field], [short, tag] = MISSING_SHORT[field]): BannerRow => ({
+  const row = (field: EditField, title = MISSING_TITLES[field], [short, tag] = MISSING_SHORT[field]): BannerRow => ({
     id: `missing-${field}`,
     to: `${base}${withParam(search, "edit", field)}`,
     title,
     short,
     tag,
     icon,
-    dismissKey,
   });
   const rows: BannerRow[] = [];
   if (kind === "flip") {
     // Board V3-Investment: a typed ARV is the owner's estimate, and the profit rests on it, so the card asks to check it.
-    if (r.inputs.arvMinor == null) rows.push(row("arv", "arv"));
-    else rows.push({ ...row("arv", `estimate:${String(r.inputs.arvMinor)}`, "ARV מבוסס על הערכה שלכם", ["ARV", "הערכה"]), id: "arv-estimate" });
-    if (r.inputs.purchaseMinor == null) rows.push(row("purchase", "purchase", "חסר מחיר רכישה לחישוב הרווח"));
+    if (notRelevant.has("arv")) {
+      // The owner said the ARV does not apply here: neither ARV card.
+    } else if (r.inputs.arvMinor == null) rows.push(row("arv"));
+    else rows.push({ ...row("arv", "ARV מבוסס על הערכה שלכם", ["ARV", "הערכה"]), id: "arv-estimate" });
+    if (r.inputs.purchaseMinor == null) rows.push(row("purchase", "חסר מחיר רכישה לחישוב הרווח"));
     return rows;
   }
   for (const input of r.missing) {
     if (input === "value_history") {
       // One value alone: appreciation needs a second one, so the card asks to update it.
       const date = r.inputs.valueDate;
-      rows.push(row("value", `history:${date ?? ""}`, date == null ? "עדכון שווי נוסף לעליית ערך" : `שווי עודכן ב־${formatDisplay(date)} · עדכון נוסף לעליית ערך`, ["עדכון שווי", date == null ? "חסר" : formatDisplay(date)]));
+      rows.push(row("value", date == null ? "עדכון שווי נוסף לעליית ערך" : `שווי עודכן ב־${formatDisplay(date)} · עדכון נוסף לעליית ערך`, ["עדכון שווי", date == null ? "חסר" : formatDisplay(date)]));
     } else if (input === "land") {
       // FLOW-470: a land the books suggest is taken with its השתמש on the property's figures.
-      if (r.inputs.landSuggestion == null) rows.push(row("land", "land"));
+      if (r.inputs.landSuggestion == null) rows.push(row("land"));
     } else {
-      rows.push(row(input, input));
+      rows.push(row(input));
     }
   }
   return rows;

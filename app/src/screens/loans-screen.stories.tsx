@@ -66,20 +66,11 @@ function Tab({ data, closedOpen = false, viewer = false, offline = false }: { da
   );
 }
 
-function clearHidden() {
-  try {
-    window.localStorage.removeItem("flow.attention.loans");
-  } catch {
-    // No storage: nothing to clear.
-  }
-}
-
 const meta = {
   title: "Screens/Loans",
   parameters: { flowRouter: false },
   component: Tab,
   args: { data: "pages" },
-  beforeEach: clearHidden,
 } satisfies Meta<typeof Tab>;
 
 export default meta;
@@ -190,26 +181,16 @@ export const Attention393: Story = {
   },
 };
 
-/** One card hidden: the head offers "1 הוסתרו · הצגה". */
-export const AttentionSomeHidden: Story = {
-  name: "Loans, attention, one hidden",
+/** FLOW-1419 (decision 0279): the cards have no ✕; a loan's leaves once its payment is recorded or its payments are checked. */
+export const AttentionNoX: Story = {
+  name: "Loans, attention, no ✕",
   args: { data: "pages" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const [first] = canvas.getAllByRole("button", { name: /^הסתרה: / });
-    await userEvent.click(first as HTMLElement);
-    await expect(await canvas.findByRole("button", { name: "1 הוסתרו · הצגה" })).toBeVisible();
-  },
-};
-
-/** Every card hidden: one line, "אין מה לטפל · הכול נסקר". */
-export const AttentionAllHidden: Story = {
-  name: "Loans, attention, all hidden",
-  args: { data: "pages" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    for (const button of canvas.getAllByRole("button", { name: /^הסתרה: / })) await userEvent.click(button);
-    await waitFor(() => expect(canvas.getByText(/אין מה לטפל/)).toBeVisible(), { timeout: 3000 });
+    const region = await canvas.findByRole("region", { name: "דורש טיפול" });
+    await expect(within(region).getAllByRole("link").length).toBeGreaterThan(0);
+    await expect(within(region).queryByRole("button")).toBeNull();
+    await expect(canvas.queryByText(/הוסתרו|אין מה לטפל/)).toBeNull();
   },
 };
 

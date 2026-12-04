@@ -1,12 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { cashMonthKey } from "../cash";
 import { sampleCashMonths } from "../dev/cash-sample";
 import { renderWithProviders } from "../test-render";
 import type { ChargeChangeView } from "../forecast";
 import type { HomeActivityData } from "./home-activity";
-import { AttentionCards } from "../ui/attention-cards";
-import type { BannerRow } from "../ui/banner";
 import { attentionRows, CashHome } from "./HomeScreen";
 
 const ACTIVITY: HomeActivityData = { schedule: [], scheduleFailed: false, lines: [], linesFailed: false, onRetry: () => undefined };
@@ -57,10 +55,6 @@ function renderHome({
 const reviewLink = () => screen.queryByRole("link", { name: /לאישור/ });
 const unpaidLink = () => screen.queryByRole("link", { name: /חשבוני(ת|ות) פתוח/ });
 
-beforeEach(() => {
-  window.localStorage.clear();
-});
-
 describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
   it("shows no section when nothing waits and nothing is unpaid", () => {
     renderHome({ review: 0, unpaid: 0 });
@@ -69,15 +63,14 @@ describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
     expect(document.querySelector(".ui-attn")).toBeNull();
   });
 
-  it("puts the review card first, with no X, then the unpaid card with its X", () => {
+  it("puts the review card first, then the unpaid card, neither with an X", () => {
     renderHome({ review: 7, unpaid: 3, gross: 2_340_000n });
     const review = screen.getByRole("link", { name: "7 פריטים ממתינים לאישור" });
     const unpaid = screen.getByRole("link", { name: /^3 חשבוניות פתוחות · /u });
     expect(review).toHaveAttribute("href", "/review");
     expect(unpaid).toHaveAttribute("href", "/unpaid");
     expect(review.compareDocumentPosition(unpaid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /הסתרה: .*לאישור/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /^הסתרה: 3 חשבוניות פתוחות · /u })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /הסתרה/ })).toBeNull();
   });
 
   it("comes before the month's activity", () => {
@@ -87,40 +80,26 @@ describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
     expect((cards as Element).compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("keeps a hidden card hidden until what it counts changes", async () => {
-    const { unmount } = renderHome({ review: 0, unpaid: 3, gross: 2_340_000n });
-    fireEvent.click(screen.getByRole("button", { name: /^הסתרה: 3 חשבוניות פתוחות · /u }));
-    await waitFor(() => {
-      expect(unpaidLink()).toBeNull();
-    });
-    expect(screen.getByText("אין מה לטפל · הכול נסקר")).toBeInTheDocument();
-    expect(JSON.parse(window.localStorage.getItem("flow.attention.home") ?? "{}")).toEqual({ unpaid: "unpaid:3:2340000" });
+  it("has no ✕ and no hidden-count line: a card leaves only when what it counts is handled (FLOW-1419)", () => {
+    const { unmount } = renderHome({ review: 2, unpaid: 3, gross: 2_340_000n });
+    expect(screen.queryByRole("button", { name: /^הסתרה/ })).toBeNull();
+    expect(screen.queryByText(/הוסתרו/)).toBeNull();
     unmount();
-    // The same count and total: still hidden on this device.
-    const again = renderHome({ review: 0, unpaid: 3, gross: 2_340_000n });
+    // The invoices were collected and the review approved: both cards leave, and so does the section.
+    renderHome({ review: 0, unpaid: 0 });
     expect(unpaidLink()).toBeNull();
-    again.unmount();
-    // Another invoice opened: the card shows again.
-    renderHome({ review: 0, unpaid: 4, gross: 2_840_000n });
-    expect(unpaidLink()).toBeInTheDocument();
+    expect(reviewLink()).toBeNull();
+    expect(document.querySelector(".ui-attn")).toBeNull();
+    expect(screen.queryByText("אין מה לטפל · הכול נסקר")).toBeNull();
   });
 
-  it("brings hidden cards back from the section's head", async () => {
-    renderHome({ review: 2, unpaid: 3, gross: 2_340_000n });
-    fireEvent.click(screen.getByRole("button", { name: /^הסתרה: 3 חשבוניות פתוחות · /u }));
-    const restore = await screen.findByRole("button", { name: "1 הוסתרו · הצגה" });
-    fireEvent.click(restore);
-    expect(unpaidLink()).toBeInTheDocument();
-  });
-
-  it("keys a changed charge by its id and its amount", () => {
+  it("draws one changed charge as its own card, and two or more as one", () => {
     const change: ChargeChangeView = { id: "t1", title: "חשמל עלה", down: false, now: "$250", usual: "$180", href: "/transactions/t1" };
     const [row] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [change], search: "" });
-    expect(row?.dismissKey).toBe("change:t1:$250");
-    const [both] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [change, { ...change, id: "t2" }], search: "" });
-    expect(both?.dismissKey).toBe("changes:2:t1+t2");
-    const [review] = attentionRows({ pending: 3, unpaidCount: 0, unpaidGross: 0n, search: "" });
-    expect(review?.dismissKey).toBeUndefined();
+    expect([row?.id, row?.to]).toEqual(["change:t1", "/transactions/t1"]);
+    const both = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [change, { ...change, id: "t2" }], search: "" });
+    expect(both.map((card) => [card.id, card.to])).toEqual([["changes", "/recurring/changes"]]);
+    expect(attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], search: "" })).toEqual([]);
   });
 
   it("keeps the preview search on both cards", () => {
@@ -148,37 +127,5 @@ describe("Home's sync strip (board States, syncing)", () => {
   it("draws no strip when nothing syncs", () => {
     renderHome({ review: 0, unpaid: 0 });
     expect(document.querySelector(".ui-sync")).toBeNull();
-  });
-});
-
-// FLOW-1255: a hide applies to the item the person hid, not to whichever late item is next.
-describe("a hidden named late row (FLOW-1255)", () => {
-  const late = (name: string, partyId: string, projectId: string | null = null) =>
-    attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, missingCount: 1, missingName: name, missingTarget: { partyId, projectId }, search: "" });
-  const renderRows = (rows: BannerRow[]) => renderWithProviders(<AttentionCards rows={rows} storageKey="home" />);
-
-  it("keys a named row by its party and project, and a count row by its count", () => {
-    expect(late("A", "s-a")[0]?.dismissKey).toBe("missing:1:s-a:none");
-    expect(late("A", "s-a", "p1")[0]?.dismissKey).toBe("missing:1:s-a:p1");
-    const two = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, missingCount: 2, missingName: "A", missingTarget: { partyId: "s-a", projectId: null }, search: "" });
-    expect(two[0]?.dismissKey).toBe("missing:2");
-  });
-
-  it("keeps A's row hidden, and shows a new single late item B", () => {
-    const first = renderRows(late("A", "s-a"));
-    fireEvent.click(screen.getByRole("button", { name: /^הסתרה: / }));
-    expect(JSON.parse(window.localStorage.getItem("flow.attention.home") ?? "{}")).toEqual({ missing: "missing:1:s-a:none" });
-    first.unmount();
-    const again = renderRows(late("A", "s-a"));
-    expect(screen.queryByRole("link", { name: /החשבון של A/ })).toBeNull();
-    again.unmount();
-    renderRows(late("B", "s-b"));
-    expect(screen.getByRole("link", { name: /החשבון של B/ })).toBeInTheDocument();
-  });
-
-  it("is not hidden by the old missing:1 key: a row hidden before this change shows once more", () => {
-    window.localStorage.setItem("flow.attention.home", JSON.stringify({ missing: "missing:1" }));
-    renderRows(late("A", "s-a"));
-    expect(screen.getByRole("link", { name: /החשבון של A/ })).toBeInTheDocument();
   });
 });

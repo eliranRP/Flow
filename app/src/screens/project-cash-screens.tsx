@@ -325,7 +325,7 @@ export function ProjectCashOverview({
         docked={docked}
       />
       <div className="ui-project-stack">
-        <AttentionCards rows={attention} storageKey={`project:${project.id}`} />
+        <AttentionCards rows={attention} />
         {kindCard}
         {fresh ? <ProjectEmptyCard /> : <ProjectLinks links={links} />}
       </div>

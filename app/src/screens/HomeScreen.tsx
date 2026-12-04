@@ -601,12 +601,12 @@ export function CashHome({
         </div>
       ) : null}
       {/* Design lead: Home shows money that needs a hand whatever its main figure; no rows, no section.
-          FLOW-958: it comes right after the band, so the review card is above the fold. FLOW-1036: row-cards,
-          each but the review hidden on this device until what it counts changes. */}
+          FLOW-958: it comes right after the band, so the review card is above the fold. FLOW-1036: row-cards;
+          FLOW-1419: each leaves once its issue is handled (decision 0279). */}
       <div className="m-page-enter" style={pageEnterStyle(1)}>
         {state !== "current" || attention.length === 0 ? null : (
           <div className="ui-page-pad ui-home-attn">
-            <AttentionCards rows={attention} storageKey="home" />
+            <AttentionCards rows={attention} />
           </div>
         )}
       </div>

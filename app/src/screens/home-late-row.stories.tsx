@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
 import { expect, within } from "storybook/test";
 import { attentionRows, CashHome } from "./HomeScreen";
 import { sampleCashMonths, sampleCashToDay } from "../dev/cash-sample";
@@ -24,15 +23,6 @@ type Story = StoryObj<typeof meta>;
 /** Home with one late bill and one late income, each named by its party; the band counts the two. Invented names and figures. */
 function LateNamedHome({ expense, income }: { expense: string; income: string }) {
   const currentKey = israelToday().slice(0, 7);
-  // Storage blocked or empty: the story shows every row. Clears hidden rows a story before it may have set.
-  useState(() => {
-    try {
-      window.localStorage.removeItem("flow.attention.home");
-    } catch {
-      // Storage blocked: nothing to clear.
-    }
-    return null;
-  });
   const activity: HomeActivityData = {
     schedule: RECURRING_FIXTURE.map((row) => ({ ...row, currency: "ILS" })),
     scheduleFailed: false,
@@ -107,8 +97,7 @@ export const HomeLateNamedLong: Story = {
       const item = link.closest("li");
       if (item == null) throw new Error("a named row has no list item");
       const card = part(item, ".ui-attn-card"), text = part(item, ".ui-attn-text"), name = part(item, ".ui-attn-name");
-      // A finite cap (so dismissing folds to 0) that the card fits; two lines at most, uncut; the name ends in "…" in its own box.
-      await expect(getComputedStyle(item).maxBlockSize).toMatch(/^\d+(\.\d+)?px$/);
+      // The card fits its item; two lines at most, uncut; the name ends in "…" in its own box.
       await expect(card.offsetHeight + parseFloat(getComputedStyle(card).marginBlockEnd)).toBeLessThanOrEqual(item.clientHeight);
       await expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(getComputedStyle(text).lineHeight) * 2 + 1);
       await expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight + 1);

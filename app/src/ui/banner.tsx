@@ -65,11 +65,6 @@ export type BannerRow = {
   icon?: ReactNode;
   /** FLOW-958: a box that draws this row as its filled button reads this label; a list ignores it. */
   button?: { label: string; hint: string };
-  /**
-   * FLOW-1043: what the row counts, e.g. "changes:4" or "unpaid:3:2130000". AttentionCards hides the row while
-   * the key it was hidden at is unchanged. A row without one cannot be hidden.
-   */
-  dismissKey?: string;
 };
 
 type NoticeProps = {

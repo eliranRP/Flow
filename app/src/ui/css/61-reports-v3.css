@@ -156,7 +156,7 @@
 }
 
 /* The board's profit and loss draws the review card with no heading over it (V3-Report): the heading stays for
-   screen readers only, and its row takes no height until the "N הוסתרו" button needs it. */
+   screen readers only, and its row takes no height. */
 .ui-rep-page .ui-attn-head {
   min-block-size: 0;
   padding-block-end: 0;

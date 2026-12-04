@@ -46,7 +46,7 @@ import { useRecurringScheduleQuery, type ScheduleRow } from "../recurring-schedu
 import { InvestmentSummary } from "../ui/investment-card";
 import { ProjectFormSheet } from "./project-form-sheet";
 import { ProjectMenu } from "./project-menu";
-import { hideRow, isRowHidden, readHidden } from "../ui/attention-dismiss";
+import { NotRelevantRow, useNotRelevant } from "../ui/not-relevant";
 import { projectAttentionRows, useProjectRecurring, type ProjectRecurringSample } from "./project-attention";
 import { toProjectInvestment, type ProjectInvestment } from "./project-investment-data";
 import { useUtilityPayersQuery, useUtilityRefundsQuery, useUtilityStub } from "../utility-refunds";
@@ -478,30 +478,23 @@ function LegacyEmptyProject() {
   );
 }
 
-/** The hidden-card entry: one row, keyed once (the card has no count to change). */
-const BUDGET_EMPTY_ROW = { id: "budget-empty", dismissKey: "budget-empty" };
-
 /**
  * FLOW-445: the budget card when a budget is set. FLOW-961: with none, a dashed card in its place whose
- * הוספת תקציב opens the edit sheet at the budget.
+ * הוספת תקציב opens the edit sheet at the budget. FLOW-1419 (decision 0279): its quiet לא רלוונטי puts the card away
+ * for this project for good (a toast offers ביטול); the same quiet row then says "תקציב · לא רלוונטי" with ביטול.
  */
 function ProjectBudget({ project, type, spentAgorot, contract = false }: { project: NonNullable<ProjectDetail>; type: string | null; spentAgorot: bigint; contract?: boolean }) {
   const [editing, setEditing] = useState(false);
   const budget = project.budget_agorot ?? null;
   const currency = useCompanyCurrency();
-  // The owner (2026-11-05): the dashed card can be hidden on this device; עריכת פרטים in ⋯ still sets a budget.
-  const hideKey = `project-budget:${project.id}`;
-  const [hidden, setHidden] = useState(() => isRowHidden(readHidden(hideKey), BUDGET_EMPTY_ROW));
+  // Kept per project on this device; עריכת פרטים in ⋯ still sets a budget.
+  const notRelevant = useNotRelevant(`project:${project.id}`);
   return (
     <>
-      {budget == null ? hidden ? null : (
-        <BudgetEmptyCard
-          onAdd={() => { setEditing(true); }}
-          onHide={() => {
-            hideRow(hideKey, BUDGET_EMPTY_ROW.id, BUDGET_EMPTY_ROW.dismissKey);
-            setHidden(true);
-          }}
-        />
+      {budget == null ? notRelevant.marked.has("budget") ? (
+        <NotRelevantRow marked subject="תקציב" onMark={() => { notRelevant.mark("budget"); }} onUnmark={() => { notRelevant.unmark("budget"); }} />
+      ) : (
+        <BudgetEmptyCard onAdd={() => { setEditing(true); }} onNotRelevant={() => { notRelevant.mark("budget"); }} />
       ) : (
         <BudgetCard spentMinor={spentAgorot} budgetMinor={budget} currency={currency} contract={contract} onEdit={() => { setEditing(true); }} />
       )}

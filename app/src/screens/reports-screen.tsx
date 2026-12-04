@@ -281,7 +281,7 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
     ? <FailureLine offline={!online} message="לא הצלחנו לטעון את החודשים." onRetry={() => { if (live) monthsRead.refetch(); }} />
     : null;
   const attention = drill == null && phase.kind === "ready" && statement != null && statement.review_count > 0
-    ? <AttentionCards storageKey="reports" title="לבדיקה" rows={[{ id: "review", to: `/review${search}`, title: `${String(statement.review_count)} תנועות לא נכללו · לבדיקה`, short: "לא נכללו", tag: countTag(statement.review_count, "תנועה אחת", "תנועות"), dismissKey: `review:${String(statement.review_count)}` }]} />
+    ? <AttentionCards title="לבדיקה" rows={[{ id: "review", to: `/review${search}`, title: `${String(statement.review_count)} תנועות לא נכללו · לבדיקה`, short: "לא נכללו", tag: countTag(statement.review_count, "תנועה אחת", "תנועות") }]} />
     : null;
   const ready = phase.kind === "ready" && !empty;
   return (
