@@ -320,6 +320,20 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
+| <a id="flow-1406"></a>[FLOW-1406](tasks/FLOW-1406.md) | Forecast says the month-end figure once | SMALL UI |
+| <a id="flow-1407"></a>[FLOW-1407](tasks/FLOW-1407.md) | The loan page band shows each figure once | SMALL UI |
+| <a id="flow-1408"></a>[FLOW-1408](tasks/FLOW-1408.md) | The investment page lists each deal figure once | SMALL UI |
+| <a id="flow-1409"></a>[FLOW-1409](tasks/FLOW-1409.md) | A late item says late once | SMALL UI |
+| <a id="flow-1410"></a>[FLOW-1410](tasks/FLOW-1410.md) | Rows drop what their group head says; Loans group by type only at two or more | SMALL UI |
+| <a id="flow-1411"></a>[FLOW-1411](tasks/FLOW-1411.md) | The reports hub shows one figure per card | SMALL UI |
+| <a id="flow-1412"></a>[FLOW-1412](tasks/FLOW-1412.md) | Money words follow the glossary | SMALL UI |
+| <a id="flow-1413"></a>[FLOW-1413](tasks/FLOW-1413.md) | Home's forecast card is one line | SMALL UI |
+| <a id="flow-1414"></a>[FLOW-1414](tasks/FLOW-1414.md) | Transfers: no filled button per card, one line of help, short answers | SMALL UI |
+| <a id="flow-1415"></a>[FLOW-1415](tasks/FLOW-1415.md) | Cash lines: one title, one grouping control | SMALL UI |
+| <a id="flow-1416"></a>[FLOW-1416](tasks/FLOW-1416.md) | Open invoices are neutral and the head says each thing once | SMALL UI |
+| <a id="flow-1417"></a>[FLOW-1417](tasks/FLOW-1417.md) | Detail page heads say status, date and type once | SMALL UI |
+| <a id="flow-1418"></a>[FLOW-1418](tasks/FLOW-1418.md) | קבועים tiles show one figure each | SMALL UI |
+| <a id="flow-1419"></a>[FLOW-1419](tasks/FLOW-1419.md) | Attention cards lose the ✕ | PLAN FIRST |
 
 ## Transactions and app UX
 
