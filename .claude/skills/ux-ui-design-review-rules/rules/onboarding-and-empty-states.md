@@ -132,6 +132,8 @@ Get started  1/3 · about 2 min
 
 **Source** https://www.facebook.com/reel/1626204088711096, https://www.facebook.com/reel/1142253738803098, https://designmotionhq.com/patterns/empty-states, https://designmotionhq.com/patterns/microcopy
 
+**See also** clean-and-lean § 14
+
 ---
 
 ### 7. Four kinds of empty, four designs

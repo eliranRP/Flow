@@ -42,6 +42,8 @@ close █▆▃▁   150ms ease-in
 
 **Source** https://designmotionhq.com/patterns/animation-timing · https://designmotionhq.com/patterns/easing-curves · https://designmotionhq.com/patterns/design-system-kit · https://www.facebook.com/reel/899027719817805
 
+**See also** clean-and-lean § 19
+
 ---
 
 ### 2. Feedback under 100ms; responses under 400ms (Doherty threshold) (merged)

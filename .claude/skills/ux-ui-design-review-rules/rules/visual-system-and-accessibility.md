@@ -73,6 +73,8 @@ p { max-width:65ch; } /* 65ch is a common default, (standard, not from Design Mo
 
 **Source** https://www.facebook.com/reel/1077130178294248
 
+**See also** clean-and-lean § 10
+
 ---
 
 ### 4. Format numbers like a system (new, from reel)
@@ -99,6 +101,8 @@ td.num { text-align:right; font-variant-numeric: tabular-nums; }
 **How to check** Number columns not right-aligned or not tabular = finding. "14:32" timestamps older than a day without a date, or "3 days ago" mixed with absolute dates inconsistently = finding.
 
 **Source** https://www.facebook.com/reel/28747148424888259 · https://www.facebook.com/reel/1077130178294248
+
+**See also** clean-and-lean § 11
 
 ---
 
@@ -242,6 +246,8 @@ border 1px rgba(255,255,255,.08)
 **How to check** Compare stroke widths and fill styles across icons on one screen; mixed = finding.
 
 **Source** https://designmotionhq.com/patterns/icon-design-rules
+
+**See also** clean-and-lean § 16
 
 ---
 

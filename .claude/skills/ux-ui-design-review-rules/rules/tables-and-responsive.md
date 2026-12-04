@@ -45,6 +45,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Every mobile row ≤2 lines; amount sits right-aligned on line 1.
 **Source:** https://www.facebook.com/reel/1074809841592221
 
+**See also** clean-and-lean § 12
+
 ### 4. One slot for the amount, still a column of numbers
 
 **Rule:** The amount always sits in the same place on every card (right edge, line 1) with tabular figures, so cards still read as a column of numbers.
@@ -61,6 +63,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **Numbers:** "Dates get a label. Dollars don't."
 **How to check:** For each card field ask "could this mean two things?" If yes it needs a 1-word label; if no, no label.
 **Source:** https://www.facebook.com/reel/1074809841592221
+
+**See also** clean-and-lean § 4
 
 ### 6. Hidden isn't deleted: expand or sheet, never a new page
 
@@ -79,6 +83,8 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Inspect numeric cells: text-align right AND font-variant-numeric tabular-nums.
 **Source:** https://www.facebook.com/reel/1268917731967815, https://www.facebook.com/reel/28747148424888259, https://designmotionhq.com/patterns/data-table, https://designmotionhq.com/patterns/reverse-engineered-linear
 
+**See also** clean-and-lean § 12, 22
+
 ### 8. One hairline between rows; stripes only for very wide tables
 
 **Rule:** Separate rows with a single 1px hairline and a hover highlight. Zebra stripes only when rows are very wide (~12 columns).
@@ -87,12 +93,16 @@ Rules from Design Motion (designmotionhq.com pattern pages + Design Motion reels
 **How to check:** Under ~12 columns + zebra = flag.
 **Source:** https://www.facebook.com/reel/1268917731967815
 
+**See also** clean-and-lean § 6
+
 ### 9. Row height is a decision: Compact 40 / Default 48 / Comfortable
 
 **Rule:** Pick density per use (Ops = compact, everyday = default, review = comfortable) and expose it as one token/control.
 **Numbers:** Compact 40px, Default 48px (reel); pattern page cites 36/48/60px. Comfortable is larger than 48px.
 **How to check:** Row height comes from a density token, not scattered paddings.
 **Source:** https://www.facebook.com/reel/1268917731967815, https://designmotionhq.com/patterns/data-table
+
+**See also** clean-and-lean § 18
 
 ### 10. Sticky header, pinned identity column
 

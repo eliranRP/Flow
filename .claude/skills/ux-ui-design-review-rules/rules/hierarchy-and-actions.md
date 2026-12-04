@@ -37,6 +37,8 @@ BAD                               GOOD
 
 **Source** https://designmotionhq.com/patterns/de-ai-landing-hero · https://designmotionhq.com/patterns/von-restorff · https://designmotionhq.com/patterns/visual-hierarchy · https://www.facebook.com/reel/1445609737415311 · https://www.facebook.com/reel/1361704646040572
 
+**See also** clean-and-lean § 1
+
 ---
 
 ### 2. Spend the accent colour like currency (one colour, everything else grey)
@@ -62,6 +64,8 @@ GOOD  Revenue  Users  Conv.  Churn                   ← grey labels, numbers bi
 **How to check** List every element using the accent hue. Anything that is not primary action / selected state / focus = finding. Count distinct non-neutral hues on the screen (excluding semantic error red); > 1 = finding.
 
 **Source** https://designmotionhq.com/patterns/visual-hierarchy · https://designmotionhq.com/patterns/reverse-engineered-linear · https://www.facebook.com/reel/882296604820252 · https://www.facebook.com/reel/1562348875576398
+
+**See also** clean-and-lean § 8, 9
 
 ---
 
@@ -92,6 +96,8 @@ GOOD  Revenue  Users  Conv.  Churn                   ← grey labels, numbers bi
 **How to check** Squint/blur test: one obvious entry point? Title and body at the same weight/opacity = finding. Dashboard with N equal KPI cards = finding.
 
 **Source** https://designmotionhq.com/patterns/visual-hierarchy · https://designmotionhq.com/patterns/perfect-card · https://www.facebook.com/reel/1562348875576398
+
+**See also** clean-and-lean § 2, 21
 
 ---
 
@@ -124,6 +130,8 @@ BAD: ┌ card ┌ card ┌ card ┐┐┐
 
 **Source** https://designmotionhq.com/patterns/card-hover-anatomy · https://designmotionhq.com/patterns/perfect-card · https://www.facebook.com/reel/1638166994563234
 
+**See also** clean-and-lean § 7
+
 ---
 
 ### 5. Group by proximity before borders
@@ -147,6 +155,8 @@ Payment
 **How to check** Measure intra- vs inter-group spacing. Equal spacing everywhere or dividers where spacing would do = finding.
 
 **Source** https://designmotionhq.com/patterns/proximity-rule · https://designmotionhq.com/patterns/gestalt-laws
+
+**See also** clean-and-lean § 6
 
 ---
 
@@ -234,6 +244,8 @@ Good: "We closed August in three hours. It used to take a week." — Name, Head 
 **How to check** Flag words like supercharge/seamless/powerful/all-in-one; blurred gradient blobs; icon+adjective feature rows; unverifiable user counts; greeting headers on dashboards.
 
 **Source** https://designmotionhq.com/patterns/de-ai-landing-hero · https://designmotionhq.com/patterns/landing-page-skeleton · https://www.facebook.com/reel/1445609737415311 · https://www.facebook.com/reel/1562348875576398
+
+**See also** clean-and-lean § 4, 23
 
 ---
 
@@ -361,4 +373,6 @@ satisfaction
 ### 15. Words are part of the hierarchy (microcopy) (new) (merged)
 
 See **forms-and-requests.md § 6 (Button labels and errors); placeholders: forms § 2; empty states: onboarding-and-empty-states.md § 6** — canonical rule; merged here to avoid duplication.
+
+**See also** clean-and-lean § 15
 
