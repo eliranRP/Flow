@@ -134,14 +134,6 @@ export function sweepControls(spec: string): void {
   for (const url of only.length > 0 ? urls.filter((route) => only.includes(route)) : urls) {
     test(`no enabled control is a no-op on ${url}`, async ({ page }) => {
       test.setTimeout(180_000);
-      // FLOW-1419: a "לא רלוונטי" mark puts a card away on this device; each fresh look starts with none marked.
-      await page.addInitScript(() => {
-        try {
-          for (const key of Object.keys(window.localStorage)) if (key.startsWith("flow.not-relevant.")) window.localStorage.removeItem(key);
-        } catch {
-          // Storage blocked: nothing was kept.
-        }
-      });
       await gotoSettled(page, url);
       const found = await settledControls(page);
       // Every control below starts from this same fresh page, so the checks that read only the

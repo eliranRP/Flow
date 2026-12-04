@@ -234,6 +234,8 @@ export function demoProject(id: string) {
       amount_agorot: num(amount),
     })),
     transactions,
+    // FLOW-1422: get_project's לא רלוונטי marks; the demo books mark none.
+    not_relevant: [] as string[],
   };
 }
 
