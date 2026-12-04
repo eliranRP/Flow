@@ -327,8 +327,8 @@ describe("split by category editor (FLOW-325)", () => {
     expect(screen.getByText("הפיצול נשמר")).toBeInTheDocument();
     expect(reads.txn).toBe(1);
     expect(reads.split).toBe(0);
-    // The seeded read is marked stale, so a reader mounted later reads it again.
-    expect(client.getQueryState(["line-split", line.id])?.isInvalidated).toBe(true);
+    // FLOW-1400: the seed is fresh and stays so. Marking it stale again sent a reader mounted later a get_line_split it already held.
+    expect(client.getQueryState(["line-split", line.id])?.isInvalidated).toBe(false);
   });
 
   it("a good write whose split read refetches keeps the plain saved toast (FLOW-1375)", async () => {

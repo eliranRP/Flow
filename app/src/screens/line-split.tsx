@@ -1,7 +1,7 @@
 import "../ui/lazy.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type TransactionDetail } from "@flow/shared";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useParams } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import { draftFromRead, lineSplitQueryKey, parseLineSplit, parsePreview, readLineDraft, splitHeldByReview, type LineSplitRead, type PartDraft, type RestDraft } from "../line-split";
@@ -135,10 +135,21 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
   const dashboard = useDashboardQuery(live);
   // FLOW-1393: the split read waits for the transaction answer, which seeds it (txn-line-split.ts). A seeded read is
   // fresh, so the query sends nothing; it reads only when the answer left no seed (an unreadable split).
-  const split = useLineSplitQuery(transactionId, live && txn.isSuccess);
+  // FLOW-1400: "answered" means answered for this open. A transaction cached before (a focus return, a write that
+  // marked it stale) is already a success at mount while its refetch is under way, so `isSuccess` alone sent both
+  // reads. A cache that is fresh at mount (no refetch coming) or an answer that arrived since the open lets the split read go.
+  const [openedAt] = useState(() => Date.now());
+  const [freshAtOpen] = useState(() => !txn.isStale);
+  const txnAnswered = txn.isSuccess && (freshAtOpen || txn.dataUpdatedAt >= openedAt);
+  const split = useLineSplitQuery(transactionId, live && txnAnswered);
+  // FLOW-1400: get_transaction carries `loan_split` (null: no loan leg on the line), which is exactly "the line has a loan leg"
+  // (get_loan_split reads private.loan_parts, the loan legs, as the count below does), so the count is read only
+  // when the answer left it out (an older payload or an unreadable one).
+  const carriedLoan = txn.data?.loan_split;
+  const loanCarried = carriedLoan !== undefined;
   const loan = useQuery({
     queryKey: ["line-split-loan", transactionId],
-    enabled: live && preview === "off" && transactionId !== "",
+    enabled: live && preview === "off" && transactionId !== "" && txn.isSuccess && !loanCarried,
     retry: 1,
     queryFn: async (): Promise<boolean> => {
       const supabase = getSupabase();
@@ -172,7 +183,7 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
     );
   }
   const queries = [txn, categories, dashboard, split];
-  const phases = [...queries.map((query) => screenPhase(preview, query)), loan.isPending ? ({ kind: "loading" } as const) : ({ kind: "ready" } as const)];
+  const phases = [...queries.map((query) => screenPhase(preview, query)), !loanCarried && loan.isPending ? ({ kind: "loading" } as const) : ({ kind: "ready" } as const)];
   // FLOW-1137: while the role loads, the form's skeleton shows (a write route waits for the role).
   const phase: ScreenPhase = writeGate === "wait"
     ? { kind: "loading" }
@@ -191,7 +202,7 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
       />
     );
   }
-  const line = lineInfo(txn.data, loan.data === true);
+  const line = lineInfo(txn.data, loanCarried ? carriedLoan !== null : loan.data === true);
   const projects: ChangeChoice[] = projectChoices(dashboard.data);
   const initial = readLineDraft(transactionId) ?? draftFromRead(split.data, line.categoryId);
   return (

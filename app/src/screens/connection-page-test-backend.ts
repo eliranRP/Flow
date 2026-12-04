@@ -19,6 +19,8 @@ export const backend = {
   mercuryRow: (): Promise<Answer> => ok(null),
   calls: [] as string[],
   args: [] as Array<[string, unknown]>,
+  /** The column list of every Mercury status read (FLOW-1400). */
+  selects: [] as string[],
 };
 
 /** The edge-function call every connect and refresh makes. */
@@ -42,15 +44,18 @@ export function supabaseModule() {
       functions: { invoke: () => ok(null) },
       // The Mercury status: one row per connection, by slot (FLOW-938). A test's single row is a list of one.
       from: () => ({
-        select: () => ({
-          eq: () => ({
-            order: async () => {
-              const answer = await backend.mercuryRow();
-              const rows = answer.data == null ? [] : Array.isArray(answer.data) ? answer.data : [answer.data];
-              return { data: answer.error ? null : rows, error: answer.error };
-            },
-          }),
-        }),
+        select: (columns: string) => {
+          backend.selects.push(columns);
+          return {
+            eq: () => ({
+              order: async () => {
+                const answer = await backend.mercuryRow();
+                const rows = answer.data == null ? [] : Array.isArray(answer.data) ? answer.data : [answer.data];
+                return { data: answer.error ? null : rows, error: answer.error };
+              },
+            }),
+          };
+        },
       }),
     }),
   };
@@ -88,15 +93,10 @@ export const DASHBOARD = {
 
 export function mercuryStatus(partial: Record<string, unknown> = {}) {
   return {
-    company_id: "company-1",
-    provider: "mercury",
-    connected: false,
     last_sync_at: null,
     last_error: null,
-    next_attempt_at: null,
     import_from: null,
     account_labels: null,
-    skip_count: 0,
     syncing: false,
     slot: 1,
     org_label: null,
@@ -127,5 +127,6 @@ export function resetBackend() {
   backend.mercuryRow = () => ok(null);
   backend.calls = [];
   backend.args = [];
+  backend.selects = [];
 }
 

@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { refreshLedger } from "../books-focus";
 import { loadReadSchemas } from "../load-read-schemas";
 import { createQueryClient } from "../query-client";
 import { ToastProvider } from "../ui/toast";
@@ -15,6 +16,9 @@ import { LineSplitScreen } from "./line-split";
  * transaction page sends one read for the line (no get_line_split), draws the parts with the card on open and
  * on a step, the split editor opens with no get_line_split of its own, and after a save the page it lands on
  * shows the saved split. The tests run on the app's own query client (30 minutes fresh), as production does.
+ *
+ * FLOW-1400 counts the same requests for the reads the split editor still sent twice: a reopen after a save, an open
+ * over a stale cached transaction, a banner refusal and a focus refresh, the loan count, and a step away from the page.
  */
 
 type Part = { category_id: string; category_name: string; project_id?: string; project_name?: string; amount_minor: number; rest?: true; memo?: string };
@@ -29,6 +33,18 @@ const server = vi.hoisted(() => ({
   gate: null as Promise<void> | null,
   /** When set, get_transaction's line_split is unreadable (null), so the editor reads the split itself. */
   unreadable: false,
+  /** get_transaction's `loan_split` for every line: null is no loan leg (the server always sends the key). */
+  loanSplit: null as Record<string, unknown> | null,
+  /** Leaves `loan_split` out of the answer, as an older or unreadable payload does. */
+  loanUnknown: false,
+  /** How many loan legs the `legs` count sees. */
+  loanLegs: 0,
+  /** When set, get_line_split fails. */
+  splitFails: false,
+  /** When set, a save is refused with this server message. */
+  refuse: null as string | null,
+  /** Held answers for the next get_transaction requests, one each, before the shared gate. */
+  queue: [] as Promise<void>[],
 }));
 
 function lineAnswer(id: string) {
@@ -60,6 +76,7 @@ function lineAnswer(id: string) {
     in_cash_override: null,
     cash_state: "in",
     pnl_fixed: false,
+    ...(server.loanUnknown ? {} : { loan_split: server.loanSplit }),
     ...(parts.length > 0 ? { line_split: { parts, parts_match: true } } : {}),
     ...(server.unreadable ? { line_split: null } : {}),
   };
@@ -90,6 +107,7 @@ function answer(name: string, args: Record<string, unknown> | undefined) {
   server.calls.push(name);
   if (name === "get_transaction") return { data: lineAnswer(String(args?.p_id)), error: null };
   if (name === "get_line_split") {
+    if (server.splitFails) return { data: null, error: { message: "boom" } };
     const id = String(args?.p_transaction_id);
     return { data: { transaction_id: id, currency: "ILS", line_minor: 480000, parts: server.parts.get(id) ?? [], parts_match: true }, error: null };
   }
@@ -112,6 +130,7 @@ function answer(name: string, args: Record<string, unknown> | undefined) {
         error: null,
       };
     }
+    if (server.refuse != null) return { data: null, error: { message: server.refuse } };
     server.saves.push(parts);
     // The save stores the editor's parts, with the first part's memo.
     server.parts.set("t1", parts.map((part, index) => ({
@@ -135,10 +154,17 @@ vi.mock("../lib/supabase", () => ({
     },
     rpc: async (name: string, args?: Record<string, unknown>) => {
       const result = answer(name, args);
-      if (name === "get_transaction" && server.gate != null) await server.gate;
+      if (name === "get_transaction") {
+        const held = server.queue.shift();
+        if (held != null) await held;
+        if (server.gate != null) await server.gate;
+      }
       return result;
     },
-    from: () => ({ select: () => ({ eq: () => ({ not: () => Promise.resolve({ count: 0, error: null }) }) }) }),
+    from: (table: string) => {
+      server.calls.push(`from:${table}`);
+      return { select: () => ({ eq: () => ({ not: () => Promise.resolve({ count: server.loanLegs, error: null }) }) }) };
+    },
   }),
 }));
 
@@ -184,6 +210,12 @@ beforeEach(() => {
   server.parts.clear();
   server.gate = null;
   server.unreadable = false;
+  server.loanSplit = null;
+  server.loanUnknown = false;
+  server.loanLegs = 0;
+  server.splitFails = false;
+  server.refuse = null;
+  server.queue.length = 0;
 });
 
 afterEach(() => {
@@ -338,5 +370,180 @@ describe("a seed never outranks a newer read of the split (FLOW-1377 review)", (
     await sent;
     await tick();
     expect(client.getQueryData(lineSplitQueryKey("t1"))).toBeUndefined();
+  });
+});
+
+/** The editor open on t1 over the app's own client; the memo edit is what makes ✕ save. */
+async function openEditorOnEdit(client = createQueryClient()) {
+  server.parts.set("t1", [herzPart, restPart]);
+  showPage("/transactions/t1/split-category", undefined, client);
+  const memo = await screen.findByRole("textbox", { name: "הערה לחלק 1" });
+  fireEvent.change(memo, { target: { value: "Fixed wiring" } });
+  await waitFor(() => { expect(screen.getByRole("button", { name: /^השאר,/ })).toHaveTextContent("₪3,360"); });
+  return client;
+}
+
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+
+describe("what the split editor sends after a save and on a stale open (FLOW-1400)", () => {
+  it("reopening the editor after a save sends no get_line_split and no get_transaction: the seed the save read stays fresh", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    showPage("/transactions/t1");
+    await cardOf("t1");
+    fireEvent.click(screen.getByRole("button", { name: /^פיצול/ }));
+    const memo = await screen.findByRole("textbox", { name: "הערה לחלק 1" });
+    fireEvent.change(memo, { target: { value: "Fixed wiring" } });
+    await waitFor(() => { expect(screen.getByRole("button", { name: /^השאר,/ })).toHaveTextContent("₪3,360"); });
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    const list = await screen.findByRole("list", { name: "חלקי הפיצול" });
+    expect(within(list).getByText("Fixed wiring")).toBeInTheDocument();
+    const before = { txn: countOf("get_transaction"), split: countOf("get_line_split") };
+    fireEvent.click(screen.getByRole("button", { name: /^פיצול/ }));
+    expect(await screen.findByRole("textbox", { name: "הערה לחלק 1" })).toHaveValue("Fixed wiring");
+    await settle();
+    expect(countOf("get_transaction") - before.txn).toBe(0);
+    expect(countOf("get_line_split") - before.split).toBe(0);
+  });
+
+  it("a save whose split read fails after a transaction answer with no parts keeps the plain saved toast (FLOW-1375, #1370 review)", async () => {
+    await openEditorOnEdit();
+    // The save's refetch answers without parts (nothing to seed from), so the split is read, and that read fails.
+    server.unreadable = true;
+    server.splitFails = true;
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("הפיצול נשמר", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText(/יתעדכנו בטעינה הבאה/)).toBeNull();
+    expect(countOf("get_line_split")).toBeGreaterThan(0);
+  }, 15_000);
+
+  it("an editor opened over a stale cached transaction waits for its refetch: get_line_split is held, then never sent", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    const client = createQueryClient();
+    const detail = (await loadReadSchemas()).transactionDetailSchema.parse(lineAnswer("t1"));
+    // Cached 31 minutes ago: a success at mount, and stale.
+    client.setQueryData(["txn", "off", "t1"], detail, { updatedAt: Date.now() - 31 * 60_000 });
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => { release = resolve; });
+    showPage("/transactions/t1/split-category", undefined, client);
+    await waitFor(() => { expect(countOf("get_transaction")).toBe(1); });
+    await settle();
+    expect(countOf("get_line_split")).toBe(0);
+    release();
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    await settle();
+    expect(countOf("get_transaction")).toBe(1);
+    expect(countOf("get_line_split")).toBe(0);
+  });
+
+  it("an editor opened over a fresh cached transaction reads the split at once: no refetch is coming to wait for", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    const client = createQueryClient();
+    const detail = (await loadReadSchemas()).transactionDetailSchema.parse(lineAnswer("t1"));
+    client.setQueryData(["txn", "off", "t1"], detail);
+    showPage("/transactions/t1/split-category", undefined, client);
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    await settle();
+    expect(countOf("get_transaction")).toBe(0);
+    expect(countOf("get_line_split")).toBe(1);
+  });
+
+  it("a refusal's banner refetches the transaction alone, which carries the split", async () => {
+    await openEditorOnEdit();
+    await settle();
+    const before = { txn: countOf("get_transaction"), split: countOf("get_line_split") };
+    server.refuse = "line has a loan split";
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(await screen.findByText("לשורה יש פיצול הלוואה. אפשר רק אחד מהשניים.")).toBeInTheDocument();
+    await settle();
+    expect(countOf("get_transaction") - before.txn).toBe(1);
+    expect(countOf("get_line_split") - before.split).toBe(0);
+  });
+
+  it("a focus refresh over the open editor sends one get_transaction and no get_line_split", async () => {
+    const client = await openEditorOnEdit();
+    await settle();
+    const before = { txn: countOf("get_transaction"), split: countOf("get_line_split") };
+    act(() => { refreshLedger(client); });
+    await settle();
+    expect(countOf("get_transaction") - before.txn).toBe(1);
+    expect(countOf("get_line_split") - before.split).toBe(0);
+  });
+
+  it("a focus refresh reads the split itself when the transaction answer left no parts to seed from", async () => {
+    const client = await openEditorOnEdit();
+    await settle();
+    const before = { txn: countOf("get_transaction"), split: countOf("get_line_split") };
+    server.unreadable = true;
+    act(() => { refreshLedger(client); });
+    await settle();
+    expect(countOf("get_transaction") - before.txn).toBe(1);
+    expect(countOf("get_line_split") - before.split).toBe(1);
+  });
+});
+
+describe("the editor's loan count (FLOW-1400)", () => {
+  it("is not read when get_transaction carries loan_split, for a line with no loan leg", async () => {
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    expect(screen.queryByText("לשורה יש פיצול הלוואה. אפשר רק אחד מהשניים.")).toBeNull();
+    expect(countOf("from:legs")).toBe(0);
+  });
+
+  it("is not read for a line with a loan split, and the editor says so as it did with the count", async () => {
+    server.loanSplit = { loan_id: "l1", loan_name: "הלוואה", needs_review: false, by_parts: true, parts: [{ part: "interest", amount_minor: 1000, in_pnl: true }] };
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByText("לשורה יש פיצול הלוואה. אפשר רק אחד מהשניים.")).toBeInTheDocument();
+    expect(countOf("from:legs")).toBe(0);
+  });
+
+  it("is read when the answer leaves loan_split out, and then says the same", async () => {
+    server.loanUnknown = true;
+    server.loanLegs = 2;
+    showPage("/transactions/t1/split-category");
+    expect(await screen.findByText("לשורה יש פיצול הלוואה. אפשר רק אחד מהשניים.")).toBeInTheDocument();
+    expect(countOf("from:legs")).toBe(1);
+  });
+});
+
+describe("get_transaction does not read the request's signal (FLOW-1400)", () => {
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+  it("a step away and back while the answer is out sends one request, and the card is not shown the skeleton again", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => { release = resolve; });
+    const client = createQueryClient();
+    const first = showPage("/transactions/t1", undefined, client);
+    await waitFor(() => { expect(countOf("get_transaction")).toBe(1); });
+    first.unmount();
+    showPage("/transactions/t1", undefined, client);
+    await tick();
+    release();
+    await cardOf("t1");
+    expect(countOf("get_transaction")).toBe(1);
+  });
+
+  it("a request that a newer one replaced seeds nothing", async () => {
+    const client = createQueryClient();
+    const key = ["txn", "off", "t1"];
+    // A first answer, so the query has data and a refetch replaces a request in flight; its seed is cleared.
+    await client.query(transactionQueryOptions("off", "t1"));
+    client.removeQueries({ queryKey: lineSplitQueryKey("t1") });
+    let releaseOld: () => void = () => undefined;
+    let releaseNew: () => void = () => undefined;
+    server.queue.push(new Promise<void>((resolve) => { releaseOld = resolve; }), new Promise<void>((resolve) => { releaseNew = resolve; }));
+    // The old request carries two parts; the books changed and the newer request carries none.
+    server.parts.set("t1", [herzPart, restPart]);
+    const old = client.refetchQueries({ queryKey: key });
+    await tick();
+    server.parts.set("t1", []);
+    const replacement = client.refetchQueries({ queryKey: key });
+    await tick();
+    releaseOld();
+    await tick();
+    expect(client.getQueryData(lineSplitQueryKey("t1"))).toBeUndefined();
+    releaseNew();
+    await Promise.all([old, replacement]);
+    expect(client.getQueryData<{ parts: unknown[] }>(lineSplitQueryKey("t1"))?.parts).toHaveLength(0);
   });
 });

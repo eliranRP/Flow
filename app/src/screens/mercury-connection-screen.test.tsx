@@ -20,13 +20,12 @@ const LABELS = [
   { id: "acct-tre", label: "Treasury", last4: "5520", kind: "treasury", balance_cents: 12_000_000 },
 ];
 const CONNECTED = mercuryStatus({
-  connected: true,
   account_labels: LABELS,
   org_label: "Cedar Lane Homes LLC",
   sync_account_ids: ["acct-chk", "acct-sav", "acct-card"],
   skip_account_ids: ["acct-tre"],
 });
-const WAITING = mercuryStatus({ connected: true, account_labels: LABELS, accounts_chosen: false, sync_account_ids: null, skip_account_ids: [] });
+const WAITING = mercuryStatus({ account_labels: LABELS, accounts_chosen: false, sync_account_ids: null, skip_account_ids: [] });
 
 function rpcArgs(name: string) {
   return backend.args.filter(([called]) => called === name).map(([, args]) => args);
@@ -119,7 +118,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
 
   it("shows the page-cap warning on the affected connection only, with the refresh still there (FLOW-1162, FLOW-1178)", async () => {
     const synced = "2026-10-03T09:05:00.000Z";
-    const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
+    const second = mercuryStatus({ slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([{ ...CONNECTED, last_error: "sync_page_cap", last_sync_at: synced }, second]);
     renderPage();
     const capped = await screen.findByRole("link", { name: /Cedar Lane Homes LLC/ });
@@ -238,7 +237,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
   });
 
   it("opens two connections on their list; a row opens one, with its own disconnect", async () => {
-    const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
+    const second = mercuryStatus({ slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([CONNECTED, second]);
     renderPage();
     expect(await screen.findByText("חיבורים ל־Mercury · 2")).toBeInTheDocument();
@@ -273,7 +272,7 @@ describe("Mercury page: the synced accounts, a new account, several connections 
   });
 
   it("sends the first of two disconnects when the second one's toast takes its place (decision 0223)", async () => {
-    const second = mercuryStatus({ connected: true, slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
+    const second = mercuryStatus({ slot: 2, org_label: "Cedar Lane Holdings LLC", account_labels: [{ id: "acct-hold", label: "Ops", kind: "checking" }], sync_account_ids: ["acct-hold"] });
     serveWith([CONNECTED, second]);
     renderPage({ route: "/settings/connections/mercury?slot=2" });
     fireEvent.click(await screen.findByRole("button", { name: "ניתוק החיבור הזה" }));

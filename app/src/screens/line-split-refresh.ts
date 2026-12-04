@@ -8,7 +8,7 @@ import { LINE_SPLIT_KEYS } from "./line-split-parts";
  * get_line_split. The split read is only marked stale then, so a mounted reader refetches if it needs to.
  * It is read again here only when no seed arrived: the answer carried no parts (an unreadable split) or the
  * seed did not load. A failed transaction refetch adds nothing to read: the note says the figures update on
- * the next load (FLOW-1375).
+ * the next load (FLOW-1375), and the split stays stale for that next load.
  *
  * Returns the toast's note: " · הנתונים יתעדכנו בטעינה הבאה" when the transaction read failed, else "".
  * `invalidate` is the books' invalidation (`useInvalidateBooks`): it marks every read stale and refetches the keys.
@@ -23,9 +23,10 @@ export async function refreshSplitAfterWrite(
   void invalidate(LINE_SPLIT_KEYS.filter((key) => key !== "line-split" && key !== "txn")).catch(() => undefined);
   await invalidate(["txn"]).catch(() => undefined);
   const txnFailed = client.getQueryCache().findAll({ queryKey: ["txn"] }).some((query) => query.queryKey[2] === lineId && query.state.status === "error");
-  const key = lineSplitQueryKey(lineId);
-  const seeded = (client.getQueryState(key)?.dataUpdatedAt ?? 0) >= startedAt;
+  // FLOW-1400: a seed that landed is fresh and stays so. It is not marked stale again (the next mount of the split
+  // read would send a get_line_split it already holds). `invalidate` marked every read stale before the refetch,
+  // so a split with no seed, or one behind a failed transaction read, is stale already.
+  const seeded = (client.getQueryState(lineSplitQueryKey(lineId))?.dataUpdatedAt ?? 0) >= startedAt;
   if (!seeded && !txnFailed) await invalidate(["line-split"]).catch(() => undefined);
-  else await client.invalidateQueries({ queryKey: key, refetchType: "none" });
   return txnFailed ? " · הנתונים יתעדכנו בטעינה הבאה" : "";
 }

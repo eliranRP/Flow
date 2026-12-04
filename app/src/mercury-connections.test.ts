@@ -24,19 +24,14 @@ function only(rows: MercuryStatus[]) {
 
 function row(partial: Partial<MercuryStatus> = {}): MercuryStatus {
   return {
-    company_id: "company-1",
-    provider: "mercury",
-    connected: true,
     last_sync_at: null,
     last_error: null,
-    next_attempt_at: null,
     import_from: null,
     account_labels: [
       { id: "a", label: "Checking", last4: "4821", kind: "checking", balance_cents: 4_821_000 },
       { id: "b", label: "Treasury", last4: "5520", kind: "treasury" },
       { id: "c", label: "IO Credit ••7710", last4: "7710", kind: "credit", balance_cents: -418_250 },
     ],
-    skip_count: 0,
     syncing: false,
     slot: 1,
     org_label: "Cedar Lane Homes LLC",
