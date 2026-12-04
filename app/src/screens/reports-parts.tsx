@@ -410,13 +410,15 @@ export function ViewGroups({ id, groups, currency, href, bars = () => true }: {
 }
 
 /** By project or by month: a group of rows, each its net with its income and expenses under it, each opening its own report. */
-export function NetGroup({ id, title, rows, currency, open }: {
+export function NetGroup({ id, title, rows, currency, open, summary }: {
   id: string;
   title: string;
   rows: readonly NetRow[];
   currency: string;
   /** The drill-down a row opens; none for a row that has nothing to open. */
   open: (row: NetRow) => string | undefined;
+  /** In place of the rows' net, when that net is the band's figure (FLOW-1421, clean-and-lean § 3): a count. */
+  summary?: string;
 }) {
   if (rows.length === 0) return null;
   const total = rows.reduce((sum, row) => sum + row.net, 0n);
@@ -424,7 +426,7 @@ export function NetGroup({ id, title, rows, currency, open }: {
   const whole = rows.reduce((sum, row) => sum + (row.net < 0n ? -row.net : row.net), 0n);
   return (
     <section className="ui-month ui-rep-v3-group" aria-labelledby={id}>
-      <GroupHead id={id} title={title} summary={<bdi dir="ltr">{amountText(total, currency, true)}</bdi>} />
+      <GroupHead id={id} title={title} summary={summary ?? <bdi dir="ltr">{amountText(total, currency, true)}</bdi>} />
       <List>
         {rows.map((row) => {
           const to = open(row);
@@ -448,7 +450,7 @@ export function NetGroup({ id, title, rows, currency, open }: {
   );
 }
 
-/** The bottom line under the groups: "רווח" or "הון עצמי", the band's figure again. */
+/** The bottom line under the groups: the balance sheet's "הון עצמי", and the P&L's "רווח" for a currency the band does not show (FLOW-1421). */
 export function ReportBottomLine({ label, amount, currency }: { label: string; amount: bigint; currency: string }) {
   return <ReportTotal label={label} amount={<Amount agorot={amount} currency={currency} loss={amount < 0n} />} strong />;
 }

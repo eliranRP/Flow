@@ -190,11 +190,6 @@ export function statementGroups(row: StatementCurrency): ViewGroup[] {
   return groups;
 }
 
-/** The groups' net: income less costs. A drill-down's groups add up to the row tapped (a test). */
-export function groupsNet(groups: readonly ViewGroup[]): bigint {
-  return groups.reduce((sum, group) => sum + (group.tone === "income" ? group.total : group.tone === "cost" ? -group.total : group.total), 0n);
-}
-
 /** A by-project or by-month row: its net, and income and expenses under it. */
 export type NetRow = { key: string; name: string; income: bigint; expense: bigint; net: bigint };
 
@@ -216,10 +211,6 @@ export function pnlProjectGroups(statement: Pick<Statement, "projects">, currenc
     projects: rows.filter((row) => !GENERAL_KEYS.has(row.key)).sort((a, b) => (a.net === b.net ? 0 : a.net > b.net ? -1 : 1)),
     general: rows.filter((row) => GENERAL_KEYS.has(row.key)),
   };
-}
-
-export function netTotal(rows: readonly NetRow[]): bigint {
-  return rows.reduce((sum, row) => sum + row.net, 0n);
 }
 
 /** A month's name and year: "אוקטובר 2026". */

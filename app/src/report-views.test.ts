@@ -15,11 +15,9 @@ import {
   balanceProjectRows,
   balanceRouteOf,
   generalStatementRow,
-  groupsNet,
   legacyReportsTarget,
   monthNeighbours,
   monthRange,
-  netTotal,
   pnlMonthRows,
   pnlPath,
   pnlProjectGroups,
@@ -29,6 +27,8 @@ import {
   sheetEquity,
   shareStateOf,
   statementGroups,
+  type NetRow,
+  type ViewGroup,
 } from "./report-views";
 
 const CEDAR = REPORTS_PROJECT_IDS.cedar;
@@ -82,6 +82,15 @@ describe("the reports' routes (BUILD-PLAN §5)", () => {
     expect(shareStateOf("balance", { kind: "year" }, { kind: "today" }, "overhead", true).scope).toEqual({ kind: "all" });
   });
 });
+
+/** The groups' net, income less costs: the screen no longer draws it (FLOW-1421), but the groups still add up to the band. */
+function groupsNet(groups: readonly ViewGroup[]): bigint {
+  return groups.reduce((sum, group) => sum + (group.tone === "cost" ? -group.total : group.total), 0n);
+}
+
+function netTotal(rows: readonly NetRow[]): bigint {
+  return rows.reduce((sum, row) => sum + row.net, 0n);
+}
 
 describe("the P&L's views", () => {
   const [row] = REPORTS_STATEMENT.currencies;

@@ -17,12 +17,10 @@ import {
 } from "../reports";
 import {
   generalStatementRow,
-  groupsNet,
   isGeneralKey,
   monthNeighbours,
   monthRange,
   monthTitleOf,
-  netTotal,
   pnlMonthRows,
   pnlPath,
   pnlProjectGroups,
@@ -231,8 +229,6 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
     body = (
       <>
         <ViewGroups id="pnl-drill" groups={groups} currency={drilledRow.currency} {...(linesHref == null ? {} : { href: linesHref })} />
-        {/* The groups' own sum: it equals the row tapped and the band (a test). */}
-        <ReportBottomLine label="רווח" amount={groupsNet(groups)} currency={drilledRow.currency} />
         {onward == null ? null : <ReportGoOn label={onward.label} to={onward.to} />}
       </>
     );
@@ -244,9 +240,15 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       const open = (key: string) => pnlPath({ ...route, drill: { kind: "project", key } }, search);
       body = (
         <>
-          <NetGroup id="pnl-projects" title="רווח לפי פרויקט" rows={groups.projects} currency={base} open={(row) => open(row.key)} />
+          <NetGroup
+            id="pnl-projects"
+            title="רווח לפי פרויקט"
+            rows={groups.projects}
+            currency={base}
+            open={(row) => open(row.key)}
+            {...(groups.general.length > 0 ? {} : { summary: countTag(groups.projects.length, "פרויקט אחד", "פרויקטים") })}
+          />
           <NetGroup id="pnl-general" title="כלליות · לא פרויקט" rows={groups.general} currency={base} open={(row) => open(row.key)} />
-          <ReportBottomLine label="רווח" amount={netTotal(groups.projects) + netTotal(groups.general)} currency={base} />
         </>
       );
     }
@@ -255,12 +257,8 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       body = monthsRead.failed ? <FailureLine offline={!online} onRetry={monthsRead.refetch} /> : <ReportRowsSkeleton />;
     } else {
       const rows = pnlMonthRows(months, base);
-      body = (
-        <>
-          <NetGroup id="pnl-months" title="רווח לפי חודש" rows={rows} currency={base} open={(row) => pnlPath({ ...route, drill: { kind: "month", month: row.key } }, search)} />
-          <ReportBottomLine label="רווח" amount={netTotal(rows)} currency={base} />
-        </>
-      );
+      // The months add up to the band's profit: the head counts them rather than say it again (FLOW-1421).
+      body = <NetGroup id="pnl-months" title="רווח לפי חודש" rows={rows} currency={base} summary={countTag(rows.length, "חודש אחד", "חודשים")} open={(row) => pnlPath({ ...route, drill: { kind: "month", month: row.key } }, search)} />;
     }
   } else if (statement != null) {
     body = (
@@ -269,7 +267,8 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
           <div key={row.currency} className="ui-rep-v3-currency">
             {index > 0 ? <h2 className="t-section ui-rep-currency-title">{`ב־${row.currency}`}</h2> : null}
             <ViewGroups id={`pnl-${row.currency}`} groups={statementGroups(row)} currency={row.currency} href={(item) => (item.category == null ? undefined : reportLinesPath(range, item.category.side, item.category, location.search, row.currency, null))} />
-            <ReportBottomLine label="רווח" amount={row.net_minor} currency={row.currency} />
+            {/* FLOW-1421: the band says the base currency's profit once; another currency's has no band, so it keeps its line. */}
+            {index > 0 ? <ReportBottomLine label="רווח" amount={row.net_minor} currency={row.currency} /> : null}
             <KeptOut row={row} />
           </div>
         ))}

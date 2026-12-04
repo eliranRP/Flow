@@ -168,7 +168,52 @@ describe("the P&L", () => {
     expect(screen.getByRole("heading", { name: "כלליות · לא פרויקט" }).closest("section")?.querySelector(".ui-rep-hint-text")?.textContent).not.toContain("%");
     expect(cedar).toHaveAttribute("href", `/reports/pnl?view=project&project=${CEDAR}`);
     expect(screen.getByRole("heading", { name: "כלליות · לא פרויקט" }).closest(".ui-group-head-line")?.textContent).toContain("−$5,800");
-    expect(document.querySelector(".ui-rep-total-strong")?.textContent).toContain("$29,000");
+    expect(band()?.textContent).toContain("$29,000");
+  });
+
+  // FLOW-1421 (clean-and-lean § 3): the band says the profit; no "רווח" row under the groups says it again.
+  it.each([
+    ["by category", "/reports/pnl", {}, "$29,000"],
+    ["by project", "/reports/pnl?view=project", {}, "$29,000"],
+    ["by month", "/reports/pnl?view=month", {}, "$29,000"],
+    ["a project's drill", `/reports/pnl?view=project&project=${CEDAR}`, { drilled: REPORTS_CEDAR }, "$13,000"],
+    ["a month's drill", "/reports/pnl?view=month&month=2026-10", { drilled: REPORTS_OCTOBER }, "$3,800"],
+    ["the general expenses' drill", "/reports/pnl?view=project&project=overhead", {}, "−$5,800"],
+  ] as const)("shows the profit figure once, in the band: %s", (_view, route, sample, figure) => {
+    renderPnl(sample, route);
+    expect(band()?.textContent).toContain(figure);
+    // The compact bar is the band itself once scrolled, hidden from a screen reader until then: not a second figure.
+    const page = document.body.cloneNode(true) as HTMLElement;
+    page.querySelector(".ui-compact-bar")?.remove();
+    expect(page.textContent.split(figure)).toHaveLength(2);
+    expect(document.querySelector(".ui-rep-total")).toBeNull();
+  });
+
+  it("by project with no general expenses: the projects' head counts them rather than repeat the band", () => {
+    const projects = REPORTS_BY_PROJECT.projects.filter((project) => project.key !== "overhead" && project.key !== "unassigned");
+    renderPnl({ byProject: { ...REPORTS_BY_PROJECT, projects } }, "/reports/pnl?view=project");
+    expect(screen.queryByRole("heading", { name: "כלליות · לא פרויקט" })).toBeNull();
+    const head = screen.getByRole("heading", { name: "רווח לפי פרויקט" }).closest(".ui-group-head");
+    expect(head?.querySelector(".ui-group-summary")?.textContent).toBe(`${String(projects.length)} פרויקטים`);
+    expect(document.querySelector(".ui-rep-total")).toBeNull();
+  });
+
+  it("by project with one project and no general expenses: the head reads פרויקט אחד", () => {
+    const projects = REPORTS_BY_PROJECT.projects.filter((project) => project.key === CEDAR);
+    renderPnl({ byProject: { ...REPORTS_BY_PROJECT, projects } }, "/reports/pnl?view=project");
+    const head = screen.getByRole("heading", { name: "רווח לפי פרויקט" }).closest(".ui-group-head");
+    expect(head?.querySelector(".ui-group-summary")?.textContent).toBe("פרויקט אחד");
+    expect(document.querySelector(".ui-rep-total")).toBeNull();
+  });
+
+  it("keeps the profit line of a currency the band does not show", () => {
+    const [usd] = REPORTS_STATEMENT.currencies;
+    if (usd == null) throw new Error("the sample has a statement");
+    renderPnl({ statement: { ...REPORTS_STATEMENT, currencies: [usd, { ...usd, currency: "ILS" }] } });
+    expect(screen.getByRole("heading", { name: "ב־ILS" })).toBeInTheDocument();
+    const totals = document.querySelectorAll(".ui-rep-total");
+    expect(totals).toHaveLength(1);
+    expect(totals[0]?.textContent).toContain("₪29,000");
   });
 
   it("drills a project on the same screen: its name and net in the band, its categories, the way back and on", () => {
