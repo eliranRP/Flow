@@ -20,14 +20,17 @@ function toast(page: Page, text: string | RegExp) {
 test("the list puts paid-off and closed loans under נסגרו, and a row opens its page", async ({ page }) => {
   await page.goto("/e2e/loans");
   await expect(page.getByRole("button", { name: /^הלוואת גישור, / })).toBeVisible();
-  // FLOW-1046: the rows sit in groups by kind; the bridge loan is under ריבית בלבד.
-  await expect(page.getByRole("heading", { name: "ריבית בלבד" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^הלוואת גישור, \$210,000, / })).toBeVisible();
+  // FLOW-1410: a kind groups only at two loans or more. The bridge loan is the one ריבית בלבד loan, so it has no
+  // group head and its hint says the kind.
+  await expect(page.getByRole("heading", { name: "ריבית בלבד" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^הלוואת גישור, \$210,000, .*ריבית בלבד/ })).toBeVisible();
   const closed = page.getByRole("radio", { name: /^נסגרו · 2/ });
   await expect(closed).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("button", { name: /^שטר ישן, / })).toHaveCount(0);
   await closed.click();
   await expect(closed).toHaveAttribute("aria-checked", "true");
+  // Both closed loans are פריסה רגילה, so that kind has its head here.
+  await expect(page.getByRole("heading", { name: "פריסה רגילה" })).toBeVisible();
   // FLOW-139c: a paid-off loan shows its balance as $0, as the board draws it.
   await expect(page.getByRole("button", { name: /^שטר ישן, \$1,240, נפרעה 06\/2026/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^הלוואת ציוד ישנה, \$0, נסגרה 11\/2025/ })).toBeVisible();

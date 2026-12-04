@@ -1,7 +1,7 @@
 import type { LoanSplitPart } from "@flow/shared";
 import { LOAN_STATUS_LABEL } from "./loan-copy";
 import type { LoanDetail, LoanPayment } from "./loan-detail-data";
-import { formatLoanMoney, type LoanCurrency } from "./loan-form";
+import type { LoanCurrency } from "./loan-form";
 import { paidInPeriod, type PartTotals } from "./loan-outlook";
 import { dayMonth, monthYear, wholeMoney } from "./loan-detail-view-data";
 import { HEBREW_MONTHS } from "../ui/date-math";
@@ -23,11 +23,6 @@ export const PAID_PARTS: ReadonlyArray<{ part: LoanSplitPart; tone: "accent" | "
   { part: "escrow", tone: "muted" },
   { part: "fees", tone: "band-past" },
 ];
-
-/** An amount with its cents when it has some ($5,512.50), whole otherwise ($87,200): the board's rule for paid sums. */
-export function paidMoney(minor: bigint, currency: LoanCurrency): string {
-  return minor % 100n === 0n ? wholeMoney(minor, currency) : formatLoanMoney(minor, currency);
-}
 
 /** A share in whole percent; 0 when there is no whole. */
 export function percentOf(part: bigint, whole: bigint): number {
@@ -89,7 +84,8 @@ export type LoansPaid = {
   totalLabel: string;
   totals: PartTotals;
   totalMinor: bigint;
-  note: string;
+  /** FLOW-1407: what escrow is, when the legend has it; the interest figure is the legend's row, said once. Null otherwise. */
+  note: string | null;
   loans: LoansPaidLoan[];
   /** The loans that ended, which the sums above leave out. Null when none did. */
   closed: { title: string; note: string } | null;
@@ -150,7 +146,7 @@ export function loansPaid(entries: readonly LoanPaidEntry[], currency: LoanCurre
     totalLabel: period === "year" ? `שולם ב־${year}` : "שולם מתחילת ההלוואות",
     totals,
     totalMinor,
-    note: `הריבית היא מה שההלוואות עלו: ${paidMoney(totals.interest, currency)} ${period === "year" ? "השנה" : "עד היום"}.${totals.escrow > 0n ? " נאמנות (escrow) הולכת למסים ולביטוח של הנכס." : ""}`,
+    note: totals.escrow > 0n ? "נאמנות (escrow) הולכת למסים ולביטוח של הנכס." : null,
     loans,
     closed: closedLine(ended.map((entry) => entry.loan), period),
   };
@@ -175,7 +171,8 @@ export type LoanPaidCardData = {
   totals: PartTotals;
   totalMinor: bigint;
   payments: number;
-  note: string;
+  /** FLOW-1407: null when there is nothing to explain (the interest line was the card's own footnote). */
+  note: string | null;
 };
 
 /** The loan page's שולם card: "שולם מאז 01/2025" or "שולם ב־2026", the parts, and what the interest cost. */
@@ -184,7 +181,7 @@ export function loanPaidCard(loan: Pick<LoanDetail, "startDate" | "principalMino
   const paid = loanPaidParts(loan, payments, period, year);
   const note = payments.length === 0
     ? "אין עדיין תשלומים משויכים: רק הקרן שנפרעה, בלי ריבית ונאמנות."
-    : paid.payments === 0 ? `אין תשלומים ב־${year}.` : `הריבית היא מה שההלוואה עלתה ${period === "year" ? "השנה" : "עד היום"}.`;
+    : paid.payments === 0 ? `אין תשלומים ב־${year}.` : null;
   return {
     label: period === "year" ? `שולם ב־${year}` : `שולם מאז ${monthYear(loan.startDate)}`,
     totals: paid.totals,

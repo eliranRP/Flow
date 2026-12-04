@@ -1,5 +1,4 @@
 import type { LoanSplitPart } from "@flow/shared";
-import { LOAN_KIND_LIST_LABEL } from "./loan-copy";
 import { keyedCategory, type LoanCategory, type LoanDetail, type LoanPayment } from "./loan-detail-data";
 import { formatLoanMoney, type LoanCurrency } from "./loan-form";
 import { wholeMinor, type LoanOutlook } from "./loan-outlook";
@@ -72,9 +71,9 @@ export function balanceProgressText(loan: Pick<LoanDetail, "kind" | "principalMi
   return `נפרע ${wholeMoney(paidMinor, loan.currency)} מתוך ${wholeMoney(loan.principalMinor, loan.currency)} · לתשלום עד ${outlook.endYear}`;
 }
 
-/** The line under the title: "שיפוץ דוגמה 12 · פריסה רגילה · מאז 01/2025" (no project: "ללא פרויקט"). */
-export function loanSubtitle(loan: Pick<LoanDetail, "kind" | "startDate">, projectName: string | null): string {
-  return `${projectName ?? "ללא פרויקט"} · ${LOAN_KIND_LIST_LABEL[loan.kind]} · מאז ${monthYear(loan.startDate)}`;
+/** The line under the title: "מאז 01/2025". FLOW-1407: the kind and the project are the details card's. */
+export function loanSubtitle(loan: Pick<LoanDetail, "startDate">): string {
+  return `מאז ${monthYear(loan.startDate)}`;
 }
 
 /** The category a part is booked to: the loan's own, else the keyed default. Null for fees with none. */

@@ -148,7 +148,7 @@ export function LoanPaymentsView({ loan, payments, upcoming, projectName, search
                   layout="flat"
                   icon={<StatusMark kind="due" />}
                   title={dayMonth(row.dueDate)}
-                  hint={`צפוי · ${upcomingSplit(row, loan.currency)}`}
+                  hint={upcomingSplit(row, loan.currency)}
                   agorot={row.paymentMinor}
                   currency={loan.currency}
                 />

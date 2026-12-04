@@ -388,9 +388,8 @@ function LoanDetailReady({
           <div className="ui-loan-page">
             <LoanBand
               loan={loan}
-              projectName={projectName}
               outlook={closed ? null : outlook}
-              rows={loanBandRows(loan, closed ? null : outlook, payments, today)}
+              rows={loanBandRows(loan, payments, today)}
               back={back}
               onMore={onClose}
               ended={!showsLoanBalance(loan)}

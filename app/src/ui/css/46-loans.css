@@ -147,6 +147,11 @@
   flex-direction: column;
 }
 
+/* FLOW-1410: the loans outside the groups have no head, so the section keeps the 32px between groups itself. */
+.ui-loans-group + .ui-loans-group-loose {
+  margin-block-start: var(--space-8);
+}
+
 /* FLOW-1055 (V3-Loans): a group's rows sit on the page's gutter, as the heads do. */
 .ui-loans-body .ui-loans-group > .ui-project-list {
   padding-inline: 0;

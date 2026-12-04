@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../test-render";
 import { describe, expect, it } from "vitest";
-import { groupLoansByKind, type LoanListRow } from "./loan-list";
+import { groupLoansByKind, splitLoanGroups, type LoanListRow } from "./loan-list";
 import { LoansList, loanRowHint, loansAttention } from "./loans-list";
 import type { LoansHostCtx } from "./loans-host";
 
@@ -37,6 +37,20 @@ describe("groupLoansByKind", () => {
   });
 });
 
+describe("splitLoanGroups (FLOW-1410)", () => {
+  it("is flat while no kind has two loans", () => {
+    const { groups, flat } = splitLoanGroups([row("b", "גישור", { kind: "interest_only" }), row("m", "משכנתא"), row("d", "שותף", { kind: "demand" })]);
+    expect(groups).toEqual([]);
+    expect(flat.map((item) => item.id)).toEqual(["b", "m", "d"]);
+  });
+
+  it("groups a kind with two or more, and keeps the other loans in one alphabetical list", () => {
+    const { groups, flat } = splitLoanGroups([row("m2", "משכנתא ב"), row("d", "שותף", { kind: "demand" }), row("m1", "משכנתא א"), row("b", "גישור", { kind: "interest_only" })]);
+    expect(groups.map((group) => [group.title, group.rows.map((item) => item.id)])).toEqual([["פריסה רגילה", ["m1", "m2"]]]);
+    expect(flat.map((item) => item.id)).toEqual(["b", "d"]);
+  });
+});
+
 describe("loanRowHint", () => {
   it("says the next payment and the project, ממתין לבדיקה first when payments wait", () => {
     expect(loanRowHint(row("a", "א", { projectName: "דירת הגפן", next: { dueDate: "2026-11-20", amountMinor: 524_000n } }))).toBe("הבא 20/11 · $5,240 · דירת הגפן");
@@ -49,6 +63,12 @@ describe("loanRowHint", () => {
     expect(loanRowHint(row("a", "א", { flaggedParts: 1, outlooksUnknown: true }))).toBe("ממתין לבדיקה · בלי פרויקט");
     expect(loanRowHint(row("a", "א", { kind: "demand", outlooksUnknown: true }))).toBe("בלי תשלום קבוע · בלי פרויקט");
     expect(loanRowHint(row("a", "א", { outlooksUnknown: true, next: { dueDate: "2026-11-20", amountMinor: 524_000n } }))).toBe("הבא 20/11 · $5,240 · בלי פרויקט");
+  });
+
+  it("says the kind after ממתין לבדיקה when the row is outside a group (FLOW-1410)", () => {
+    expect(loanRowHint(row("a", "א", { next: { dueDate: "2027-01-01", amountMinor: 524_000n } }), true)).toBe("פריסה רגילה · הבא 01/01 · $5,240 · בלי פרויקט");
+    expect(loanRowHint(row("a", "א", { flaggedParts: 1, kind: "interest_only", next: { dueDate: "2027-01-01", amountMinor: 524_000n } }), true)).toBe("ממתין לבדיקה · ריבית בלבד · הבא 01/01 · $5,240 · בלי פרויקט");
+    expect(loanRowHint(row("a", "א", { status: "paid_off", closedOn: "2026-03-31", kind: "balloon" }), true)).toBe("בלון · נפרעה 03/2026 · בלי פרויקט");
   });
 
   it("says how and when a closed loan ended", () => {

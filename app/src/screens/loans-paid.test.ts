@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_AMORTIZING, SAMPLE_CLOSED, SAMPLE_INTEREST_ONLY } from "../dev/loan-detail-sample";
 import type { LoanDetail, LoanPayment } from "./loan-detail-data";
-import { loanMonthRange, loanPaidCard, loanPaidParts, loansMonth, loansPaid, paidMoney, percentOf } from "./loans-paid";
+import { loanMonthRange, loanPaidCard, loanPaidParts, loansMonth, loansPaid, percentOf } from "./loans-paid";
 
 const TODAY = "2026-10-17";
 
@@ -57,7 +57,7 @@ describe("loansPaid", () => {
     expect(summary.repaidLabel).toBe("נפרע מהקרן · 7%");
     expect(summary.totals).toEqual({ principal: 1_000_000n, interest: 151_000n, escrow: 30_000n, fees: 0n });
     expect(summary.totalMinor).toBe(1_181_000n);
-    expect(summary.note).toBe("הריבית היא מה שההלוואות עלו: $1,510 עד היום. נאמנות (escrow) הולכת למסים ולביטוח של הנכס.");
+    expect(summary.note).toBe("נאמנות (escrow) הולכת למסים ולביטוח של הנכס.");
   });
 
   it("opens the year on the debt of 1 January: today's balance plus the principal paid this year", () => {
@@ -99,8 +99,8 @@ describe("loansPaid", () => {
 
 describe("loanPaidCard", () => {
   it("labels the period and notes what the interest cost", () => {
-    expect(loanPaidCard(LOAN, PAYMENTS, "all", TODAY)).toMatchObject({ label: "שולם מאז 03/2025", totalMinor: 1_151_000n, note: "הריבית היא מה שההלוואה עלתה עד היום." });
-    expect(loanPaidCard(LOAN, PAYMENTS, "year", TODAY)).toMatchObject({ label: "שולם ב־2026", totalMinor: 200_000n, note: "הריבית היא מה שההלוואה עלתה השנה." });
+    expect(loanPaidCard(LOAN, PAYMENTS, "all", TODAY)).toMatchObject({ label: "שולם מאז 03/2025", totalMinor: 1_151_000n, note: null });
+    expect(loanPaidCard(LOAN, PAYMENTS, "year", TODAY)).toMatchObject({ label: "שולם ב־2026", totalMinor: 200_000n, note: null });
   });
 
   it("says so when nothing was attached, and shows the principal paid off alone", () => {
@@ -108,12 +108,7 @@ describe("loanPaidCard", () => {
   });
 });
 
-describe("paidMoney and percentOf", () => {
-  it("keeps cents only when there are some", () => {
-    expect(paidMoney(551_250n, "USD")).toBe("$5,512.50");
-    expect(paidMoney(8_720_000n, "USD")).toBe("$87,200");
-  });
-
+describe("percentOf", () => {
   it("rounds a share to whole percent, 0 with no whole", () => {
     expect(percentOf(6_350_000n, 24_000_000n)).toBe(26);
     expect(percentOf(1n, 0n)).toBe(0);

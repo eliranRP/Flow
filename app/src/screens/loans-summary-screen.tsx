@@ -352,7 +352,7 @@ function LoansSummaryBody({ read, period: initialPeriod, month: initialMonth, ba
                   legend={shown.map(({ part }) => ({ key: part, label: LOAN_PART_BOARD_LABEL[part], value: <bdi dir="ltr">{money(totals[part])}</bdi> }))}
                 />
               )}
-              <p className="ui-loans-sum-note">{month?.note ?? summary.note}</p>
+              {(month?.note ?? summary.note) == null ? null : <p className="ui-loans-sum-note">{month?.note ?? summary.note}</p>}
             </Card>
             {month == null || month.payments.length === 0 ? null : (
               <section className="ui-month ui-loans-group" aria-labelledby="loans-sum-month-payments">

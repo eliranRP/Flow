@@ -11,7 +11,7 @@ import { LoansScreen, type LoansSample } from "./loans-screen";
 
 /**
  * The הלוואות tab (FLOW-139b, FLOW-1046 V3-Loans): the band with what is left to pay, דורש טיפול, the פעילות /
- * נסגרו segment and the rows in groups by kind. Invented loans.
+ * נסגרו segment and the rows, in groups by kind where a kind has two or more loans (FLOW-1410). Invented loans.
  */
 const ROWS = sampleLoanStore().rows();
 
@@ -21,6 +21,9 @@ const pagesLoans: LoanListRow[] = [
   // FLOW-1258: a scheduled payment with nothing recorded for it.
   { id: "l3", name: "גישור הגפן", currency: "USD", balanceMinor: 8_000_000n, flaggedParts: 0, projectId: "p2", projectName: "פרויקט גפן", next: { dueDate: "2026-12-01", amountMinor: 210_000n }, lateOn: "2026-11-01" },
 ];
+
+/** FLOW-1410: one loan of each kind, so no kind has two and the list is flat, each row saying its kind. */
+const FLAT_ROWS: LoanListRow[] = pagesLoans.slice(0, 2);
 
 /** FLOW-1337: the kept list on a new day, offline: no outlooks for today, so no next payment and no late mark, and the rows do not say בלי תשלום קבוע (FLOW-1339). */
 const KEPT_ROWS: LoanListRow[] = pagesLoans.map(({ next: _next, lateOn: _lateOn, ...row }) => ({ ...row, outlooksUnknown: true as const }));
@@ -42,13 +45,13 @@ const LONG_ROWS: LoanListRow[] = Array.from({ length: 14 }, (_, index) => ({
  * Stories pick the loans by name, never as args: the loans carry bigint amounts, and Storybook sends
  * args across the manager channel with JSON.stringify (story-args.test.ts).
  */
-type LoansData = "pages" | "kept" | "rows" | "long" | "empty" | "loading" | "error";
+type LoansData = "pages" | "flat" | "kept" | "rows" | "long" | "empty" | "loading" | "error";
 
 /** FLOW-962: the offline stories' read, 09:41 Israel time. */
 const OFFLINE_SINCE = Date.UTC(2026, 9, 9, 6, 41);
 
 function Tab({ data, closedOpen = false, viewer = false, offline = false }: { data: LoansData; closedOpen?: boolean; viewer?: boolean; offline?: boolean }) {
-  const loans: LoansSample["loans"] = data === "pages" ? pagesLoans : data === "kept" ? KEPT_ROWS : data === "rows" ? ROWS : data === "long" ? LONG_ROWS : data === "empty" ? [] : data;
+  const loans: LoansSample["loans"] = data === "pages" ? pagesLoans : data === "flat" ? FLAT_ROWS : data === "kept" ? KEPT_ROWS : data === "rows" ? ROWS : data === "long" ? LONG_ROWS : data === "empty" ? [] : data;
   const screen = (
     <LoansScreen
       sample={{ ...pagesBusiness, loans, loanCurrency: "USD", ...(data === "rows" || data === "pages" ? { summary: LOAN_SUMMARY_SAMPLE } : {}), ...(offline ? { offlineSince: OFFLINE_SINCE } : {}) }}
@@ -82,10 +85,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** פעילות: the open loans in groups by kind, under one-line heads. */
+/** פעילות: a kind with two or more loans under a one-line head, the other loans after it with their kind in the hint (FLOW-1410). */
 export const List: Story = {
   name: "Loans",
   args: { data: "rows" },
+};
+
+/** FLOW-1410: no kind has two loans, so the list is flat and each row's hint starts with its kind. */
+export const Flat: Story = {
+  name: "Loans, flat",
+  args: { data: "flat" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("button", { name: /^משכנתא אלון, / });
+    await expect(canvas.queryByRole("heading", { name: "פריסה רגילה" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: /^הלוואת ציוד, .*ריבית בלבד/ })).toBeVisible();
+  },
 };
 
 /** נסגרו: how and when each loan ended. */
