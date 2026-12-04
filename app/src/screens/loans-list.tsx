@@ -312,7 +312,7 @@ export function LoansList({ ctx, closedOpen = false }: { ctx: LoansHostCtx; clos
               </section>
             ))}
             {flat.length === 0 ? null : (
-              <section className="ui-month ui-loans-group" aria-label={filter === "open" ? "הלוואות פעילות" : "הלוואות שנסגרו"}>
+              <section className="ui-month ui-loans-group ui-loans-group-loose" aria-label={filter === "open" ? "הלוואות פעילות" : "הלוואות שנסגרו"}>
                 <List layout="flat">
                   {flat.map((row) => <LoanRow key={row.id} row={row} withKind onOpen={ctx.openLoan} />)}
                 </List>

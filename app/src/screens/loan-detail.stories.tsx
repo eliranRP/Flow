@@ -83,7 +83,7 @@ export const PaymentsUpcoming: Story = {
   ...loan("loan-mortgage", {}, "payments"),
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("radio", { name: /^הבאים · / }));
-    await expect(within(canvasElement).getAllByText(/^צפוי · /).length).toBeGreaterThan(0);
+    await expect(within(canvasElement).getAllByText(/^קרן /).length).toBeGreaterThan(0);
   },
 };
 

@@ -89,7 +89,8 @@ export type LoansPaid = {
   totalLabel: string;
   totals: PartTotals;
   totalMinor: bigint;
-  note: string;
+  /** FLOW-1407: what escrow is, when the legend has it; the interest figure is the legend's row, said once. Null otherwise. */
+  note: string | null;
   loans: LoansPaidLoan[];
   /** The loans that ended, which the sums above leave out. Null when none did. */
   closed: { title: string; note: string } | null;
@@ -150,7 +151,7 @@ export function loansPaid(entries: readonly LoanPaidEntry[], currency: LoanCurre
     totalLabel: period === "year" ? `שולם ב־${year}` : "שולם מתחילת ההלוואות",
     totals,
     totalMinor,
-    note: `הריבית היא מה שההלוואות עלו: ${paidMoney(totals.interest, currency)} ${period === "year" ? "השנה" : "עד היום"}.${totals.escrow > 0n ? " נאמנות (escrow) הולכת למסים ולביטוח של הנכס." : ""}`,
+    note: totals.escrow > 0n ? "נאמנות (escrow) הולכת למסים ולביטוח של הנכס." : null,
     loans,
     closed: closedLine(ended.map((entry) => entry.loan), period),
   };

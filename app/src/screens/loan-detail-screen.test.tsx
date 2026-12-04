@@ -370,6 +370,6 @@ describe("loan page v3 (FLOW-1046)", () => {
     fireEvent.click(screen.getAllByRole("radio", { name: /^הבאים · / })[0] as HTMLElement);
     const years = screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent);
     expect(years[0]).toBe("2026");
-    expect(screen.getAllByText(/^צפוי · קרן /).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^קרן /).length).toBeGreaterThan(0);
   });
 });

@@ -57,7 +57,7 @@ describe("loansPaid", () => {
     expect(summary.repaidLabel).toBe("נפרע מהקרן · 7%");
     expect(summary.totals).toEqual({ principal: 1_000_000n, interest: 151_000n, escrow: 30_000n, fees: 0n });
     expect(summary.totalMinor).toBe(1_181_000n);
-    expect(summary.note).toBe("הריבית היא מה שההלוואות עלו: $1,510 עד היום. נאמנות (escrow) הולכת למסים ולביטוח של הנכס.");
+    expect(summary.note).toBe("נאמנות (escrow) הולכת למסים ולביטוח של הנכס.");
   });
 
   it("opens the year on the debt of 1 January: today's balance plus the principal paid this year", () => {
