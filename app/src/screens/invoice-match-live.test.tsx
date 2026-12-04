@@ -29,7 +29,7 @@ vi.mock("../lib/supabase", () => ({
 /** One open invoice as list_unpaid sends it, with a bank deposit to offer. */
 const serverInvoice = (): Record<string, unknown> => ({
   id: "inv-1", description: "חשבונית", doc_date: "2026-09-01", customer_name: "לקוח א", project_name: null,
-  open_gross_agorot: 10000, open_net_agorot: 10000, currency: "ILS", direction: "income", marked_paid_at: null,
+  open_gross_agorot: 10000, open_net_agorot: 10000, currency: "ILS", direction: "income",
   days_open: 45,
   match: { transaction_id: "tx-9", date: "2026-10-05", account_name: "בנק", raw_description: "העברה", amount_minor: 10000 },
 });

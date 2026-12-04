@@ -110,7 +110,7 @@ describe("FLOW-337 the project's months are the whole project", () => {
 });
 
 const unpaid: UnpaidRow[] = [
-  { id: "u1", description: "חשבונית", doc_date: "2026-09-01", customer_name: "לקוח לדוגמה", project_name: null, open_gross_agorot: 50_000n, open_net_agorot: 40_000n, currency: "ILS", direction: "income", marked_paid_at: null },
+  { id: "u1", description: "חשבונית", doc_date: "2026-09-01", customer_name: "לקוח לדוגמה", project_name: null, open_gross_agorot: 50_000n, open_net_agorot: 40_000n, currency: "ILS", direction: "income" },
 ];
 
 describe("FLOW-335 Unpaid", () => {

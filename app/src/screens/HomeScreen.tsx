@@ -3,7 +3,7 @@ import { SyncStrip } from "../ui/sync-strip";
 import { cashHasBooks, dashboardHasBooks } from "../by-currency";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { unpaidMayBeOpen, unpaidOpenGross, unpaidOpenRows, unpaidTotals } from "../unpaid";
+import { unpaidMayBeOpen, unpaidOpenGross, unpaidTotals } from "../unpaid";
 import { useAuth } from "../auth";
 import { cashLinesPath, cashMonthKey, cashRows, shownCashRows } from "../cash";
 import { HOME_LINES_PAGE, useCashLinesQuery, useCashMonthData, useCashMonthsQuery, useCashYearsQuery } from "../use-cash";
@@ -342,7 +342,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
         pending: reviewWaiting(dashboard.data?.review_count ?? 0, jevBookings.data),
         transfers: transfers.data ?? 0,
         utilities: utilities.data,
-        unpaidCount: unpaidPhase.kind === "ready" ? unpaidOpenRows(unpaidRows).length : 0,
+        unpaidCount: unpaidPhase.kind === "ready" ? unpaidRows.length : 0,
         unpaidGross,
         currency: base,
         unpaidOther: unpaidPhase.kind === "ready" ? unpaidTotals(unpaidRows).filter((total) => total.currency !== base && total.minor !== 0n) : [],

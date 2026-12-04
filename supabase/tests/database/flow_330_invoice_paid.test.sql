@@ -1,7 +1,7 @@
--- FLOW-330 and FLOW-412. An open document marked paid stays marked (set_invoice_paid,
--- list_unpaid), MCP set_invoice_paid with idempotency and undo, viewer and cross-tenant
--- refusals with a positive control; list_project_category on the cash basis leaves unpaid
--- supplier invoices out. Invented data only. Amounts are agorot.
+-- FLOW-330 and FLOW-412. An open document marked paid stays marked (set_invoice_paid) and
+-- leaves list_unpaid (FLOW-1403), MCP set_invoice_paid with idempotency and undo, viewer and
+-- cross-tenant refusals with a positive control; list_project_category on the cash basis leaves
+-- unpaid supplier invoices out. Invented data only. Amounts are agorot.
 
 begin;
 
@@ -122,8 +122,8 @@ select is(
   (public.set_invoice_paid(pg_temp.txn('txn_open_a'), true)->>'marked_paid')::boolean, true,
   'set_invoice_paid marks an open invoice'
 );
-select isnt(pg_temp.unpaid('txn_open_a')->'marked_paid_at', 'null'::jsonb, 'the row stays listed with marked_paid_at');
-select is(jsonb_array_length(public.list_unpaid()), 5, 'a marked row stays in the list until the sync closes it');
+select is(pg_temp.unpaid('txn_open_a'), null, 'FLOW-1403: the marked row leaves list_unpaid');
+select is(jsonb_array_length(public.list_unpaid()), 4, 'FLOW-1403: the list is one shorter, with no sync to close it');
 
 -- Move the first mark's time back, as the database owner.
 select tests.clear_authentication();
@@ -145,7 +145,7 @@ select is(
   (public.set_invoice_paid(pg_temp.txn('txn_open_a'), false)->>'marked_paid')::boolean, false,
   'set_invoice_paid false clears the mark'
 );
-select is(pg_temp.unpaid('txn_open_a')->'marked_paid_at', 'null'::jsonb, 'the cleared row is unmarked again');
+select is(pg_temp.unpaid('txn_open_a')->'marked_paid_at', 'null'::jsonb, 'the cleared row is listed again, unmarked');
 select is(
   (public.set_invoice_paid(pg_temp.txn('txn_open_a'), false)->>'marked_paid')::boolean, false,
   'clearing an unmarked row is a no-op'
@@ -191,7 +191,11 @@ select is(
   'positive control: the other owner marks its own invoice'
 );
 select tests.authenticate_as('ipm_owner');
-select isnt(pg_temp.unpaid('txn_open_b')->'marked_paid_at', 'null'::jsonb, 'invoice b is still marked');
+select ok(
+  exists (select 1 from public.invoice_paid_marks where transaction_id = pg_temp.txn('txn_open_b'))
+    and pg_temp.unpaid('txn_open_b') is null,
+  'invoice b is still marked, and off the list'
+);
 
 -- A viewer is refused.
 select tests.authenticate_as('ipm_viewer');
@@ -245,10 +249,10 @@ select is(
   public.mcp_undo('ipm-u3', 'invoice_paid', pg_temp.txn('txn_open_b'))->>'ok', 'true',
   'undo of the clear'
 );
-select is(
-  (pg_temp.unpaid('txn_open_b')->>'marked_paid_at')::timestamptz,
-  (select marked_at from public.invoice_paid_marks where transaction_id = pg_temp.txn('txn_open_b')),
-  'invoice b is marked again'
+select ok(
+  exists (select 1 from public.invoice_paid_marks where transaction_id = pg_temp.txn('txn_open_b'))
+    and pg_temp.unpaid('txn_open_b') is null,
+  'invoice b is marked again, and off the list'
 );
 
 -- Changed in the app after the write: undo is conflict.
@@ -295,7 +299,8 @@ select is(
   'undo of a mark on a marked document'
 );
 select is(
-  (pg_temp.unpaid('txn_open_d')->>'marked_paid_at')::timestamptz, '2026-06-11 09:00+00'::timestamptz,
+  (select marked_at from public.invoice_paid_marks where transaction_id = pg_temp.txn('txn_open_d')),
+  '2026-06-11 09:00+00'::timestamptz,
   'the app''s mark stays, with its first time'
 );
 
@@ -336,7 +341,10 @@ select is(
   public.mcp_undo('ipm-u7', 'invoice_paid', pg_temp.txn('txn_open_e'))->'error'->>'code', 'conflict',
   'undo after a clear and a new mark is conflict'
 );
-select isnt(pg_temp.unpaid('txn_open_e')->'marked_paid_at', 'null'::jsonb, 'the owner''s new mark stays');
+select ok(
+  exists (select 1 from public.invoice_paid_marks where transaction_id = pg_temp.txn('txn_open_e')),
+  'the owner''s new mark stays'
+);
 
 -- A document removed since the write: undo finds nothing.
 select tests.clear_authentication();
@@ -355,7 +363,7 @@ reset role;
 insert into public.invoice_paid_marks (transaction_id, company_id)
 values ((select id from ipm where label = 'txn_demo'), (select id from ipm where label = 'demo_co'));
 select tests.authenticate_as('ipm_viewer');
-select isnt(pg_temp.unpaid('txn_demo')->'marked_paid_at', 'null'::jsonb, 'a viewer lists the marked invoice');
+select is(pg_temp.unpaid('txn_demo'), null, 'FLOW-1403: a viewer does not list the marked invoice either');
 select is((select count(*)::int from public.invoice_paid_marks), 1, 'a viewer reads the viewed company''s marks only');
 
 -- 3. FLOW-412: the category drill-down on the cash basis.

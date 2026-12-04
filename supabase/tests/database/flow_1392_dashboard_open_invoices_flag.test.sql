@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(13);
+select plan(14);
 
 do $users$
 begin
@@ -54,12 +54,13 @@ select tests.authenticate_as('f92_owner');
 select ok(not (public.get_dashboard() ? 'has_open_imported_invoices'), 'only removed or paid-in-full invoices: no key at all, not even false');
 select is(jsonb_array_length(public.list_unpaid()), 0, 'and list_unpaid is empty');
 
--- A row the owner marked paid is still a list_unpaid row, so the key stays.
+-- FLOW-1403: a row the owner marked paid is not a list_unpaid row any more, so the key goes with it.
 reset role;
 update public.transactions set removed_at = null where id = (select id from f92 where label = 'open');
 insert into public.invoice_paid_marks (transaction_id, company_id) select id, (select id from f92 where label = 'imp') from f92 where label = 'open';
 select tests.authenticate_as('f92_owner');
-select is(public.get_dashboard() -> 'has_open_imported_invoices', 'true'::jsonb, 'a marked-paid open invoice keeps the key (list_unpaid still lists it)');
+select ok(not (public.get_dashboard() ? 'has_open_imported_invoices'), 'a marked-paid open invoice leaves the key out (FLOW-1403)');
+select is(jsonb_array_length(public.list_unpaid()), 0, 'and list_unpaid leaves it out too');
 
 -- An invoice linked to its bank deposit is settled: it is not in list_unpaid, so the key goes.
 reset role;

@@ -5,15 +5,13 @@ import { screenPhase } from "../query-phase";
 import { useUnpaidQuery } from "../use-books";
 import { useHoldWrites } from "../use-is-viewer";
 import { assertNoError, isTransientWriteError, useWrite } from "../use-write";
-import { unpaidOpenRows, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
+import type { UnpaidInvoice, UnpaidSummary } from "../unpaid";
 import { usePreviewRetry } from "../ui/screen-state";
 import { useToast } from "../ui/toast";
 import { useBlockedPreview } from "./screen-shared";
 import { useHeldOrder } from "../list-hold";
 import { topToast } from "../ui/top-toast";
 
-/** FLOW-330, FLOW-367. The row's line once the owner marked it paid. */
-export const UNPAID_MARKED = "סומן כשולם ידנית";
 const UNPAID_MARK_DONE = "סומן כשולם";
 const UNPAID_CLEAR_DONE = "הסימון בוטל.";
 const UNPAID_LINKED = "החשבונית חוברה לתשלום ויצאה מהרשימה";
@@ -23,7 +21,8 @@ const UNPAID_DISMISS_FAILED = "לא הצלחנו לשמור את ההחלטה.";
 const UNPAID_UNDISMISSED = "התשלום מוצע שוב";
 const UNPAID_UNDISMISS_FAILED = "לא הצלחנו לבטל. ייתכן שהחשבונית השתנתה בינתיים.";
 
-type LocalState = { marked: string | null; gone: boolean; match: boolean };
+/** A sample row's change on the page: gone (marked paid or linked), or its match dismissed. */
+type LocalState = { gone: boolean; match: boolean };
 
 export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSummary) {
   const preview = useHomePreview();
@@ -39,7 +38,7 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     .map((row) => {
       const state = local[row.id];
       if (state == null) return row;
-      return { ...row, marked_paid_at: state.marked ?? row.marked_paid_at ?? null, match: state.match ? null : row.match };
+      return { ...row, match: state.match ? null : row.match };
     });
   const rows = useHeldOrder(all, (row) => row.id);
   // A preview of the failure retries into the plain preview, as ScreenState's does.
@@ -47,15 +46,17 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
 
   const mark = useWrite<{ id: string; paid: boolean; undoable: boolean }>({
     place: "top",
-    keys: ["unpaid"],
+    // FLOW-1403: a mark also decides get_dashboard's has_open_imported_invoices, which gates Home's read of the list.
+    keys: ["unpaid", "dashboard"],
     failure: (error) => (isTransientWriteError(error) ? { message: "לא הצלחנו לעדכן את הסימון.", retry: true } : "לא הצלחנו לעדכן את הסימון."),
-    // The row takes its mark at once; the server's time replaces this one on the refresh (decision 0180).
-    optimistic: ({ id, paid }) => [{
-      key: ["unpaid", preview],
-      update: (old: unknown) => (Array.isArray(old)
-        ? (old as UnpaidInvoice[]).map((row) => (row.id === id ? { ...row, marked_paid_at: paid ? new Date().toISOString() : null } : row))
-        : old),
-    }],
+    // FLOW-1403: a marked row leaves the list at once (decision 0180), as list_unpaid leaves it out. Clearing the mark
+    // (the toast's ביטול) draws nothing early: the row comes back with the refresh.
+    optimistic: ({ id, paid }) => (paid
+      ? [{
+        key: ["unpaid", preview],
+        update: (old: unknown) => (Array.isArray(old) ? (old as UnpaidInvoice[]).filter((row) => row.id !== id) : old),
+      }]
+      : []),
     onSuccess: ({ id, paid, undoable }) => { showDone(id, paid, undoable); },
     run: async ({ id, paid }) => {
       const supabase = getSupabase();
@@ -78,7 +79,7 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
   function setPaid(id: string, paid: boolean, undoable = true) {
     if (holdWrites) return;
     if (sample) {
-      setLocal((current) => ({ ...current, [id]: { gone: false, match: current[id]?.match ?? false, marked: paid ? new Date().toISOString() : null } }));
+      setLocal((current) => ({ ...current, [id]: { gone: paid, match: current[id]?.match ?? false } }));
       showDone(id, paid, undoable);
       return;
     }
@@ -167,7 +168,7 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     const transaction = all.find((row) => row.id === id)?.match?.transaction_id;
     if (holdWrites || transaction == null) return;
     if (sample) {
-      setLocal((current) => ({ ...current, [id]: { marked: null, gone: true, match: false } }));
+      setLocal((current) => ({ ...current, [id]: { gone: true, match: false } }));
       toast.show(topToast({ message: UNPAID_LINKED }));
       return;
     }
@@ -179,12 +180,12 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     const transaction = all.find((row) => row.id === id)?.match?.transaction_id;
     if (holdWrites || transaction == null) return;
     if (sample) {
-      setLocal((current) => ({ ...current, [id]: { marked: current[id]?.marked ?? null, gone: false, match: true } }));
+      setLocal((current) => ({ ...current, [id]: { gone: false, match: true } }));
       toast.show(topToast({
         message: UNPAID_DISMISSED,
         action: "ביטול",
         onAction: () => {
-          setLocal((current) => ({ ...current, [id]: { marked: current[id]?.marked ?? null, gone: false, match: false } }));
+          setLocal((current) => ({ ...current, [id]: { gone: false, match: false } }));
           toast.show(topToast({ message: UNPAID_UNDISMISSED }));
         },
       }));
@@ -198,7 +199,6 @@ export function useUnpaidActions(sample?: UnpaidInvoice[], summary?: UnpaidSumma
     phase,
     rows,
     all,
-    open: unpaidOpenRows(all),
     summary,
     holdWrites,
     /** When the list on screen was read (the offline line), unless it is a fixture. */

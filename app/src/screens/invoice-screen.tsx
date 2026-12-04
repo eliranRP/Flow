@@ -12,8 +12,8 @@ import { EmptyState } from "../ui/empty-state";
 import { DetailSkeleton } from "../ui/screen-skeletons";
 import { ScreenState } from "../ui/screen-state";
 import { israelToday } from "../ui/date-math";
-import { unpaidDaysOpen, unpaidDocumentUrl, unpaidIsMarked, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
-import { UNPAID_MARKED, useUnpaidActions } from "./unpaid-actions";
+import { unpaidDaysOpen, unpaidDocumentUrl, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
+import { useUnpaidActions } from "./unpaid-actions";
 
 /** dd/mm/yyyy, the invoice's date in full (the list uses dd/mm). */
 function unpaidFullDate(iso: string): string {
@@ -29,7 +29,8 @@ function daysBetween(from: string, to: string): number {
  * The invoice page (FLOW-367; FLOW-1049, V3-Invoice, the Detail pattern), pushed from the list: the status line
  * (the signal colour past 30 days), the customer, the figure and the meta line, the bank deposit it matches (with
  * "זה התשלום" and "לא זה"), the fact card, the SUMIT document, and "סימון כשולם" pinned at the bottom when nothing
- * matches. The mark's toast offers ביטול (useUnpaidActions).
+ * matches. A mark takes the invoice off the list (FLOW-1403), so the page then says it is no longer open; the mark's
+ * toast offers ביטול, which brings it back (useUnpaidActions).
  */
 export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offlineSince }: { sample?: UnpaidInvoice[]; summary?: UnpaidSummary; invoiceId?: string; offlineSince?: number } = {}) {
   const params = useParams();
@@ -45,7 +46,6 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
   const since = offlineSince ?? (online ? undefined : actions.readAt);
   const row = all.find((item) => item.id === invoiceId) ?? null;
   const today = israelToday();
-  const marked = row != null && unpaidIsMarked(row);
   const match = row?.match ?? null;
   const days = row == null ? 0 : unpaidDaysOpen(row.doc_date, today);
   const over = days > UNPAID_OVERDUE_DAYS;
@@ -62,11 +62,11 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
           <EmptyState title="החשבונית כבר לא פתוחה" body="היא סומנה או חוברה לתשלום, ולכן לא נשארה ברשימה." action={<Button full to={`/unpaid${search}`}>חשבוניות פתוחות</Button>} />
         </div>
       ) : row == null ? null : (
-        <div className="ui-page-pad ui-inv-detail m-push-in" data-bar={!holdWrites && !(match != null && !marked) ? "" : undefined}>
+        <div className="ui-page-pad ui-inv-detail m-push-in" data-bar={!holdWrites && match == null ? "" : undefined}>
           {since != null ? <BandOfflineLine since={since} onPage /> : null}
           <div className="ui-inv-head">
-            <p className="ui-inv-status t-meta" data-over={over && !marked ? "true" : undefined}>
-              {marked ? UNPAID_MARKED : `פתוחה ${String(days)} ימים`}
+            <p className="ui-inv-status t-meta" data-over={over ? "true" : undefined}>
+              {`פתוחה ${String(days)} ימים`}
             </p>
             <h2 className="ui-inv-customer t-name">{customer}</h2>
             <Amount agorot={absAgorot(row.open_gross_agorot)} currency={row.currency ?? "ILS"} size="display" income />
@@ -79,7 +79,7 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
             </p>
           </div>
 
-          {match != null && !marked ? (
+          {match != null ? (
             <section className="ui-inv-match" aria-label="תשלום תואם בבנק">
               <p className="t-line2 ui-inv-match-title">✦ נמצא תשלום תואם בבנק</p>
               <div className="ui-inv-match-row">
@@ -137,15 +137,10 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
             />
           ) : null}
 
-          {!holdWrites && match == null && !marked ? (
+          {!holdWrites && match == null ? (
             <ActionBar className="ui-inv-mark">
               <Button full onClick={() => { actions.setPaid(row.id, true); }}>סימון כשולם</Button>
               <p className="ui-inv-mark-note t-caption">שולם במזומן או בצ׳ק? סמנו כאן. העברה בנקאית תסומן לבד.</p>
-            </ActionBar>
-          ) : null}
-          {!holdWrites && marked ? (
-            <ActionBar className="ui-inv-mark">
-              <Button full variant="secondary" onClick={() => { actions.setPaid(row.id, false); }}>ביטול הסימון</Button>
             </ActionBar>
           ) : null}
         </div>

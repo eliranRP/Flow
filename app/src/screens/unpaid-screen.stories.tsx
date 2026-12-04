@@ -55,18 +55,24 @@ export const UnpaidOverdue: Story = {
   ),
 };
 
-/** A marked row waits for the sync: full contrast, its line says the state, with its ביטול (FLOW-968). */
-export const UnpaidMarked: Story = {
-  name: "Unpaid, a marked row waits for the sync",
+/** FLOW-1403: a marked invoice leaves the list; once every one is marked, the page says "הכל שולם". */
+export const UnpaidAllMarked: Story = {
+  name: "Unpaid, every invoice marked paid",
   render: () => (
     <StoryRoute entry="/unpaid" tabs>
       <ExampleBar />
-      <UnpaidScreen
-        sample={rows.map((row) => (row.id === "inv-1047" ? { ...row, marked_paid_at: "2026-10-16T09:00:00Z" } : row))}
-        summary={summary}
-      />
+      <UnpaidScreen sample={rows} summary={summary} />
     </StoryRoute>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (let left = rows.length; left > 0; left -= 1) {
+      const [check] = canvas.getAllByRole("button", { name: /^סימון כשולם: / });
+      await userEvent.click(check as HTMLElement);
+      await waitFor(() => expect(canvas.queryAllByRole("button", { name: /^סימון כשולם: / })).toHaveLength(left - 1));
+    }
+    await expect(await canvas.findByText("הכל שולם")).toBeInTheDocument();
+  },
 };
 
 /** A deposit that matches a row shows its match line on the list, and the match card on the page. */
