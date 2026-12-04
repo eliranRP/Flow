@@ -91,4 +91,71 @@ describe("invalidateKeys (FLOW-1400)", () => {
     expect(count.txn).toBe(1);
     stop();
   });
+
+  it("a cached transaction read nobody watches does not cover a split: its refetch is sent in the same tick", async () => {
+    // Review's summary: the line's transaction read is cached but inactive, so no transaction answer is coming.
+    const { client, count, stop } = await setup({ txnOn: [], splitOn: ["a"] });
+    const done = invalidateKeys(client, ["line-split", "txn"]);
+    // A covered split would wait for the transaction read; this one goes with the invalidation.
+    expect(count).toEqual({ txn: 0, split: 1 });
+    await done;
+    expect(count).toEqual({ txn: 0, split: 1 });
+    stop();
+  });
+});
+
+/**
+ * FLOW-1400 r1: a split read already in flight when both keys are invalidated carries the old parts. Landing after
+ * the transaction request was sent, it would be stamped later than the transaction answer's seed, which is then
+ * refused (a seed never outranks a newer read, txn-line-split.ts), and the old parts would stay fresh with nothing
+ * to refetch them. So an in-flight split read is refetched at once (cancelled and sent again), as a per-key
+ * refetch does. A real client with held answers.
+ */
+function held<T>() {
+  let release: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => { release = resolve; });
+  return { promise, release };
+}
+
+describe("invalidateKeys with a split read in flight (FLOW-1400 r1)", () => {
+  it("ends on the new parts when the old read lands after the transaction request was sent", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const oldRead = held<string>();
+    const txnGate = held<void>();
+    const calls = { txn: 0, split: 0 };
+    client.setQueryData(["txn", "off", "a"], { id: "a" });
+    client.setQueryData(["line-split", "a"], "OLD", { updatedAt: 1 });
+    const txnObserver = new QueryObserver(client, {
+      queryKey: ["txn", "off", "a"],
+      queryFn: async () => {
+        const sentAt = Date.now();
+        calls.txn += 1;
+        await txnGate.promise;
+        // The seed's own rule (seedLineSplit): never over a read that arrived at that time or later.
+        const state = client.getQueryState(["line-split", "a"]);
+        if (!(state?.data !== undefined && state.dataUpdatedAt >= sentAt)) client.setQueryData(["line-split", "a"], "NEW", { updatedAt: sentAt });
+        return { id: "a" };
+      },
+    });
+    const splitObserver = new QueryObserver(client, {
+      queryKey: ["line-split", "a"],
+      queryFn: () => {
+        calls.split += 1;
+        return calls.split === 1 ? oldRead.promise : Promise.resolve("NEW");
+      },
+    });
+    const stops = [txnObserver.subscribe(() => undefined), splitObserver.subscribe(() => undefined)];
+    // Mounting sends the stale split read (the old one, held); the transaction is fresh.
+    expect(calls).toEqual({ txn: 0, split: 1 });
+    expect(client.getQueryState(["line-split", "a"])?.fetchStatus).toBe("fetching");
+    const done = invalidateKeys(client, ["line-split", "txn"]);
+    expect(calls.txn).toBe(1);
+    // The old read lands after the transaction request went out, then the transaction answers.
+    oldRead.release("OLD");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    txnGate.release();
+    await done;
+    expect(client.getQueryData(["line-split", "a"])).toBe("NEW");
+    for (const stop of stops) stop();
+  });
 });

@@ -8,7 +8,8 @@ import type { Query, QueryClient } from "@tanstack/react-query";
  * (txn-line-split.ts), so when a line's transaction read is on screen, its split read is not refetched beside
  * it: one request covers both. The split read is refetched only when the transaction answer left no fresh seed
  * (the parts were unreadable, or the read failed), and at once when no transaction read of that line is on
- * screen (Review's summary). Keys that do not name both refetch each key as before.
+ * screen (Review's summary), and also when the split read is in flight (its answer would predate the change and
+ * block the seed). Keys that do not name both refetch each key as before.
  */
 export function invalidateKeys(client: QueryClient, keys: readonly string[]): Promise<unknown> {
   if (!keys.includes("txn") || !keys.includes("line-split")) {
@@ -29,7 +30,10 @@ async function refetchSplits(client: QueryClient, txnDone: Promise<unknown>, sta
   const now: Query[] = [];
   for (const query of cache.findAll({ queryKey: ["line-split"] })) {
     if (!query.isActive()) continue;
-    (covered(query.queryKey[1]) ? waiting : now).push(query);
+    // A split read already in flight is refetched at once: that cancels it and sends it again, as a plain refetch does.
+    // Only marked stale, it would land after the transaction request was sent with the old parts, stamped later than
+    // the transaction answer's seed, which would then be refused; and the split would stay fresh on the old parts.
+    (covered(query.queryKey[1]) && query.state.fetchStatus !== "fetching" ? waiting : now).push(query);
   }
   await Promise.all(now.map((query) => client.invalidateQueries({ queryKey: query.queryKey, exact: true })));
   if (waiting.length === 0) return;

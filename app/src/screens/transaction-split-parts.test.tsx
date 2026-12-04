@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { refreshLedger } from "../books-focus";
 import { loadReadSchemas } from "../load-read-schemas";
@@ -478,6 +478,51 @@ describe("what the split editor sends after a save and on a stale open (FLOW-140
     await settle();
     expect(countOf("get_transaction") - before.txn).toBe(1);
     expect(countOf("get_line_split") - before.split).toBe(1);
+  });
+});
+
+describe("the editor's open belongs to its line (FLOW-1400 r1)", () => {
+  it("stepping to another line's editor while the screen stays mounted waits for that line's stale transaction too", async () => {
+    server.parts.set("t1", [herzPart, restPart]);
+    server.parts.set("t2", [herzPart, restPart]);
+    const client = createQueryClient();
+    const schemas = await loadReadSchemas();
+    // t1 is fresh at its open; t2 was cached 31 minutes ago (a success at mount, and stale).
+    client.setQueryData(["txn", "off", "t1"], schemas.transactionDetailSchema.parse(lineAnswer("t1")));
+    client.setQueryData(["txn", "off", "t2"], schemas.transactionDetailSchema.parse(lineAnswer("t2")), { updatedAt: Date.now() - 31 * 60_000 });
+    let go: (to: string) => void = () => undefined;
+    function Steer() {
+      go = useNavigate();
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <BooksProvider>
+            <MemoryRouter initialEntries={["/transactions/t1/split-category"]}>
+              <Steer />
+              <Routes>
+                <Route path="/transactions/:transactionId/split-category" element={<LineSplitScreen />} />
+              </Routes>
+            </MemoryRouter>
+          </BooksProvider>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("button", { name: /^השאר,/ })).toBeInTheDocument();
+    await settle();
+    expect(countOf("get_line_split")).toBe(1);
+    let release: () => void = () => undefined;
+    server.gate = new Promise<void>((resolve) => { release = resolve; });
+    act(() => { go("/transactions/t2/split-category"); });
+    await waitFor(() => { expect(countOf("get_transaction")).toBe(1); });
+    await settle();
+    // t2's transaction refetch is out: its split read waits for the answer, which seeds it.
+    expect(countOf("get_line_split")).toBe(1);
+    release();
+    await settle();
+    expect(countOf("get_transaction")).toBe(1);
+    expect(countOf("get_line_split")).toBe(1);
   });
 });
 

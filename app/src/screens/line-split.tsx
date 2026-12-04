@@ -138,9 +138,14 @@ export function LineSplitScreen({ sample, backTo }: { sample?: LineSplitSample; 
   // FLOW-1400: "answered" means answered for this open. A transaction cached before (a focus return, a write that
   // marked it stale) is already a success at mount while its refetch is under way, so `isSuccess` alone sent both
   // reads. A cache that is fresh at mount (no refetch coming) or an answer that arrived since the open lets the split read go.
-  const [openedAt] = useState(() => Date.now());
-  const [freshAtOpen] = useState(() => !txn.isStale);
-  const txnAnswered = txn.isSuccess && (freshAtOpen || txn.dataUpdatedAt >= openedAt);
+  // The open belongs to a line: a step to another line's editor while this screen stays mounted starts a new one.
+  const [opened, setOpened] = useState(() => ({ id: transactionId, at: Date.now(), fresh: !txn.isStale }));
+  let open = opened;
+  if (opened.id !== transactionId) {
+    open = { id: transactionId, at: Date.now(), fresh: !txn.isStale };
+    setOpened(open);
+  }
+  const txnAnswered = txn.isSuccess && (open.fresh || txn.dataUpdatedAt >= open.at);
   const split = useLineSplitQuery(transactionId, live && txnAnswered);
   // FLOW-1400: get_transaction carries `loan_split` (null: no loan leg on the line), which is exactly "the line has a loan leg"
   // (get_loan_split reads private.loan_parts, the loan legs, as the count below does), so the count is read only
