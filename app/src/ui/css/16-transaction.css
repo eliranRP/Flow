@@ -384,7 +384,8 @@ html:not(:has(.ui-tabbar)) .ui-txn-approve {
   margin-top: var(--space-2);
 }
 
-/* board: the split row, last in its card, is 84px high with its two lines centred. */
-.ui-txn-body .ui-txn-row-split {
+/* board: the split row, last in its card, is 84px high only while it carries its second line (the line's
+   split, e.g. "2 פרויקטים"), with both lines centred; a lone פיצול title keeps the other rows' height. */
+.ui-txn-body .ui-txn-row-split:has(.ui-icon-row-hint) {
   min-block-size: 84px;
 }

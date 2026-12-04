@@ -13,7 +13,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function TransactionStory({ pending = false }: { pending?: boolean } = {}) {
+function TransactionStory({ pending = false, unpaid = false }: { pending?: boolean; unpaid?: boolean } = {}) {
   return (
     <StoryRoute entry="/transactions/t1">
       <ExampleBar />
@@ -37,8 +37,8 @@ function TransactionStory({ pending = false }: { pending?: boolean } = {}) {
           customer_name: null,
           review_status: pending ? "open" : "approved",
           review_id: pending ? "r-sample" : null,
-          paid: true,
-          open_gross_agorot: null,
+          paid: !unpaid,
+          open_gross_agorot: unpaid ? -1_003_000n : null,
         }}
         sampleProjects={[
           { id: "holon", name: "בניין מגורים חולון", code: "P-14" },
@@ -304,6 +304,9 @@ export const TransactionRecurring: Story = { name: "Recurring charge, found by i
 
 /** FLOW-1048 (V3-Transaction): a line waiting for approval: the אישור / שינוי bar pinned at the bottom. */
 export const TransactionPending: Story = { render: () => <TransactionStory pending /> };
+
+/** FLOW-1417: an approved invoice not yet paid: the one status word that changes what the number means, "לא שולם". */
+export const TransactionNotPaid: Story = { render: () => <TransactionStory unpaid /> };
 
 /** FLOW-1048: אישור approves in place; the toast offers ביטול for 5 seconds. */
 export const TransactionApproved: Story = {

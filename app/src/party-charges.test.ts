@@ -3,14 +3,14 @@ import { chargeMark, chargesTitle, earlierCharges, partyChangeView, shortMonth }
 import { cheaperCharges, mailboxCharges, rentCharges, steadyCharges } from "./ui/related-charges.sample";
 
 describe("partyChangeView (FLOW-431)", () => {
-  it("an expense up is bad news, with the usual amount", () => {
-    expect(partyChangeView(mailboxCharges)).toMatchObject({ percent: "92%", hurts: true, usual: "$11.99", takeaway: "גבוה ב־92% מהרגיל" });
+  it("an expense up is bad news, and the takeaway names the usual amount (FLOW-1417)", () => {
+    expect(partyChangeView(mailboxCharges)).toMatchObject({ percent: "92%", hurts: true, takeaway: "גבוה ב־92% מ־$11.99 הרגיל" });
   });
   it("an expense down is good news", () => {
-    expect(partyChangeView(cheaperCharges)).toMatchObject({ hurts: false, percent: "42%", takeaway: "נמוך ב־42% מהרגיל" });
+    expect(partyChangeView(cheaperCharges)).toMatchObject({ hurts: false, percent: "42%", takeaway: "נמוך ב־42% מ־$11.99 הרגיל" });
   });
   it("income down is bad news", () => {
-    expect(partyChangeView(rentCharges)).toMatchObject({ hurts: true, percent: "20%", usual: "₪5,000", takeaway: "נמוך ב־20% מהרגיל" });
+    expect(partyChangeView(rentCharges)).toMatchObject({ hurts: true, percent: "20%", takeaway: "נמוך ב־20% מ־₪5,000 הרגיל" });
   });
   it("the usual amount reads as such", () => {
     expect(partyChangeView(steadyCharges)).toMatchObject({ percent: null, hurts: false, takeaway: "כמו בכל חודש" });

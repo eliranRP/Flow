@@ -1,6 +1,5 @@
 import "../ui/lazy.css";
-import { formatAmountText } from "@flow/shared";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { absAgorot } from "../agorot";
 import { israelToday } from "../ui/date-math";
 import { Amount } from "../ui/amount";
@@ -18,7 +17,7 @@ import { useScrolledPast } from "../ui/screen-header";
 import { SegmentedControl } from "../ui/segmented-control";
 import { LinesSkeleton } from "../ui/screen-skeletons";
 import { DelayedSkeleton } from "../ui/skeleton";
-import { unpaidDaysOpen, unpaidOverdueMinor, unpaidTotals, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
+import { unpaidDaysOpen, unpaidTotals, UNPAID_OVERDUE_DAYS, type UnpaidInvoice, type UnpaidSummary } from "../unpaid";
 import { usePreviewSearch } from "../preview";
 import { useUnpaidActions } from "./unpaid-actions";
 
@@ -43,8 +42,8 @@ function rowHint(row: UnpaidInvoice, days: number): string {
 }
 
 /**
- * FLOW-367, FLOW-1049 (V3-Unpaid, the List pattern): Back to Home, the title, the count line, the open total,
- * the over-30 line, then the כל הפתוחות / באיחור 30+ segment, which docks into the compact bar. Each row opens
+ * FLOW-367, FLOW-1049, FLOW-1416 (V3-Unpaid, the List pattern): Back to Home, the title, the open total (neutral:
+ * none of this money has arrived, so no green and no "+"), then the כל הפתוחות / באיחור 30+ segment, which docks into the compact bar. Each row opens
  * the invoice; its check button marks it paid (set_invoice_paid), which takes it off the list (FLOW-1403), with a ביטול
  * toast that brings it back. Over 30 days reads in the signal colour. With no row left, "הכל שולם".
  */
@@ -63,10 +62,8 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
   // Offline with invoices on screen: they are from the last read.
   const since = offlineSince ?? (online ? undefined : actions.readAt);
   const today = israelToday();
-  // The totals of the currencies that are owed; the over-30 line speaks of the first one.
+  // The totals of the currencies that are owed.
   const totals = unpaidTotals(all).filter((total) => total.minor !== 0n);
-  const primaryCurrency = totals[0]?.currency ?? "ILS";
-  const overdue = useMemo(() => unpaidOverdueMinor(all, primaryCurrency, today), [all, primaryCurrency, today]);
   const shown = unpaidFiltered(rows, filter, today);
   const back = `/${search}`;
   const control = (
@@ -89,7 +86,7 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
     <div className="ui-inv-list-screen">
       <CompactBar
         title="חשבוניות פתוחות"
-        figure={totals[0] == null ? undefined : <Amount agorot={totals[0].minor} currency={totals[0].currency} income signless />}
+        figure={totals[0] == null ? undefined : <Amount agorot={totals[0].minor} currency={totals[0].currency} />}
         label="בית"
         backTo={back}
         shown={barShown}
@@ -100,31 +97,16 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
         <BackButton fallback={back} text="בית" />
         <h1 className="t-title">חשבוניות פתוחות</h1>
         {hasRows ? (
-          <>
-            <p className="ui-inv-list-sub t-meta">
-              {`${String(all.length)} חשבוניות`}
+          totals.map((total) => (
+            <p key={total.currency} className="ui-inv-total t-detail">
+              <Amount agorot={total.minor} currency={total.currency} size="total" />
             </p>
-            {totals.map((total) => (
-              <p key={total.currency} className="ui-inv-total t-detail">
-                <Amount agorot={total.minor} currency={total.currency} size="total" income signless />
-              </p>
-            ))}
-            <p className="ui-inv-list-sub t-meta">
-              {"לגבייה מלקוחות"}
-              {overdue > 0n ? (
-                <span className="ui-inv-overdue">
-                  {" · "}
-                  <bdi dir="ltr">{formatAmountText(overdue, primaryCurrency)}</bdi>
-                  {` פתוחות יותר מ־${String(UNPAID_OVERDUE_DAYS)} ימים`}
-                </span>
-              ) : null}
-            </p>
-          </>
+          ))
         ) : null}
         <span ref={setTitleMark} className="ui-compact-mark" aria-hidden="true" />
       </header>
       {loading ? (
-        // FLOW-1139: the page's shape: the total and its line, the filter, then the invoices.
+        // FLOW-1139: the page's shape: the total, the filter, then the invoices.
         <DelayedSkeleton offline>
           <LinesSkeleton />
         </DelayedSkeleton>
@@ -165,7 +147,6 @@ export function UnpaidScreen({ sample, summary, offlineSince }: { sample?: Unpai
                       icon={<Avatar name={name} fallback="invoice" />}
                       agorot={absAgorot(row.open_gross_agorot)}
                       currency={row.currency ?? "ILS"}
-                      amountDirection="income"
                     />
                     {holdWrites ? null : (
                       <IconButton label={`סימון כשולם: ${name}`} className="ui-inv-check" onClick={() => { actions.setPaid(row.id, true); }}>

@@ -62,7 +62,7 @@
   color: var(--color-text);
 }
 
-/* FLOW-963, the charge page: the metric as a small label, the takeaway, then the usual amount. */
+/* FLOW-963, the charge page: the metric as a small label, then the takeaway when no banner says it. */
 .ui-charges-head {
   display: flex;
   flex-direction: column;
@@ -87,18 +87,6 @@
 
 .ui-charges-takeaway-bad {
   color: var(--color-signal-soft);
-}
-
-.ui-charges-usual-line {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--type-line2-size);
-  line-height: var(--type-line2-line);
-}
-
-.ui-charges-usual-line > bdi {
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The charge page's bars are 80px high, an empty month a 2px line; month numbers are 13px. */
@@ -224,29 +212,10 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* The board's recurring row has no small label: the value is the title, and the accessible name keeps the label. */
-.ui-recurring-card .ui-icon-row-label {
-  display: none;
-}
-
-.ui-recurring-tag {
-  padding-inline: var(--space-2);
-  color: var(--color-accent-text);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-btn-2-weight);
-  white-space: nowrap;
-}
-
-.ui-recurring-tag-off {
-  color: var(--color-text-secondary);
-}
-
 .ui-recurring-history {
   margin: 0;
 }
 
-/* The board's recurring row is two lines: the value is the title, the hint wraps under it, and the pace
-   sits at the end of the row, centred, before the chevron. */
 .ui-recurring-card .ui-icon-row {
   min-block-size: var(--row-height);
 }

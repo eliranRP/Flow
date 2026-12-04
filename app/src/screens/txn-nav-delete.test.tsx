@@ -73,8 +73,8 @@ describe("delete on a card opened from a list", () => {
   });
 });
 
-describe("payment status on the card (FLOW-328)", () => {
-  it("reads שולם in the header, with no icon (the board)", () => {
+describe("payment status on the card (FLOW-328, FLOW-1417)", () => {
+  it("says nothing about a paid line, and לא שולם for one not paid (the status only where it changes the number)", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ToastProvider>
@@ -88,6 +88,24 @@ describe("payment status on the card (FLOW-328)", () => {
         </ToastProvider>
       </QueryClientProvider>,
     );
-    expect(screen.getByText("שולם").closest(".ui-txn-status")).not.toBeNull();
+    expect(screen.queryByText("שולם")).toBeNull();
+    expect(document.querySelector(".ui-txn-status")).toBeNull();
+  });
+
+  it("reads לא שולם in the header for a line not paid", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ToastProvider>
+          <BooksProvider>
+            <MemoryRouter initialEntries={["/transactions/t2"]}>
+              <Routes>
+                <Route path="/transactions/:transactionId" element={<TransactionScreen sample={{ ...manual, paid: false, open_gross_agorot: 1_180_000n }} />} />
+              </Routes>
+            </MemoryRouter>
+          </BooksProvider>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("לא שולם").closest(".ui-txn-status")).not.toBeNull();
   });
 });

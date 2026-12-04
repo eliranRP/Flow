@@ -82,8 +82,8 @@ function ChargeRows({
 
 /**
  * FLOW-963 (the charge page), FLOW-965 (the transaction page): the history's head says what the bars show. The metric is a small label, then the
- * takeaway ("גבוה ב־38% מהרגיל", "כמו בכל חודש"), in the signal colour only when the change hurts, then
- * the usual amount (data-viz § 9).
+ * takeaway ("גבוה ב־38% מ־$103 הרגיל", "כמו בכל חודש"), in the signal colour only when the change hurts. FLOW-1417:
+ * no separate usual-amount line (the percent names it), and no takeaway where a banner above says it.
  */
 function PlainHead({ title, view }: { title: string; view: PartyChangeView | null }) {
   return (
@@ -91,11 +91,6 @@ function PlainHead({ title, view }: { title: string; view: PartyChangeView | nul
       <h2 className="ui-charges-metric">{title}</h2>
       {view?.takeaway == null ? null : (
         <p className={cx("ui-charges-takeaway", view.hurts && view.percent != null && "ui-charges-takeaway-bad")}>{view.takeaway}</p>
-      )}
-      {view == null ? null : (
-        <p className="ui-charges-usual-line">
-          בדרך כלל <bdi dir="ltr">{view.usual}</bdi>
-        </p>
       )}
     </div>
   );

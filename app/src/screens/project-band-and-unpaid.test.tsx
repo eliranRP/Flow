@@ -114,11 +114,11 @@ const unpaid: UnpaidRow[] = [
 ];
 
 describe("FLOW-335 Unpaid", () => {
-  it("shows the open total as money in (green, no plus, as on the board) above the list", () => {
+  it("FLOW-1416: shows the open total neutral (no green, no plus) above the list", () => {
     render(wrap(<UnpaidScreen sample={[...unpaid, { ...(unpaid[0] as UnpaidRow), id: "u2", customer_name: "לקוח נוסף" }]} />));
     const total = document.querySelector(".ui-inv-total");
     expect(total).not.toBeNull();
     expect(total?.textContent).not.toContain("+");
-    expect(total?.querySelector(".ui-income")).not.toBeNull();
+    expect(total?.querySelector(".ui-income")).toBeNull();
   });
 });

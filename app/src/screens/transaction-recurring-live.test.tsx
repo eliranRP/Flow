@@ -118,7 +118,8 @@ describe("the recurring row, live", () => {
     rpc.gate = new Promise<void>((resolve) => { release = resolve; });
     rpc.fail = { message: "transaction not found", code: "P0001" };
     showLive();
-    fireEvent.click(await screen.findByRole("button", { name: /תשלום קבוע/ }));
+    await waitFor(() => { expect(screen.getByRole("button", { name: /תשלום קבוע/ })).toBeEnabled(); });
+    fireEvent.click(screen.getByRole("button", { name: /תשלום קבוע/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "כל רבעון" }));
     await waitFor(() => {
       expect(rpc.calls.filter((call) => call.name === "set_payment_pace").map((call) => call.args)).toEqual([{ p_id: "tx", p_pace: "quarter" }]);
@@ -134,7 +135,8 @@ describe("the recurring row, live", () => {
   it("the ביטול of a mark-recurring sets the switch back and puts back the end date the switch cleared (FLOW-865)", async () => {
     rpc.cleared = "2026-09-30";
     showLive();
-    fireEvent.click(await screen.findByRole("button", { name: /לא קבוע/ }));
+    await waitFor(() => { expect(screen.getByRole("button", { name: /תשלום קבוע/ })).toBeEnabled(); });
+    fireEvent.click(screen.getByRole("button", { name: /תשלום קבוע/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "כל חודש" }));
     // FLOW-1372: the toast says the past end date was removed.
     expect(await screen.findByText("נשמר: כל חודש · תאריך הסיום שעבר הוסר")).toBeTruthy();

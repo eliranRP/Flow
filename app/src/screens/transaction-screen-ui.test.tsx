@@ -185,7 +185,7 @@ describe("the pending line's pinned bar (FLOW-1048, V3-Transaction)", () => {
 });
 
 describe("transaction status chips", () => {
-  it("shows a queued expense as waiting and an unpaid invoice as uncollected", () => {
+  it("shows a queued expense as waiting and an unpaid invoice as לא התקבל (FLOW-1417)", () => {
     const { unmount } = renderTxn({ ...expense, review_status: "open", paid: false, open_gross_agorot: null });
     expect(screen.getByText("ממתין לאישור")).toBeInTheDocument();
     expect(screen.queryByText("לגבייה")).not.toBeInTheDocument();
@@ -201,7 +201,8 @@ describe("transaction status chips", () => {
       customer_name: "לקוח",
       supplier_name: null,
     });
-    expect(screen.getByText("מאושר")).toBeInTheDocument();
+    expect(screen.getByText("לא התקבל")).toBeInTheDocument();
+    expect(screen.queryByText("מאושר")).not.toBeInTheDocument();
     expect(screen.queryByText("לגבייה")).not.toBeInTheDocument();
   });
 

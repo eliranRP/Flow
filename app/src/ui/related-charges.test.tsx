@@ -32,10 +32,9 @@ const change = {
   percent: "38%",
   arrow: "▲" as const,
   hurts: true,
-  usual: "$103",
   change: "עלה ב־38%",
   words: "עלייה של 38% לעומת הרגיל, $103",
-  takeaway: "גבוה ב־38% מהרגיל",
+  takeaway: "גבוה ב־38% מ־$103 הרגיל",
 };
 
 describe("PartyChargesHistory on the charge page (plain, FLOW-447c)", () => {
@@ -50,10 +49,10 @@ describe("PartyChargesHistory on the charge page (plain, FLOW-447c)", () => {
     expect(screen.queryByText("השורה הזו")).toBeNull();
     expect(container.querySelector(".ui-charges-list svg")).toBeNull();
     expect(within(rows[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/transactions/tx-10");
-    // FLOW-963: the metric is a small label, the takeaway leads in the signal colour, the usual amount under it.
+    // FLOW-963: the metric is a small label, the takeaway leads in the signal colour. FLOW-1417: no usual-amount line.
     expect(screen.getByRole("heading", { name: "חיובים קודמים" })).toHaveClass("ui-charges-metric");
-    expect(screen.getByText("גבוה ב־38% מהרגיל")).toHaveClass("ui-charges-takeaway-bad");
-    expect(screen.getByText("$103").closest(".ui-charges-usual-line")).toBeTruthy();
+    expect(screen.getByText("גבוה ב־38% מ־$103 הרגיל")).toHaveClass("ui-charges-takeaway-bad");
+    expect(container.querySelector(".ui-charges-usual-line")).toBeNull();
     expect(screen.queryByText("עלה ב־38%")).toBeNull();
     expect(screen.getByText("לכל החיובים")).toBeTruthy();
   });
@@ -99,14 +98,14 @@ describe("PartyChargesHistory on the transaction page (default)", () => {
   });
 
   it("heads with the takeaway and labels its bars with every month, as the charge page (FLOW-965)", () => {
-    render(
+    const { container } = render(
       <MemoryRouter>
         <PartyChargesHistory data={charges(5)} onShowAll={() => undefined} />
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { name: "חיובים קודמים" })).toHaveClass("ui-charges-metric");
-    expect(screen.getByText("גבוה ב־38% מהרגיל")).toHaveClass("ui-charges-takeaway-bad");
-    expect(screen.getByText("$103").closest(".ui-charges-usual-line")).toBeTruthy();
+    expect(screen.getByText(/^גבוה ב־\d+% מ־\$\d+ הרגיל$/)).toHaveClass("ui-charges-takeaway-bad");
+    expect(container.querySelector(".ui-charges-usual-line")).toBeNull();
     expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/^חיובים ב־6 החודשים האחרונים: מאי \$98, /);
   });
 

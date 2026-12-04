@@ -69,7 +69,7 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
               {`פתוחה ${String(days)} ימים`}
             </p>
             <h2 className="ui-inv-customer t-name">{customer}</h2>
-            <Amount agorot={absAgorot(row.open_gross_agorot)} currency={row.currency ?? "ILS"} size="display" income />
+            <Amount agorot={absAgorot(row.open_gross_agorot)} currency={row.currency ?? "ILS"} size="display" />
             <p className="ui-inv-meta t-meta">
               {[
                 row.doc_number ? `חשבונית #${row.doc_number}` : "חשבונית",
@@ -116,12 +116,6 @@ export function InvoiceScreen({ sample, summary, invoiceId: invoiceIdProp, offli
             <div className="ui-inv-fact">
               <span className="ui-inv-fact-label">פרויקט</span>
               <span className="ui-inv-fact-value">{row.project_name ?? "בלי פרויקט"}</span>
-            </div>
-            <div className="ui-inv-fact">
-              <span className="ui-inv-fact-label">פתוחה</span>
-              <span className="ui-inv-fact-value">
-                {`${String(days)} ימים · מאז ${unpaidFullDate(row.doc_date)}`}
-              </span>
             </div>
             <div className="ui-inv-fact">
               <span className="ui-inv-fact-label">בתזרים</span>

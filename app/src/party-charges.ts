@@ -22,10 +22,8 @@ export type PartyChangeView = {
   percent: string | null;
   /** The change hurts: an expense rose or income fell by 5% or more. Only then is it drawn in the signal colour. */
   hurts: boolean;
-  /** The usual amount, "$11.99". */
-  usual: string;
-  /** FLOW-963: the history's takeaway, "גבוה ב־92% מהרגיל" or "כמו בכל חודש". */
-  takeaway: string;
+  /** FLOW-963: the history's takeaway, "גבוה ב־92% מ־$11.99 הרגיל" or "כמו בכל חודש"; null when a banner above says it. */
+  takeaway: string | null;
 };
 
 /** The section's change line; null when the party has no usual amount yet (too few earlier charges). */
@@ -34,7 +32,7 @@ export function partyChangeView(data: PartyCharges | null | undefined): PartyCha
   const usual = formatAmountText(absAgorot(data.typical_amount_minor), data.party.currency, { detail: true });
   const pct = data.change_percent;
   if (Math.abs(pct) < FLAT_BELOW_PERCENT) {
-    return { percent: null, hurts: false, usual, takeaway: "כמו בכל חודש" };
+    return { percent: null, hurts: false, takeaway: "כמו בכל חודש" };
   }
   const up = pct > 0;
   const income = data.party.direction === "income";
@@ -43,9 +41,8 @@ export function partyChangeView(data: PartyCharges | null | undefined): PartyCha
     percent,
     // An expense going up or income going down is the bad news (DESIGN-RULES: red only then).
     hurts: income ? !up : up,
-    usual,
-    // FLOW-965: the transaction page's history says it as the charge page does (FLOW-963).
-    takeaway: `${up ? "גבוה" : "נמוך"} ב־${percent} מהרגיל`,
+    // FLOW-965: the transaction page's history says it as the charge page does (FLOW-963); FLOW-1417: a percent names the usual amount.
+    takeaway: `${up ? "גבוה" : "נמוך"} ב־${percent} מ־${usual} הרגיל`,
   };
 }
 

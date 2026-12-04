@@ -18,40 +18,40 @@ const ELM = row("rent-elm");
 const TODAY = "2026-10-11";
 
 describe("the charge's status and meta (FLOW-447c)", () => {
-  it("an arrived expense reads its day, and its meta the full date and the kind", () => {
-    expect(statusOf(WATER, "2026-10-05")).toEqual({ text: "שולם 05/10", tone: "accent" });
-    expect(metaOf(WATER, "2026-10-05")).toBe("05/10/2026 · הוצאה");
+  it("FLOW-1417: an arrived expense has no status line, and one meta line, שולם and the full date", () => {
+    expect(statusOf(WATER)).toBeNull();
+    expect(metaOf(WATER, "2026-10-05")).toBe("שולם 05/10/2026");
   });
 
-  it("an arrived income reads התקבל, with the income kind", () => {
+  it("FLOW-1417: an arrived income reads התקבל, with no kind word", () => {
     const income = row("rent-birch");
-    expect(statusOf(income, "2026-10-01")).toEqual({ text: "התקבל 01/10", tone: "accent" });
-    expect(metaOf(income, "2026-10-01")).toBe("01/10/2026 · הכנסה");
+    expect(statusOf(income)).toBeNull();
+    expect(metaOf(income, "2026-10-01")).toBe("התקבל 01/10/2026");
   });
 
-  it("a late bill reads לא הגיע in the bad tone, and its meta the usual amount, not paid yet", () => {
-    expect(statusOf(POWER, null)).toEqual({ text: "לא הגיע", tone: "bad" });
-    expect(metaOf(POWER, null)).toBe("הוצאה · הסכום הרגיל, עוד לא שולם");
-    expect(metaOf(ELM, null)).toBe("הכנסה · הסכום הרגיל, עוד לא התקבל");
+  it("a late bill reads לא הגיע in the bad tone, and its meta only that the figure is the usual amount", () => {
+    expect(statusOf(POWER)).toEqual({ text: "לא הגיע", tone: "bad" });
+    expect(metaOf(POWER, null)).toBe("הסכום הרגיל");
+    expect(metaOf(ELM, null)).toBe("הסכום הרגיל");
   });
 
   it("a bill due later this month reads צפוי, and a later one the month it is next due", () => {
-    expect(statusOf(row("hoa"), null).text).toBe("צפוי ב־15/10");
-    expect(statusOf(row("lawn"), null).text).toBe("הבא ב־12/2026");
+    expect(statusOf(row("hoa"))?.text).toBe("צפוי ב־15/10");
+    expect(statusOf(row("lawn"))?.text).toBe("הבא ב־12/2026");
   });
 });
 
 describe("the banner and the ignored line (FLOW-447c)", () => {
   it("counts the late days from the usual day, for an expense and for an income", () => {
-    expect(bannerText(POWER, { kind: "missing", key: "k", active: true }, TODAY)).toBe("החשבון באיחור 8 ימים");
-    expect(bannerText(ELM, { kind: "missing", key: "k", active: true }, TODAY)).toBe("התקבול באיחור 10 ימים");
+    expect(bannerText(POWER, { kind: "missing", key: "k", active: true }, TODAY, "USD")).toBe("החשבון באיחור 8 ימים");
+    expect(bannerText(ELM, { kind: "missing", key: "k", active: true }, TODAY, "USD")).toBe("התקבול באיחור 10 ימים");
   });
 
   it("says how far a change is, up or down", () => {
     const change = { kind: "change" as const, key: "k", active: true };
-    expect(bannerText(WATER, change, TODAY)).toBe("גבוה ב־38% מהרגיל");
+    expect(bannerText(WATER, change, TODAY, "USD")).toBe("גבוה ב־38% מ־$103 הרגיל");
     const down = { ...WATER, amount_minor: 8000, typical_amount_minor: 10000 };
-    expect(bannerText(down, change, TODAY)).toBe("נמוך ב־20% מהרגיל");
+    expect(bannerText(down, change, TODAY, "USD")).toBe("נמוך ב־20% מ־$100 הרגיל");
   });
 
   it("gives the grey line for each kind of ignore", () => {
@@ -68,15 +68,22 @@ describe("the change (FLOW-447c)", () => {
     expect(changeFor({ ...WATER, typical_amount_source: "owner", months_seen: 0 })).toBeNull();
   });
 
-  it("reads as usual below 20%, and higher or lower above it, red only when it hurts", () => {
+  it("a late charge has no takeaway: its status line and banner say it (FLOW-1417)", () => {
+    expect(changeLine(POWER, "USD", true).takeaway).toBeNull();
+  });
+
+  it("reads as usual below 20%, and higher or lower above it naming the usual amount; the banner says it, so the head does not (FLOW-1417)", () => {
     expect(changeLine({ ...WATER, amount_minor: 10400 }, "USD", true).takeaway).toBe("כמו בכל חודש");
     const up = changeLine(WATER, "USD", true);
-    expect(up.takeaway).toBe("גבוה ב־38% מהרגיל");
+    expect(up.takeaway).toBeNull();
     expect(up.hurts).toBe(true);
-    expect(changeLine(WATER, "USD", false).hurts).toBe(false);
+    const ignored = changeLine(WATER, "USD", false);
+    expect(ignored.takeaway).toBe("גבוה ב־38% מ־$103 הרגיל");
+    expect(ignored.hurts).toBe(false);
     const incomeDown = changeLine({ ...row("rent-birch"), amount_minor: 168000 }, "ILS", true);
-    expect(incomeDown.takeaway).toBe("נמוך ב־20% מהרגיל");
+    expect(incomeDown.takeaway).toBeNull();
     expect(incomeDown.hurts).toBe(true);
+    expect(changeLine({ ...row("rent-birch"), amount_minor: 168000 }, "ILS", false).takeaway).toBe("נמוך ב־20% מ־₪2,100 הרגיל");
   });
 });
 
@@ -233,9 +240,9 @@ describe("a party split by project (decision 0185)", () => {
 describe("a charge whose day has come but is not late yet", () => {
   it("reads עוד לא הגיע, from its usual day on", () => {
     const soon = row("hoa");
-    expect(statusOf(soon, null, "2026-10-14").text).toBe("צפוי ב־15/10");
-    expect(statusOf(soon, null, "2026-10-15").text).toBe("עוד לא הגיע");
-    expect(statusOf(soon, null, "2026-10-17").text).toBe("עוד לא הגיע");
+    expect(statusOf(soon, "2026-10-14")?.text).toBe("צפוי ב־15/10");
+    expect(statusOf(soon, "2026-10-15")?.text).toBe("עוד לא הגיע");
+    expect(statusOf(soon, "2026-10-17")?.text).toBe("עוד לא הגיע");
   });
 });
 

@@ -84,10 +84,3 @@ export function unpaidDaysOpen(iso: string, today: string): number {
   if (Number.isNaN(start) || Number.isNaN(end)) return 0;
   return Math.max(0, Math.round((end - start) / 86_400_000));
 }
-
-/** The rows in one currency that are open more than UNPAID_OVERDUE_DAYS. */
-export function unpaidOverdueMinor(rows: readonly UnpaidRow[], currency: string, today: string): bigint {
-  return rows
-    .filter((row) => (row.currency ?? "ILS") === currency && unpaidDaysOpen(row.doc_date, today) > UNPAID_OVERDUE_DAYS)
-    .reduce((sum, row) => sum + absAgorot(row.open_gross_agorot), 0n);
-}
