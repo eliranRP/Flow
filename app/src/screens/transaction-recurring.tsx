@@ -26,7 +26,7 @@ type PaceChange = PaceWrite & {
 const DEFAULT_PACE: RecurringPace = "month";
 
 /**
- * FLOW-366 (Lines.dc 113–140): the recurring row under the counted-in row, its pace sheet
+ * FLOW-366 (Lines.dc 113–140), FLOW-1417: the recurring row under the counted-in row, its pace sheet
  * (כל כמה זמן, with לא קבוע), and the party's history under it. The writes are the same as before:
  * set_payment_recurring, then set_payment_pace, each with an undo toast. The undo of a mark-recurring also
  * puts back the end date the switch cleared (FLOW-865).
@@ -65,7 +65,7 @@ export function TxnRecurring({
   // FLOW-865: the end date the last write's switch cleared, which its ביטול puts back.
   const cleared = useRef<string | null>(null);
   // A sample without its own recurring state: the line's party, not recurring yet.
-  // FLOW-1137: while the read is out the row's value, hint and tag are skeletons, not "לא קבוע" as if read.
+  // FLOW-1137: while the read is out the row's answer is a skeleton, not "לא" as if read.
   const loading = sample === "loading" || (sample === undefined && recurringQuery.isPending && recurringQuery.fetchStatus !== "idle");
   const recurring = sample === undefined || sample === "loading"
     ? recurringQuery.data
@@ -122,27 +122,20 @@ export function TxnRecurring({
   });
 
   // FLOW-366: a recurring rule needs a party to follow, so a line with no supplier or customer is locked.
+  // FLOW-1417: the row is a title and one answer: the pace when it recurs, "לא" when it does not. No hint, no second tag.
   const noParty = recurring != null && recurring.party == null;
-  const hint = noParty ? "אין ספק או לקוח בשורה" : isRecurring
-    ? [
-        recurring?.typical_day == null ? null : `בערך ב־${String(recurring.typical_day)} לחודש`,
-        overridden ? "סימנת" : "זוהה לבד",
-      ].filter((part): part is string => part != null).join(" · ")
-    : "סמנו אם השורה חוזרת, ונזהיר כשהיא לא מגיעה";
-  const valueWord = isRecurring ? (income ? "הכנסה קבועה" : "תשלום קבוע") : "לא קבוע";
-  const tag = isRecurring ? PACE_LABEL[pace] : "לא קבוע";
+  const answer = noParty ? "אין ספק או לקוח בשורה" : isRecurring ? PACE_LABEL[pace] : "לא";
   const choice: PaceChoice = isRecurring ? pace : "never";
   const showHistory = isRecurring && charges != null;
 
   return (
     <section className="ui-recurring-card">
       <IconRow
+        titled
         icon={<RepeatIcon />}
-        label="קבוע"
-        value={loading ? "" : valueWord}
-        tag={loading ? <Skeleton width="md" /> : undefined}
-        hint={loading ? <Skeleton width="sm" /> : hint}
-        endTag={loading ? <Skeleton width="sm" /> : <span className={isRecurring ? "ui-recurring-tag" : "ui-recurring-tag ui-recurring-tag-off"}>{tag}</span>}
+        label={income ? "הכנסה קבועה" : "תשלום קבוע"}
+        value={loading ? "" : answer}
+        hint={loading ? <Skeleton width="sm" /> : undefined}
         disabled={holdWrites || noParty || loading || (sample === undefined && recurringQuery.isError)}
         buttonRef={paceRow}
         onClick={() => {

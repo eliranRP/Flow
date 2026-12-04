@@ -70,8 +70,9 @@ export function isBigChange(percent: number | null): boolean {
 }
 
 /**
- * The history's takeaway, as the page writes it: "גבוה ב־38% מהרגיל" or "נמוך ב־20% מהרגיל" for a big
- * change, "כמו בכל חודש" otherwise. It is red only when the change hurts and the alert still stands.
+ * The history's takeaway, as the page writes it: "גבוה ב־38% מ־$103 הרגיל" or "נמוך ב־20% מ־$103 הרגיל" for a big
+ * change (a percent names the usual amount, FLOW-431), "כמו בכל חודש" otherwise. FLOW-1417: while the banner says
+ * the change (the alert stands), the history's head does not say it again, so its takeaway is null.
  */
 export function changeLine(row: ScheduleRow, currency: string, alertActive: boolean): PartyChangeView {
   const usualMinor = absAgorot(BigInt(row.typical_amount_minor));
@@ -79,17 +80,15 @@ export function changeLine(row: ScheduleRow, currency: string, alertActive: bool
   const percent = changeFor(row);
   const income = row.direction === "income";
   if (!isBigChange(percent) || percent == null) {
-    // A late charge has no figure this month yet: the takeaway says so instead of "as usual".
-    const takeaway = row.state === "late" ? `החודש עוד לא ${income ? "התקבל" : "שולם"}` : "כמו בכל חודש";
-    return { percent: null, hurts: false, usual, takeaway };
+    // A late charge has no figure this month yet; the status line and the banner already say so (FLOW-1417), so no takeaway.
+    return { percent: null, hurts: false, takeaway: row.state === "late" ? null : "כמו בכל חודש" };
   }
   const up = percent > 0;
   const size = `${String(Math.abs(percent))}%`;
   return {
     percent: size,
     hurts: alertActive && (income ? !up : up),
-    usual,
-    takeaway: `${up ? "גבוה" : "נמוך"} ב־${size} מהרגיל`,
+    takeaway: alertActive ? null : `${up ? "גבוה" : "נמוך"} ב־${size} מ־${usual} הרגיל`,
   };
 }
 
@@ -108,16 +107,12 @@ export function monthsThrough(months: PartyCharges["months"], thisMonth: string)
 }
 
 /**
- * The status line: a late bill, what arrived and when, "עוד לא הגיע" once its usual day has come but it
- * is not late yet, the day it is due, or the month it is next due.
+ * The status line: a late bill, "עוד לא הגיע" once its usual day has come but it is not late yet, the day it is
+ * due, or the month it is next due. FLOW-1417: a charge that arrived has none; its one meta line says it.
  */
-export function statusOf(row: ScheduleRow, arrivedOn: string | null, today: string | null = null): ChargeStatus {
-  const income = row.direction === "income";
+export function statusOf(row: ScheduleRow, today: string | null = null): ChargeStatus | null {
   if (row.state === "late") return { text: "לא הגיע", tone: "bad" };
-  if (row.state === "arrived") {
-    const word = income ? "התקבל" : "שולם";
-    return { text: arrivedOn == null ? word : `${word} ${dayMonth(arrivedOn)}`, tone: "accent" };
-  }
+  if (row.state === "arrived") return null;
   if (row.state === "soon") {
     if (today != null && lateDays(row, today) >= 0) return { text: "עוד לא הגיע", tone: "accent" };
     return { text: `צפוי ב־${String(row.typical_day).padStart(2, "0")}/${row.next_due_month.slice(5, 7)}`, tone: "accent" };
@@ -125,12 +120,14 @@ export function statusOf(row: ScheduleRow, arrivedOn: string | null, today: stri
   return { text: `הבא ב־${row.next_due_month.slice(5, 7)}/${row.next_due_month.slice(0, 4)}`, tone: "accent" };
 }
 
-/** The line under the amount: the date and the kind when it arrived, else the usual amount's wording. */
+/**
+ * The one line under the amount (FLOW-1417): what arrived and when, "שולם 05/10/2026"; otherwise the figure is the
+ * usual amount, which the status line above it does not say.
+ */
 export function metaOf(row: ScheduleRow, arrivedOn: string | null): string {
-  const kind = row.direction === "income" ? "הכנסה" : "הוצאה";
-  if (row.state === "arrived") return arrivedOn == null ? kind : `${fullDate(arrivedOn)} · ${kind}`;
-  const pending = row.direction === "income" ? "עוד לא התקבל" : "עוד לא שולם";
-  return `${kind} · הסכום הרגיל, ${pending}`;
+  if (row.state !== "arrived") return "הסכום הרגיל";
+  const word = row.direction === "income" ? "התקבל" : "שולם";
+  return arrivedOn == null ? word : `${word} ${fullDate(arrivedOn)}`;
 }
 
 /** The late days, counted from the usual day, as the list counts them. */
@@ -140,12 +137,13 @@ export function lateDays(row: ScheduleRow, today: string): number {
 }
 
 /** The banner's words for an alert that stands: late days, or the change's direction and size. */
-export function bannerText(row: ScheduleRow, alert: ChargeAlert, today: string): string {
+export function bannerText(row: ScheduleRow, alert: ChargeAlert, today: string, currency: string): string {
   if (alert.kind === "missing") {
     return `${row.direction === "income" ? "התקבול" : "החשבון"} באיחור ${String(lateDays(row, today))} ימים`;
   }
   const percent = changeFor(row) ?? 0;
-  return `${percent > 0 ? "גבוה ב־" : "נמוך ב־"}${String(Math.abs(percent))}% מהרגיל`;
+  const usual = formatAmountText(absAgorot(BigInt(row.typical_amount_minor)), currency);
+  return `${percent > 0 ? "גבוה ב־" : "נמוך ב־"}${String(Math.abs(percent))}% מ־${usual} הרגיל`;
 }
 
 /**

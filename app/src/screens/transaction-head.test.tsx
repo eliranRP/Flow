@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type TransactionDetail } from "@flow/shared";
 import { type TxnMeta } from "../txn-meta";
-import { jevNote, TxnFooter, txnSourceLabel, txnStatus } from "./transaction-head";
+import { jevNote, TxnFooter, TxnHead, txnStatus } from "./transaction-head";
 
 // --- transaction-head.test.tsx
 
@@ -25,31 +25,40 @@ const base = {
 
 const meta = (partial: Partial<TxnMeta>) => partial as TxnMeta;
 
-describe("txnStatus (FLOW-366)", () => {
-  it("reads an open review as waiting, and approved with its payment", () => {
+describe("txnStatus (FLOW-366, FLOW-1417)", () => {
+  it("reads an open review as waiting, and a line not paid as לא שולם", () => {
     expect(txnStatus({ ...base, review_status: "open" })).toEqual({ text: "ממתין לאישור", open: true });
-    expect(txnStatus(base)).toEqual({ text: "מאושר · שולם", open: false });
-    expect(txnStatus({ ...base, paid: false })).toEqual({ text: "מאושר", open: false });
+    expect(txnStatus({ ...base, paid: false })).toEqual({ text: "לא שולם", open: false });
   });
 
-  it("draws no status when neither the review nor the payment is known", () => {
+  it("says nothing for an approved or paid line, or when neither the review nor the payment is known", () => {
+    expect(txnStatus(base)).toBeNull();
     expect(txnStatus({ ...base, review_status: null, paid: null })).toBeNull();
   });
 });
 
-describe("source and Jev copy", () => {
-  it("names the source, with the bank line when a SUMIT invoice has one", () => {
-    expect(txnSourceLabel("mercury", false)).toBe("שורת בנק");
-    expect(txnSourceLabel("sumit", true)).toBe("חשבונית + שורת בנק");
-    expect(txnSourceLabel("sumit", false)).toBe("חשבונית");
-    expect(txnSourceLabel("photo", false)).toBe("חשבונית מצולמת");
-    expect(txnSourceLabel("manual", false)).toBe("רשומה ידנית");
+describe("Jev copy", () => {
+  it("says how the line was classified, with no full stop (FLOW-1417)", () => {
+    expect(jevNote("open")).toBe("הצעה, עוד לא אושרה");
+    expect(jevNote("approved")).toBe("אושר ידנית");
+    expect(jevNote(null)).toBe("שויך אוטומטית לפי חוק לספק הזה");
+  });
+});
+
+describe("TxnHead (FLOW-1417)", () => {
+  it("has one meta line: before VAT, the VAT, the date; no direction or source word, no status eyebrow", () => {
+    const line = { ...base, currency: "ILS", vat_amount: -153_000n, vat_status: "reported" } as unknown as NonNullable<TransactionDetail>;
+    const { container } = render(<TxnHead txn={line} party="ספק" moneyIn={false} />);
+    const metas = container.querySelectorAll(".ui-txn-meta");
+    expect(metas).toHaveLength(1);
+    expect(metas[0]?.textContent?.replace(/[\u2066\u2069]/g, "")).toBe("לפני מע״מ · מע״מ ₪1,530 · 10/09/2026");
+    expect(container.querySelector(".ui-txn-status")).toBeNull();
+    expect(container.textContent).not.toMatch(/הוצאה|הכנסה|שורת בנק|חשבונית/);
   });
 
-  it("says how the line was classified", () => {
-    expect(jevNote("open")).toBe("הצעה, עוד לא אושרה.");
-    expect(jevNote("approved")).toBe("אושר ידנית.");
-    expect(jevNote(null)).toBe("שויך אוטומטית לפי חוק לספק הזה.");
+  it("is the date alone for a foreign-currency line, which shows no VAT", () => {
+    const { container } = render(<TxnHead txn={base} party="ספק" moneyIn={false} />);
+    expect(container.querySelector(".ui-txn-meta")?.textContent?.replace(/[\u2066\u2069]/g, "")).toBe("10/09/2026");
   });
 });
 

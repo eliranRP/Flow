@@ -79,7 +79,7 @@ export function IconRow(props: IconRowProps) {
         {props.titled === true ? (
           <>
             <span className="ui-icon-row-value">{props.label}</span>
-            <span className="ui-icon-row-hint">{props.value}</span>
+            {props.value === "" ? null : <span className="ui-icon-row-hint">{props.value}</span>}
           </>
         ) : (
           <>

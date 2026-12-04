@@ -218,7 +218,7 @@ function ChargeBody({
   }, [paceOpen, navigate]);
 
   const arrivedOn = row.state === "arrived" ? charges?.charges[0]?.doc_date ?? null : null;
-  const status = statusOf(row, arrivedOn, today);
+  const status = statusOf(row, today);
   const amount = amountOf(row);
   const alert = chargeAlert(row, data.bills, data.changes, lineId, data.split);
   const alertKey = alert?.key ?? "";
@@ -357,7 +357,7 @@ function ChargeBody({
   // FLOW-1048: the 56px detail bar slides in once the head (status, name, figure, meta) has gone under it.
   const barShown = useScrolledPast(head, true, DETAIL_BAR);
   const subLine = `${pace === "month" ? `בערך ב־${String(row.typical_day)} לחודש · ` : ""}${overridden ? "סימנת" : "זוהה לבד"}`;
-  const alertText = alert == null ? null : ignored ? ignoredText(alert.kind) : bannerText(row, alert, today);
+  const alertText = alert == null ? null : ignored ? ignoredText(alert.kind) : bannerText(row, alert, today, currency);
 
   return (
     <div className="ui-charge-page">
@@ -366,8 +366,8 @@ function ChargeBody({
         <ChargeBack />
         <ChargeHead
           headRef={setHead}
-          status={status.text}
-          statusBad={status.tone === "bad"}
+          status={status?.text ?? null}
+          statusBad={status?.tone === "bad"}
           name={row.party_name}
           amount={amountText}
           muted={amount.muted}

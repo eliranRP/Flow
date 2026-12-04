@@ -21,14 +21,8 @@
   margin: 0;
 }
 
-.ui-inv-list-sub,
-.ui-inv-overdue {
-  color: var(--color-text-secondary);
-}
-
 .ui-inv-total {
   margin-block-start: var(--space-1);
-  color: var(--color-income);
 }
 
 /* The rows: the row opens the invoice; the check button beside it marks it paid. */

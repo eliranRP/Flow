@@ -80,12 +80,12 @@ export const AllChargesSheet: Story = {
     await userEvent.click(await within(canvasElement).findByRole("button", { name: "לכל החיובים" }));
   },
 };
-/** FLOW-1137: the recurring read is out: the value, hint and pace tag are skeletons, not "לא קבוע" as if read. */
+/** FLOW-1137: the recurring read is out: the answer is a skeleton, not "לא" as if read. */
 export const Loading: Story = {
   args: { state: "loading", charges: "mailbox" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText("לא קבוע")).toBeNull();
-    await expect(canvasElement.querySelectorAll(".ui-recurring-card .ui-skeleton-bar")).toHaveLength(3);
+    await expect(within(canvasElement).queryByText("לא")).toBeNull();
+    await expect(canvasElement.querySelectorAll(".ui-recurring-card .ui-skeleton-bar")).toHaveLength(1);
   },
 };
 /** Few earlier charges: no link to all of them, and the history stays short. */

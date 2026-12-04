@@ -631,7 +631,7 @@ export function TransactionScreen({
             <BackButton fallback={parent} text={backLabel} />
             {menuButton}
           </div>
-          <TxnHead headRef={setHead} txn={txn} party={heading} moneyIn={moneyIn} meta={meta ?? undefined} unsigned={sampleUnsigned} />
+          <TxnHead headRef={setHead} txn={txn} party={heading} moneyIn={moneyIn} unsigned={sampleUnsigned} />
           </div>
         <List layout="inset">
           {holdWrites ? (
@@ -697,9 +697,9 @@ export function TransactionScreen({
             buttonRef={countedRef}
           />
           {holdWrites ? (
-            <IconRow titled className="ui-txn-row-split" icon={<SplitIcon />} label="פיצול" value={lineSplitHint ?? "בין פרויקטים או לפי קטגוריות"} />
+            <IconRow titled className="ui-txn-row-split" icon={<SplitIcon />} label="פיצול" value={lineSplitHint ?? ""} />
           ) : (
-            <IconRow titled className="ui-txn-row-split" icon={<SplitIcon />} label="פיצול" value={lineSplitHint ?? "בין פרויקטים או לפי קטגוריות"} disabled={loanSplitFlag || loanSplitView != null} onClick={() => {
+            <IconRow titled className="ui-txn-row-split" icon={<SplitIcon />} label="פיצול" value={lineSplitHint ?? ""} disabled={loanSplitFlag || loanSplitView != null} onClick={() => {
               if (onOpenSplit) {
                 onOpenSplit();
                 return;

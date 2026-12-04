@@ -27,14 +27,13 @@ describe("Unpaid rows (FLOW-357, FLOW-367)", () => {
 
   it("FLOW-1403: a marked row leaves the list, and with every row marked the page says הכל שולם", () => {
     renderList(twoRows());
-    expect(screen.getByText("2 חשבוניות")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "סימון כשולם: לקוח א" }));
     expect(screen.queryByRole("link", { name: /לקוח א/ })).toBeNull();
-    expect(screen.getByText("1 חשבוניות")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "סימון כשולם: לקוח ב" }));
     expect(screen.queryByRole("list", { name: "חשבוניות פתוחות" })).toBeNull();
     expect(screen.getByText("הכל שולם")).toBeInTheDocument();
-    expect(screen.queryByText(/0 חשבוניות/)).toBeNull();
   });
 
   it("FLOW-1403: the mark toast's ביטול brings the row back", () => {
@@ -43,7 +42,7 @@ describe("Unpaid rows (FLOW-357, FLOW-367)", () => {
     expect(screen.queryByRole("link", { name: /לקוח א/ })).toBeNull();
     fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "ביטול" }));
     expect(screen.getByRole("link", { name: /לקוח א/ })).toBeInTheDocument();
-    expect(screen.getByText("2 חשבוניות")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
   it("marks an over-30-days row in the signal colour", () => {
@@ -52,6 +51,20 @@ describe("Unpaid rows (FLOW-357, FLOW-367)", () => {
     renderList(twoRows());
     const row = screen.getByRole("link", { name: /לקוח א/ }).closest("li") as HTMLElement;
     expect(row.querySelector(".ui-inv-age")).toHaveAttribute("data-over", "true");
+  });
+});
+
+describe("FLOW-1416: the open invoices head and rows are neutral and say each thing once", () => {
+  it("draws the total and every row's figure in the text colour, with no plus, and no count or overdue line", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-08T09:00:00Z"));
+    renderList(twoRows());
+    expect(document.querySelectorAll(".ui-income")).toHaveLength(0);
+    expect(document.querySelector(".ui-inv-total")?.textContent).not.toContain("+");
+    expect(document.querySelector(".ui-inv-list")?.textContent).not.toContain("+");
+    expect(screen.queryByText("2 חשבוניות")).toBeNull();
+    expect(screen.queryByText(/לגבייה מלקוחות/)).toBeNull();
+    expect(screen.queryByText(/פתוחות יותר מ/)).toBeNull();
   });
 });
 

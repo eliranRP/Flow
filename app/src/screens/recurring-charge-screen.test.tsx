@@ -71,12 +71,13 @@ beforeEach(() => {
 });
 
 describe("the charge page: the item (the water bill, arrived 38% over)", () => {
-  it("shows the status, the amount and the banner the board shows", () => {
+  it("shows the one meta line, the amount and the banner the board shows (FLOW-1417)", () => {
     renderPage("/recurring/expense/water");
-    expect(screen.getByText("שולם 05/10")).toBeTruthy();
+    expect(document.querySelector(".ui-charge-status")).toBeNull();
     expect(within(document.querySelector(".ui-charge-head") as HTMLElement).getByText("$142")).toBeTruthy();
-    expect(screen.getByText("05/10/2026 · הוצאה")).toBeTruthy();
-    expect(within(document.querySelector(".ui-charge-banner") as HTMLElement).getByText("גבוה ב־38% מהרגיל")).toBeTruthy();
+    expect(screen.getByText("שולם 05/10/2026")).toBeTruthy();
+    expect(screen.queryByText(/הוצאה/)).toBeNull();
+    expect(within(document.querySelector(".ui-charge-banner") as HTMLElement).getByText("גבוה ב־38% מ־$103 הרגיל")).toBeTruthy();
     expect(screen.getByRole("button", { name: "התעלמות" })).toBeTruthy();
   });
 
@@ -87,14 +88,14 @@ describe("the charge page: the item (the water bill, arrived 38% over)", () => {
     expect(within(card).getByText("Elm Row")).toBeTruthy();
   });
 
-  it("shows the history: the metric, its takeaway, the usual amount and the three newest charges, this one included", () => {
+  it("shows the history: the metric and the three newest charges, this one included; the banner says the change, so the head does not (FLOW-1417)", () => {
     renderPage("/recurring/expense/water");
     expect(screen.getByText("לכל החיובים")).toBeTruthy();
+    expect(within(document.querySelector(".ui-charge-banner") as HTMLElement).getByText("גבוה ב־38% מ־$103 הרגיל")).toBeTruthy();
     const history = screen.getByText("חיובים קודמים").closest("section") as HTMLElement;
-    // FLOW-963: the takeaway is the title, in the signal colour while the change alerts.
-    const takeaway = within(history).getByText("גבוה ב־38% מהרגיל");
-    expect(takeaway).toHaveClass("ui-charges-takeaway-bad");
-    expect(within(history).getByText(/בדרך כלל/)).toBeTruthy();
+    expect(within(history).queryByText(/מהרגיל|הרגיל/)).toBeNull();
+    expect(history.querySelector(".ui-charges-takeaway")).toBeNull();
+    expect(within(history).queryByText(/בדרך כלל/)).toBeNull();
     expect(within(history).getByRole("img").getAttribute("aria-label")).toMatch(/^חיובים ב־6 החודשים האחרונים: /);
     expect(within(history).getAllByRole("link")).toHaveLength(3);
   });
@@ -105,8 +106,9 @@ describe("the charge page: the item (the water bill, arrived 38% over)", () => {
     expect(await screen.findByText("התעלמת מההתראה. היא תחזור בשינוי הבא.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "החזרה" })).toBeTruthy();
     expect(document.querySelector(".ui-charge-banner")).toBeNull();
-    // The takeaway stays, no longer in the signal colour.
+    // The takeaway now says the change, no longer in the signal colour.
     expect(document.querySelector(".ui-charges-takeaway-bad")).toBeNull();
+    expect(document.querySelector(".ui-charges-takeaway")?.textContent).toBe("גבוה ב־38% מ־$103 הרגיל");
     expect(calls()).toContainEqual(["dismiss_recurring_alert", { p_kind: "change", p_key: "tx-water-10" }]);
     expect(await screen.findByText("התעלמת מההתראה")).toBeTruthy();
     act(() => {

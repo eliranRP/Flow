@@ -12,7 +12,7 @@ import "./css/49-recurring-answers.css";
  * screen decides what they show; these only draw it.
  */
 
-/** The header: the status line, the name, the amount and its line. */
+/** The header: the status line when there is one, the name, the amount and its one meta line. */
 export function ChargeHead({
   headRef,
   status,
@@ -25,7 +25,8 @@ export function ChargeHead({
 }: {
   /** The page's top bar takes its line once this head is under it (the 56px detail CompactBar, FLOW-1048). */
   headRef?: (node: HTMLElement | null) => void;
-  status: string;
+  /** Null when the meta line says it all (a charge that arrived, FLOW-1417). */
+  status: string | null;
   statusBad: boolean;
   name: string;
   amount: string;
@@ -37,7 +38,7 @@ export function ChargeHead({
 }) {
   return (
     <header ref={headRef} className="ui-charge-head">
-      <p className={cx("ui-charge-status", statusBad && "ui-charge-status-bad")}>{status}</p>
+      {status == null ? null : <p className={cx("ui-charge-status", statusBad && "ui-charge-status-bad")}>{status}</p>}
       <h1 className="ui-charge-name">{name}</h1>
       <p className={cx("ui-charge-amount", muted && "ui-charge-amount-muted", income && "ui-charge-amount-income")} dir="ltr">
         {amount}

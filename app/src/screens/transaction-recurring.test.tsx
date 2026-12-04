@@ -76,11 +76,11 @@ beforeAll(async () => {
 });
 
 describe("transaction page: recurring card and counted-in sheet (FLOW-415, FLOW-366)", () => {
-  it("draws the recurring row with the pace and זוהה לבד on a found charge", () => {
+  it("draws the recurring row with the pace and no hint on a found charge (FLOW-1417)", () => {
     show(base, found);
     expect(recurringRow()).toBeInTheDocument();
     expect(recurringRow().textContent).toMatch(/כל חודש/);
-    expect(recurringRow().textContent).toMatch(/זוהה לבד/);
+    expect(recurringRow().textContent).not.toMatch(/זוהה לבד|בערך/);
   });
 
   it("opens כל כמה זמן from the row, changes the pace with an undo toast, and ביטול puts it back (FLOW-415 D)", async () => {
@@ -95,10 +95,11 @@ describe("transaction page: recurring card and counted-in sheet (FLOW-415, FLOW-
     await waitFor(() => { expect(recurringRow().textContent).toMatch(/כל חודש/); });
   });
 
-  it("shows the row as לא קבוע with no pace while the charge is off", () => {
+  it("shows the row as תשלום קבוע, לא with no pace and no hint while the charge is off (FLOW-1417)", () => {
     show(base, { ...found, recurring: false, override: false, detected: true });
-    expect(screen.getByRole("button", { name: /לא קבוע/ })).toBeInTheDocument();
-    expect(screen.queryByText(/כל חודש/)).toBeNull();
+    expect(recurringRow()).toHaveAccessibleName("תשלום קבוע לא");
+    expect(recurringRow().textContent).toBe("תשלום קבוע" + "לא");
+    expect(screen.queryByText(/כל חודש|סמנו אם/)).toBeNull();
   });
 
   it("marks the charge לא קבוע from the same sheet with an undo toast, and ביטול puts it back", async () => {
