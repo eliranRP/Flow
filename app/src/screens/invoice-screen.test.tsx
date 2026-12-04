@@ -58,17 +58,12 @@ describe("Invoice page follows the board (FLOW-367b)", () => {
     expect(screen.getByRole("button", { name: "חזרה לחשבוניות פתוחות" })).toBeInTheDocument();
   });
 
-  it("does not colour the open-days fact value as over-due", () => {
-    renderPage("inv-1043");
-    const facts = screen.getByRole("region", { name: "פרטי החשבונית" });
-    expect(facts.querySelector("[data-over]")).toBeNull();
-  });
-
-  it("draws the open amount in the income colour with its plus sign, as V3-Invoice draws it", () => {
+  it("FLOW-1416: draws the open amount in the text colour with no plus (none of it has arrived), and says the open days once", () => {
     renderPage("inv-1043");
     const figure = document.querySelector(".ui-inv-head .ui-num");
-    expect(figure?.textContent).toContain("+");
-    expect(figure?.classList.contains("ui-income")).toBe(true);
+    expect(figure?.textContent).not.toContain("+");
+    expect(figure?.classList.contains("ui-income")).toBe(false);
+    expect(screen.getAllByText(/ימים/)).toHaveLength(1);
   });
 
   it("pushes the ready detail in from the start side", () => {
