@@ -20,10 +20,10 @@ import { DelayedSkeleton, Skeleton } from "../ui/skeleton";
 import { LoansSkeleton } from "../ui/screen-skeletons";
 import { StatusMark } from "../ui/status-mark";
 import { TopBand } from "../ui/top-band";
-import { LOAN_STATUS_LABEL } from "./loan-copy";
+import { LOAN_KIND_LIST_LABEL, LOAN_STATUS_LABEL } from "./loan-copy";
 import { formatLoanMoney, type LoanCurrency } from "./loan-form";
 import { dayMonth, monthYear, wholeMoney } from "./loan-detail-view-data";
-import { groupLoans, groupLoansByKind, isClosedLoan, type LoanKindGroup, type LoanListRow } from "./loan-list";
+import { groupLoans, isClosedLoan, splitLoanGroups, type LoanKindGroup, type LoanListRow } from "./loan-list";
 import { LOANS_EMPTY_OWNER, LOANS_EMPTY_TITLE, LOANS_EMPTY_VIEWER, LOANS_ERROR_TITLE, type LoansHostCtx } from "./loans-host";
 import { percentOf } from "./loans-paid";
 
@@ -39,25 +39,27 @@ function money(minor: bigint, currency: string): string {
 /**
  * FLOW-1046: one row's line under its name. Open: ממתין לבדיקה first when payments wait, then the next payment
  * ("הבא 20/11 · $5,240", or בלי תשלום קבוע for a loan with no schedule), then the project. Closed: how and when
- * it ended ("נפרעה 08/2026"), then the project. The kind is the group's head, so the row leaves it out.
+ * it ended ("נפרעה 08/2026"), then the project. The kind is the group's head, so a row in a group leaves it out;
+ * FLOW-1410: a row outside a group (`withKind`) says its kind first, after ממתין לבדיקה ("פריסה רגילה · הבא 01/01").
  * FLOW-1339: with today's outlooks not known (`outlooksUnknown`), the next-payment part is left out: an unknown is not a "none". A demand loan keeps "בלי תשלום קבוע": it never has a schedule.
  */
-export function loanRowHint(row: LoanListRow): string {
-  return loanRowHintParts(row).map((part) => part.text).join(" · ");
+export function loanRowHint(row: LoanListRow, withKind = false): string {
+  return loanRowHintParts(row, withKind).map((part) => part.text).join(" · ");
 }
 
 /** The hint's parts: the next payment's date and amount are one part, shown whole or dropped together (FLOW-1338). */
-function loanRowHintParts(row: LoanListRow): Array<{ text: string; whole?: true }> {
+function loanRowHintParts(row: LoanListRow, withKind: boolean): Array<{ text: string; whole?: true }> {
   const project = row.projectName ?? "בלי פרויקט";
+  const kind = withKind ? [{ text: LOAN_KIND_LIST_LABEL[row.kind ?? "amortizing"] }] : [];
   if (isClosedLoan(row)) {
     const label = row.status == null ? "" : LOAN_STATUS_LABEL[row.status];
     const when = row.closedOn == null || row.closedOn === "" ? label : `${label} ${monthYear(row.closedOn)}`;
-    return [{ text: when }, { text: project }];
+    return [...kind, { text: when }, { text: project }];
   }
   const next = row.next != null
     ? [{ text: `הבא ${dayMonth(row.next.dueDate)} · ${money(row.next.amountMinor, row.currency)}`, whole: true as const }]
     : row.outlooksUnknown && row.kind !== "demand" ? [] : [{ text: "בלי תשלום קבוע" }];
-  return [...(row.flaggedParts > 0 ? [{ text: "ממתין לבדיקה" }] : []), ...next, { text: project }];
+  return [...(row.flaggedParts > 0 ? [{ text: "ממתין לבדיקה" }] : []), ...kind, ...next, { text: project }];
 }
 
 /**
@@ -150,15 +152,15 @@ export function BandPaid({ principalMinor, leftMinor, currency }: { principalMin
   );
 }
 
-function LoanRow({ row, onOpen }: { row: LoanListRow; onOpen: (id: string) => void }) {
-  const hint = loanRowHint(row);
+function LoanRow({ row, withKind, onOpen }: { row: LoanListRow; withKind: boolean; onOpen: (id: string) => void }) {
+  const hint = loanRowHint(row, withKind);
   const closed = isClosedLoan(row);
   return (
     <ListRow
       variant="project"
       layout="flat"
       title={row.name}
-      hintParts={loanRowHintParts(row).map((part) => (part.whole ? <WholeHint>{part.text}</WholeHint> : part.text))}
+      hintParts={loanRowHintParts(row, withKind).map((part) => (part.whole ? <WholeHint>{part.text}</WholeHint> : part.text))}
       tone={row.flaggedParts > 0 && !closed ? "warning" : undefined}
       icon={closed ? <StatusMark kind="paid" /> : row.next == null ? undefined : <StatusMark kind={row.lateOn != null ? "late" : "due"} />}
       agorot={row.balanceMinor}
@@ -171,8 +173,9 @@ function LoanRow({ row, onOpen }: { row: LoanListRow; onOpen: (id: string) => vo
 
 /**
  * FLOW-1046 (V3-Loans, the Overview pattern): the violet band with what is left to pay (it opens the summary)
- * and + for a new loan; דורש טיפול; the פעילות / נסגרו segment, which docks into the band bar; then the rows in
- * groups by kind under one-line sticky heads. `closedOpen` opens on נסגרו (the dev fixture's ?closed=1).
+ * and + for a new loan; דורש טיפול; the פעילות / נסגרו segment, which docks into the band bar; then the rows.
+ * FLOW-1410: a kind with two or more loans is a group under a one-line sticky head; the other loans follow in a
+ * headless list that says each kind in its hint, so with no such kind the list is flat. `closedOpen` opens on נסגרו (the dev fixture's ?closed=1).
  */
 export function LoansList({ ctx, closedOpen = false }: { ctx: LoansHostCtx; closedOpen?: boolean }) {
   const [filter, setFilter] = useState<LoansFilter>(closedOpen ? "closed" : "open");
@@ -184,7 +187,7 @@ export function LoansList({ ctx, closedOpen = false }: { ctx: LoansHostCtx; clos
   const currency = ctx.currency ?? "ILS";
   const figures = bandFigures(ctx, open, currency);
   const shownRows = filter === "open" ? open : closed;
-  const groups = groupLoansByKind(shownRows);
+  const { groups, flat } = splitLoanGroups(shownRows);
   const left = <Amount agorot={figures.leftMinor} currency={currency} presentation="detail" />;
   const control = (onBand: boolean) => (
     <SegmentedControl<LoansFilter>
@@ -304,10 +307,17 @@ export function LoansList({ ctx, closedOpen = false }: { ctx: LoansHostCtx; clos
               <section key={group.kind} className="ui-month ui-loans-group" aria-labelledby={`loans-${filter}-${group.kind}`}>
                 <GroupHead id={`loans-${filter}-${group.kind}`} title={group.title} summary={groupSummary(group)} />
                 <List layout="flat">
-                  {group.rows.map((row) => <LoanRow key={row.id} row={row} onOpen={ctx.openLoan} />)}
+                  {group.rows.map((row) => <LoanRow key={row.id} row={row} withKind={false} onOpen={ctx.openLoan} />)}
                 </List>
               </section>
             ))}
+            {flat.length === 0 ? null : (
+              <section className="ui-month ui-loans-group" aria-label={filter === "open" ? "הלוואות פעילות" : "הלוואות שנסגרו"}>
+                <List layout="flat">
+                  {flat.map((row) => <LoanRow key={row.id} row={row} withKind onOpen={ctx.openLoan} />)}
+                </List>
+              </section>
+            )}
           </>
         )}
       </div>

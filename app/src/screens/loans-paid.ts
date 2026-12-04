@@ -175,7 +175,8 @@ export type LoanPaidCardData = {
   totals: PartTotals;
   totalMinor: bigint;
   payments: number;
-  note: string;
+  /** FLOW-1407: null when there is nothing to explain (the interest line was the card's own footnote). */
+  note: string | null;
 };
 
 /** The loan page's שולם card: "שולם מאז 01/2025" or "שולם ב־2026", the parts, and what the interest cost. */
@@ -184,7 +185,7 @@ export function loanPaidCard(loan: Pick<LoanDetail, "startDate" | "principalMino
   const paid = loanPaidParts(loan, payments, period, year);
   const note = payments.length === 0
     ? "אין עדיין תשלומים משויכים: רק הקרן שנפרעה, בלי ריבית ונאמנות."
-    : paid.payments === 0 ? `אין תשלומים ב־${year}.` : `הריבית היא מה שההלוואה עלתה ${period === "year" ? "השנה" : "עד היום"}.`;
+    : paid.payments === 0 ? `אין תשלומים ב־${year}.` : null;
   return {
     label: period === "year" ? `שולם ב־${year}` : `שולם מאז ${monthYear(loan.startDate)}`,
     totals: paid.totals,

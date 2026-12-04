@@ -152,8 +152,7 @@ describe("the loan page's balance and subtitle", () => {
     expect(balanceProgressText(loan, null)).toBe("נפרע $1,211 מתוך $40,000 · אין לוח תשלומים");
   });
 
-  it("names the project, the kind and the start month, or no project", () => {
-    expect(loanSubtitle(SAMPLE_AMORTIZING, "שיפוץ דוגמה 12")).toBe("שיפוץ דוגמה 12 · פריסה רגילה · מאז 01/2025");
-    expect(loanSubtitle(SAMPLE_AMORTIZING, null)).toBe("ללא פרויקט · פריסה רגילה · מאז 01/2025");
+  it("says only the start month (FLOW-1407)", () => {
+    expect(loanSubtitle(SAMPLE_AMORTIZING)).toBe("מאז 01/2025");
   });
 });

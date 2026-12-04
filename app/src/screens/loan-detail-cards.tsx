@@ -47,19 +47,13 @@ const BAND_BAR = 64;
 export type LoanBandRow = { key: string; label: string; value: string };
 
 /**
- * FLOW-1046 (V3-Loan): the band's two rows under the balance, by kind. A regular loan: its monthly payment and
- * rate. Interest only: the monthly interest and the rate. On demand: the rate and what was repaid this year.
- * A loan with no schedule left (closed) keeps the rate alone.
+ * FLOW-1046 (V3-Loan): the band's rows under the balance. FLOW-1407: each figure once, so the monthly payment is the
+ * next-payment card's and the rate is the details card's. Only a demand loan keeps a row: what was repaid this year.
  */
-export function loanBandRows(loan: LoanDetail, outlook: LoanOutlook | null, payments: readonly LoanPayment[], today: string): LoanBandRow[] {
-  const rate: LoanBandRow = { key: "rate", label: "ריבית", value: formatRatePpm(rateInForce(loan, today).ppm) };
-  if (loan.kind === "demand") {
-    const repaid = loanPaidParts(loan, payments, "year", today.slice(0, 4)).totals.principal;
-    return [rate, { key: "repaid", label: "הוחזר השנה", value: wholeMoney(repaid, loan.currency) }];
-  }
-  if (outlook == null) return [rate];
-  const payment = { key: "payment", label: loan.kind === "interest_only" ? "ריבית חודשית" : "תשלום חודשי", value: loanMoney(loan, outlook.next.paymentMinor) };
-  return [payment, rate];
+export function loanBandRows(loan: LoanDetail, payments: readonly LoanPayment[], today: string): LoanBandRow[] {
+  if (loan.kind !== "demand") return [];
+  const repaid = loanPaidParts(loan, payments, "year", today.slice(0, 4)).totals.principal;
+  return [{ key: "repaid", label: "הוחזר השנה", value: wholeMoney(repaid, loan.currency) }];
 }
 
 /**
@@ -68,9 +62,8 @@ export function loanBandRows(loan: LoanDetail, outlook: LoanOutlook | null, paym
  * card; ⋯ opens the close sheet. Once the band has scrolled under the top, the band bar slides in with the name
  * and the balance.
  */
-export function LoanBand({ loan, projectName, outlook, rows, back, onMore, ended, next }: {
+export function LoanBand({ loan, outlook, rows, back, onMore, ended, next }: {
   loan: LoanDetail;
-  projectName: string | null;
   outlook: LoanOutlook | null;
   rows: readonly LoanBandRow[];
   back: string;
@@ -100,7 +93,7 @@ export function LoanBand({ loan, projectName, outlook, rows, back, onMore, ended
           <div className="ui-loan-band">
             <div className="ui-loan-band-name">
               <FocusTitle className="t-sheet">{loan.name}</FocusTitle>
-              <p className="ui-loan-band-sub">{loanSubtitle(loan, projectName)}</p>
+              <p className="ui-loan-band-sub">{loanSubtitle(loan)}</p>
             </div>
             {ended ? null : <div className="ui-band-fade ui-loan-band-figures">
               <div className="ui-loan-band-balance">
@@ -113,14 +106,16 @@ export function LoanBand({ loan, projectName, outlook, rows, back, onMore, ended
                   <p className="ui-loan-band-caption">{balanceProgressText(loan, outlook)}</p>
                 </div>
               )}
-              <div className="ui-loans-band-rows">
-                {rows.map((row) => (
-                  <p key={row.key} className="ui-loans-band-row">
-                    <span className="ui-loans-band-row-label" data-clip-ok="">{row.label}</span>
-                    <bdi dir="ltr">{row.value}</bdi>
-                  </p>
-                ))}
-              </div>
+              {rows.length === 0 ? null : (
+                <div className="ui-loans-band-rows">
+                  {rows.map((row) => (
+                    <p key={row.key} className="ui-loans-band-row">
+                      <span className="ui-loans-band-row-label" data-clip-ok="">{row.label}</span>
+                      <bdi dir="ltr">{row.value}</bdi>
+                    </p>
+                  ))}
+                </div>
+              )}
               {next}
             </div>}
             <span ref={setMark} className="ui-compact-mark" aria-hidden="true" />
@@ -325,7 +320,7 @@ export function LoanPaidCard({ loan, payments, categories, today, onOpenPart }: 
           })}
         </ul>
       )}
-      <p className="ui-loan-card-note ui-loan-paid-foot">{card.note}</p>
+      {card.note == null ? null : <p className="ui-loan-card-note ui-loan-paid-foot">{card.note}</p>}
     </Card>
   );
 }

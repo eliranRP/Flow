@@ -59,6 +59,7 @@ export type LoanKindGroup = {
 /**
  * FLOW-1046 (V3-Loans): the rows in groups by kind, in KIND_ORDER, each alphabetical; a kind with no row has
  * no group. The caller passes the open rows or the closed rows (the פעילות / נסגרו segment).
+ * FLOW-1410: a group whose head only repeats its one row's amount is no group; see `splitLoanGroups`.
  */
 export function groupLoansByKind(rows: readonly LoanListRow[]): LoanKindGroup[] {
   const sorted = sortLoans(rows);
@@ -69,6 +70,16 @@ export function groupLoansByKind(rows: readonly LoanListRow[]): LoanKindGroup[] 
     for (const row of inKind) totals.set(row.currency, (totals.get(row.currency) ?? 0n) + row.balanceMinor);
     return [{ kind, title: LOAN_KIND_LIST_LABEL[kind], rows: inKind, totals: [...totals].map(([currency, minor]) => ({ currency, minor })) }];
   });
+}
+
+/**
+ * FLOW-1410 (the owner's pick, 2026-12-04): loans group by type only when a type has two or more loans. The types with
+ * two or more are the groups; the loans of the other types follow in one headless list, alphabetical, each saying its
+ * type in its hint. With no type of two or more the list is flat.
+ */
+export function splitLoanGroups(rows: readonly LoanListRow[]): { groups: LoanKindGroup[]; flat: LoanListRow[] } {
+  const all = groupLoansByKind(rows);
+  return { groups: all.filter((group) => group.rows.length >= 2), flat: sortLoans(all.filter((group) => group.rows.length < 2).flatMap((group) => group.rows)) };
 }
 
 /**

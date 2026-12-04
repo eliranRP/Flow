@@ -43,22 +43,16 @@ describe("the loan band's rows by kind", () => {
     return read.bundle;
   }
 
-  it("draws a regular loan's monthly payment and its rate", () => {
-    const { loan, payments } = bundle("loan-mortgage");
-    expect(loanBandRows(loan, loanOutlook(loan, today), payments, today).map((row) => [row.label, row.value])).toEqual([["תשלום חודשי", "$5,240"], ["ריבית", "6.25%"]]);
+  it("draws no band row for a regular or an interest-only loan: the monthly figure is the next-payment card's and the rate the details card's (FLOW-1407)", () => {
+    for (const id of ["loan-mortgage", "loan-bridge"]) {
+      const { loan, payments } = bundle(id);
+      expect(loanBandRows(loan, payments, today)).toEqual([]);
+    }
+    expect(loanBandRows(SAMPLE_BALLOON, [], today)).toEqual([]);
   });
 
-  it("draws an interest-only loan's monthly interest first", () => {
-    const { loan, payments } = bundle("loan-bridge");
-    expect(loanBandRows(loan, loanOutlook(loan, today), payments, today).map((row) => row.label)).toEqual(["ריבית חודשית", "ריבית"]);
-  });
-
-  it("draws a demand loan's rate and what was repaid this year", () => {
+  it("keeps what a demand loan repaid this year as its one row", () => {
     const { loan, payments } = bundle("loan-partner");
-    expect(loanBandRows(loan, loanOutlook(loan, today), payments, today).map((row) => row.label)).toEqual(["ריבית", "הוחזר השנה"]);
-  });
-
-  it("keeps the rate alone with no schedule left", () => {
-    expect(loanBandRows(SAMPLE_BALLOON, null, [], today).map((row) => row.label)).toEqual(["ריבית"]);
+    expect(loanBandRows(loan, payments, today).map((row) => row.label)).toEqual(["הוחזר השנה"]);
   });
 });

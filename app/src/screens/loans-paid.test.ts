@@ -99,8 +99,8 @@ describe("loansPaid", () => {
 
 describe("loanPaidCard", () => {
   it("labels the period and notes what the interest cost", () => {
-    expect(loanPaidCard(LOAN, PAYMENTS, "all", TODAY)).toMatchObject({ label: "שולם מאז 03/2025", totalMinor: 1_151_000n, note: "הריבית היא מה שההלוואה עלתה עד היום." });
-    expect(loanPaidCard(LOAN, PAYMENTS, "year", TODAY)).toMatchObject({ label: "שולם ב־2026", totalMinor: 200_000n, note: "הריבית היא מה שההלוואה עלתה השנה." });
+    expect(loanPaidCard(LOAN, PAYMENTS, "all", TODAY)).toMatchObject({ label: "שולם מאז 03/2025", totalMinor: 1_151_000n, note: null });
+    expect(loanPaidCard(LOAN, PAYMENTS, "year", TODAY)).toMatchObject({ label: "שולם ב־2026", totalMinor: 200_000n, note: null });
   });
 
   it("says so when nothing was attached, and shows the principal paid off alone", () => {
