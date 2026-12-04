@@ -69,6 +69,13 @@ describe("Home's band parts (FLOW-364)", () => {
     render(<ForecastRow monthKey="2026-10" minor={-6_810_000n} currency="ILS" />);
     expect(screen.getByText("תזרים צפוי לסוף אוקטובר")).toBeInTheDocument();
   });
+
+  it("is one line: the label and the figure, with no method line under it (FLOW-1413)", () => {
+    const { container } = render(<ForecastRow monthKey="2026-10" minor={-6_810_000n} currency="ILS" />);
+    expect(container.querySelector(".ui-home-forecast-sub")).toBeNull();
+    expect(container.textContent).not.toContain("הערכה");
+    expect(container.querySelectorAll(".ui-home-forecast-text > p")).toHaveLength(1);
+  });
 });
 // --- home-skeleton.test.tsx
 

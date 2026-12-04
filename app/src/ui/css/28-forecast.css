@@ -47,6 +47,37 @@
   margin-top: var(--space-4);
 }
 
+/* FLOW-1406: the sum is a plain list, no border: a label at the start, its figure at the end; "2 באיחור" is the one hint. */
+.ui-forecast-sum {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-forecast-sum > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--space-10);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ui-forecast-sum-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--type-line2-size);
+}
+
+.ui-forecast-sum-late {
+  color: var(--color-signal-soft);
+  font-size: var(--type-caption-size);
+}
+
 .ui-forecast-section {
   margin-top: var(--space-6);
 }

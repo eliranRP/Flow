@@ -23,13 +23,11 @@ function money(minor: bigint, currency: string): string {
   return formatAmountText(minor, currency);
 }
 
-/** The row's second line: who is late, else so far and still to come. */
-function rowMeta(row: ForecastCategoryRow, currency: string): string {
-  const ahead = money(row.ahead, currency);
+/** The row's one hint, only for state: who is late ("Streaming באיחור"); the rest is in the row's open part. */
+function lateHint(row: ForecastCategoryRow): string | null {
   const first = row.late[0];
-  if (first != null) return `${row.late.length === 1 ? first.name : `${String(row.late.length)} פריטים`} באיחור · עוד ${ahead}`;
-  const soFar = `עד היום ${money(row.soFar, currency)}`;
-  return row.ahead > 0n ? `${soFar} · עוד ${ahead}` : `${soFar} · אין עוד צפוי`;
+  if (first == null) return null;
+  return `${row.late.length === 1 ? first.name : `${String(row.late.length)} פריטים`} באיחור`;
 }
 
 function itemAmount(item: ForecastItem): string {
@@ -58,21 +56,16 @@ function CategoryRow({
   const hasItems = row.items.length > 0;
   const expanded = open && hasItems;
   const end = money(row.end, currency);
+  const hint = lateHint(row);
   const top = (
-    <>
-      <span className="ui-forecast-cat-top">
-        <span className="ui-forecast-cat-text">
-          <span className="ui-forecast-cat-name">{row.name}</span>
-          <span className={cx("ui-forecast-cat-meta", row.late.length > 0 && "ui-forecast-late")}>{rowMeta(row, currency)}</span>
-        </span>
-        <bdi dir="ltr" className={cx("ui-forecast-cat-end", income && "ui-forecast-income")}>{income ? `+${end}` : end}</bdi>
-        <span className={cx("ui-forecast-cat-chev", expanded && "ui-forecast-cat-chev-open")} aria-hidden="true"><ChevronDownIcon size={18} /></span>
+    <span className="ui-forecast-cat-top">
+      <span className="ui-forecast-cat-text">
+        <span className="ui-forecast-cat-name">{row.name}</span>
+        {hint == null ? null : <span className="ui-forecast-cat-meta ui-forecast-late">{hint}</span>}
       </span>
-      <span className="ui-forecast-cat-bar" role="img" aria-label={`עד היום ${money(row.soFar, currency)}, צפוי עוד ${money(row.ahead, currency)}`}>
-        <span className="ui-forecast-cat-bar-so-far" style={{ flexGrow: Number(row.soFar) || 0.0001 }} />
-        <span className="ui-forecast-cat-bar-ahead" style={{ flexGrow: Number(row.ahead) || 0.0001 }} />
-      </span>
-    </>
+      <bdi dir="ltr" className={cx("ui-forecast-cat-end", income && "ui-forecast-income")}>{income ? `+${end}` : end}</bdi>
+      <span className={cx("ui-forecast-cat-chev", expanded && "ui-forecast-cat-chev-open")} aria-hidden="true"><ChevronDownIcon size={18} /></span>
+    </span>
   );
   return (
     <li className="ui-forecast-cat-li">
@@ -84,10 +77,22 @@ function CategoryRow({
       )}
       {expanded ? (
         <ul className="ui-forecast-cat-kids">
+          <li className="ui-forecast-cat-split">
+            <span className="ui-forecast-cat-bar" role="img" aria-label={`עד היום ${money(row.soFar, currency)}, צפוי עוד ${money(row.ahead, currency)}`}>
+              <span className="ui-forecast-cat-bar-so-far" style={{ flexGrow: Number(row.soFar) || 0.0001 }} />
+              <span className="ui-forecast-cat-bar-ahead" style={{ flexGrow: Number(row.ahead) || 0.0001 }} />
+            </span>
+          </li>
           <li className="ui-forecast-cat-so-far">
-            <span>עד היום</span>
+            <span><span className="ui-forecast-dot ui-forecast-dot-so-far" aria-hidden="true" />עד היום</span>
             <bdi dir="ltr">{money(row.soFar, currency)}</bdi>
           </li>
+          {row.ahead > 0n ? (
+            <li className="ui-forecast-cat-so-far">
+              <span><span className="ui-forecast-dot ui-forecast-dot-ahead" aria-hidden="true" />צפוי עוד</span>
+              <bdi dir="ltr">{money(row.ahead, currency)}</bdi>
+            </li>
+          ) : null}
           {row.items.map((item) => {
             const late = itemLate(item, today);
             const charge = late ? itemCharge(item) : null;
@@ -162,11 +167,6 @@ export function ForecastCategoryView({
           </section>
         );
       })}
-      <p className="ui-forecast-legend">
-        <span><span className="ui-forecast-dot ui-forecast-dot-so-far" aria-hidden="true" />עד היום</span>
-        <span><span className="ui-forecast-dot ui-forecast-dot-ahead" aria-hidden="true" />צפוי עד סוף החודש</span>
-      </p>
-      <p className="ui-forecast-foot">עד היום לפי הקטגוריות שנספרות ברווח, לפני מע״מ. העברות וקרן הלוואות לא נכללות.</p>
     </>
   );
 }

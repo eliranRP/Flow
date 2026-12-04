@@ -109,7 +109,7 @@ export const ForecastDocked: Story = {
   },
 };
 
-/** While the forecast loads (V3-States). FLOW-1139: the page's shape, the figure, the card, the chart and rows, not list rows. */
+/** While the forecast loads (V3-States). FLOW-1139: the page's shape, the figure, the sum, the chart and rows, not list rows. */
 export const ForecastLoading: Story = {
   name: "Forecast · loading",
   render: () => (
@@ -122,7 +122,8 @@ export const ForecastLoading: Story = {
     await expect(await canvas.findByText("טוען…")).toHaveAttribute("role", "status");
     const skeleton = canvasElement.querySelector(".ui-forecast-skel[aria-busy='true']");
     await expect(skeleton?.querySelector(".ui-forecast-skel-figure")).not.toBeNull();
-    await expect(skeleton?.querySelector(".ui-fc-card")).not.toBeNull();
+    await expect(skeleton?.querySelectorAll(".ui-forecast-sum li")).toHaveLength(3);
+    await expect(skeleton?.querySelector(".ui-fc-card")).toBeNull();
     await expect(skeleton?.querySelectorAll(".ui-chart-skel-month")).toHaveLength(6);
     await expect(canvasElement.querySelector(".ui-skel-row")).toBeNull();
   },

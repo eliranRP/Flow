@@ -170,6 +170,30 @@
   font-weight: var(--type-section-weight);
 }
 
+/* FLOW-1406: the title alone, then "נכנס" over "יצא" on the oldest pair (the bars' own columns): no legend row. */
+.ui-fc-chart-title-only {
+  margin: 0;
+}
+
+.ui-fc-direct {
+  display: grid;
+  margin-block-end: calc(-1 * var(--space-1));
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  color: var(--color-text-muted);
+}
+
+.ui-fc-direct-first {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.ui-fc-direct-in {
+  color: var(--color-accent-text);
+}
+
 /* FLOW-961: the takeaway heads the chart; the metric and its months are the 13px label above it. */
 .ui-fc-chart-head-takeaway {
   flex-direction: column;

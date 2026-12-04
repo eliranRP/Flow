@@ -34,7 +34,13 @@ describe("ForecastScreen", () => {
     expect(screen.getByRole("radio", { name: "קטגוריות" })).toHaveAttribute("aria-checked", "true");
     const out = screen.getByRole("region", { name: "יוצא" });
     expect(within(out).getByText("$50,369")).toBeTruthy();
-    expect(within(out).getByText("Streaming באיחור · עוד $962")).toBeTruthy();
+    // A category row keeps its name and one figure; a hint stays only for state (who is late), never "עד היום … · עוד …".
+    expect(within(out).getByText("Streaming באיחור")).toBeTruthy();
+    expect(out.textContent).not.toContain("עד היום");
+    expect(out.querySelector(".ui-forecast-cat-row .ui-forecast-cat-bar")).toBeNull();
+    expect(document.querySelector(".ui-forecast-legend")).toBeNull();
+    // One footnote for the page, not a second one for this view.
+    expect(document.querySelectorAll(".ui-forecast-foot")).toHaveLength(1);
     const into = screen.getByRole("region", { name: "נכנס" });
     expect(within(into).getByText("+$44,628")).toBeTruthy();
     const rent = within(into).getByRole("button", { name: /^שכירות/ });
@@ -42,6 +48,10 @@ describe("ForecastScreen", () => {
     fireEvent.click(rent);
     expect(rent).toHaveAttribute("aria-expanded", "true");
     expect(within(into).getByRole("button", { name: "Elm St, unit 2, +$1,650" })).toBeTruthy();
+    // The month so far and what is still expected, with the bar, are in the opened row.
+    expect(rent.parentElement?.querySelector(".ui-forecast-cat-bar")).not.toBeNull();
+    expect(rent.parentElement?.textContent).toContain("עד היום");
+    expect(rent.parentElement?.textContent).toContain("צפוי עוד");
     expect(within(into).getByRole("link", { name: "עדיין קבוע? לאישור ←" })).toHaveAttribute("href", "/recurring/income/elm");
     // A category with nothing still to come is a plain row: not a button, and nothing to expand.
     expect(within(out).queryByRole("button", { name: /^אחר/ })).toBeNull();
@@ -175,8 +185,7 @@ describe("ForecastScreen", () => {
       expect(calls).toEqual(expect.arrayContaining([{ p_months: 4 }, { p_months: 6 }]));
       expect(calls).toHaveLength(2);
       // −$2,000 today, nothing in, $250 out: −$2,250 at the month's end.
-      expect(document.querySelector(".ui-fc-start")?.textContent).toBe("תזרים היום−$2,000");
-      expect(document.querySelector(".ui-fc-net-strong bdi")?.textContent).toBe("−$2,250");
+      expect(document.querySelector(".ui-forecast-sum li")?.textContent).toBe("תזרים היום−$2,000");
       expect(document.querySelector(".ui-forecast-big bdi")?.textContent).toBe("−$2,250");
     } finally {
       rpc.mockImplementation(() => Promise.resolve({ data: null, error: null }));
@@ -197,7 +206,7 @@ describe("ForecastScreen", () => {
       expect(screen.getByRole("button", { name: "נסו שוב" })).toBeTruthy();
       // The list still works; only the sum, which starts from today's cash, waits.
       expect(screen.getByRole("button", { name: /^Example Utility,/ })).toBeTruthy();
-      expect(document.querySelector(".ui-fc-start")).toBeNull();
+      expect(document.querySelector(".ui-forecast-sum")).toBeNull();
       expect(document.querySelector(".ui-forecast-big")).toBeNull();
       expect(document.querySelector(".ui-compact-bar-detail .ui-compact-title-text")?.textContent).toBe("תזרים צפוי");
       expect(document.querySelector(".ui-compact-bar-detail .ui-compact-figure")).toBeNull();
@@ -214,40 +223,43 @@ describe("ForecastScreen", () => {
     expect(document.querySelector(".ui-compact-bar-detail .ui-compact-figure bdi")?.textContent).toBe("−$5,741");
   });
 
-  it("shows the month's end as the big figure, and the card's whole sum under it: today, in, out, the end", () => {
+  it("shows the month's end as the big figure, and the sum under it as a plain list: today, in, out", () => {
     renderWithProviders(<ForecastScreen sample={monthForecastSample("positive")} />, { route: "/forecast" });
     // Net 1,200 plus income 9,000 minus charges 6,045 (the small one included): 4,155.
     expect(document.querySelector(".ui-forecast-big bdi")?.textContent).toBe("₪4,155");
-    // Today's figure lives in the card, not under the big one.
+    // Today's figure lives in the list, not under the big one.
     expect(document.querySelector(".ui-forecast-today")).toBeNull();
-    const card = document.querySelector(".ui-forecast-fc .ui-fc-card");
-    expect(card?.querySelector(".ui-fc-start")?.textContent).toBe("תזרים היום₪1,200");
-    const columns = [...(card?.querySelectorAll(".ui-fc-col") ?? [])].map((column) => column.textContent);
-    expect(columns).toEqual(["צפוי להיכנס+₪9,0002 פריטים", "צפוי לצאת₪6,0453 פריטים, כולם קבועים"]);
-    // The strong last row is the big figure: start + in − out.
-    expect(card?.querySelector(".ui-fc-net-strong")?.textContent).toBe("תזרים בסוף אוקטובר₪4,155");
-    expect(card?.querySelector(".ui-fc-net-strong")?.classList.contains("ui-fc-neg")).toBe(false);
+    const rows = [...document.querySelectorAll(".ui-forecast-sum li")].map((row) => row.textContent);
+    expect(rows).toEqual(["תזרים היום₪1,200", "צפוי להיכנס+₪9,000", "צפוי לצאת₪6,045"]);
+    // No dashed card, no chip, no closing row: the month's end is the big figure.
+    expect(document.querySelector(".ui-fc-card")).toBeNull();
+    expect(document.querySelector(".ui-fc-tag")).toBeNull();
     // Both sections keep their heads.
     expect(screen.getByRole("heading", { level: 2, name: /^צפוי להיכנס/ })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: /^צפוי לצאת/ })).toBeTruthy();
   });
 
-  it("counts the board's items honestly: late income, recurring charges, every item in the corner", () => {
+  it("draws the month-end figure once (FLOW-1406): not in the list, not in a card's last row, not in the chart's title", () => {
     renderWithProviders(<ForecastScreen sample={monthForecastBoardSample("board")} />, { route: "/forecast" });
-    const card = document.querySelector(".ui-forecast-fc .ui-fc-card");
-    expect(card?.querySelector(".ui-fc-caption")?.textContent).toBe("16 פריטים · פירוט למטה");
-    // No link: the list is right below.
-    expect(card?.tagName).toBe("DIV");
-    expect([...(card?.querySelectorAll(".ui-fc-col") ?? [])].map((column) => column.textContent)).toEqual([
-      "צפוי להיכנס+$19,7503 פריטים · 2 באיחור",
-      "צפוי לצאת$8,30013 פריטים, מהם 11 קבועים",
-    ]);
-    // −$17,191 + $19,750 − $8,300 = −$5,741, in the signal colour as the big figure.
-    expect(card?.querySelector(".ui-fc-start")?.textContent).toBe("תזרים היום−$17,191");
-    const net = card?.querySelector(".ui-fc-net-strong");
-    expect(net?.textContent).toBe("תזרים בסוף אוקטובר−$5,741");
-    expect(net?.classList.contains("ui-fc-neg")).toBe(true);
+    // −$17,191 + $19,750 − $8,300 = −$5,741, in the signal colour, once on the page (the compact bar's copy is the same figure, shown when the head is gone).
+    const page = document.querySelector(".ui-forecast-screen");
+    const bar = page?.querySelector(".ui-compact-bar");
+    bar?.remove();
+    expect(page?.textContent.split("−$5,741")).toHaveLength(2);
+    expect(page?.textContent).not.toContain("להיסגר");
     expect(document.querySelector(".ui-forecast-big")?.classList.contains("ui-forecast-big-neg")).toBe(true);
+    expect(screen.queryByText("תזרים בסוף אוקטובר")).toBeNull();
+    expect(page?.textContent).not.toContain("עד סוף אוקטובר");
+    expect(page?.textContent).not.toContain("פירוט למטה");
+  });
+
+  it("says only the state under the sum: 2 באיחור, no counts of items", () => {
+    renderWithProviders(<ForecastScreen sample={monthForecastBoardSample("board")} />, { route: "/forecast" });
+    expect([...document.querySelectorAll(".ui-forecast-sum li")].map((row) => row.textContent)).toEqual([
+      "תזרים היום−$17,191",
+      "צפוי להיכנס2 באיחור+$19,750",
+      "צפוי לצאת$8,300",
+    ]);
   });
 
   it("draws the chart: May to September as they ended, October so far with what is still expected on top", () => {
@@ -255,7 +267,16 @@ describe("ForecastScreen", () => {
     const chart = screen.getByRole("img", { name: "נכנס ויצא לפי חודש, מאי עד סוף אוקטובר. אוקטובר עד היום: נכנס $24,878, יצא $42,069; צפוי עוד: נכנס $19,750, יצא $8,300" });
     expect(chart.querySelectorAll(".ui-fc-month-bars")).toHaveLength(6);
     expect(chart.querySelectorAll(".ui-fc-now .ui-fc-cap")).toHaveLength(2);
-    expect(chart.querySelector(".ui-fc-now .ui-fc-bar-label")?.textContent).toBe("אוק׳ · צפי");
+    expect(chart.querySelector(".ui-fc-now .ui-fc-bar-label")?.textContent).toBe("אוק׳ (צפי)");
+  });
+
+  it("titles the chart נכנס ויצא לפי חודש alone, with נכנס and יצא over the first pair and no legend row", () => {
+    renderWithProviders(<ForecastScreen sample={monthForecastBoardSample("board")} />, { route: "/forecast" });
+    const chart = document.querySelector(".ui-fc-chart");
+    expect(chart?.querySelector(".ui-fc-chart-title")?.textContent).toBe("נכנס ויצא לפי חודש");
+    expect(chart?.querySelector(".ui-fc-chart-head")).toBeNull();
+    expect(chart?.querySelector(".ui-fc-direct-first")?.textContent).toBe("נכנסיצא");
+    expect(chart?.querySelector(".ui-fc-legend")).toBeNull();
   });
 
   it("keeps each amount LTR, so a minus sits at the start of the figure", () => {
@@ -263,7 +284,7 @@ describe("ForecastScreen", () => {
     const big = document.querySelector(".ui-forecast-big bdi");
     expect(big?.getAttribute("dir")).toBe("ltr");
     expect(big?.textContent.startsWith("₪")).toBe(true);
-    const today = document.querySelector(".ui-fc-start bdi");
+    const today = document.querySelector(".ui-forecast-sum li bdi");
     expect(today?.getAttribute("dir")).toBe("ltr");
     expect(today?.textContent.startsWith("−₪")).toBe(true);
   });
@@ -329,14 +350,6 @@ describe("ForecastScreen", () => {
     expect(topToast({ message: "x" })).toMatchObject({ place: "top", durationMs: 4000 });
   });
 
-  it("titles the chart with where the month ends, the big figure's amount", () => {
-    renderWithProviders(<ForecastScreen sample={monthForecastBoardSample("board")} />, { route: "/forecast" });
-    const big = document.querySelector(".ui-forecast-big")?.textContent ?? "";
-    const takeaway = screen.getByRole("heading", { name: /^אוקטובר צפוי להיסגר ב־/ });
-    expect(takeaway.textContent.replace(/[\u2066\u2069]/g, "")).toBe(`אוקטובר צפוי להיסגר ב־${big}`);
-    expect(screen.getByText("נכנס ויצא לפי חודש · מאי עד סוף אוקטובר")).toBeTruthy();
-  });
-
   it("says a failed read on a card, with the retry and the way to help, and no figures", () => {
     renderWithProviders(<ForecastScreen sample={monthForecastBoardSample("failed")} />, { route: "/forecast" });
     expect(screen.getByRole("heading", { name: "הצפי לא נטען" })).toBeTruthy();
@@ -364,10 +377,11 @@ describe("ForecastScreen", () => {
     expect(document.querySelector(".ui-compact-dock")).toBeNull();
   });
 
-  it("gives the footnote no link", () => {
+  it("ends every view with one muted footnote and no link", () => {
     renderWithProviders(<ForecastScreen sample={monthForecastSample("positive")} />, { route: "/forecast" });
     const foot = document.querySelector(".ui-forecast-foot");
-    expect(foot?.textContent).toContain("הקישו על פריט כדי לשנות סכום או מועד.");
+    expect(foot?.textContent).toBe("לפי קבועים וחשבוניות פתוחות, לפני מע״מ, בלי העברות וקרן הלוואות");
+    expect(document.querySelectorAll(".ui-forecast-foot")).toHaveLength(1);
     expect(foot?.querySelector("a")).toBeNull();
   });
 });

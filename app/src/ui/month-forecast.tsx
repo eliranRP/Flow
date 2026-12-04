@@ -164,6 +164,7 @@ export function MonthChart({
   label,
   title,
   takeaway,
+  direct = false,
 }: {
   kind: ForecastKind;
   /** Oldest first; the current month is to date, or in progress with what is still expected. */
@@ -176,13 +177,20 @@ export function MonthChart({
   title?: string;
   /** FLOW-961: a heading that says what the bars show; the kind's title and the sub then sit above it as one label. */
   takeaway?: string | null;
+  /**
+   * The title alone over the bars (no sub, no figure), and no legend: "נכנס" and "יצא" are written over the oldest
+   * pair, and a month still expected says so on its own axis label ("אוק׳ (צפי)").
+   */
+  direct?: boolean;
 }) {
   const words = forecastWords(kind);
   const bars = chartBars(history, forecast);
   const expected = bars.some((bar) => bar.forecast || bar.inProgress);
   return (
     <section className="ui-fc-chart">
-      {takeaway == null ? (
+      {direct ? (
+        <h2 className="ui-fc-chart-title ui-fc-chart-title-only">{title ?? words.chart}</h2>
+      ) : takeaway == null ? (
         <span className="ui-fc-chart-head">
           <span className="ui-fc-chart-title">{title ?? words.chart}</span>
           <span className="ui-fc-label">{sub}</span>
@@ -193,6 +201,14 @@ export function MonthChart({
           <h2 className="ui-fc-takeaway">{takeaway}</h2>
         </div>
       )}
+      {direct ? (
+        <div className="ui-fc-direct" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${String(bars.length)}, minmax(0, 1fr))` }}>
+          <span className="ui-fc-direct-first">
+            <span className="ui-fc-direct-in">{words.incomeShort}</span>
+            <span>{words.expenseShort}</span>
+          </span>
+        </div>
+      ) : null}
       <div role="img" aria-label={label} className={cx("ui-fc-bars", bars.length > DENSE_BARS && "ui-fc-bars-dense")} style={{ gridTemplateColumns: `repeat(${String(bars.length)}, minmax(0, 1fr))` }}>
         {bars.map((bar) => (
           <div key={bar.key} className={barClass(bar)}>
@@ -204,11 +220,13 @@ export function MonthChart({
           </div>
         ))}
       </div>
-      <span className="ui-fc-legend" aria-hidden="true">
-        <span><span className="ui-fc-swatch ui-fc-bar-in" />{words.incomeShort}</span>
-        <span><span className="ui-fc-swatch ui-fc-bar-out" />{words.expenseShort}</span>
-        {expected ? <span><span className="ui-fc-swatch ui-fc-swatch-ahead" />צפי</span> : null}
-      </span>
+      {direct ? null : (
+        <span className="ui-fc-legend" aria-hidden="true">
+          <span><span className="ui-fc-swatch ui-fc-bar-in" />{words.incomeShort}</span>
+          <span><span className="ui-fc-swatch ui-fc-bar-out" />{words.expenseShort}</span>
+          {expected ? <span><span className="ui-fc-swatch ui-fc-swatch-ahead" />צפי</span> : null}
+        </span>
+      )}
     </section>
   );
 }

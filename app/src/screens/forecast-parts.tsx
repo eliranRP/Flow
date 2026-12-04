@@ -54,13 +54,11 @@ export function MovedRow({ item, monthLabel, onOpen, onRestore }: {
   );
 }
 
-/** The one line that says what the forecast counts; it links to nothing. */
+/** FLOW-1406: the one muted line that says what the forecast counts, once on every view; it links to nothing. */
+export const FORECAST_FOOT = "לפי קבועים וחשבוניות פתוחות, לפני מע״מ, בלי העברות וקרן הלוואות";
+
 export function ForecastFootnote() {
-  return (
-    <p className="ui-forecast-foot">
-      הקישו על פריט כדי לשנות סכום או מועד. השינוי משנה רק את הצפי. לפי חיובים קבועים, חשבוניות פתוחות של לקוחות וספקים ותשלומי הלוואות.
-    </p>
-  );
+  return <p className="ui-forecast-foot">{FORECAST_FOOT}</p>;
 }
 
 /** `yyyy-mm-dd` as the board writes a day: 22/10. */
