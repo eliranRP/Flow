@@ -32,7 +32,6 @@ Deno.test("get_expense returns the loan split parts, and skips the read for inco
   const { calls, rpc } = rpcOf((name) => {
     if (name === "get_transaction") return { status: 200, json: { id, direction: "expense", amount_net: -100000 } };
     if (name === "get_loan_split") return { status: 200, json: split };
-    if (name === "get_line_split") return { status: 200, json: null };
     if (name === "get_line_meta") return { status: 200, json: [] };
     return { status: 500, json: null };
   });
@@ -57,17 +56,16 @@ Deno.test("get_expense returns the loan split parts, and skips the read for inco
   const income = rpcOf((name) => (
     name === "get_transaction"
       ? { status: 200, json: { id, direction: "income" } }
-      : name === "get_line_split" ? { status: 200, json: null }
       : name === "get_line_meta" ? { status: 200, json: [] } : { status: 500, json: null }
   ));
   const incomeRow = await callTool("get_expense", { transaction_id: id }, ["read"], income.rpc);
   assertEquals(incomeRow.isError, false);
-  assertEquals(income.calls.map((call) => call.name), ["get_transaction", "get_line_meta", "get_line_split"]);
+  assertEquals(income.calls.map((call) => call.name), ["get_transaction", "get_line_meta"]);
 
   const failed = await callTool("get_expense", { transaction_id: id }, ["read"], rpcOf((name) => (
     name === "get_transaction"
       ? { status: 200, json: { id, direction: "expense" } }
-      : name === "get_line_split" ? { status: 200, json: null } : { status: 500, json: null }
+      : { status: 500, json: null }
   )).rpc);
   assertEquals(failed.isError, true);
   if (!failed.structuredContent.ok) assertEquals(failed.structuredContent.error.message, "The read was refused.");
@@ -877,7 +875,6 @@ Deno.test("get_expense takes the loan split from get_transaction when it carries
   const split = { loan_id: TXN, loan_name: "Example loan", needs_review: false, by_parts: true, parts: [] };
   const { calls, rpc } = rpcOf((name) => {
     if (name === "get_transaction") return { status: 200, json: { id: TXN, direction: "expense", loan_split: split } };
-    if (name === "get_line_split") return { status: 200, json: null };
     return { status: 200, json: [] };
   });
   const out = await callTool("get_expense", { transaction_id: TXN }, ["read"], rpc);

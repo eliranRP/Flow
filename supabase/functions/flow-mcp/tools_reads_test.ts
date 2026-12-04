@@ -149,7 +149,6 @@ Deno.test("the eight read tools call their own functions", async () => {
     if (name === "list_categories") return { status: 200, json: [{ id: "c1" }] };
     if (name === "list_review") return { status: 200, json: [{ id: "r1", transaction_id: "11111111-1111-4000-8000-000000000001", description: "אלפא" }] };
     if (name === "get_transaction") return { status: 200, json: { id: "11111111-1111-4000-8000-000000000001", description: "אלפא" } };
-    if (name === "get_line_split") return { status: 200, json: null };
     if (name === "get_loan_split") return { status: 200, json: null };
     if (name === "get_line_meta") return { status: 200, json: [] };
     if (name === "mcp_list_loans") {
@@ -202,7 +201,6 @@ Deno.test("the eight read tools call their own functions", async () => {
     "get_line_meta",
     "get_transaction",
     "get_line_meta",
-    "get_line_split",
     "get_loan_split",
     "list_review",
     "get_line_meta",
@@ -250,7 +248,6 @@ Deno.test("each tool accepts its arguments and rejects a bad one", async () => {
     if (name === "list_categories") return { status: 200, json: [{ id: "c1" }] };
     if (name === "list_review") return { status: 200, json: [review] };
     if (name === "get_transaction") return { status: 200, json: { id: review.transaction_id, description: "אלפא" } };
-    if (name === "get_line_split") return { status: 200, json: null };
     if (name === "get_loan_split") return { status: 200, json: null };
     // A pending query goes through search_transactions, which picks the line; the row is list_review's.
     if (name === "search_transactions") return { status: 200, json: { total: 1, expenses: [{ id: review.transaction_id }] } };
@@ -327,10 +324,10 @@ Deno.test("get_expense reports not found, and a read error stays a read error", 
 
 Deno.test("get_expense adds line_split parts only when the line is split", async () => {
   const parts = [{ category_id: CATEGORY, project_id: null, amount_minor: 100 }];
+  // get_transaction carries the split (FLOW-1377) for a split line, so no get_line_split read (FLOW-1399).
   const { calls, rpc } = rpcOf((name) => {
-    if (name === "get_transaction") return { status: 200, json: { id: TXN, amount_net: -300 } };
-    if (name === "get_line_split") {
-      return { status: 200, json: { transaction_id: TXN, currency: "USD", line_minor: 300, parts, parts_match: false } };
+    if (name === "get_transaction") {
+      return { status: 200, json: { id: TXN, currency: "USD", amount_net: -300, line_split: { parts, parts_match: false } } };
     }
     if (name === "get_loan_split") return { status: 200, json: null };
     if (name === "get_line_meta") return { status: 200, json: [] };
@@ -341,13 +338,14 @@ Deno.test("get_expense adds line_split parts only when the line is split", async
   if (split.structuredContent.ok) {
     assertEquals(split.structuredContent.data, {
       id: TXN,
+      currency: "USD",
       amount_net: -300,
       meta: NO_META,
       line_split: { currency: "USD", line_minor: 300, parts, parts_match: false },
       loan_split: null,
     });
   }
-  assertEquals(calls[2], { name: "get_line_split", body: { p_transaction_id: TXN } });
+  assertEquals(calls.some((call) => call.name === "get_line_split"), false);
   const whole = await callTool("get_expense", { transaction_id: TXN }, ["read"], (name) =>
     Promise.resolve(name === "get_transaction"
       ? { status: 200, json: { id: TXN } }
@@ -817,7 +815,6 @@ Deno.test("FLOW-304: get_expense, list_review and search_expenses carry the line
   };
   const { calls, rpc } = rpcOf((name, body) => {
     if (name === "get_transaction") return { status: 200, json: { id, description: "Example Office Suite" } };
-    if (name === "get_line_split") return { status: 200, json: null };
     if (name === "get_loan_split") return { status: 200, json: null };
     if (name === "list_review") {
       return { status: 200, json: [
@@ -1174,9 +1171,10 @@ Deno.test("get_expense on a split line moves the old shares to allocations_super
   const share = { project_id: "p1", share: 100 };
   const part = { category_id: "c1", amount_minor: 500 };
   const { rpc } = rpcOf((name) => {
-    if (name === "get_transaction") return { status: 200, json: { id, direction: "income", allocations: [share] } };
+    if (name === "get_transaction") {
+      return { status: 200, json: { id, direction: "income", currency: "ILS", amount_net: 500, allocations: [share], line_split: { parts: [part], parts_match: true } } };
+    }
     if (name === "get_line_meta") return { status: 200, json: [] };
-    if (name === "get_line_split") return { status: 200, json: { transaction_id: id, parts: [part] } };
     return { status: 500, json: null };
   });
   const split = await callTool("get_expense", { transaction_id: id }, ["read"], rpc);
@@ -1184,12 +1182,11 @@ Deno.test("get_expense on a split line moves the old shares to allocations_super
   const body = split.structuredContent.data as Record<string, unknown>;
   assertEquals(body.allocations, []);
   assertEquals(body.allocations_superseded, [share]);
-  assertEquals(body.line_split, { parts: [part] });
+  assertEquals(body.line_split, { parts: [part], currency: "ILS", line_minor: 500, parts_match: true });
 
   const { rpc: whole } = rpcOf((name) => {
     if (name === "get_transaction") return { status: 200, json: { id, direction: "income", allocations: [share] } };
     if (name === "get_line_meta") return { status: 200, json: [] };
-    if (name === "get_line_split") return { status: 200, json: null };
     return { status: 500, json: null };
   });
   const read = await callTool("get_expense", { transaction_id: id }, ["read"], whole);
