@@ -1,0 +1,1 @@
+Daily perf report for 2026-12-05: every screen measured on abeb9b0 (round trips back to 12-03's level), the diff since f0a1dfe reviewed (FLOW-1427 filed for the loans lane; FLOW-1428 built for the Reports hub, the "not relevant" mark and kept unpaid rows), and FLOW-1400 (#1377) marked done.
