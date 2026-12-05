@@ -1,6 +1,7 @@
 import { type MutationOptions, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { BOOKS_CLOSED_MS, booksClosedNote, booksClosedSettingNote, MY_COMPANIES_KEY, VIEWER_NOTE } from "./company-role-cache";
+import { invalidateKeys } from "./ledger-refetch";
 import { useInvalidateBooks } from "./use-books";
 import { useToast } from "./ui/toast";
 import { topToast } from "./ui/top-toast";
@@ -82,6 +83,11 @@ type WriteContext = { snapshots: Snapshot[]; undo?: () => void };
 export function useWrite<T = void>(options: {
   run: (payload: T) => Promise<void>;
   keys: readonly string[];
+  /**
+   * FLOW-1428: the write changes nothing but what `keys` name (a flag one screen shows), so only those reads are refetched and the rest of
+   * the cache is not marked stale (the next Home or Projects visit is not a cold boot). Without it, every cached read is marked stale.
+   */
+  scoped?: boolean;
   /** A function reads the toast after the write, so it can say what the write returned. */
   success?: string | (() => string);
   failure: string | ((error: Error) => WriteFailure);
@@ -107,7 +113,8 @@ export function useWrite<T = void>(options: {
 }) {
   const toast = useToast();
   const client = useQueryClient();
-  const invalidate = useInvalidateBooks();
+  const invalidateAll = useInvalidateBooks();
+  const invalidate = (keys: readonly string[]) => (options.scoped === true ? invalidateKeys(client, keys) : invalidateAll(keys));
   const retry = useRef<(payload: T) => void>(() => undefined);
   const retryToast = useRef<number | null>(null);
   const mounted = useRef(true);

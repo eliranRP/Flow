@@ -75,13 +75,6 @@ describe("/reports", () => {
     expect(screen.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
   });
 
-  it("shows a retry line for a failed by-project read, and keeps the cards", () => {
-    renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, statement: REPORTS_STATEMENT, balance: REPORTS_BALANCE, failed: ["byProject"] }} />, { route: "/reports" });
-    expect(screen.getByRole("link", { name: /רווח והפסד.*\$29,000/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /מאזן.*\$285,000/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "נסו שוב" })).toHaveLength(1);
-  });
-
   it("fails as a whole only when both reports failed", () => {
     renderWithProviders(<ReportsHubScreen sample={{ today: REPORTS_TODAY, failed: ["statement", "balance"] }} />, { route: "/reports" });
     expect(screen.getByText("הדוחות לא נטענו")).toBeInTheDocument();

@@ -56,6 +56,13 @@ type SchemaOf = (schemas: ReadSchemas) => { safeParse: (value: unknown) => { suc
 const bySchema = (pick: SchemaOf): KeptRule["valid"] => (schemas, json) => schemas != null && pick(schemas).safeParse(json).success;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * FLOW-1428: before FLOW-1403 `list_unpaid` kept a row the owner marked paid by hand (`marked_paid_at` set), and the app drew it as closed.
+ * The app now treats every row as open, so a kept list that still carries such a row would over-count Home's open invoices until the fresh
+ * read lands. Such a list is not put back (dropped); a list with no marked row, and every other kept read, is put back as before.
+ */
+const noHandMarkedRow = (json: unknown): boolean => Array.isArray(json) && json.every((row) => !isRecord(row) || row.marked_paid_at == null);
 const isRows = (value: unknown, field: string): boolean => Array.isArray(value) && value.every((row) => isRecord(row) && typeof row[field] === "string");
 
 const isMinorString = (value: unknown): boolean => typeof value === "string" && /^-?\d+$/.test(value);
@@ -99,7 +106,7 @@ export const KEPT_RULES: readonly KeptRule[] = [
   rule("cash months", (k) => k[0] === "dashboard" && k[1] === "cash-months" && off(k, 2), bySchema((s) => s.cashMonthsSchema)),
   rule("cash years", (k) => k[0] === "dashboard" && k[1] === "cash-years" && off(k, 2), bySchema((s) => s.cashYearsSchema)),
   rule("cash year months", (k) => k[0] === "dashboard" && k[1] === "cash-year-months" && off(k, 2), bySchema((s) => s.cashMonthsSchema)),
-  rule("unpaid", (k) => k[0] === "unpaid" && off(k, 1), bySchema((s) => s.unpaidRowSchema.array())),
+  rule("unpaid", (k) => k[0] === "unpaid" && off(k, 1), (s, json) => bySchema((schemas) => schemas.unpaidRowSchema.array())(s, json) && noHandMarkedRow(json)),
   rule("transfer match count", (k) => k[0] === "transfer-match-count" && off(k, 1), (_s, json) => typeof json === "number" && Number.isInteger(json) && json >= 0),
   rule("utility refund count", (k) => k[0] === "utility-refund-count" && off(k, 1), (_s, json) => isRecord(json) && typeof json.notRefunded === "number" && Number.isInteger(json.notRefunded) && json.notRefunded >= 0 && Array.isArray(json.totals) && json.totals.every((row) => isRecord(row) && typeof row.currency === "string" && isMinorString(row.minor))),
   rule("cash to day", (k) => k.length === 5 && k[0] === "dashboard" && k[1] === "cash-to-day" && off(k, 2), bySchema((s) => s.cashToDaySchema)),

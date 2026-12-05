@@ -35,7 +35,7 @@ import { ReportShareSheet } from "./report-share-sheet";
 import { PnlPeriodSheet, useLatePick } from "./reports-sheets";
 
 /** The hub's reads. */
-export type HubRead = "statement" | "byProject" | "balance" | "member";
+export type HubRead = "statement" | "balance" | "member";
 
 /** A fixture: today, and the hub's reads as they would come back (`failed`: the reads that failed). */
 export type HubSample = {
@@ -142,7 +142,8 @@ export function ReportsHubScreen({ sample }: { sample?: HubSample } = {}) {
   const range = pnlRange(period, today);
   const [shareOpen, setShareOpen] = useState(false);
   const statementRead = usePnl(range, null, false, live);
-  const byProjectRead = usePnl(range, null, true, live);
+  // FLOW-1428: the by-project P&L (about 140 KB) is only the share sheet's project list, so it is read when the sheet opens (as the P&L and balance screens do).
+  const byProjectRead = usePnl(range, null, true, live && shareOpen);
   const balanceRead = useBalanceAt(today, null, live);
   const memberQuery = useMemberReport(live);
   const statement = live ? statementRead.data : sample.statement;
@@ -152,7 +153,6 @@ export function ReportsHubScreen({ sample }: { sample?: HubSample } = {}) {
   const memberFailed = live ? memberQuery.isError : sample.failed?.includes("member") ?? false;
   const failedOf = (name: HubRead, read: { failed: boolean }) => (live ? read.failed : sample.failed?.includes(name) ?? false);
   const statementFailed = failedOf("statement", statementRead);
-  const byProjectFailed = failedOf("byProject", byProjectRead);
   const balanceFailed = failedOf("balance", balanceRead);
   // The whole hub fails only when nothing came back; one failed read keeps the rest (its card shows the retry).
   const allFailed = statementFailed && balanceFailed && statement == null && balance == null;
@@ -225,7 +225,6 @@ export function ReportsHubScreen({ sample }: { sample?: HubSample } = {}) {
             <ListRow variant="item" icon={<CalendarIcon />} title="רווח והפסד לפי חודש" href={pnlTo("month")} chevron />
             <ListRow variant="item" icon={<BuildingIcon />} title="מאזן לפי פרויקט" hint="שווי פחות הלוואה" href={balanceTo("project")} chevron />
           </List>
-          {byProjectFailed && byProject == null ? <FailureLine offline={offline} onRetry={() => { byProjectRead.refetch(); }} /> : null}
         </section>
         {statement == null && balance == null ? null : <Button variant="secondary" full onClick={() => { setShareOpen(true); }}>שליחת רווח והפסד ומאזן לרו״ח</Button>}
       </>

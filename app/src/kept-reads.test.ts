@@ -351,6 +351,27 @@ describe("kept reads (FLOW-1267)", () => {
     expect(await store.all()).toEqual([]);
   });
 
+  /** FLOW-1428: a list kept before FLOW-1403 can hold a row marked paid by hand, which the app now takes for open. */
+  describe("an open-invoices list kept before FLOW-1403", () => {
+    const invoice = (id: string, over: Record<string, unknown> = {}) => ({ id, description: "חשבונית", doc_date: "2026-10-01", project_name: null, customer_name: null, open_gross_agorot: "10000", open_net_agorot: "8500", ...over });
+
+    it("is not put back when it holds a row marked paid by hand, and its row is dropped from the store", async () => {
+      await store.put([row({ data: [invoice("a"), invoice("b", { marked_paid_at: "2026-10-05T10:00:00Z" })] })]);
+      const client = newClient();
+      await restoreKeptReads(client);
+      expect(client.getQueryData(UNPAID)).toBeUndefined();
+      expect(await store.all()).toEqual([]);
+    });
+
+    it("is put back when its rows carry no mark (null or absent), as every other kept read is", async () => {
+      await store.put([row({ data: [invoice("a"), invoice("b", { marked_paid_at: null })] })]);
+      const client = newClient();
+      await restoreKeptReads(client);
+      expect(client.getQueryData<unknown[]>(UNPAID)).toHaveLength(2);
+      expect(await store.all()).toHaveLength(1);
+    });
+  });
+
   it("keeps only Review's first page, with the list's state read beside it", async () => {
     const client = newClient();
     keepReadsOf(client);
