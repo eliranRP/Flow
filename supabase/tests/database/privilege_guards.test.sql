@@ -314,6 +314,7 @@ insert into pg_allowed (sig) values
     ('undismiss_invoice_match(uuid,uuid,timestamp with time zone)'),
     ('undismiss_recurring_alert(text,text)'),
     ('undo_category_move(uuid)'),
+    ('undo_payment_recurring(uuid,boolean,date,timestamp with time zone,uuid)'),
     ('undo_jev_booking(uuid)'),
     ('undo_jev_prefill(uuid)'),
     ('undo_project_forecast(uuid,jsonb)'),
