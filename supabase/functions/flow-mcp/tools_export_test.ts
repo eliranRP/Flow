@@ -132,6 +132,9 @@ Deno.test("the app's report route reads as the signed-in user, on the company th
   assertStringIncludes(response.headers.get("content-disposition") ?? "", `filename*=UTF-8''${encodeURIComponent("רווח-והפסד_2026-01-01_2026-10-31_לפי-פרויקט.pdf")}`);
   assertEquals(response.headers.get("access-control-allow-origin"), "https://flow-app-dx5.pages.dev");
   assertEquals(response.headers.get("access-control-expose-headers"), "content-disposition");
+  // FLOW-869: the file is a download, never sniffed or stored.
+  assertEquals(response.headers.get("x-content-type-options"), "nosniff");
+  assertEquals(response.headers.get("cache-control"), "no-store");
   assertEquals(new TextDecoder().decode(new Uint8Array(await response.arrayBuffer()).slice(0, 5)), "%PDF-");
   const statement = seen.find((call) => call.url.endsWith("/rpc/get_pnl_statement"));
   assertEquals(statement?.authorization, "Bearer app-jwt");

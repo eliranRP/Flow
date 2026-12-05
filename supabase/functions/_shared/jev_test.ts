@@ -436,3 +436,16 @@ async function assertRejects(run: () => Promise<unknown>, code: string): Promise
   }
   throw new Error(`expected ${code}`);
 }
+
+Deno.test("FLOW-869: the request refuses a redirect", async () => {
+  const seen: RequestInit[] = [];
+  await callJev("test-key", sample, {
+    timer: quietTimer([]),
+    fetch: (_input, init) => {
+      seen.push(init ?? {});
+      return Promise.resolve(jsonResponse(200, answer));
+    },
+  });
+  assertEquals(seen.length, 1, "one request");
+  assertEquals(seen[0].redirect, "error", "redirect");
+});

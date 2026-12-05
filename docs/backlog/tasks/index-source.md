@@ -789,6 +789,8 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-866
 - FLOW-867
 - FLOW-868
+- FLOW-869
+- FLOW-871
 - FLOW-870
 - FLOW-873
 - FLOW-853

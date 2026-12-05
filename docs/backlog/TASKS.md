@@ -809,6 +809,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-866"></a>[FLOW-866](tasks/FLOW-866.md) | Dev tools on patched cross-spawn, minimatch and ws | SMALL CYCLE (infra) |
 | <a id="flow-867"></a>[FLOW-867](tasks/FLOW-867.md) | The Mercury functions load supabase-js from npm, with a frozen lock | SMALL CYCLE (infra) |
 | <a id="flow-868"></a>[FLOW-868](tasks/FLOW-868.md) | The audit-trail reads answer the owner and editors | SMALL CYCLE (MCP + DB) |
+| <a id="flow-869"></a>[FLOW-869](tasks/FLOW-869.md) | Edge functions: download headers, CSV quoting, outbound fetch options, end-date check | SMALL CYCLE (edge functions) |
+| <a id="flow-871"></a>[FLOW-871](tasks/FLOW-871.md) | get_breakdown_lines: a hard cap on the read with no limit | SMALL CYCLE (DB) |
 | <a id="flow-870"></a>[FLOW-870](tasks/FLOW-870.md) | Reconciliation, depreciation and loan review: caps, a date floor, the lock's columns, per-account order | SMALL CYCLE (MCP + DB) |
 | <a id="flow-873"></a>[FLOW-873](tasks/FLOW-873.md) | list_fixed_assets, verify_audit_trail and changed_since: bound their cost | SMALL CYCLE (MCP + DB, perf) |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
