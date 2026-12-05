@@ -183,6 +183,8 @@ function classForStatus(status: number): { errorClass: ConnectorErrorClass; code
   return { errorClass: "rejected", code: "rejected" };
 }
 
+const MERCURY_TIMEOUT_MS = 30_000;
+
 async function mercuryGet(
   session: ConnectorSession,
   path: string,
@@ -202,6 +204,8 @@ async function mercuryGet(
     response = await state.fetch(url, {
       method: "GET",
       redirect: "error",
+      // FLOW-869: a read that hangs ends as a transient error (the catch below).
+      signal: AbortSignal.timeout(MERCURY_TIMEOUT_MS),
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${state.secret}`,
