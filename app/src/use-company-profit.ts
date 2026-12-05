@@ -241,8 +241,8 @@ async function fetchAllLines(period: PeriodChoice, direction: BreakdownDirection
 
 /**
  * FLOW-1207, FLOW-1211. Every counted line of a direction in one read, with no group key: each row names its group
- * (`group_key`: the category id, or "none"). The read has no page. Should the database answer a page all the same (an
- * older function that binds the null limit to its default of 40: a rollback, or this app ahead of the migration), the
+ * (`group_key`: the category id, or "none"). The read has no page up to 5000 lines (FLOW-871's cap). Should the database
+ * answer a page all the same (past that cap, or an older function that binds the null limit to its default of 40), the
  * lines are read again in pages of 200 by offset, the first page's `count` saying how many follow, so they are always
  * complete.
  */
