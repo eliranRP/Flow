@@ -1,6 +1,6 @@
 <a id="flow-865"></a>
 # FLOW-865 · Every undo of a recurring switch puts back the end date it cleared
-- **Type:** BUG (low; the rest of FLOW-859) · **Status:** in-progress · **Source:** the weekly security scan, 2026-11-28 (FLOW-859 review follow-ups); the owner's choice the same day.
+- **Type:** BUG (low; the rest of FLOW-859) · **Status:** done (#1327) · **Source:** the weekly security scan, 2026-11-28 (FLOW-859 review follow-ups); the owner's choice the same day.
 - **Files:** `supabase/migrations/20261128164027_flow_865_recurring_undo_end_date_rest.sql` (adds `recurring_overrides.ends_on_set_at` and `recurring_handovers.to_ends_on_prior`; patches `private.write_recurring_override`, the `line_recurring` branch of `public.mcp_undo` and `public.answer_recurring_handover` in place), `packages/shared/src/database.types.ts`, `app/src/pace-write.ts`, `app/src/screens/transaction-recurring.tsx`, `app/src/screens/recurring-charge-screen.tsx`, `app/src/pace-write.test.ts`, `app/src/screens/transaction-recurring-live.test.tsx`, `supabase/tests/database/flow_1266_recurring_end_date.test.sql`, `supabase/tests/database/flow_1037_recurring_handover.test.sql`, `docs/mcp/TOOLS.md` (set_line_end_date, answer_recurring_handover), a changelog fragment.
 
 Marking a charge recurring clears an end date that has passed (FLOW-1266). FLOW-859 made the MCP undo of a line's switch put it back. Three gaps were left:
