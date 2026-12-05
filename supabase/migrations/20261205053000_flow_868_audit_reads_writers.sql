@@ -1,6 +1,7 @@
 -- FLOW-868 (the weekly security scan, 2026-12-05; the owner's choice the same day): the four audit-trail
 -- reads answer the members audit_log's select policy admits, the owner and an editor
--- (private.current_company_id()); a viewer is refused with forbidden, as for the other mcp_* reads.
+-- (private.current_company_id()); the database refuses a viewer with forbidden (42501), and the MCP tool
+-- reports that as refused (tools_audit.ts).
 -- FLOW-1383 scoped them to private.readable_company_id(), which also admits a viewer. Decision 0272
 -- item 10 is corrected to match.
 --

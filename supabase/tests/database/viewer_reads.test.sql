@@ -1,5 +1,5 @@
 -- FLOW-507 / FLOW-315. A demo viewer reads the review queue, the skipped list, a transaction and
--- its bank details, the categories and search; the audit log stays the owner's. A guard fails
+-- its bank details, the categories and search; the audit log stays the owner's and the editors' (FLOW-868). A guard fails
 -- when a later redefinition scopes a viewer-facing read to the owner again.
 -- Invented data only.
 
@@ -117,7 +117,7 @@ select is(
   'a date range stays');
 
 -- Guard: a read the app calls must scope to the readable company, or a viewer sees nothing.
--- mcp_* reads run on an owner's MCP token and stay owner-only.
+-- mcp_* reads run on an owner's or an editor's MCP token; none is a viewer's read.
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
