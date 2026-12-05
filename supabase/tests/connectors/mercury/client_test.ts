@@ -916,3 +916,15 @@ Deno.test("FLOW-938: each account carries its kind and balance in cents, and the
   assertEquals(byId(treasuryFile.accounts[0].id)?.kind, "treasury");
   assertEquals(result.org, first.legalBusinessName);
 });
+
+Deno.test("FLOW-869: a Mercury read carries a timeout, and a timeout is transient", async () => {
+  const { fetchImpl, calls } = transport((_url, init) => {
+    if (!(init.signal instanceof AbortSignal)) return jsonResponse({ accounts: [] });
+    throw new DOMException("Signal timed out.", "TimeoutError");
+  });
+  const session = openMercury(`test-${crypto.randomUUID()}`, { fetch: fetchImpl, now: () => NOW });
+  const result = await validateMercury(session);
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].init.signal instanceof AbortSignal, true);
+  assertEquals(result, { ok: false, class: "transient", retry_after: null, code: "transient" });
+});

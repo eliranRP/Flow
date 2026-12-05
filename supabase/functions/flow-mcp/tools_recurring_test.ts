@@ -301,6 +301,9 @@ Deno.test("set_line_end_date passes the date or null, validates it, and undo tak
     const input of [
       { idempotency_key: "k", transaction_id: TXN, ends_on: "31/03/2027" },
       { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-03" },
+      // FLOW-869: a day the calendar does not have.
+      { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-02-30" },
+      { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-13-01" },
       { idempotency_key: "k", transaction_id: TXN },
       { idempotency_key: "k", transaction_id: "not-a-uuid", ends_on: "2027-03-31" },
       { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-03-31", end: "2027-03-31" },
