@@ -223,12 +223,9 @@ async function mercuryGet(
     );
   }
   if (!response.ok) {
-    let body: string;
-    try {
-      body = await response.text();
-    } catch (error) {
+    const body = await response.text().catch((error: unknown) => {
       throw bodyReadError(error, state.secret, response.status);
-    }
+    });
     const mapped = classForStatus(response.status);
     const retry = mapped.errorClass === "rate_limited"
       ? retryAfterToIso(response.headers.get("retry-after"), state.now())
