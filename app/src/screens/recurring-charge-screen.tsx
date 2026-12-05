@@ -4,7 +4,7 @@ import { formatAmountText } from "@flow/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { RECURRING_KEYS, runPaceChange, type PaceWrite } from "../pace-write";
+import { RECURRING_KEYS, runPaceChange, type ClearedEnd, type PaceWrite } from "../pace-write";
 import { useHomePreview, usePreviewSearch } from "../preview";
 import { useHoldWrites } from "../use-is-viewer";
 import { dismissRecurringAlert, answerRecurringMatch, liveRpcClient, restoreRecurringAlert, type AlertKind } from "../recurring-actions";
@@ -206,7 +206,7 @@ function ChargeBody({
   const paceRow = useRef<HTMLButtonElement>(null);
   const allRef = useRef<HTMLButtonElement>(null);
   // FLOW-865: the end date the last write's switch cleared, which its ביטול puts back.
-  const cleared = useRef<string | null>(null);
+  const cleared = useRef<ClearedEnd | null>(null);
   // A not-recurring pick leaves the page once its sheet has closed: a navigate during the close would
   // sit under the sheet's own history entry, and Back would return to the page.
   const leaving = useRef(false);
@@ -323,7 +323,7 @@ function ChargeBody({
       done.close?.();
       if (done.undo) return;
       const clearedEnd = cleared.current;
-      const message = withClearedEnd(done.toast ?? (done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next)), clearedEnd);
+      const message = withClearedEnd(done.toast ?? (done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next)), clearedEnd?.endsOn ?? null);
       toast.show(topToast({ message, action: "ביטול", onAction: () => {
         undoPace(done, clearedEnd);
       } }));
@@ -342,7 +342,7 @@ function ChargeBody({
   });
 
   /** The toast's ביטול: the write back, with the end date the write's switch cleared (FLOW-865). */
-  function undoPace(done: PaceChange, clearedEnd: string | null) {
+  function undoPace(done: PaceChange, clearedEnd: ClearedEnd | null) {
     write.mutate({
       id: done.id,
       projectId: done.projectId,

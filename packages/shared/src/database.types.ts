@@ -1353,13 +1353,13 @@ isOneToOne: false
                   ]
                 },"recurring_handovers": {
                   Row: {
-                    "company_id": string,"currency": string,"direction": Database["public"]['Enums']["txn_direction"],"from_prior": boolean | null,"pace_set": boolean,"party_id": string,"project_id": string,"same": boolean,"set_at": string,"set_by": string | null,"to_ends_on_prior": string | null,"to_pace_prior": string | null,"to_party_id": string,"to_prior": boolean | null
+                    "company_id": string,"currency": string,"direction": Database["public"]['Enums']["txn_direction"],"from_prior": boolean | null,"pace_set": boolean,"party_id": string,"project_id": string,"same": boolean,"set_at": string,"set_by": string | null,"to_ends_on_prior": string | null,"to_ends_on_prior_at": string | null,"to_pace_prior": string | null,"to_party_id": string,"to_prior": boolean | null
                   }
                   Insert: {
-                    "company_id": string,"currency": string,"direction": Database["public"]['Enums']["txn_direction"],"from_prior"?: boolean | null,"pace_set"?: boolean,"party_id": string,"project_id": string,"same": boolean,"set_at"?: string,"set_by"?: string | null,"to_ends_on_prior"?: string | null,"to_pace_prior"?: string | null,"to_party_id": string,"to_prior"?: boolean | null
+                    "company_id": string,"currency": string,"direction": Database["public"]['Enums']["txn_direction"],"from_prior"?: boolean | null,"pace_set"?: boolean,"party_id": string,"project_id": string,"same": boolean,"set_at"?: string,"set_by"?: string | null,"to_ends_on_prior"?: string | null,"to_ends_on_prior_at"?: string | null,"to_pace_prior"?: string | null,"to_party_id": string,"to_prior"?: boolean | null
                   }
                   Update: {
-                    "company_id"?: string,"currency"?: string,"direction"?: Database["public"]['Enums']["txn_direction"],"from_prior"?: boolean | null,"pace_set"?: boolean,"party_id"?: string,"project_id"?: string,"same"?: boolean,"set_at"?: string,"set_by"?: string | null,"to_ends_on_prior"?: string | null,"to_pace_prior"?: string | null,"to_party_id"?: string,"to_prior"?: boolean | null
+                    "company_id"?: string,"currency"?: string,"direction"?: Database["public"]['Enums']["txn_direction"],"from_prior"?: boolean | null,"pace_set"?: boolean,"party_id"?: string,"project_id"?: string,"same"?: boolean,"set_at"?: string,"set_by"?: string | null,"to_ends_on_prior"?: string | null,"to_ends_on_prior_at"?: string | null,"to_pace_prior"?: string | null,"to_party_id"?: string,"to_prior"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -3014,6 +3014,9 @@ isOneToOne: false
                            },
 "undo_jev_prefill":
 { Args: { "p_transaction_id": string }; Returns: Json
+                           },
+"undo_payment_recurring":
+{ Args: { "p_ends_on"?: string,"p_id": string,"p_project_id"?: string,"p_recurring": boolean,"p_written_at"?: string }; Returns: Json
                            },
 "undo_project_forecast":
 { Args: { "p_project_id": string,"p_undo": Json }; Returns: Json

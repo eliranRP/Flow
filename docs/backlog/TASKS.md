@@ -814,6 +814,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-874"></a>[FLOW-874](tasks/FLOW-874.md) | Kept reads: the put-back checks the company list, and a missing list drops nothing | SMALL CYCLE (app) |
 | <a id="flow-870"></a>[FLOW-870](tasks/FLOW-870.md) | Reconciliation, depreciation and loan review: caps, a date floor, the lock's columns, per-account order | SMALL CYCLE (MCP + DB) |
 | <a id="flow-873"></a>[FLOW-873](tasks/FLOW-873.md) | list_fixed_assets, verify_audit_trail and changed_since: bound their cost | SMALL CYCLE (MCP + DB, perf) |
+| <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
 | <a id="flow-705"></a>[FLOW-705](tasks/FLOW-705.md) | Jev anomalies follow-ups (#160 review) | BACKLOG NIT |
 | <a id="flow-706"></a>[FLOW-706](tasks/FLOW-706.md) | Jev fills can't be undone from the app while Jev is off | BUG |

@@ -73,7 +73,7 @@ vi.mock("../lib/supabase", () => ({
         });
       }
       if (name === "set_payment_recurring") {
-        return Promise.resolve({ data: { prior_ends_on: rpc.cleared ?? null }, error: null });
+        return Promise.resolve({ data: { prior_ends_on: rpc.cleared ?? null, written_at: "2026-10-20T08:00:00.000+00:00" }, error: null });
       }
       if (name === "set_payment_pace") {
         const finish = () => ({ data: null, error: rpc.fail });
@@ -132,7 +132,7 @@ describe("the recurring row, live", () => {
     expect(screen.getByRole("radio", { name: "כל רבעון" })).toBeEnabled();
   });
 
-  it("the ביטול of a mark-recurring sets the switch back and puts back the end date the switch cleared (FLOW-865)", async () => {
+  it("the ביטול of a mark-recurring sets the switch back and puts back the end date the switch cleared, in one call (FLOW-865, FLOW-872)", async () => {
     rpc.cleared = "2026-09-30";
     showLive();
     await waitFor(() => { expect(screen.getByRole("button", { name: /תשלום קבוע/ })).toBeEnabled(); });
@@ -142,15 +142,14 @@ describe("the recurring row, live", () => {
     expect(await screen.findByText("נשמר: כל חודש · תאריך הסיום שעבר הוסר")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "ביטול" }));
     await waitFor(() => {
-      expect(rpc.calls.filter((call) => call.name === "set_payment_end").map((call) => call.args)).toEqual([
-        { p_id: "tx", p_ends_on: "2026-09-30" },
+      expect(rpc.calls.filter((call) => call.name === "undo_payment_recurring").map((call) => call.args)).toEqual([
+        { p_id: "tx", p_recurring: false, p_ends_on: "2026-09-30", p_written_at: "2026-10-20T08:00:00.000+00:00" },
       ]);
     });
-    expect(rpc.calls.filter((call) => call.name.startsWith("set_payment_")).map((call) => [call.name, call.args])).toEqual([
+    expect(rpc.calls.filter((call) => /_payment_/.test(call.name)).map((call) => [call.name, call.args])).toEqual([
       ["set_payment_recurring", { p_id: "tx", p_recurring: true }],
       ["set_payment_pace", { p_id: "tx", p_pace: "month" }],
-      ["set_payment_recurring", { p_id: "tx", p_recurring: false }],
-      ["set_payment_end", { p_id: "tx", p_ends_on: "2026-09-30" }],
+      ["undo_payment_recurring", { p_id: "tx", p_recurring: false, p_ends_on: "2026-09-30", p_written_at: "2026-10-20T08:00:00.000+00:00" }],
     ]);
   });
 });
