@@ -28,9 +28,10 @@ function markedKinds(data: unknown): string[] | null {
  * FLOW-1428: puts the server's answer into every cached get_project of the project (one per period; its key has five parts,
  * use-books.ts projectQueryOptions), so no project or returns read is sent for a flag that changes no figure. The app's query
  * client still marks every cached read stale after any write (query-client.ts), as for every other write. A get_project read
- * in flight began before the write, so it may hold old figures or old marks: it is not cancelled (that would keep the old
- * figures); it is read once more, and the screen keeps what it shows until that answer lands. An answer with no marks (an
- * older server) refetches the project's reads instead.
+ * in flight began before the write, so it may hold old figures or old marks. One that already has data is restarted (TanStack
+ * cancels it and sends a new read, so the old answer is dropped; the screen keeps what it shows until the new one lands). A first
+ * read with no data (a new period behind keepPreviousData) is joined, not restarted, as on main, so it can land with the marks from
+ * before the write. An answer with no marks (an older server) refetches the project's reads instead.
  */
 async function applyMarks(client: QueryClient, preview: string, projectId: string, data: unknown): Promise<void> {
   const queryKey = ["project", preview, projectId];

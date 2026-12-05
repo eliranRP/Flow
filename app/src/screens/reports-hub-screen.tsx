@@ -147,7 +147,8 @@ export function ReportsHubScreen({ sample }: { sample?: HubSample } = {}) {
   // FLOW-1428 (owner, 2026-12-05: "Load it after the cards"): the by-project P&L (about 140 KB) is not drawn by the first view (it feeds the share
   // sheet's project list and "לפי פרויקט", which are opened later), so it starts once the cards' own reads have their data (or failed) and none is
   // still out, or at once when the share sheet opens. Once started for a period it stays on, so a refetch of the dashboard reads while the hub is
-  // open refetches it with the rest, as before. A new period waits for its own cards again.
+  // open refetches it with the rest, as before. A new period waits for its own cards again. Accepted trade-off (owner, 2026-12-05): a tap on "רווח והפסד לפי פרויקט"
+  // or the share sheet opened in the hub's first second, before the cards have loaded, shows that page's skeleton (or the sheet's "כל הפרויקטים" toggle) up to one read later than on main.
   const cardsSettled = [statementRead, balanceRead].every((read) => (read.data !== undefined || read.failed) && !read.fetching)
     && (memberQuery.data !== undefined || memberQuery.isError) && !memberQuery.isFetching;
   const rangeKey = `${range.from ?? ""}|${range.to ?? ""}`;

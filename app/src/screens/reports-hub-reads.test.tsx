@@ -111,6 +111,37 @@ describe("the Reports hub's by-project read (FLOW-1428)", () => {
     await waitFor(() => { expect(statements(true)).toHaveLength(2); });
   });
 
+  it("waits for the member report too: the cards' P&L and balance are in, the member report is out", async () => {
+    const releaseMember = hold("get_member_report");
+    renderWithProviders(<ReportsHubScreen />, { route: "/reports", client: liveClient() });
+    await screen.findByRole("button", { name: SHARE });
+    await waitFor(() => { expect(rpc.calls.some((call) => call.name === "get_member_report")).toBe(true); });
+    await waitFor(() => { expect(rpc.calls.some((call) => call.name === "mcp_balance_sheet")).toBe(true); });
+    await sleep(50);
+    expect(statements(false)).toHaveLength(1);
+    expect(statements(true)).toHaveLength(0);
+    releaseMember();
+    await waitFor(() => { expect(statements(true)).toHaveLength(1); });
+  });
+
+  it("once started for a period it stays on while a card refetches by itself (the latch), so a by-project refresh in that time is sent", async () => {
+    const { client } = renderWithProviders(<ReportsHubScreen />, { route: "/reports", client: liveClient() });
+    await waitFor(() => { expect(statements(true)).toHaveLength(1); });
+    const balanceReads = () => rpc.calls.filter((call) => call.name === "mcp_balance_sheet").length;
+    await sleep(50);
+    const releaseBalance = hold("mcp_balance_sheet");
+    const before = balanceReads();
+    // Only the balance card refetches (no invalidation covers the by-project key); it is out, so the cards are not settled.
+    void client.refetchQueries({ queryKey: ["balance-sheet"] });
+    await waitFor(() => { expect(balanceReads()).toBe(before + 1); });
+    await sleep(50);
+    expect(statements(true)).toHaveLength(1);
+    // A refresh of the by-project read while the card is out: it is still on, so it is read again.
+    void client.invalidateQueries({ queryKey: ["dashboard", "pnl-statement"], predicate: (query) => query.queryKey[6] === true });
+    await waitFor(() => { expect(statements(true)).toHaveLength(2); });
+    releaseBalance();
+  });
+
   it("a dashboard refetch before it started does not send it", async () => {
     const releaseBalance = hold("mcp_balance_sheet");
     const { client } = renderWithProviders(<ReportsHubScreen />, { route: "/reports", client: liveClient() });
