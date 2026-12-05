@@ -117,3 +117,19 @@ Deno.test("nothing is written to Mercury: the guard still refuses every method b
   assertThrows(() => assertMercuryGet("PATCH", "/transaction/txn-example-1"), Error, "mercury_method");
   assertThrows(() => assertMercuryGet("POST", "/transaction/txn-example-1/attachments"), Error, "mercury_method");
 });
+
+Deno.test("FLOW-869: a download carries a timeout, and a body that stalls is no file", async () => {
+  const { fetchImpl, calls } = transport(() =>
+    new Response(
+      new ReadableStream({
+        pull(controller) {
+          controller.error(new DOMException("Signal timed out.", "TimeoutError"));
+        },
+      }),
+      { headers: { "content-type": "application/pdf" } },
+    )
+  );
+  const session = openMercury("secret-key-example", { fetch: fetchImpl, now: () => NOW });
+  assertEquals(await downloadMercuryAttachment(session, { fileName: "r.pdf", url: "https://example-bucket.s3.amazonaws.com/a" }), null);
+  assertEquals(calls[0]!.init.signal instanceof AbortSignal, true);
+});

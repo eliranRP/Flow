@@ -207,6 +207,7 @@ export async function handleInviteEmail(req: Request, deps: InviteEmailDeps): Pr
         html,
         text,
       }),
+      redirect: "error",
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
     await response.body?.cancel();

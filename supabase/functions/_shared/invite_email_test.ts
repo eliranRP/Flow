@@ -217,3 +217,16 @@ Deno.test("the key the send sends holds the claim number and never the recipient
   assertEquals(keys[0].includes("noa"), false);
   assertEquals(keys[0].includes("@"), false);
 });
+
+Deno.test("FLOW-869: the Resend call refuses a redirect", async () => {
+  const inits: RequestInit[] = [];
+  const base = fakeFetch(true, []);
+  const spy = ((input: string | URL | Request, init?: RequestInit) => {
+    if (String(input).startsWith("https://api.resend.com/")) inits.push(init ?? {});
+    return base(input, init);
+  }) as typeof fetch;
+  const res = await handleInviteEmail(request({ invite_id: INVITE }), { fetch: spy, env });
+  assertEquals(res.status, 200);
+  assertEquals(inits.length, 1);
+  assertEquals(inits[0].redirect, "error");
+});
