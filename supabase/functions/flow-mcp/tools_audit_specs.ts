@@ -18,7 +18,7 @@ const ENTRY =
 export const AUDIT_READ_SPECS = [
   spec(
     "get_audit_log",
-    `The company's audit trail (FLOW-1383, decision 0272; any member reads it), newest first: entries[], has_more, limit and offset. Filters, all optional: entity (a table name), entity_id (a row's id, e.g. a line, an account, a loan), actor_kind (user, mcp or system), action (insert, update or delete), from and to (YYYY-MM-DD, by when the change was made, both inclusive). limit 1 to 200 (default 50), offset to page. ${ENTRY}`,
+    `The company's audit trail (FLOW-1383, decision 0272; the owner or an editor reads it), newest first: entries[], has_more, limit and offset. Filters, all optional: entity (a table name), entity_id (a row's id, e.g. a line, an account, a loan), actor_kind (user, mcp or system), action (insert, update or delete), from and to (YYYY-MM-DD, by when the change was made, both inclusive). limit 1 to 200 (default 50), offset to page. ${ENTRY}`,
     {
       entity: { type: ["string", "null"] },
       entity_id: { type: ["string", "null"] },
@@ -33,7 +33,7 @@ export const AUDIT_READ_SPECS = [
   ),
   spec(
     "get_record_history",
-    `One line's whole history (FLOW-1383; any member reads it), oldest first: transaction_id, entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. transaction_id is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200). Refused: transaction not found (another company's line, or an id with no history). ${ENTRY}`,
+    `One line's whole history (FLOW-1383; the owner or an editor reads it), oldest first: transaction_id, entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. transaction_id is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200). Refused: transaction not found (another company's line, or an id with no history). ${ENTRY}`,
     {
       transaction_id: { type: "string" },
       limit: { type: ["integer", "null"] },
@@ -42,13 +42,13 @@ export const AUDIT_READ_SPECS = [
   ),
   spec(
     "verify_audit_trail",
-    "Recompute the company's audit hash chain (FLOW-1383; any member reads it). Every entry is sealed into a sha256 chain within about 5 minutes: chain_seq, the previous entry's hash and its own. Returns ok (true when every sealed entry's hash, link and place are intact), checked (entries verified), first_seq and last_seq, unsealed (entries not sealed yet, normal for the last few minutes), and first_bad_seq and first_bad_id (the first entry that fails, null when ok). ok false means an entry was changed or removed outside the app: report it to the owner at once.",
+    "Recompute the company's audit hash chain (FLOW-1383; the owner or an editor reads it). Every entry is sealed into a sha256 chain within about 5 minutes: chain_seq, the previous entry's hash and its own. Returns ok (true when every sealed entry's hash, link and place are intact), checked (entries verified), first_seq and last_seq, unsealed (entries not sealed yet, normal for the last few minutes), and first_bad_seq and first_bad_id (the first entry that fails, null when ok). ok false means an entry was changed or removed outside the app: report it to the owner at once.",
     {},
     false,
   ),
   spec(
     "get_changes_after_close",
-    `What changed after the books were closed (FLOW-1383; any member reads it), newest first: books_closed_through (YYYY-MM-DD or null), entries[], has_more, limit and offset. It lists every write that touched a row dated on or before the books-closed date at the time (closed_period true; usually a bank sync's change that was held for review), and every move of the books-closed date (entity companies, books_closed_through in old_values and new_values, with the reason given for a reopen). limit 1 to 200 (default 50), offset to page. ${ENTRY}`,
+    `What changed after the books were closed (FLOW-1383; the owner or an editor reads it), newest first: books_closed_through (YYYY-MM-DD or null), entries[], has_more, limit and offset. It lists every write that touched a row dated on or before the books-closed date at the time (closed_period true; usually a bank sync's change that was held for review), and every move of the books-closed date (entity companies, books_closed_through in old_values and new_values, with the reason given for a reopen). limit 1 to 200 (default 50), offset to page. ${ENTRY}`,
     {
       limit: { type: ["integer", "null"] },
       offset: { type: ["integer", "null"] },
