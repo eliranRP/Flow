@@ -1,6 +1,6 @@
 <a id="flow-860"></a>
 # FLOW-860 · The privilege guards cover every client write grant and the private definers
-- **Type:** SMALL CYCLE (infra) · **Status:** in-progress · **Source:** the weekly security scan, 2026-11-28 (two guards the tests did not pin yet).
+- **Type:** SMALL CYCLE (infra) · **Status:** done (#1315) · **Source:** the weekly security scan, 2026-11-28 (two guards the tests did not pin yet).
 - **Files:** `supabase/tests/database/privilege_guards.test.sql`, `supabase/migrations/20261128003000_flow_860_status_view_grants.sql`, `supabase/migrations.lock`, a changelog fragment.
 
 - [x] No client role holds a table-level INSERT, UPDATE or DELETE on a table or view in `public`; the only column-level write is UPDATE on `companies`, and its six columns are pinned.
