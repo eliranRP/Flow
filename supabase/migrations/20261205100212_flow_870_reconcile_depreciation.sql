@@ -10,6 +10,8 @@
 -- 4. private.fa_check: placed_in_service is on or after 1950-01-01 ('placed_in_service is before 1950').
 -- 5. private.confirm_loan_review: a confirm (not the dry run) holds every line of the loan (for no key update, by id)
 --    before it reads the flagged parts, so a sync waits until it has cleared them.
+-- Each new wait ends after 5 s (lock_timeout on the function) as lock_not_available, which the tools answer as
+-- unavailable and do not keep in the idempotency store; the statement timeout would end it as a kept refusal.
 -- Functions in private are replaced whole (none has been patched since its migration); the public tools and
 -- mcp_refused are patched in place, each anchor found exactly once or the migration fails. Signatures and grants
 -- do not change.
@@ -119,13 +121,21 @@ create trigger transactions_reconciled_held
 -- ---------------------------------------------------------------------------
 -- 3. One bank account's reconciliation writes run one at a time.
 -- ---------------------------------------------------------------------------
+-- A wait ends after 5 s as lock_not_available (the tools answer unavailable: retry), before the statement timeout
+-- would end it as an error the tools keep as a refusal. A key with no company or account fails closed.
 create function private.reconcile_lock(p_company uuid, p_bank_account_id text)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
+set lock_timeout = '5s'
 as $$
-  select pg_advisory_xact_lock(hashtextextended('flow.reconcile|' || p_company::text || '|' || p_bank_account_id, 0));
+begin
+  if p_company is null or p_bank_account_id is null then
+    raise exception 'reconcile_lock: no company or account';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('flow.reconcile|' || p_company::text || '|' || p_bank_account_id, 0));
+end;
 $$;
 revoke all on function private.reconcile_lock(uuid, text) from public, anon, authenticated, service_role;
 
@@ -267,6 +277,9 @@ $a$],
 
   begin
 $n$]);
+
+-- The confirm's wait for the loan's lines ends after 5 s too (lock_not_available, not the statement timeout).
+alter function private.confirm_loan_review(uuid, boolean) set lock_timeout = '5s';
 
 drop function pg_temp.patch(text, text[], text[]);
 

@@ -1,7 +1,7 @@
 -- FLOW-870: with two real sessions (dblink). The reconciliation writes of one bank account wait for each other
 -- (private.reconcile_lock): while session b holds the account, session a's reopen and start answer unavailable, and
 -- go through once b is done. A loan review confirm holds the loan's lines: while session b holds one of them, the
--- confirm waits (and gives up at its lock_timeout), and goes through once b is done. The fixture is committed by
+-- confirm waits (and gives up after 5 s, its own lock timeout), and goes through once b is done. The fixture is committed by
 -- session a and deleted at the end. Invented data, @example.com only.
 
 begin;
@@ -105,13 +105,15 @@ select
   pg_temp.val($q$select id::text from private.mcp_credentials where token_hash = 'hash-f870l-write'$q$)::uuid as token,
   pg_temp.val($q$select tests.get_supabase_uid('f870_lock')::text$q$)::uuid as uid;
 
--- Session a acts as the owner through the MCP token, waiting at most 500 ms for a lock.
+-- Session a acts as the owner through the MCP token, with production's 8 s statement timeout and no lock timeout of its
+-- own: the functions' own 5 s lock timeout ends a wait first (unavailable, not a refusal).
 create or replace function pg_temp.as_owner()
 returns text
 language sql
 as $$
   select format($c$
-    set lock_timeout = '500ms';
+    set statement_timeout = '8s';
+    set lock_timeout = 0;
     set role authenticated;
     set request.jwt.claim.sub = %L;
     set request.jwt.claim.role = 'authenticated';
