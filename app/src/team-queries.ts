@@ -5,7 +5,7 @@ import { MY_COMPANIES_KEY, writeRoleCache } from "./company-role-cache";
 import { keepKeptCompaniesFor } from "./kept-reads";
 import { setShownCompany, shownCompanyFor } from "./lib/company-header";
 import { pinReviewLine } from "./review-pin";
-import { useTeamApi, type MyCompanies, type TeamApi } from "./team-api";
+import { isCompanyListMissing, useTeamApi, type MyCompanies, type TeamApi } from "./team-api";
 
 export { MY_COMPANIES_KEY };
 export const TEAM_KEY = "team";
@@ -56,8 +56,9 @@ export function myCompaniesQueryOptions(client: QueryClient, api: TeamApi, userI
           }
         }
         writeRoleCache(userId, data.active_id ?? "", data.role ?? "owner");
-        // FLOW-862: the device keeps no reads of a company this user no longer belongs to.
-        void keepKeptCompaniesFor(client, userId, data.companies.map((company) => company.id));
+        // FLOW-862: the device keeps no reads of a company this user no longer belongs to. FLOW-874: an answer with no
+        // payload names none, so it drops nothing.
+        if (!isCompanyListMissing(data)) void keepKeptCompaniesFor(client, userId, data.companies.map((company) => company.id));
       }
       return data;
     },

@@ -41,6 +41,8 @@ const startedFor = new Map<string, string>();
 const index = new Map<string, { at: number; size: number; owner: string }>();
 /** The index holds every row of the store (the put-back has read them): a drop that matches none of them needs no store. */
 let indexed = false;
+/** FLOW-874: the last company list's test for a row's owner (a company of this user no longer listed), if one came in. */
+let unlisted: ((owner: string) => boolean) | null = null;
 
 /** Who a read may be kept for now: the signed-in user and the company the app shows. */
 export function ownerNow(): string | null {
@@ -135,7 +137,8 @@ export async function restoreKeptReads(client: QueryClient, now = Date.now()): P
   const drop: string[] = [];
   const fits: Array<{ row: KeptRow; key: QueryKey; rule: KeptRule }> = [];
   for (const row of rows) {
-    const sound = row.owner === owner ? soundRow(row, now) : null;
+    // FLOW-874: a company list that came in while the rows were read wins over them.
+    const sound = row.owner === owner && unlisted?.(row.owner) !== true ? soundRow(row, now) : null;
     if (sound != null) fits.push({ row, ...sound });
     else drop.push(row.id);
   }
@@ -269,6 +272,7 @@ function forgetPending(): void {
 /** Sign-out, a user switch and a basis change: every kept read goes. */
 export function forgetKeptReads(): Promise<unknown> {
   forgetPending();
+  unlisted = null;
   return enqueue(() => store.clear());
 }
 
@@ -323,6 +327,7 @@ export function keepKeptReadsFor(client: QueryClient, userId: string | null): Pr
 export function keepKeptCompaniesFor(client: QueryClient, userId: string, companyIds: readonly string[]): Promise<unknown> {
   const listed = new Set(companyIds.map((id) => `${userId}|${id}`));
   const gone = (owner: string): boolean => owner.split("|")[0] === userId && !listed.has(owner);
+  unlisted = gone;
   if (restoredFor != null && gone(restoredFor)) dropRestored(client);
   for (const [hash, row] of pending) if (gone(row.owner)) pending.delete(hash);
   return enqueue(async () => {
@@ -363,6 +368,7 @@ export function resetKeptReadsForTests(next: KeptStore = idbKeptStore()): void {
   restoredFor = null;
   hydrating = false;
   indexed = false;
+  unlisted = null;
   checkedFor = undefined;
   showing.clear();
   startedFor.clear();

@@ -183,6 +183,40 @@ describe("kept reads (FLOW-1267)", () => {
     expect(await kept()).toEqual(new Set([currency]));
   });
 
+  it("FLOW-874: a put-back checks its rows against a company list that came in while it read them", async () => {
+    await store.put([row({})]);
+    // The store answers only once the list has come in (a slow disk on a phone).
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const slow: KeptStore = { ...store, all: async () => { await gate; return store.all(); } };
+    resetKeptReadsForTests(slow);
+    const client = newClient();
+    const putBack = restoreKeptReads(client);
+    // The list names only company B; the page still shows company A until the answer is applied.
+    const dropped = keepKeptCompaniesFor(client, USER_A, [COMPANY_B]);
+    release();
+    await putBack;
+    await dropped;
+    expect(client.getQueryData(UNPAID)).toBeUndefined();
+    expect(await store.all()).toEqual([]);
+  });
+
+  it("FLOW-874: a list that came in while the put-back read its rows and still names the company puts them back", async () => {
+    await store.put([row({})]);
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const slow: KeptStore = { ...store, all: async () => { await gate; return store.all(); } };
+    resetKeptReadsForTests(slow);
+    const client = newClient();
+    const putBack = restoreKeptReads(client);
+    const kept = keepKeptCompaniesFor(client, USER_A, [COMPANY_A, COMPANY_B]);
+    release();
+    await putBack;
+    await kept;
+    expect(client.getQueryData(UNPAID)).toEqual([]);
+    expect((await store.all()).length).toBe(1);
+  });
+
   it("drops the rows of a company no longer listed before any put-back, and leaves another user's alone", async () => {
     const currency = JSON.stringify(["company-currency", "off"]);
     const mine = row({ key: currency, data: "USD", owner: `${USER_A}|${COMPANY_B}` });
