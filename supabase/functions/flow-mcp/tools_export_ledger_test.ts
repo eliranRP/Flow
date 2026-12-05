@@ -188,6 +188,16 @@ Deno.test("more than 5000 lines is refused; an empty page ends the loop", async 
   assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").length, 1);
 });
 
+Deno.test("FLOW-870: the journal's 5000-line limit counts each entry's legs", async () => {
+  const legs = Array.from({ length: 30 }, (_, i) => ({ account_name: `Example account ${String(i)}`, debit_minor: 1, credit_minor: 0 }));
+  const entries = Array.from({ length: 200 }, () => ({ date: "2026-02-03", description: "Example split", currency: "USD", legs }));
+  const { calls, rpc: call } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { entries, has_more: true } });
+  const result = await exportReport({ kind: "journal", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW);
+  assertEquals(errorOf(result)?.code, "validation");
+  // 200 entries of 30 legs are 6200 rows: the first page is already past the limit.
+  assertEquals(calls.filter((c) => c.name === "mcp_journal").length, 1);
+});
+
 Deno.test("one account: an unknown account is not_found; a currency with only an opening balance keeps its grid", async () => {
   const { rpc: none } = rpcOf((name) => ({ status: 200, json: name === "get_dashboard" ? ANSWERS.get_dashboard : null }));
   assertEquals(errorOf(await exportReport({ kind: "general_ledger", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, none, NOW))?.code, "not_found");
