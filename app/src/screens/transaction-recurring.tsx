@@ -2,7 +2,7 @@ import type { PartyCharges, PaymentRecurring, RecurringPace, TransactionDetail }
 import { useRef, useState } from "react";
 import { usePaymentRecurringQuery } from "../forecast";
 import { getSupabase } from "../lib/supabase";
-import { RECURRING_KEYS, runPaceChange, type PaceWrite } from "../pace-write";
+import { RECURRING_KEYS, runPaceChange, type ClearedEnd, type PaceWrite } from "../pace-write";
 import { usePartyChargesQuery } from "../party-charges";
 import { usePreviewSearch } from "../preview";
 import { useWrite } from "../use-write";
@@ -63,7 +63,7 @@ export function TxnRecurring({
   const paceRow = useRef<HTMLButtonElement>(null);
   const allRef = useRef<HTMLButtonElement>(null);
   // FLOW-865: the end date the last write's switch cleared, which its ביטול puts back.
-  const cleared = useRef<string | null>(null);
+  const cleared = useRef<ClearedEnd | null>(null);
   // A sample without its own recurring state: the line's party, not recurring yet.
   // FLOW-1137: while the read is out the row's answer is a skeleton, not "לא" as if read.
   const loading = sample === "loading" || (sample === undefined && recurringQuery.isPending && recurringQuery.fetchStatus !== "idle");
@@ -92,7 +92,7 @@ export function TxnRecurring({
       if (done.undo) return;
       const clearedEnd = cleared.current;
       toast.show({
-        message: withClearedEnd(done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next), clearedEnd),
+        message: withClearedEnd(done.next === "never" ? "סומן כלא קבוע" : paceToast(done.next), clearedEnd?.endsOn ?? null),
         action: "ביטול",
         onAction: () => {
           write.mutate({

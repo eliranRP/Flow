@@ -811,6 +811,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-868"></a>[FLOW-868](tasks/FLOW-868.md) | The audit-trail reads answer the owner and editors | SMALL CYCLE (MCP + DB) |
 | <a id="flow-869"></a>[FLOW-869](tasks/FLOW-869.md) | Edge functions: download headers, CSV quoting, outbound fetch options, end-date check | SMALL CYCLE (edge functions) |
 | <a id="flow-871"></a>[FLOW-871](tasks/FLOW-871.md) | get_breakdown_lines: a hard cap on the read with no limit | SMALL CYCLE (DB) |
+| <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
 | <a id="flow-705"></a>[FLOW-705](tasks/FLOW-705.md) | Jev anomalies follow-ups (#160 review) | BACKLOG NIT |
 | <a id="flow-706"></a>[FLOW-706](tasks/FLOW-706.md) | Jev fills can't be undone from the app while Jev is off | BUG |
