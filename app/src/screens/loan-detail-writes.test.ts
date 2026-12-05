@@ -61,4 +61,15 @@ describe("the loan page's live writes", () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: "forbidden", code: "42501" } });
     await expect(liveLoanWrites.confirmReview("loan-1")).rejects.toMatchObject({ code: "42501" });
   });
+
+  it("reads an unreadable review count as zero, so the page offers nothing (FLOW-1423)", async () => {
+    for (const data of [null, {}, { clearable: "1" }, { clearable: true }, { clearable: null }]) {
+      rpc.mockResolvedValueOnce({ data, error: null });
+      await expect(liveLoanWrites.reviewClearable("loan-1")).resolves.toEqual({ clearable: 0 });
+    }
+    rpc.mockResolvedValueOnce({ data: { confirmed: "2", left: null }, error: null });
+    await expect(liveLoanWrites.confirmReview("loan-1")).resolves.toEqual({ confirmed: 0, left: 0 });
+    rpc.mockResolvedValueOnce({ data: { confirmed: 1 }, error: null });
+    await expect(liveLoanWrites.confirmReview("loan-1")).resolves.toEqual({ confirmed: 1, left: 0 });
+  });
 });

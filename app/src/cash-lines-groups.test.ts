@@ -34,8 +34,11 @@ describe("linesOrder", () => {
     expect(linesOrder("amount")).toBe("amount");
     expect(linesOrder("project")).toBe("project");
     expect(linesOrder("category")).toBe("category");
+    expect(linesOrder("supplier")).toBe("supplier");
     expect(linesOrder("nope")).toBe("date");
     expect(linesOrder(null)).toBe("date");
+    expect(linesOrder(undefined)).toBe("date");
+    expect(linesOrder("")).toBe("date");
   });
 });
 
@@ -72,6 +75,41 @@ describe("groupLines by amount", () => {
   it("breaks an amount tie by date, newest first", () => {
     const [only] = groupLines(rows, "amount", "out", TODAY);
     expect(only?.rows.map((r) => r.transaction_id).slice(2)).toEqual(["b", "d"]);
+  });
+});
+
+describe("groupLines by supplier (FLOW-1415)", () => {
+  const grouped = [
+    line({ transaction_id: "s1", amount_minor: 50_000n, cash_month_date: "2026-10-11", supplier_name: "אור חשמל", description: "חשמל אוקטובר" }),
+    line({ transaction_id: "s2", amount_minor: 20_000n, cash_month_date: "2026-10-02", supplier_name: "אור חשמל", description: "חשמל ספטמבר" }),
+    line({ transaction_id: "s3", amount_minor: 80_000n, cash_month_date: "2026-10-10", supplier_name: "מים ושות׳", description: "מים" }),
+    // No supplier: the raw description is the group, so two unnamed lines do not collapse together.
+    line({ transaction_id: "s4", amount_minor: 10_000n, cash_month_date: "2026-10-09", supplier_name: null, description: "ACH DEBIT 0001" }),
+    line({ transaction_id: "s5", amount_minor: 15_000n, cash_month_date: "2026-10-08", supplier_name: null, description: "ACH DEBIT 0002" }),
+    // Neither name nor description: the empty group.
+    line({ transaction_id: "s6", amount_minor: 5_000n, cash_month_date: "2026-10-07", supplier_name: null, description: "" }),
+    // An empty name is the same empty group, not a group titled "".
+    line({ transaction_id: "s7", amount_minor: 1_000n, cash_month_date: "2026-10-01", supplier_name: "", description: "ignored when the name is empty" }),
+  ];
+
+  it("groups by supplier, largest first, and uses the description only when the supplier is missing", () => {
+    const groups = groupLines(grouped, "supplier", "out", TODAY);
+    expect(groups.map((g) => [g.title, g.total, g.rows.map((row) => row.transaction_id)])).toEqual([
+      ["מים ושות׳", 80_000n, ["s3"]],
+      ["אור חשמל", 70_000n, ["s1", "s2"]],
+      ["ACH DEBIT 0002", 15_000n, ["s5"]],
+      ["ACH DEBIT 0001", 10_000n, ["s4"]],
+      ["בלי ספק", 6_000n, ["s6", "s7"]],
+    ]);
+    expect(groups.reduce((sum, g) => sum + (g.total ?? 0n), 0n)).toBe(linesSummary(grouped, "out").total);
+  });
+
+  it("breaks an equal supplier total by the group's newest line", () => {
+    const tied = [
+      line({ transaction_id: "old", amount_minor: 40_000n, cash_month_date: "2026-10-01", supplier_name: "ישן" }),
+      line({ transaction_id: "new", amount_minor: 40_000n, cash_month_date: "2026-10-11", supplier_name: "חדש" }),
+    ];
+    expect(groupLines(tied, "supplier", "out", TODAY).map((g) => g.title)).toEqual(["חדש", "ישן"]);
   });
 });
 
