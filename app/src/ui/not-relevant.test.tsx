@@ -1,7 +1,8 @@
-import { type QueryKey, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { type QueryKey, type QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "../query-client";
 import { ToastProvider } from "./toast";
 import { useNotRelevant } from "./not-relevant";
 
@@ -18,7 +19,8 @@ vi.mock("../lib/supabase", () => ({
   }),
 }));
 
-// FLOW-1428: the mark changes no figure. Its answer updates the project reads in place, and no other read is sent again or marked stale.
+// FLOW-1428: the mark changes no figure. Its answer updates the project reads in place, so no project or returns read is sent. These tests use the
+// app's own query client (query-client.ts), whose mutation cache marks every cached read stale after any write, as it does for every other write.
 
 const PROJECT = ["project", "off", "p1", null, null] as const;
 const OTHER_PERIOD = ["project", "off", "p1", "2026-01-01", "2026-12-31"] as const;
@@ -55,7 +57,7 @@ function Page() {
 }
 
 function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30 * 60_000 }, mutations: { retry: false } } });
+  const client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -79,7 +81,7 @@ async function settled(client: QueryClient) {
   client.setQueryData(PROJECTS, [{ id: "p1" }]);
 }
 
-const notMarkedStale = (client: QueryClient, key: QueryKey) => client.getQueryState(key)?.isInvalidated === false;
+const markedStale = (client: QueryClient, key: QueryKey) => client.getQueryState(key)?.isInvalidated === true;
 
 describe("the לא רלוונטי write's reads (FLOW-1428)", () => {
   beforeEach(() => {
@@ -89,7 +91,7 @@ describe("the לא רלוונטי write's reads (FLOW-1428)", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("sends no read after a mark, shows it in every period's project read, and leaves the rest of the cache fresh", async () => {
+  it("sends no project, returns or Home read after a mark, shows it in every period's project read, and the cache is marked stale as for any write", async () => {
     const client = setup();
     await settled(client);
     fireEvent.click(screen.getByRole("button", { name: "סימון" }));
@@ -99,9 +101,9 @@ describe("the לא רלוונטי write's reads (FLOW-1428)", () => {
     expect(client.getQueryData<{ not_relevant: string[] }>(OTHER_PERIOD)?.not_relevant).toEqual(["arv"]);
     // Nothing is read again: not the project, its returns, nor Home.
     for (const key of [PROJECT, RETURNS, HOME]) expect(countOf(key)).toBe(1);
-    // Another project, and every read that does not show the mark, are untouched and not marked stale.
+    // Another project's marks are untouched. Every cached read is marked stale (not read), the app's rule after any write.
     expect(client.getQueryData<{ not_relevant: string[] }>(OTHER_PROJECT)?.not_relevant).toEqual([]);
-    for (const key of [OTHER_PROJECT, PROJECTS, HOME, RETURNS]) expect(notMarkedStale(client, key)).toBe(true);
+    for (const key of [OTHER_PROJECT, PROJECTS, HOME, RETURNS]) expect(markedStale(client, key)).toBe(true);
   });
 
   it("takes the mark back the same way: ביטול updates the reads and sends none", async () => {
@@ -114,7 +116,69 @@ describe("the לא רלוונטי write's reads (FLOW-1428)", () => {
     await waitFor(() => { expect(client.getQueryData<{ not_relevant: string[] }>(PROJECT)?.not_relevant).toEqual([]); });
     expect(client.getQueryData<{ not_relevant: string[] }>(OTHER_PERIOD)?.not_relevant).toEqual([]);
     for (const key of [PROJECT, RETURNS, HOME]) expect(countOf(key)).toBe(1);
-    expect(notMarkedStale(client, PROJECTS)).toBe(true);
+    expect(markedStale(client, PROJECTS)).toBe(true);
     expect(screen.getByTestId("marked")).toHaveTextContent("");
+  });
+});
+
+/** A get_project read whose answer the test holds: the first request (the refetch behind kept figures) waits for `release`. */
+function InFlightPage({ held }: { held: { release: () => void; calls: number } }) {
+  const query = useQuery({
+    queryKey: PROJECT,
+    queryFn: async () => {
+      held.calls += 1;
+      if (held.calls === 1) {
+        await new Promise<void>((resolve) => { held.release = resolve; });
+        return { figure: "old", not_relevant: [] as string[] };
+      }
+      return { figure: "new", not_relevant: [...server.marks] };
+    },
+  });
+  const marks = useNotRelevant("p1", query.data?.not_relevant, false);
+  return (
+    <>
+      <output data-testid="figure">{query.data?.figure}</output>
+      <output data-testid="marks">{query.data?.not_relevant.join(",")}</output>
+      <output data-testid="shown">{[...marks.marked].join(",")}</output>
+      <button type="button" onClick={() => { marks.mark("arv"); }}>סימון</button>
+    </>
+  );
+}
+
+describe("a mark tapped while the project read is in flight (FLOW-1428)", () => {
+  beforeEach(() => {
+    fetches = new Map();
+    server.marks = [];
+    server.writes = 0;
+  });
+
+  it("ends on the new figures with the new mark: the read in flight is not cancelled into the old figures", async () => {
+    const client = createQueryClient();
+    // Kept figures, older than the freshness window: the page shows them while it reads again (decision 0271).
+    client.setQueryData(PROJECT, { figure: "kept", not_relevant: [] }, { updatedAt: Date.now() - 31 * 60_000 });
+    const held = { release: () => undefined, calls: 0 };
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ToastProvider>
+            <InFlightPage held={held} />
+          </ToastProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => { expect(held.calls).toBe(1); });
+    expect(screen.getByTestId("figure")).toHaveTextContent("kept");
+    fireEvent.click(screen.getByRole("button", { name: "סימון" }));
+    await waitFor(() => { expect(server.writes).toBe(1); });
+    // The read in flight is read again after the write; the first one answers late, with the old figures.
+    await waitFor(() => { expect(held.calls).toBe(2); });
+    held.release();
+    await waitFor(() => { expect(screen.getByTestId("figure")).toHaveTextContent("new"); });
+    expect(screen.getByTestId("marks")).toHaveTextContent("arv");
+    expect(screen.getByTestId("shown")).toHaveTextContent("arv");
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    expect(screen.getByTestId("figure")).toHaveTextContent("new");
+    expect(client.getQueryState(PROJECT)?.fetchStatus).toBe("idle");
+    expect(held.calls).toBe(2);
   });
 });

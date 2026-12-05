@@ -26,9 +26,11 @@ function markedKinds(data: unknown): string[] | null {
 
 /**
  * FLOW-1428: puts the server's answer into every cached get_project of the project (one per period; its key has five parts,
- * use-books.ts projectQueryOptions). The mark changes no figure, and no other read shows it (the project's returns, its lines,
- * Home and the lists do not), so nothing is refetched. A read in flight began before the write: it is cancelled so it
- * cannot put the old marks back. An answer with no marks (an older server) refetches the project's reads instead.
+ * use-books.ts projectQueryOptions), so no project or returns read is sent for a flag that changes no figure. The app's query
+ * client still marks every cached read stale after any write (query-client.ts), as for every other write. A get_project read
+ * in flight began before the write, so it may hold old figures or old marks: it is not cancelled (that would keep the old
+ * figures); it is read once more, and the screen keeps what it shows until that answer lands. An answer with no marks (an
+ * older server) refetches the project's reads instead.
  */
 async function applyMarks(client: QueryClient, preview: string, projectId: string, data: unknown): Promise<void> {
   const queryKey = ["project", preview, projectId];
@@ -38,10 +40,10 @@ async function applyMarks(client: QueryClient, preview: string, projectId: strin
     await client.invalidateQueries({ queryKey, predicate });
     return;
   }
-  await client.cancelQueries({ queryKey, predicate });
   for (const [key] of client.getQueriesData<ProjectDetail>({ queryKey, predicate })) {
     client.setQueryData<ProjectDetail | null | undefined>(key, (old) => (old == null ? old : { ...old, not_relevant: kinds }));
   }
+  await client.invalidateQueries({ queryKey, predicate: (query) => predicate(query) && query.state.fetchStatus === "fetching", refetchType: "all" });
 }
 
 type Change = { kind: NotRelevantKind; on: boolean };
@@ -77,9 +79,8 @@ export function useNotRelevant(projectId: string, saved: readonly string[] | und
     });
   }, [projectId]);
   const write = useWrite<Change>({
-    // The answer updates the project reads in `run`; no read is refetched and no other read is marked stale.
+    // `run` puts the answer into the project reads (and reads one in flight again), so no key is refetched here.
     keys: [],
-    scoped: true,
     // A mark and its ביטול go to the server in the order tapped.
     scope: `not-relevant:${projectId}`,
     failure: "לא הצלחנו לשמור.",
