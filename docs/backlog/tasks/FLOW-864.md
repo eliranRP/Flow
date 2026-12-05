@@ -1,6 +1,6 @@
 <a id="flow-864"></a>
 # FLOW-864 · New dependency releases wait 3 days
-- **Type:** SMALL CYCLE (infra) · **Status:** in-progress · **Source:** the weekly security scan, 2026-11-28 (hijacked npm releases this month); the owner's choice the same day.
+- **Type:** SMALL CYCLE (infra) · **Status:** done (#1324) · **Source:** the weekly security scan, 2026-11-28 (hijacked npm releases this month); the owner's choice the same day.
 - **Files:** `.github/dependabot.yml`, `pnpm-workspace.yaml`, `scripts/dependency-cooldown.test.mjs`, a changelog fragment.
 
 - [x] Dependabot's version updates wait 3 days after a release (`cooldown`, both ecosystems). Security updates are not delayed.
