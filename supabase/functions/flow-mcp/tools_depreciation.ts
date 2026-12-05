@@ -46,6 +46,8 @@ export const DEPRECIATION_ALLOWED: Record<string, Set<string>> = {
 const KEY = z.string().min(1).max(128);
 const ID = z.string().regex(UUID).transform((id) => id.toLowerCase());
 const DAY = z.string().refine(isCalendarDate);
+// FLOW-870: placed in service from 1950 on (the database refuses earlier too).
+const SERVICE_DAY = DAY.refine((day) => day >= "1950-01-01", "placed_in_service: from 1950-01-01");
 const MINOR = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const POSITIVE = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const YEARS = z.number().min(1).max(50).refine((years) => Number.isInteger(years * 2), "recovery_years: whole or half years");
@@ -54,7 +56,7 @@ const createSchema = z.object({
   idempotency_key: KEY,
   name: z.string().trim().min(1).max(120),
   asset_class: z.enum(ASSET_CLASSES),
-  placed_in_service: DAY,
+  placed_in_service: SERVICE_DAY,
   cost_basis_minor: POSITIVE,
   project_id: ID.nullish(),
   land_minor: MINOR.nullish(),
@@ -81,7 +83,7 @@ const changesSchema = z.object({
   prior_depreciation_minor: MINOR.optional(),
   prior_through: DAY.nullable().optional(),
   asset_class: z.enum(ASSET_CLASSES).optional(),
-  placed_in_service: DAY.optional(),
+  placed_in_service: SERVICE_DAY.optional(),
 }).strict().refine((c) => Object.keys(c).length > 0, "nothing to change");
 
 const updateSchema = z.object({ idempotency_key: KEY, asset_id: ID, changes: changesSchema }).strict();
