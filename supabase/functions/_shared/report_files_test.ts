@@ -216,3 +216,8 @@ Deno.test("a wide P&L grid measures each piece of text once, not once per try (t
   // Each run of text is laid out once and its width scaled; it was 35,059 calls for this grid.
   assert(calls < 3000, `${String(calls)} measurements`);
 });
+
+Deno.test("FLOW-869: a cell with a semicolon is quoted, for a spreadsheet that splits on it", () => {
+  assertEquals(cell("Cedar St; unit 2"), '"Cedar St; unit 2"');
+  assertEquals(cell("Cedar St"), "Cedar St");
+});

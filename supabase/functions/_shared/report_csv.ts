@@ -31,7 +31,8 @@ export function decimal(minor: bigint): string {
 export function cell(value: string): string {
   const risky = /^[\t\r]/.test(value) || /^\s*[=+\-@]/.test(value);
   const safe = risky && !/^-?\d+(\.\d+)?$/.test(value) ? `'${value}` : value;
-  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  // FLOW-869: ";" too, the separator of a spreadsheet set to a semicolon locale.
+  return /[",;\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 function line(cells: string[]): string {

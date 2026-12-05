@@ -2,14 +2,14 @@
 // mcp_set_line_end_date with the idempotency key, the write rate limit and undo (kind line_end, id: the
 // transaction). Split out of tools_specs.ts and tools_schemas.ts to keep them under the file-size limit.
 import { z } from "zod";
-import { DATE, envelopeOf, fail, type ToolResult, type ToolRpc, UUID, WRITE_REFUSED } from "./tools_args.ts";
+import { envelopeOf, fail, type ToolResult, type ToolRpc, isCalendarDate, UUID, WRITE_REFUSED } from "./tools_args.ts";
 
 const ID = z.string().regex(UUID);
 
 const endDateSchema = z.object({
   idempotency_key: z.string().min(1).max(128),
   transaction_id: ID,
-  ends_on: z.string().regex(DATE).nullable(),
+  ends_on: z.string().refine(isCalendarDate).nullable(),
   project_id: ID.optional(),
 }).strict();
 

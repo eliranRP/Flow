@@ -183,6 +183,8 @@ function classForStatus(status: number): { errorClass: ConnectorErrorClass; code
   return { errorClass: "rejected", code: "rejected" };
 }
 
+const MERCURY_TIMEOUT_MS = 30_000;
+
 async function mercuryGet(
   session: ConnectorSession,
   path: string,
@@ -202,6 +204,8 @@ async function mercuryGet(
     response = await state.fetch(url, {
       method: "GET",
       redirect: "error",
+      // FLOW-869: a read that hangs ends as a transient error (the catch below).
+      signal: AbortSignal.timeout(MERCURY_TIMEOUT_MS),
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${state.secret}`,
@@ -219,7 +223,9 @@ async function mercuryGet(
     );
   }
   if (!response.ok) {
-    const body = await response.text();
+    const body = await response.text().catch((error: unknown) => {
+      throw bodyReadError(error, state.secret, response.status);
+    });
     const mapped = classForStatus(response.status);
     const retry = mapped.errorClass === "rate_limited"
       ? retryAfterToIso(response.headers.get("retry-after"), state.now())
@@ -235,9 +241,16 @@ async function mercuryGet(
   try {
     return await response.json();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "bad json";
-    throw new MercuryRequestError("rejected", String(redactMercury(message, state.secret)), null, response.status, "rejected");
+    throw bodyReadError(error, state.secret, response.status);
   }
+}
+
+/** FLOW-869: a body that stalls past the timeout (or aborts) is transient; one that is not JSON is rejected. */
+function bodyReadError(error: unknown, secret: string, status: number): MercuryRequestError {
+  const stalled = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+  const message = error instanceof Error ? error.message : "bad json";
+  const errorClass = stalled ? "transient" : "rejected";
+  return new MercuryRequestError(errorClass, String(redactMercury(message, secret)), null, status, errorClass);
 }
 
 async function listCollection(

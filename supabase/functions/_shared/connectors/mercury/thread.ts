@@ -94,6 +94,8 @@ export async function attachmentObjectName(fileName: string): Promise<string> {
   return `m-${hash}-${safe}`;
 }
 
+const ATTACHMENT_TIMEOUT_MS = 30_000;
+
 /**
  * One attachment's bytes, or null when it cannot be copied (another host, too large, not a picture
  * or a PDF, or Mercury answered with an error). The signed link carries its own access: no key is sent.
@@ -112,7 +114,8 @@ export async function downloadMercuryAttachment(
   const { fetch } = mercuryTransport(session);
   let response: Response;
   try {
-    response = await fetch(url, { method: "GET", redirect: "error" });
+    // FLOW-869: a download that hangs ends as no file.
+    response = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(ATTACHMENT_TIMEOUT_MS) });
   } catch {
     return null;
   }
@@ -130,7 +133,12 @@ export async function downloadMercuryAttachment(
     await response.body?.cancel();
     return null;
   }
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
   if (bytes.byteLength === 0 || bytes.byteLength > MERCURY_ATTACHMENT_MAX_BYTES) return null;
   return { bytes, mime };
 }

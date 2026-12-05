@@ -339,6 +339,7 @@ async function handleReport(req: Request, deps: Deps): Promise<Response> {
   headers.set("content-disposition", `attachment; filename="report.${request.format}"; filename*=UTF-8''${rfc5987(built.name)}`);
   headers.set("access-control-expose-headers", "content-disposition");
   headers.set("cache-control", "no-store");
+  headers.set("x-content-type-options", "nosniff");
   headers.set("x-flow-cf-connecting-ip", cfState(req));
   return new Response(new Uint8Array(built.bytes), { status: 200, headers });
 }

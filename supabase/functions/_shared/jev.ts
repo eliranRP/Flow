@@ -248,6 +248,7 @@ export async function callJev(apiKey: string, input: JevCall, deps: JevDeps): Pr
           accept: "application/json",
         },
         body,
+        redirect: "error",
         signal: controller.signal,
       });
       if (response.ok) return await parseResult(response);
