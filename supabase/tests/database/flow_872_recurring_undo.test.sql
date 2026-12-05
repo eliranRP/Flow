@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(15);
+select plan(16);
 
 do $users$
 begin
@@ -27,6 +27,7 @@ returns uuid language sql as $$ select id from pg_temp.u872 where label = p_labe
 grant execute on function pg_temp.id(text) to authenticated, service_role;
 insert into u872 (label, id) values
   ('maple', tests.fixture_project(pg_temp.id('co'), 'Maple House')),
+  ('other_project', tests.fixture_project(pg_temp.id('other_co'), 'Outside House')),
   ('utilities', tests.fixture_category(pg_temp.id('co'), 'Utilities'));
 insert into public.company_members (company_id, user_id, role)
 values (pg_temp.id('co'), tests.get_supabase_uid('u872_viewer'), 'viewer');
@@ -128,11 +129,13 @@ select public.undo_payment_recurring(pg_temp.id('willow_10'), true, null, null);
 select is(pg_temp.charge('willow'), jsonb_build_object('recurring', true, 'ends_on', current_date - 40),
   'an undo that turns the switch on keeps the end date');
 
--- 11-15. Who may call it, and another company's line.
+-- 11-16. Who may call it, and another company's line and project.
 select is(public.undo_payment_recurring(pg_temp.id('willow_10'), false, null, null) ->> 'override_project_id',
   pg_temp.id('maple')::text, 'the owner gets their own charge back');
 select throws_ok(format('select public.undo_payment_recurring(%L, false, %L, null)', pg_temp.id('willow_10'), current_date - 40),
   'validation', 'an end date with no time of the write is refused');
+select throws_ok(format('select public.undo_payment_recurring(%L, true, null, null, %L)', pg_temp.id('willow_10'),
+  pg_temp.id('other_project')), 'validation', 'another company''s project is refused');
 select tests.authenticate_as('u872_viewer');
 select throws_ok(format('select public.undo_payment_recurring(%L, false, null, null)', pg_temp.id('willow_10')),
   '42501', 'forbidden', 'a viewer is refused');
