@@ -5,7 +5,7 @@
 
 - [x] A report download says `x-content-type-options: nosniff`.
 - [x] A CSV text cell with `;` is quoted, as one with `,` is.
-- [x] The Mercury read has a timeout that maps to the transient error; the Jev and Resend calls refuse a redirect.
+- [x] The Mercury read (and its body) has a timeout that maps to the transient error, and an attachment download one that ends as no file; the Jev and Resend calls refuse a redirect.
 - [x] `set_line_end_date` takes only a real calendar day.
 
 **Acceptance:** each item has a Deno test that fails on main and passes with the change.

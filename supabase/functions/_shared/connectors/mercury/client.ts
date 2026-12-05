@@ -223,7 +223,12 @@ async function mercuryGet(
     );
   }
   if (!response.ok) {
-    const body = await response.text();
+    let body: string;
+    try {
+      body = await response.text();
+    } catch (error) {
+      throw bodyReadError(error, state.secret, response.status);
+    }
     const mapped = classForStatus(response.status);
     const retry = mapped.errorClass === "rate_limited"
       ? retryAfterToIso(response.headers.get("retry-after"), state.now())
@@ -239,9 +244,16 @@ async function mercuryGet(
   try {
     return await response.json();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "bad json";
-    throw new MercuryRequestError("rejected", String(redactMercury(message, state.secret)), null, response.status, "rejected");
+    throw bodyReadError(error, state.secret, response.status);
   }
+}
+
+/** FLOW-869: a body that stalls past the timeout (or aborts) is transient; one that is not JSON is rejected. */
+function bodyReadError(error: unknown, secret: string, status: number): MercuryRequestError {
+  const stalled = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+  const message = error instanceof Error ? error.message : "bad json";
+  const errorClass = stalled ? "transient" : "rejected";
+  return new MercuryRequestError(errorClass, String(redactMercury(message, secret)), null, status, errorClass);
 }
 
 async function listCollection(

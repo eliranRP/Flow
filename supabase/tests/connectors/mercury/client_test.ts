@@ -928,3 +928,21 @@ Deno.test("FLOW-869: a Mercury read carries a timeout, and a timeout is transien
   assertEquals(calls[0].init.signal instanceof AbortSignal, true);
   assertEquals(result, { ok: false, class: "transient", retry_after: null, code: "transient" });
 });
+
+Deno.test("FLOW-869: a body that times out while it is read is transient, on a success and on an error status", async () => {
+  for (const status of [200, 500]) {
+    const stalled = () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.error(new DOMException("Signal timed out.", "TimeoutError"));
+          },
+        }),
+        { status, headers: { "content-type": "application/json" } },
+      );
+    const { fetchImpl } = transport(() => stalled());
+    const session = openMercury(`test-${crypto.randomUUID()}`, { fetch: fetchImpl, now: () => NOW });
+    const result = await validateMercury(session);
+    assertEquals(result, { ok: false, class: "transient", retry_after: null, code: "transient" }, String(status));
+  }
+});
