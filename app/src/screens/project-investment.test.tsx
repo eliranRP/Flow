@@ -283,6 +283,8 @@ describe("the page", () => {
     const sheet = await screen.findByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" });
     const quiet = within(sheet).getByRole("button", { name: "לא רלוונטי" });
     expect(quiet).toHaveClass("ui-btn-link", "ui-btn-quiet");
+    const reads = () => rpc.calls.filter((call) => call.name === "get_project" || call.name === "get_property_returns").length;
+    const readsBefore = reads();
     fireEvent.click(quiet);
     await waitFor(() => { expect(screen.queryByRole("dialog", { name: "שווי אחרי שיפוץ (ARV)" })).toBeNull(); });
     // The card leaves at once, before the server answers.
@@ -290,9 +292,10 @@ describe("the page", () => {
     expect(saves()).toHaveLength(0);
     await waitFor(() => { expect(markWrites()).toEqual([{ p_project_id: "p1", p_kind: "arv", p_marked: true }]); });
     expect(marks.has("arv")).toBe(true);
-    // After the write's refetch the read holds the mark: the card stays away.
-    await waitFor(() => { expect(rpc.calls.filter((call) => call.name === "get_project").length).toBeGreaterThan(1); });
+    // FLOW-1428: the write's answer holds the mark, so the card stays away with no project or returns read sent again.
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
     expect(screen.queryByRole("link", { name: /חסר ARV/ })).toBeNull();
+    expect(reads()).toBe(readsBefore);
     // The toast's ביטול takes the mark back on the server.
     expect(await screen.findByText("סומן כלא רלוונטי")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "ביטול" }));

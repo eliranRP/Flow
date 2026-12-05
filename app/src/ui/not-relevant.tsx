@@ -1,5 +1,8 @@
+import type { ProjectDetail } from "@flow/shared";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { getSupabase } from "../lib/supabase";
+import { useHomePreview } from "../preview";
 import { assertNoError, useWrite } from "../use-write";
 import { Button } from "./button";
 import { useToast } from "./toast";
@@ -14,6 +17,35 @@ export type NotRelevantKind = "arv" | "budget";
 
 /** How long the "סומן כלא רלוונטי" toast offers ביטול (the old hide toast's 4 seconds, FLOW-1094). */
 export const NOT_RELEVANT_UNDO_MS = 4000;
+
+/** The kinds the server answers after a write (`not_relevant`), or null when the answer has none. */
+function markedKinds(data: unknown): string[] | null {
+  const kinds = typeof data === "object" && data !== null ? (data as { not_relevant?: unknown }).not_relevant : undefined;
+  return Array.isArray(kinds) && kinds.every((kind) => typeof kind === "string") ? kinds : null;
+}
+
+/**
+ * FLOW-1428: puts the server's answer into every cached get_project of the project (one per period; its key has five parts,
+ * use-books.ts projectQueryOptions), so no project or returns read is sent for a flag that changes no figure. The app's query
+ * client still marks every cached read stale after any write (query-client.ts), as for every other write. A get_project read
+ * in flight began before the write, so it may hold old figures or old marks. One that already has data is restarted (TanStack
+ * cancels it and sends a new read, so the old answer is dropped; the screen keeps what it shows until the new one lands). A first
+ * read with no data (a new period behind keepPreviousData) is joined, not restarted, as on main, so it can land with the marks from
+ * before the write. An answer with no marks (an older server) refetches the project's reads instead.
+ */
+async function applyMarks(client: QueryClient, preview: string, projectId: string, data: unknown): Promise<void> {
+  const queryKey = ["project", preview, projectId];
+  const predicate = (query: { queryKey: readonly unknown[] }) => query.queryKey.length === 5;
+  const kinds = markedKinds(data);
+  if (kinds == null) {
+    await client.invalidateQueries({ queryKey, predicate });
+    return;
+  }
+  for (const [key] of client.getQueriesData<ProjectDetail>({ queryKey, predicate })) {
+    client.setQueryData<ProjectDetail | null | undefined>(key, (old) => (old == null ? old : { ...old, not_relevant: kinds }));
+  }
+  await client.invalidateQueries({ queryKey, predicate: (query) => predicate(query) && query.state.fetchStatus === "fetching", refetchType: "all" });
+}
 
 type Change = { kind: NotRelevantKind; on: boolean };
 /** What a tap drew over the read, per kind, until the read agrees (after the write's refetch). */
@@ -32,6 +64,8 @@ export function useNotRelevant(projectId: string, saved: readonly string[] | und
 } {
   const [drawn, setDrawn] = useState<{ projectId: string; kinds: Drawn }>(() => ({ projectId, kinds: {} }));
   const toast = useToast();
+  const client = useQueryClient();
+  const preview = useHomePreview();
   let kinds = drawn.kinds;
   if (drawn.projectId !== projectId) {
     kinds = {};
@@ -46,7 +80,8 @@ export function useNotRelevant(projectId: string, saved: readonly string[] | und
     });
   }, [projectId]);
   const write = useWrite<Change>({
-    keys: ["project"],
+    // `run` puts the answer into the project reads (and reads one in flight again), so no key is refetched here.
+    keys: [],
     // A mark and its ביטול go to the server in the order tapped.
     scope: `not-relevant:${projectId}`,
     failure: "לא הצלחנו לשמור.",
@@ -54,13 +89,15 @@ export function useNotRelevant(projectId: string, saved: readonly string[] | und
       if (local) return;
       const supabase = getSupabase();
       if (!supabase || projectId === "") throw new Error("supabase");
-      assertNoError(await supabase.rpc("set_project_not_relevant", { p_project_id: projectId, p_kind: kind, p_marked: on }));
+      const answer = await supabase.rpc("set_project_not_relevant", { p_project_id: projectId, p_kind: kind, p_marked: on });
+      assertNoError(answer);
+      await applyMarks(client, preview, projectId, answer.data);
     },
     apply: ({ kind, on }) => {
       setDrawn((current) => (current.projectId === projectId ? { projectId, kinds: { ...current.kinds, [kind]: on } } : current));
       return () => { settle(kind, on); };
     },
-    // The project read was refetched before this runs: it holds the write now.
+    // The project reads hold the write now (applyMarks).
     onSuccess: ({ kind, on }) => { if (!local) settle(kind, on); },
   });
   const marked = new Set(saved ?? []);

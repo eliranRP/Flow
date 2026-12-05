@@ -36,10 +36,10 @@ export async function fetchBalanceSheet(asOf: string, projectId: string | null):
   return (await loadReadSchemas()).balanceSheetSchema.parse(data);
 }
 
-export type ReportRead<T> = { data: T | null | undefined; failed: boolean; readAt: number; refetch: () => void };
+export type ReportRead<T> = { data: T | null | undefined; failed: boolean; /** A read is out (a first read, or a refresh behind kept or cached data). */ fetching: boolean; readAt: number; refetch: () => void };
 
-function readOf<T>(query: { data: T | null | undefined; isError: boolean; dataUpdatedAt: number; refetch: () => Promise<unknown> }): ReportRead<T> {
-  return { data: query.data, failed: query.isError, readAt: query.dataUpdatedAt, refetch: () => { void query.refetch(); } };
+function readOf<T>(query: { data: T | null | undefined; isError: boolean; isFetching: boolean; dataUpdatedAt: number; refetch: () => Promise<unknown> }): ReportRead<T> {
+  return { data: query.data, failed: query.isError, fetching: query.isFetching, readAt: query.dataUpdatedAt, refetch: () => { void query.refetch(); } };
 }
 
 /**
@@ -100,6 +100,7 @@ export function useProjectBalances(asOf: string, projectIds: readonly string[], 
   const done = queries.every((query) => query.data !== undefined);
   return {
     data: done ? queries.map((query) => query.data) : undefined,
+    fetching: queries.some((query) => query.isFetching),
     failed: queries.some((query) => query.isError),
     readAt: queries.length === 0 ? 0 : Math.min(...queries.map((query) => query.dataUpdatedAt)),
     refetch: () => {
