@@ -55,6 +55,8 @@ Deno.test("create_fixed_asset refuses bad arguments before any call, naming the 
       { ...base, cost_basis_minor: 0 },
       { ...base, cost_basis_minor: 12.5 },
       { ...base, placed_in_service: "2025-02-30" },
+      // FLOW-870: placed in service from 1950 on.
+      { ...base, placed_in_service: "1949-12-31" },
       { ...base, prior_depreciation_minor: 1000 },
       { ...base, prior_through: "2025-12-31" },
       { ...base, currency: "usd" },
@@ -81,6 +83,8 @@ Deno.test("update_fixed_asset sends only the changes; an empty or unknown change
   const before = calls.length;
   assertEquals(okOf(await callTool("update_fixed_asset", { idempotency_key: "fa-4", asset_id: ASSET, changes: {} }, ["write"], rpc)), false);
   assertEquals(okOf(await callTool("update_fixed_asset", { idempotency_key: "fa-5", asset_id: ASSET, changes: { disposed_on: "2026-01-01" } }, ["write"], rpc)), false);
+  // FLOW-870: placed in service from 1950 on.
+  assertEquals(okOf(await callTool("update_fixed_asset", { idempotency_key: "fa-6", asset_id: ASSET, changes: { placed_in_service: "1949-12-31" } }, ["write"], rpc)), false);
   assertEquals(calls.length, before);
 });
 
