@@ -27,7 +27,7 @@ export const RECONCILE_READ_SPECS = [
   ),
   spec(
     "get_reconciliation",
-    `One reconciliation (any member reads it) with lines[]: every line that can clear on it (transaction_id, cash_date, amount_minor, description, cleared). ${REC} Another company's or an unknown id is not_found.`,
+    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared), by cash date, at most 2000; lines_truncated says whether more were left out (the summary figures count them all). ${REC} Another company's or an unknown id is not_found.`,
     { reconciliation_id: { type: "string" } },
     false,
   ),
