@@ -64,6 +64,14 @@ async function mailInvite(inviteId: string): Promise<void> {
   }
 }
 
+/** FLOW-874: the company lists that stand in for a missing payload: they say nothing about which companies the user left. */
+const noPayload = new WeakSet<MyCompanies>();
+
+/** Whether a company list is the stand-in for a missing payload (so it drops no kept read). */
+export function isCompanyListMissing(data: MyCompanies): boolean {
+  return noPayload.has(data);
+}
+
 /** The live API: one Postgres RPC per call (supabase/migrations/…_team_members.sql). */
 export const liveTeamApi: TeamApi = {
   ready: () => {
@@ -74,7 +82,9 @@ export const liveTeamApi: TeamApi = {
     const result = await client().rpc("list_my_companies");
     assertNoError(result);
     // A missing payload is a user with no company yet, as a missing company row was before.
-    return (await loadSchemas()).myCompaniesSchema.parse(result.data ?? { active_id: null, role: null, companies: [] });
+    const parsed = (await loadSchemas()).myCompaniesSchema.parse(result.data ?? { active_id: null, role: null, companies: [] });
+    if (result.data == null) noPayload.add(parsed);
+    return parsed;
   },
   switchCompany: async (companyId) => {
     assertNoError(await client().rpc("switch_company", { p_company_id: companyId }));
