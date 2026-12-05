@@ -110,15 +110,18 @@ async function trialBalance(rpc: ToolRpc, a: Args) {
   return { title: "מאזן בוחן", key: "trial_balance", fileKind: "מאזן-בוחן", report: "balance" as const, when: `נכון ל־${displayDate(asOf)}`, fileWhen: asOf, grids, empty: "אין עדיין יתרות עד התאריך הזה." };
 }
 
-async function pages(rpc: ToolRpc, name: string, body: Record<string, unknown>, key: string, size: number) {
+// FLOW-870: rows counts the file's rows an item makes (a journal entry is its heading and its legs).
+async function pages(rpc: ToolRpc, name: string, body: Record<string, unknown>, key: string, size: number, rows = (_: Record<string, unknown>) => 1) {
   const out: Record<string, unknown>[] = [];
   let first: Record<string, unknown> | null = null;
+  let count = 0;
   for (;;) {
     const page = await read(rpc, name, { ...body, p_limit: size, p_offset: out.length });
     first ??= page;
     const got = list(page[key]);
     out.push(...got);
-    if (out.length > MAX_LINES) throw new Refusal(fail("validation", `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`));
+    count += got.reduce((sum, item) => sum + rows(item), 0);
+    if (count > MAX_LINES) throw new Refusal(fail("validation", `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`));
     if (page.has_more !== true || got.length === 0) break;
   }
   return { first: first ?? {}, items: out };
@@ -154,7 +157,7 @@ async function generalLedger(rpc: ToolRpc, a: Args) {
 }
 
 async function journal(rpc: ToolRpc, a: Args) {
-  const { items } = await pages(rpc, "mcp_journal", { p_from: a.from, p_to: a.to, p_project_id: a.project_id ?? null }, "entries", 200);
+  const { items } = await pages(rpc, "mcp_journal", { p_from: a.from, p_to: a.to, p_project_id: a.project_id ?? null }, "entries", 200, (entry) => 1 + list(entry.legs).length);
   const currencies = [...new Set(items.map((x) => text(x.currency)))].sort();
   const grids = currencies.map((currency) => {
     const rows: GridRow[] = [];
