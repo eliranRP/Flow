@@ -810,6 +810,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-867"></a>[FLOW-867](tasks/FLOW-867.md) | The Mercury functions load supabase-js from npm, with a frozen lock | SMALL CYCLE (infra) |
 | <a id="flow-868"></a>[FLOW-868](tasks/FLOW-868.md) | The audit-trail reads answer the owner and editors | SMALL CYCLE (MCP + DB) |
 | <a id="flow-869"></a>[FLOW-869](tasks/FLOW-869.md) | Edge functions: download headers, CSV quoting, outbound fetch options, end-date check | SMALL CYCLE (edge functions) |
+| <a id="flow-874"></a>[FLOW-874](tasks/FLOW-874.md) | Kept reads: the put-back checks the company list, and a missing list drops nothing | SMALL CYCLE (app) |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
 | <a id="flow-705"></a>[FLOW-705](tasks/FLOW-705.md) | Jev anomalies follow-ups (#160 review) | BACKLOG NIT |
 | <a id="flow-706"></a>[FLOW-706](tasks/FLOW-706.md) | Jev fills can't be undone from the app while Jev is off | BUG |
