@@ -91,7 +91,7 @@ function renderLive(ui: ReactNode, prepare?: (client: QueryClient) => void) {
 const off: JevCardState = { ...JEV_DEFAULT, enabled: false, status: "ready" };
 
 async function readySwitch() {
-  await waitFor(() => expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toBeEnabled());
+  await waitFor(() => { expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toBeEnabled(); });
   return screen.getByRole("switch", { name: "תיוג חכם (Jev)" });
 }
 
@@ -114,7 +114,7 @@ describe("Jev settings card", () => {
     db.keyStatus = "missing";
     db.row = { enabled: true, mode: "shadow", threshold: 0.9 };
     const { unmount } = renderLive(<JevSettings />);
-    await waitFor(() => expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument(); });
     const locked = screen.getByRole("switch", { name: "תיוג חכם (Jev)" });
     expect(locked).not.toBeChecked();
     expect(locked).toHaveAttribute("aria-disabled", "true");
@@ -125,7 +125,7 @@ describe("Jev settings card", () => {
     unmount();
     db.row = { enabled: false, mode: "shadow", threshold: 0.9 };
     renderLive(<JevSettings />);
-    await waitFor(() => expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument(); });
     expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("כבוי")).not.toBeInTheDocument();
   });
@@ -134,7 +134,7 @@ describe("Jev settings card", () => {
     db.keyStatus = null;
     db.row = { enabled: true, mode: "shadow", threshold: 0.9 };
     renderLive(<JevSettings />);
-    await waitFor(() => expect(screen.getByText("פעיל · הצעות בלבד")).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText("פעיל · הצעות בלבד")).toBeInTheDocument(); });
     expect(db.writes).toEqual([]);
   });
 
@@ -280,7 +280,7 @@ describe("Jev settings card", () => {
     const autoRadio = screen.getByRole("radio", { name: "מילוי אוטומטי" });
     autoRadio.focus();
     fireEvent.click(autoRadio);
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(toggle).toHaveAttribute("aria-busy", "true"); });
     // FLOW-331 r1: both segmented controls say busy, and the percents draw in an LTR bdi.
     expect(screen.getByRole("radiogroup", { name: "מצב" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("radiogroup", { name: "סף ביטחון" })).toHaveAttribute("aria-busy", "true");
@@ -293,7 +293,7 @@ describe("Jev settings card", () => {
     ]);
     expect(screen.getByRole("button", { name: "אפשרויות" })).toHaveAttribute("aria-expanded", "true");
     release();
-    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => { expect(toggle).not.toHaveAttribute("aria-busy"); });
     db.hold = null;
     fireEvent.click(screen.getByRole("radio", { name: "95%" }));
     await waitFor(() => {
@@ -326,13 +326,13 @@ describe("Jev settings card", () => {
     toggle.focus();
     fireEvent.keyDown(toggle, { key: " ", code: "Space" });
     fireEvent.click(toggle);
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(toggle).toHaveAttribute("aria-busy", "true"); });
     expect(toggle).toHaveFocus();
     expect(toggle).toBeEnabled();
     fireEvent.click(toggle);
     expect(db.writes).toHaveLength(1);
     release();
-    await waitFor(() => expect(toggle).toBeEnabled());
+    await waitFor(() => { expect(toggle).toBeEnabled(); });
     expect(db.writes).toEqual([
       { p_enabled: true, p_mode: "shadow", p_threshold: 0.9, p_provider: "jev" },
     ]);
@@ -346,7 +346,7 @@ describe("Jev settings card", () => {
     fireEvent.click(toggle);
     expect(await screen.findByText("לא הצלחנו לשמור.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "ניסיון חוזר" })).not.toBeInTheDocument();
-    await waitFor(() => expect(toggle).not.toBeChecked());
+    await waitFor(() => { expect(toggle).not.toBeChecked(); });
   });
 
   it("offers ניסיון חוזר when the save fails on the network", async () => {
@@ -357,7 +357,7 @@ describe("Jev settings card", () => {
     fireEvent.click(toggle);
     expect(await screen.findByText("לא הצלחנו לשמור.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "ניסיון חוזר" })).toBeInTheDocument();
-    await waitFor(() => expect(toggle).toBeChecked());
+    await waitFor(() => { expect(toggle).toBeChecked(); });
   });
 
   it("keeps the error row while a retry runs, then focuses the switch", async () => {
@@ -370,13 +370,13 @@ describe("Jev settings card", () => {
     db.readError = null;
     db.row = { enabled: true, mode: "shadow", threshold: 0.9 };
     fireEvent.click(retry);
-    await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(retry).toHaveAttribute("aria-busy", "true"); });
     expect(screen.getByText("שגיאה")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "תיוג חכם (Jev)" })).not.toBeInTheDocument();
     expect(document.querySelector(".ui-row-hint-skel")).toBeNull();
     expect(retry).toHaveFocus();
     release();
-    await waitFor(() => expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toHaveFocus());
+    await waitFor(() => { expect(screen.getByRole("switch", { name: "תיוג חכם (Jev)" })).toHaveFocus(); });
     expect(screen.getByText("פעיל · הצעות בלבד")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "ניסיון חוזר: תיוג חכם" })).not.toBeInTheDocument();
   });
@@ -390,9 +390,9 @@ describe("Jev settings card", () => {
     db.readError = null;
     db.row = { enabled: true, mode: "shadow", threshold: 0.9 };
     fireEvent.click(retry);
-    await waitFor(() => expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText(JEV_NO_KEY)).toBeInTheDocument(); });
     const locked = screen.getByRole("switch", { name: "תיוג חכם (Jev)" });
-    await waitFor(() => expect(locked).toHaveFocus());
+    await waitFor(() => { expect(locked).toHaveFocus(); });
     expect(locked).toHaveAttribute("aria-disabled", "true");
     expect(document.activeElement).not.toBe(document.body);
   });
@@ -405,7 +405,7 @@ describe("Jev settings card", () => {
     retry.focus();
     db.readHold = new Promise((resolve) => { release = resolve; });
     fireEvent.click(retry);
-    await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(retry).toHaveAttribute("aria-busy", "true"); });
     expect(screen.getByText("שגיאה")).toBeInTheDocument();
     expect(retry).toHaveFocus();
     release();
@@ -441,7 +441,7 @@ describe("Jev settings card", () => {
     db.row = { enabled: false, mode: "shadow", threshold: 0.9 };
     writeJevConnectorFlag(false, scope);
     const { container } = renderLive(<JevSettings />);
-    await waitFor(() => expect(container.querySelector(".ui-row")).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(container.querySelector(".ui-row")).toHaveAttribute("aria-busy", "true"); });
     expect(container.querySelector(".ui-jev-options")).toBeNull();
     release();
     await readySwitch();
@@ -456,9 +456,9 @@ describe("Jev settings card", () => {
     expect(said).toHaveAttribute("role", "status");
     expect(said).toHaveTextContent(/^$/);
     fireEvent.click(toggle);
-    await waitFor(() => expect(said).toHaveTextContent("תיוג חכם (Jev): פעיל · הצעות בלבד"));
+    await waitFor(() => { expect(said).toHaveTextContent("תיוג חכם (Jev): פעיל · הצעות בלבד"); });
     fireEvent.click(toggle);
-    await waitFor(() => expect(said).toHaveTextContent("תיוג חכם (Jev): כבוי"));
+    await waitFor(() => { expect(said).toHaveTextContent("תיוג חכם (Jev): כבוי"); });
   });
 
   it("says nothing when the toggle's save fails (FLOW-704)", async () => {
@@ -468,7 +468,7 @@ describe("Jev settings card", () => {
     const toggle = await readySwitch();
     fireEvent.click(toggle);
     await waitFor(() => { expect(db.writes).toHaveLength(1); });
-    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => { expect(toggle).not.toHaveAttribute("aria-busy"); });
     expect(toggle).not.toBeChecked();
     expect(container.querySelector("[data-jev-said]")).toHaveTextContent(/^$/);
   });
@@ -479,7 +479,7 @@ describe("Jev settings card", () => {
     const { container } = renderLive(<JevSettings />, (client) => {
       client.setQueryData(jevConnectorQueryKey(scope), false);
     });
-    await waitFor(() => expect(container.querySelector(".ui-row")).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(container.querySelector(".ui-row")).toHaveAttribute("aria-busy", "true"); });
     expect(container.querySelector(".ui-jev-options")).toBeNull();
   });
 
@@ -532,11 +532,11 @@ describe("Jev settings card", () => {
     fireEvent.keyDown(toggle, { key: " ", code: "Space" });
     fireEvent.click(toggle);
     fireEvent.keyUp(toggle, { key: " ", code: "Space" });
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(toggle).toHaveAttribute("aria-busy", "true"); });
     expect(toggle).toHaveFocus();
     expect(toggle).toBeEnabled();
     release();
-    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => { expect(toggle).not.toHaveAttribute("aria-busy"); });
     expect(toggle).toHaveFocus();
     expect(toggle).toBeChecked();
   });
@@ -568,16 +568,16 @@ describe("Jev settings card", () => {
     const toggle = await readySwitch();
     fireEvent.click(toggle);
     const retry = await screen.findByRole("button", { name: "ניסיון חוזר" });
-    await waitFor(() => expect(toggle).toBeChecked());
+    await waitFor(() => { expect(toggle).toBeChecked(); });
     db.writeError = null;
     db.hold = new Promise((resolve) => { release = resolve; });
     fireEvent.click(toggle);
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => { expect(toggle).toHaveAttribute("aria-busy", "true"); });
     expect(screen.queryByRole("button", { name: "ניסיון חוזר" })).not.toBeInTheDocument();
     fireEvent.click(retry);
     expect(db.writes).toHaveLength(2);
     release();
-    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => { expect(toggle).not.toHaveAttribute("aria-busy"); });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => {
@@ -596,7 +596,7 @@ describe("Jev settings card", () => {
     renderLive(<JevSettings />);
     const toggle = await readySwitch();
     fireEvent.click(toggle);
-    await waitFor(() => expect(toggle).not.toBeChecked());
+    await waitFor(() => { expect(toggle).not.toBeChecked(); });
     expect(screen.getByText("כבוי")).toBeInTheDocument();
     expect(screen.queryByText("שגיאה")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "ניסיון חוזר: תיוג חכם" })).not.toBeInTheDocument();
