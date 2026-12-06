@@ -280,16 +280,16 @@ describe("CompanyProfitScreen, the date and amount orders read every line in one
     expect(screen.getByText("פוליסה לדוגמה")).toBeInTheDocument();
   });
 
-  it("an answer that says there is more (an older function) is read again in pages of 200, so every line shows", async () => {
+  it("an answer that says there is more (an older function) keeps its rows and reads the rest in pages of 200, so every line shows", async () => {
     calls.legacy = true;
     calls.lines[SALARY] = { rows: manyLines(401), has_more: false };
     renderWithProviders(<CompanyProfitScreen />, { route: "/profit?month=2026-07&by=date" });
     expect(await screen.findByText("משכורת 400")).toBeInTheDocument();
     expect(screen.getByText("פוליסה לדוגמה")).toBeInTheDocument();
     const expense = lineReads().filter((call) => call.args?.p_direction === "expense").map((call) => [call.args?.p_limit ?? null, call.args?.p_offset ?? null]);
-    // The null limit, then pages of 200 at offsets 0, 200 and 400 (402 lines).
+    // The null limit answers its 40 rows (the first of 402 lines), then pages of 200 from offset 40 (FLOW-1429).
     expect(expense.slice(0, 1)).toEqual([[null, null]]);
-    expect(expense.slice(1).sort()).toEqual([[200, 0], [200, 200], [200, 400]]);
+    expect(expense.slice(1).sort((a, b) => Number(a[1]) - Number(b[1]))).toEqual([[200, 40], [200, 240]]);
   });
 
   it("income and expense are one read each, and both directions' lines show", async () => {
