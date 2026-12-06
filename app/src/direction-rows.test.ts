@@ -92,4 +92,28 @@ describe("readDirectionRows (FLOW-1429)", () => {
     ]);
     expect(stub.maxInFlight()).toBe(1);
   });
+  it("joins the pages in page order when later pages finish first", async () => {
+    const all = direction(CAP + 5 * PAGE + 17);
+    const requests: number[] = [];
+    // Each page waits longer the earlier it starts, so the last page finishes first.
+    const readPage = async (limit: number | null, offset: number): Promise<DirectionPage<Line>> => {
+      requests.push(offset);
+      if (limit !== null) await new Promise((resolve) => setTimeout(resolve, (all.length - offset) / 20));
+      return serverAnswer(all, limit, offset);
+    };
+    const rows = await readDirectionRows(readPage, PAGE);
+    expect(rows).toEqual(all);
+    expect(requests.length).toBe(7);
+  });
+
+  it("fails the whole read when one page fails, rather than leaving a gap", async () => {
+    const all = direction(CAP + 4 * PAGE);
+    const failAt = CAP + 2 * PAGE;
+    const readPage = async (limit: number | null, offset: number): Promise<DirectionPage<Line>> => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (limit !== null && offset === failAt) throw new Error("page refused");
+      return serverAnswer(all, limit, offset);
+    };
+    await expect(readDirectionRows(readPage, PAGE)).rejects.toThrow("page refused");
+  });
 });
