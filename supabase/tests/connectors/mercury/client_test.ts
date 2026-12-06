@@ -931,18 +931,27 @@ Deno.test("FLOW-869: a Mercury read carries a timeout, and a timeout is transien
 
 Deno.test("FLOW-869: a body that times out while it is read is transient, on a success and on an error status", async () => {
   for (const status of [200, 500]) {
-    const stalled = () =>
-      new Response(
-        new ReadableStream({
-          pull(controller) {
-            controller.error(new DOMException("Signal timed out.", "TimeoutError"));
-          },
-        }),
-        { status, headers: { "content-type": "application/json" } },
-      );
-    const { fetchImpl } = transport(() => stalled());
-    const session = openMercury(`test-${crypto.randomUUID()}`, { fetch: fetchImpl, now: () => NOW });
-    const result = await validateMercury(session);
-    assertEquals(result, { ok: false, class: "transient", retry_after: null, code: "transient" }, String(status));
+    for (const name of ["TimeoutError", "AbortError"]) {
+      const stalled = () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new DOMException("The body stalled.", name));
+            },
+          }),
+          { status, headers: { "content-type": "application/json" } },
+        );
+      const { fetchImpl } = transport(() => stalled());
+      const session = openMercury(`test-${crypto.randomUUID()}`, { fetch: fetchImpl, now: () => NOW });
+      const result = await validateMercury(session);
+      assertEquals(result, { ok: false, class: "transient", retry_after: null, code: "transient" }, `${String(status)} ${name}`);
+    }
   }
+});
+
+Deno.test("FLOW-869: a body that is not JSON is rejected, so a bad payload is not retried", async () => {
+  const { fetchImpl } = transport(() => new Response("not-json", { status: 200, headers: { "content-type": "application/json" } }));
+  const session = openMercury(`test-${crypto.randomUUID()}`, { fetch: fetchImpl, now: () => NOW });
+  const result = await validateMercury(session);
+  assertEquals(result, { ok: false, class: "rejected", retry_after: null, code: "rejected" });
 });

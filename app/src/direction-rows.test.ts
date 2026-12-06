@@ -106,6 +106,25 @@ describe("readDirectionRows (FLOW-1429)", () => {
     expect(requests.length).toBe(7);
   });
 
+  it("an answer without a count stops when a later page is missing", async () => {
+    const all = direction(CAP + 10);
+    let calls = 0;
+    const readPage = (limit: number | null, offset: number): Promise<DirectionPage<Line>> => {
+      calls += 1;
+      if (calls > 2) return Promise.reject(new Error("paged past a missing answer"));
+      if (calls === 1) {
+        const page = serverAnswer(all, limit, offset);
+        if (page == null) return Promise.resolve(null);
+        const { count: _count, ...answer } = page;
+        return Promise.resolve({ ...answer, has_more: true });
+      }
+      expect(offset).toBe(CAP);
+      return Promise.resolve(null);
+    };
+    expect(await readDirectionRows(readPage, PAGE)).toEqual(all.slice(0, CAP));
+    expect(calls).toBe(2);
+  });
+
   it("fails the whole read when one page fails, rather than leaving a gap", async () => {
     const all = direction(CAP + 4 * PAGE);
     const failAt = CAP + 2 * PAGE;

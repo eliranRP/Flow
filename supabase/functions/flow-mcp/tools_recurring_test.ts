@@ -292,6 +292,8 @@ Deno.test("set_line_end_date passes the date or null, validates it, and undo tak
     const [name, args] of [
       ["set_line_end_date", { idempotency_key: "e-1", transaction_id: TXN, ends_on: "2027-03-31" }],
       ["set_line_end_date", { idempotency_key: "e-2", transaction_id: TXN, ends_on: null, project_id: PROJECT }],
+      // FLOW-869: a leap day is a real calendar day and is passed through.
+      ["set_line_end_date", { idempotency_key: "e-3", transaction_id: TXN, ends_on: "2024-02-29" }],
       ["undo", { idempotency_key: "u-5", kind: "line_end", id: TXN }],
     ] as [string, Record<string, unknown>][]
   ) {
@@ -301,8 +303,10 @@ Deno.test("set_line_end_date passes the date or null, validates it, and undo tak
     const input of [
       { idempotency_key: "k", transaction_id: TXN, ends_on: "31/03/2027" },
       { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-03" },
-      // FLOW-869: a day the calendar does not have.
+      // FLOW-869: a day the calendar does not have. 2027 is not a leap year, so February 29 rolls forward
+      // under a plain date parse and would pass a shape check.
       { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-02-30" },
+      { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-02-29" },
       { idempotency_key: "k", transaction_id: TXN, ends_on: "2027-13-01" },
       { idempotency_key: "k", transaction_id: TXN },
       { idempotency_key: "k", transaction_id: "not-a-uuid", ends_on: "2027-03-31" },
@@ -316,6 +320,7 @@ Deno.test("set_line_end_date passes the date or null, validates it, and undo tak
   assertEquals(calls, [
     { name: "mcp_set_line_end_date", body: { p_idempotency_key: "e-1", p_transaction_id: TXN, p_ends_on: "2027-03-31" } },
     { name: "mcp_set_line_end_date", body: { p_idempotency_key: "e-2", p_transaction_id: TXN, p_ends_on: null, p_project_id: PROJECT } },
+    { name: "mcp_set_line_end_date", body: { p_idempotency_key: "e-3", p_transaction_id: TXN, p_ends_on: "2024-02-29" } },
     { name: "mcp_undo", body: { p_idempotency_key: "u-5", p_kind: "line_end", p_id: TXN } },
   ]);
 });

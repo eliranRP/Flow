@@ -33,6 +33,22 @@ describe("runPaceChange", () => {
     expect(rpc.mock.calls).toEqual([["set_payment_pace", { p_id: "tx-1", p_pace: "quarter" }]]);
   });
 
+  it("an end date with no usable written_at is not one the undo can send", async () => {
+    // undo_payment_recurring rejects an end date without the time of the write. A missing or non-string
+    // written_at (an older answer, or a value that is not a timestamp) must not become a ClearedEnd.
+    for (const writtenAt of [undefined, null, 1_700_000_000_000, true]) {
+      const rpc = vi.fn((name: string) => Promise.resolve({
+        data: name === "set_payment_recurring"
+          ? { prior_ends_on: "2026-09-30", ...(writtenAt === undefined ? {} : { written_at: writtenAt }) }
+          : null,
+        error: null,
+      }));
+      const client = { rpc } as unknown as RpcClient;
+      expect(await runPaceChange(client, { id: "tx-1", next: "month", before: { recurring: false, pace: "month" } })).toBeNull();
+      expect(rpc.mock.calls.map((call) => call[0])).toEqual(["set_payment_recurring", "set_payment_pace"]);
+    }
+  });
+
   it("the ביטול of a mark-recurring is one call: the switch back, and the end date it cleared with the time it wrote", async () => {
     const { client, rpc } = fakeClient();
     await runPaceChange(client, {

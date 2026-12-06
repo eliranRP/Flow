@@ -221,3 +221,10 @@ Deno.test("FLOW-869: a cell with a semicolon is quoted, for a spreadsheet that s
   assertEquals(cell("Cedar St; unit 2"), '"Cedar St; unit 2"');
   assertEquals(cell("Cedar St"), "Cedar St");
 });
+
+Deno.test("FLOW-869: a formula that contains a semicolon is defused and then quoted", () => {
+  // A semicolon locale splits formula arguments on ";". Quoting the raw formula would still run it.
+  assertEquals(cell('=HYPERLINK("http://example.test";click)'), `"'=HYPERLINK(""http://example.test"";click)"`);
+  assertEquals(cell("=1+1;2"), `"'=1+1;2"`);
+  assertEquals(cell(" =1+1;2"), `"' =1+1;2"`);
+});
