@@ -1,0 +1,1 @@
+Daily perf report for 2026-12-06: every screen measured on a9c9c61 (six screens under 0.5 s on a repeat visit, Projects among them; cold Home at 2.0 s), the diff since aacc64c reviewed (FLOW-1430 filed; FLOW-1429 being built for company profit past 5,000 lines), FLOW-1428 (#1403) marked done, and errata to the 12-05 report.

@@ -320,6 +320,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1427"></a>[FLOW-1427](tasks/FLOW-1427.md) | The loan page's "can it be cleared" check is a read, not a dry-run write on every refetch | MEDIUM (perf, DB and app; for the loans lane) |
 | <a id="flow-1428"></a>[FLOW-1428](tasks/FLOW-1428.md) | The Reports hub and the "not relevant" mark send no read they don't use | SMALL (perf, app) |
 | <a id="flow-1429"></a>[FLOW-1429](tasks/FLOW-1429.md) | Company profit keeps the capped answer's rows past 5,000 lines | SMALL (perf, app) |
+| <a id="flow-1430"></a>[FLOW-1430](tasks/FLOW-1430.md) | A recurring switch and its undo are one call, and the answer fills the cache | SMALL to MEDIUM (perf, DB and app) |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
