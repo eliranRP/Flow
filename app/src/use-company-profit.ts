@@ -8,6 +8,7 @@ import type { OverheadProject } from "./overhead-project";
 import { loadReadSchemas } from "./load-read-schemas";
 import { type PeriodChoice } from "./period";
 import { useHomePreview } from "./preview";
+import { readDirectionRows } from "./direction-rows";
 import { readyClient, type Ctx } from "./ready-client";
 
 type PageRow = NonNullable<BreakdownLinesPage>["rows"][number];
@@ -243,8 +244,8 @@ async function fetchAllLines(period: PeriodChoice, direction: BreakdownDirection
  * FLOW-1207, FLOW-1211. Every counted line of a direction in one read, with no group key: each row names its group
  * (`group_key`: the category id, or "none"). The read has no page up to 5000 lines (FLOW-871's cap). Should the database
  * answer a page all the same (past that cap, or an older function that binds the null limit to its default of 40), the
- * lines are read again in pages of 200 by offset, the first page's `count` saying how many follow, so they are always
- * complete.
+ * rows it gave are kept and the rest are read in pages of 200 by offset, the answer's `count` saying how many follow
+ * (readDirectionRows, FLOW-1429), so they are always complete.
  */
 async function fetchDirectionLines(period: PeriodChoice, direction: BreakdownDirection, currency: string, q: Ctx): Promise<AllRows> {
   const supabase = await readyClient(q);
@@ -265,21 +266,7 @@ async function fetchDirectionLines(period: PeriodChoice, direction: BreakdownDir
     if (error) throw error;
     return schemas.breakdownLinesAllSchema.parse(data);
   };
-  const whole = await readPage(null, 0);
-  if (whole?.has_more !== true) return whole?.rows ?? [];
-  const first = await readPage(LINES_PAGE_ALL, 0);
-  const rows: AllRows = [...(first?.rows ?? [])];
-  if (first?.has_more !== true) return rows;
-  if (first.count !== undefined) {
-    const offsets = Array.from({ length: Math.max(0, Math.ceil(first.count / LINES_PAGE_ALL) - 1) }, (_, index) => (index + 1) * LINES_PAGE_ALL);
-    for (const page of await Promise.all(offsets.map((offset) => readPage(LINES_PAGE_ALL, offset)))) rows.push(...(page?.rows ?? []));
-    return rows;
-  }
-  for (let offset = LINES_PAGE_ALL; ; offset += LINES_PAGE_ALL) {
-    const page = await readPage(LINES_PAGE_ALL, offset);
-    rows.push(...(page?.rows ?? []));
-    if (page?.has_more !== true) return rows;
-  }
+  return readDirectionRows(readPage, LINES_PAGE_ALL);
 }
 
 /**
