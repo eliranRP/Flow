@@ -47,7 +47,7 @@
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^30.1.3",
     "playwright": "1.65.2",
-    "storybook": "10.6.9",
+    "storybook": "11.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.2",
     "vite": "^8.4.0",
