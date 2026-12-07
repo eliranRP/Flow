@@ -1,0 +1,1 @@
+Daily perf report for 2026-12-07: every screen measured on 8fc41c2 (the same six screens under 0.5 s on a repeat visit; cold Home at 2.3 s), the diff since a9c9c61 reviewed (no finding to build; the dependency updates checked), FLOW-1429 (#1412) marked done, and errata to the 12-06 report.
