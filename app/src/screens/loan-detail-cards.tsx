@@ -145,12 +145,15 @@ export function LoanBand({ loan, outlook, rows, back, onMore, ended, next }: {
 /**
  * FLOW-1046 (V3-Loan-Note): a loan whose payments wait for a check opens with this card; עריכה opens the first payment
  * that waits. FLOW-1419 (decision 0279): nothing hides it; it leaves once its payments are checked, as the loans list's
- * card does. FLOW-1423: הפרטים נכונים confirms them all on the server, after a confirm sheet; a viewer gets no button.
+ * card does. FLOW-1423: הפרטים נכונים confirms them all on the server, after a confirm sheet. FLOW-1431: a viewer gets
+ * no actions, and the text says who checks them.
  */
-export function LoanCheckCard({ count, editHref, onConfirm }: {
+export function LoanCheckCard({ count, editHref, canEdit, onConfirm }: {
   count: number;
   editHref: string;
-  /** Opens the confirm sheet. null: no button (a viewer, writes on hold). */
+  /** False for a viewer (or a role not known yet): no actions row. */
+  canEdit: boolean;
+  /** Opens the confirm sheet. null: no button (the server can clear none of them yet). */
   onConfirm: (() => void) | null;
 }) {
   return (
@@ -158,14 +161,22 @@ export function LoanCheckCard({ count, editHref, onConfirm }: {
       <p className="ui-loan-check-title">
         {count === 1 ? "תשלום אחד ממתין לבדיקה" : `${String(count)} תשלומים ממתינים לבדיקה`}
       </p>
-      <p className="ui-loan-card-text">הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בדקו אותם לפני שהם נכנסים לדוחות.</p>
-      <div className="ui-loan-check-actions">
-        {onConfirm == null ? null : <Button onClick={onConfirm}>הפרטים נכונים</Button>}
-        <Button variant="secondary" to={editHref}>עריכה</Button>
-      </div>
+      <p className="ui-loan-card-text">
+        {canEdit ? LOAN_CHECK_TEXT : LOAN_CHECK_VIEWER_TEXT}
+      </p>
+      {canEdit ? (
+        <div className="ui-loan-check-actions">
+          {onConfirm == null ? null : <Button onClick={onConfirm}>הפרטים נכונים</Button>}
+          <Button variant="secondary" to={editHref}>עריכה</Button>
+        </div>
+      ) : null}
     </Card>
   );
 }
+
+const LOAN_CHECK_TEXT = "הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בדקו אותם לפני שהם נכנסים לדוחות.";
+/** FLOW-1431: a viewer can't check them, so the card says who does. */
+const LOAN_CHECK_VIEWER_TEXT = "הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בעל העסק או עורך יבדקו אותם לפני שהם נכנסים לדוחות.";
 
 /**
  * FLOW-962 (board Loan closed early): how a closed loan ended, and that it left the forecast and the
