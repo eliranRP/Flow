@@ -33,6 +33,7 @@ function memoryStore(rows: KeptRow[]): KeptStore & { left: () => string[] } {
   return {
     all: () => Promise.resolve([...held.values()]),
     ids: () => Promise.resolve([...held.keys()]),
+    get: (ids) => Promise.resolve(ids.flatMap((id) => held.get(id) ?? [])),
     put: (next) => { for (const row of next) held.set(row.id, row); return Promise.resolve(); },
     remove: (ids) => { for (const id of ids) held.delete(id); return Promise.resolve(); },
     clear: () => { held.clear(); return Promise.resolve(); },

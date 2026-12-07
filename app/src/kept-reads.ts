@@ -1,5 +1,5 @@
 import { hashKey, useQueryClient, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { shownCompanyId, shownCompanyUser } from "./lib/company-header";
 import { loadReadSchemas } from "./load-read-schemas";
 import { idbKeptStore, type KeptRow, type KeptStore } from "./kept-store";
@@ -261,6 +261,7 @@ export function startKeptReads(client: QueryClient): Promise<void> {
 
 function forgetPending(): void {
   generation += 1;
+  openInvoicesHint = null;
   pending.clear();
   index.clear();
   // A read that began before this and lands after it is not kept.
@@ -355,6 +356,51 @@ export function useKeptState(key: QueryKey): { kept: boolean; refreshing: boolea
   };
   const state = useSyncExternalStore((onChange) => cache.subscribe(onChange), read, read);
   return { kept: state > 0, refreshing: state === 2 };
+}
+
+/** The ids of the kept get_dashboard rows (any period): the id is the key's hash, its JSON, `["dashboard","off",<period>]`. */
+const DASHBOARD_ROW_PREFIX = '["dashboard","off",';
+let openInvoicesHint: { owner: string; answer: Promise<boolean | null> } | null = null;
+
+async function readOpenInvoicesHint(owner: string, now: number): Promise<boolean | null> {
+  try {
+    const ids = (await store.ids()).filter((id) => id.startsWith(DASHBOARD_ROW_PREFIX));
+    if (ids.length === 0) return null;
+    const rows = (await store.get(ids)).filter((row) => row.owner === owner && row.version === KEPT_VERSION && now - row.at <= KEPT_MAX_AGE_MS);
+    const newest = rows.reduce<KeptRow | null>((best, row) => (best == null || row.at > best.at ? row : best), null);
+    if (newest == null) return null;
+    return typeof newest.data === "object" && newest.data !== null && (newest.data as { has_open_imported_invoices?: unknown }).has_open_imported_invoices === true;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * FLOW-1401: whether a kept get_dashboard answer of this user and company (of any period: the flag is a fact about the company, and the
+ * period's dates change every day) says the company has open imported invoices (`has_open_imported_invoices`, FLOW-1392). `null`: no usable
+ * kept answer (nobody shown, nothing kept, a store that will not open). It reads the dashboard rows alone, not the whole store, so it does not
+ * wait for the put-back. A hint, not data: the boot starts `list_unpaid` on it and Home draws a kept unpaid list on it, until the fresh
+ * get_dashboard answers and decides. One read per owner; the boot and Home share it.
+ */
+export function keptOpenInvoices(now = Date.now()): Promise<boolean | null> {
+  const owner = ownerNow();
+  if (owner == null) return Promise.resolve(null);
+  if (openInvoicesHint?.owner === owner) return openInvoicesHint.answer;
+  const answer = readOpenInvoicesHint(owner, now);
+  openInvoicesHint = { owner, answer };
+  return answer;
+}
+
+/** FLOW-1401: `keptOpenInvoices()` for Home, asked only while `needed` (no dashboard answer yet). `null` until it answers, and when nothing is kept. */
+export function useKeptOpenInvoices(needed: boolean): boolean | null {
+  const [hint, setHint] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!needed) return undefined;
+    let live = true;
+    void keptOpenInvoices().then((answer) => { if (live && answer != null) setHint(answer); });
+    return () => { live = false; };
+  }, [needed]);
+  return hint;
 }
 
 /**
