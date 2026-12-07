@@ -391,16 +391,21 @@ export function keptOpenInvoices(now = Date.now()): Promise<boolean | null> {
   return answer;
 }
 
-/** FLOW-1401: `keptOpenInvoices()` for Home, asked only while `needed` (no dashboard answer yet). `null` until it answers, and when nothing is kept. */
+/**
+ * FLOW-1401: `keptOpenInvoices()` for Home, asked only while `needed` (no dashboard answer yet). `null` until it answers, and when nothing is
+ * kept. The answer belongs to the user and company it was read for: after a company switch (Home is not remounted) it is not used, and the
+ * new company's is read.
+ */
 export function useKeptOpenInvoices(needed: boolean): boolean | null {
-  const [hint, setHint] = useState<boolean | null>(null);
+  const owner = ownerNow();
+  const [hint, setHint] = useState<{ owner: string; value: boolean | null } | null>(null);
   useEffect(() => {
-    if (!needed) return undefined;
+    if (!needed || owner == null) return undefined;
     let live = true;
-    void keptOpenInvoices().then((answer) => { if (live && answer != null) setHint(answer); });
+    void keptOpenInvoices().then((value) => { if (live) setHint({ owner, value }); });
     return () => { live = false; };
-  }, [needed]);
-  return hint;
+  }, [needed, owner]);
+  return hint != null && hint.owner === owner ? hint.value : null;
 }
 
 /**

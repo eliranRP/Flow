@@ -16,6 +16,7 @@ import { HomeScreen } from "./HomeScreen";
  */
 const USER = "u-1";
 const COMPANY = "11111111-1111-4111-8111-111111111111";
+const OTHER_COMPANY = "22222222-2222-4222-8222-222222222222";
 
 const rpc = vi.hoisted(() => ({
   calls: [] as string[],
@@ -112,6 +113,16 @@ describe("Home's kept unpaid row (FLOW-1401)", () => {
     await act(async () => { rpc.dashboard.release({ ...DASHBOARD, has_open_imported_invoices: true }); await Promise.resolve(); });
     await new Promise((resolve) => { setTimeout(resolve, 30); });
     expect(screen.getByRole("link", { name: UNPAID_ROW })).toBeInTheDocument();
+  });
+
+  it("after a switch to a company with nothing kept, the first company's kept flag is no hint: an unpaid answer is not drawn on it", async () => {
+    const view = open([keptDashboard({ ...DASHBOARD, has_open_imported_invoices: true })]);
+    await screen.findByRole("link", { name: UNPAID_ROW });
+    // As team-queries.ts switches: the shown company changes, then every query resets (Home is not remounted).
+    await act(async () => { setShownCompany(USER, OTHER_COMPANY); void view.client.resetQueries(); await Promise.resolve(); });
+    // An unpaid answer lands for the new company before its dashboard answers: Home draws it only on a flag of that company.
+    await act(async () => { view.client.setQueryData(["unpaid", "off"], [invoice]); await new Promise((resolve) => { setTimeout(resolve, 60); }); });
+    expect(screen.queryByRole("link", { name: /חשבונית פתוחה/ })).toBeNull();
   });
 
   it("draws no kept unpaid answer when no kept dashboard answer says the company has the invoices (a kept one without the flag, or none)", async () => {

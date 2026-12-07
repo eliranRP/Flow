@@ -140,16 +140,26 @@ async function drain(): Promise<void> {
 }
 
 describe("FLOW-1401: the unpaid read's place in the boot", () => {
-  it("a company whose kept dashboard answer has the flag sends list_unpaid in the first wave, in its old place, without waiting for get_dashboard", async () => {
+  it("a company whose kept dashboard answer has the flag sends list_unpaid without waiting for get_dashboard, and the other reads are asked as before", async () => {
     resetKeptReadsForTests(memoryStore([keptRow(DASHBOARD_KEY, { has_open_imported_invoices: true })]));
     t.dashboard = null; // the fresh answer never comes
     startHomeReads(client(), { pathname: "/", search: "" });
     await waitFor(() => { expect(t.calls).toHaveLength(BOOT_ORDER.length + 1); });
-    expect(t.calls).toEqual([...BOOT_ORDER.slice(0, 6), "list_unpaid", ...BOOT_ORDER.slice(6)]);
+    // The attention reads are not held for the kept look-up: every other read is asked in BOOT_ORDER, list_unpaid once, marked priority.
+    expect(t.calls.filter((name) => name !== "list_unpaid")).toEqual(BOOT_ORDER);
     expect(t.calls.filter((name) => name === "list_unpaid")).toHaveLength(1);
+    expect(t.marked).toContain("list_unpaid");
   });
 
-  it("with the real read cap, that list_unpaid leaves ahead of every attention read and is not marked priority", async () => {
+  it("the attention reads are not held for the kept look-up: with a store that never answers, every boot read is asked at once", async () => {
+    resetKeptReadsForTests({ ...memoryStore([]), ids: () => new Promise(() => undefined), get: () => new Promise(() => undefined) });
+    startHomeReads(client(), { pathname: "/", search: "" });
+    await waitFor(() => { expect(t.calls).toContain("cash_months"); });
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(t.calls).toEqual(BOOT_ORDER);
+  });
+
+  it("with the real read cap, that list_unpaid leaves ahead of every attention read", async () => {
     resetKeptReadsForTests(memoryStore([keptRow(DASHBOARD_KEY, { has_open_imported_invoices: true })]));
     t.dashboard = null;
     useRealCap();
@@ -158,7 +168,6 @@ describe("FLOW-1401: the unpaid read's place in the boot", () => {
     await drain();
     const order = t.sent;
     for (const late of ATTENTION) expect(order.indexOf("list_unpaid")).toBeLessThan(order.indexOf(late));
-    expect(t.marked).not.toContain("list_unpaid");
   });
 
   it("a first visit (nothing kept) that says the company has the invoices sends list_unpaid when get_dashboard lands, ahead of the attention reads still queued", async () => {
