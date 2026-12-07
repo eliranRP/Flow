@@ -100,7 +100,7 @@ export function unpaidQueryOptions(preview: string, priority = false) {
     queryKey: ["unpaid", preview],
     // FLOW-1363: no signal (shared by several screens): a query that used its signal is cancelled when its last observer leaves, so a tab change sent it again.
     queryFn: async (): Promise<UnpaidRow[]> => {
-      // FLOW-1401: a read the boot starts once get_dashboard has answered goes ahead of the attention reads still queued (`priority`, read-cap.ts).
+      // FLOW-1401: the boot's read (on a kept dashboard flag, or once get_dashboard has answered) goes ahead of the reads still queued (`priority`, read-cap.ts).
       const supabase = await readyClient(undefined, priority);
       const { data, error } = await supabase.rpc("list_unpaid");
       if (error) throw error;

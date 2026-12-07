@@ -125,6 +125,17 @@ describe("Home's kept unpaid row (FLOW-1401)", () => {
     expect(screen.queryByRole("link", { name: /חשבונית פתוחה/ })).toBeNull();
   });
 
+  it("after a switch, the first company's kept flag sends no list_unpaid for the new company while its own kept look-up is in flight", async () => {
+    const view = open([keptDashboard({ ...DASHBOARD, has_open_imported_invoices: true })]);
+    await screen.findByRole("link", { name: UNPAID_ROW });
+    // The fresh answer says the flag is off: the unpaid read is off, and the hook keeps the first company's kept flag (true).
+    await act(async () => { rpc.dashboard.release(DASHBOARD); await Promise.resolve(); });
+    await waitFor(() => { expect(screen.queryByRole("link", { name: /חשבונית פתוחה/ })).toBeNull(); });
+    const before = rpc.calls.filter((name) => name === "list_unpaid").length;
+    await act(async () => { setShownCompany(USER, OTHER_COMPANY); void view.client.resetQueries(); await new Promise((resolve) => { setTimeout(resolve, 60); }); });
+    expect(rpc.calls.filter((name) => name === "list_unpaid")).toHaveLength(before);
+  });
+
   it("draws no kept unpaid answer when no kept dashboard answer says the company has the invoices (a kept one without the flag, or none)", async () => {
     for (const kept of [[], [keptDashboard(DASHBOARD)]]) {
       const view = open(kept);
