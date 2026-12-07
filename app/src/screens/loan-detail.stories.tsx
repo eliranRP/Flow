@@ -73,13 +73,14 @@ export const NoteWaitingCheckNothingClearable: Story = {
     await expect(within(card).queryByRole("button")).toBeNull();
   },
 };
-/** FLOW-1423: a viewer sees the check card with עריכה only. */
+/** FLOW-1431: a viewer sees the check card with no actions, and reads who checks the payments. */
 export const NoteWaitingCheckViewer: Story = {
   name: "Note waiting for a check, viewer",
   args: { loanId: "loan-note", store: () => oneLoanStore("loan-note"), viewer: true },
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole("region", { name: "ממתין לבדיקה" });
-    await expect(within(card).getByRole("link", { name: "עריכה" })).toBeVisible();
+    await expect(within(card).getByText(/בעל העסק או עורך יבדקו אותם/)).toBeVisible();
+    await expect(within(card).queryByRole("link")).toBeNull();
     await expect(within(card).queryByRole("button")).toBeNull();
   },
 };

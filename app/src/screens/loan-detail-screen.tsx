@@ -425,6 +425,7 @@ function LoanDetailReady({
               <LoanCheckCard
                 count={flagged.length}
                 editHref={`/transactions/${flagged[0]?.transactionId ?? ""}${search}`}
+                canEdit={!holdWrites}
                 onConfirm={holdWrites || canConfirm <= 0 ? null : () => {
                   setConfirmPlan({ clearable: canConfirm, others: Math.max(0, flagged.length - canConfirm) });
                   open("confirm");

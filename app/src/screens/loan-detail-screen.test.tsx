@@ -5,7 +5,7 @@ import { Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { oneLoanStore, sampleLoanStore, twoFlaggedNoteStore } from "../dev/loan-detail-sample";
 import { renderWithProviders } from "../test-render";
-import { ViewerPreview } from "../use-is-viewer";
+import { RolePreview, ViewerPreview } from "../use-is-viewer";
 import { LoanDetailScreen } from "./loan-detail-screen";
 import type { MemoryLoanStore } from "./loan-detail-store";
 
@@ -428,14 +428,25 @@ describe("loan page v3 (FLOW-1046)", () => {
     expect(screen.getByRole("region", { name: "ממתין לבדיקה" })).toBeInTheDocument();
   });
 
-  it("shows a viewer the check card with עריכה only, and does not ask the server", () => {
+  it("shows a viewer the check card with no actions and who checks it, and does not ask the server (FLOW-1431)", () => {
     const store = sampleLoanStore();
     const asked = vi.spyOn(store, "reviewClearable");
     renderLoan(store, "loan-note", (ui) => <ViewerPreview>{ui}</ViewerPreview>);
     expect(asked).not.toHaveBeenCalled();
     const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
-    expect(within(card).getByRole("link", { name: "עריכה" })).toBeInTheDocument();
+    expect(within(card).getByText(
+      "הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בעל העסק או עורך יבדקו אותם לפני שהם נכנסים לדוחות.",
+    )).toBeInTheDocument();
+    expect(within(card).queryByRole("link")).toBeNull();
     expect(within(card).queryByRole("button")).toBeNull();
+  });
+
+  it("keeps the owner's check text and עריכה for an editor (FLOW-1431)", async () => {
+    renderLoan(sampleLoanStore(), "loan-note", (ui) => <RolePreview role="editor">{ui}</RolePreview>);
+    const card = screen.getByRole("region", { name: "ממתין לבדיקה" });
+    expect(within(card).getByText("הסכום, הריבית והפרויקט מולאו לפי התשלומים מהבנק. בדקו אותם לפני שהם נכנסים לדוחות.")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "עריכה" })).toBeInTheDocument();
+    expect(await within(card).findByRole("button", { name: "הפרטים נכונים" })).toBeInTheDocument();
   });
 
   it("lists the payments left on the schedule under הבאים, in years", () => {
