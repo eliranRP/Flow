@@ -345,6 +345,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1424"></a>[FLOW-1424](tasks/FLOW-1424.md) | The returns sheet says "רווח", and the guard catches prefixed forms | SMALL UI |
 | <a id="flow-1425"></a>[FLOW-1425](tasks/FLOW-1425.md) | The loans list counts flagged payments, not loan parts | SMALL CYCLE |
 | <a id="flow-1426"></a>[FLOW-1426](tasks/FLOW-1426.md) | The loan check count never blocks a sync, and its words fit every reason | SMALL CYCLE |
+| <a id="flow-1431"></a>[FLOW-1431](tasks/FLOW-1431.md) | A viewer's loan check card offers עריכה and asks them to check | SMALL UI |
 
 ## Transactions and app UX
 
