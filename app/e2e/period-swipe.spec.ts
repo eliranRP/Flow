@@ -45,18 +45,17 @@ test("a swipe right on the figure goes to the earlier month, and the edge, a ver
   // Mostly vertical: the page scrolls, the month stays.
   await touchSwipe(cdp, { x: 120, y: row.y }, { x: 170, y: row.y - 200 });
   await expect(page).toHaveURL(start);
-  // FLOW-1405: that move ends in a fling, and the page keeps scrolling after touchEnd; on a busy
-  // runner it is still scrolling after a scroll back to the top, so the next swipe started off the
-  // figure. Wait for the fling to stop, then for the figure to be back where it started.
+  // FLOW-1405: that move ends in a fling, and the page keeps scrolling after touchEnd; on a busy runner it was still scrolling
+  // after a scroll back to the top, so the last swipe started off the figure. Scroll to the top until the page stays there for
+  // two frames, then measure the figure again (its first measurement can be a pixel or two off while the page settles).
   await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
-    const y = window.scrollY;
-    requestAnimationFrame(() => requestAnimationFrame(() => { resolve(window.scrollY === y); }));
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => requestAnimationFrame(() => { resolve(window.scrollY === 0); }));
   }))).toBe(true);
-  await page.evaluate(() => { window.scrollTo(0, 0); });
-  await expect.poll(async () => Math.abs((await figureRow(page)).y - row.y) < 2).toBe(true);
+  const back = await figureRow(page);
 
   // Finger moves right: the earlier month.
-  await touchSwipe(cdp, { x: 80, y: row.y }, { x: 280, y: row.y + 6 });
+  await touchSwipe(cdp, { x: 80, y: back.y }, { x: 280, y: back.y + 6 });
   await expect(page).toHaveURL(/\/e2e\/cash\?month=\d{4}-\d{2}$/);
 });
 
