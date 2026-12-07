@@ -3,6 +3,7 @@ import { CASH_MONTHS } from "./cash";
 import { missingBillsQueryOptions, recurringChangesQueryOptions } from "./forecast";
 import { homeMonthKey } from "./home-month";
 import { jevBookingsQueryOptions } from "./jev-booking-count";
+import { keptOpenInvoices } from "./kept-reads";
 import { getSupabase } from "./lib/supabase";
 import { preloadReadSchemas } from "./load-read-schemas";
 import { monthForecastQueryOptions } from "./month-forecast-query";
@@ -44,6 +45,8 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  *
  * FLOW-1392: `list_unpaid` is not one of them for a company without imported invoices: it starts only when get_dashboard's answer carries
  * `has_open_imported_invoices` (Home's hook waits for the same flag), so a company without any sends 15 boot requests, not 16.
+ * FLOW-1401: for a company with some it is not at the tail: a kept dashboard answer with the flag starts it as soon as the kept rows are read,
+ * and with none kept (a first visit) it starts when get_dashboard lands; either way at the head of the read queue (`priority`).
  *
  * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
  * FLOW-1376: a phone with no saved company starts the same full set in the same order (the FLOW-1367 two-read branch saved no request: HomeScreen's
@@ -83,8 +86,14 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     // Its key names the session's user: a session that carries none (it is not the shape the auth client returns) is left to Home's own read.
     if (userId != null) startCompanies(userId);
     // FLOW-1364: the attention reads, behind the figures, the priority reads and the company list (the order of the calls is the order of the requests).
-    // FLOW-1392: unpaid only for a company whose dashboard says it can have some (the list is empty for any other); it starts when that answer lands.
-    start(dashboard.then((answer) => (unpaidMayBeOpen(answer) ? client.query(unpaidQueryOptions("off")) : undefined)));
+    // FLOW-1392: unpaid only for a company that can have an open imported invoice (the list is empty for any other).
+    // FLOW-1401: a kept get_dashboard answer of this company that carries the flag starts it without waiting for the fresh answer (the boot reads
+    // the kept dashboard rows itself: Home's put-back lands after the first render); with none kept, or one without the flag, it starts when
+    // get_dashboard lands. Either way it goes with `priority`, ahead of the reads still queued (read-cap.ts), not at their tail. The attention
+    // reads below are queued at once, as before, so a company without the flag sends the same reads in the same order.
+    start(keptOpenInvoices().then((kept) => (kept === true
+      ? client.query(unpaidQueryOptions("off", true))
+      : dashboard.then((answer) => (unpaidMayBeOpen(answer) ? client.query(unpaidQueryOptions("off", true)) : undefined)))));
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
     start(client.query(recurringChangesQueryOptions("off")));

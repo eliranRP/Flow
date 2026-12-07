@@ -36,6 +36,7 @@ import { screenPhase } from "../query-phase";
 import { useHoldOwnerSettings } from "../use-is-viewer";
 import { CompanySwitcher } from "./company-switcher";
 import { useDashboardQuery, useUnpaidQuery } from "../use-books";
+import { useKeptOpenInvoices } from "../kept-reads";
 import { chargeChangeViews, lateCounts, lateItemName, lateTarget, useRecurringChangesQuery } from "../forecast";
 import { attentionRows } from "./attention-rows";
 import { useTransferMatchCountQuery } from "../transfer-match-count";
@@ -152,7 +153,10 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const dashboard = useDashboardQuery();
   // FLOW-1392: list_unpaid holds only imported invoices (the removed SUMIT sync's), so it is read only when get_dashboard says the company has some.
   // Without the flag the list is empty by construction: Home draws nothing for it (as it did for the empty answer), and no read is sent.
-  const unpaidWanted = unpaidMayBeOpen(dashboard.data);
+  // FLOW-1401: until some dashboard answer is in (a kept one of this period counts), a kept answer of another period or day says it (a kept unpaid list
+  // is drawn at once, as before FLOW-1392); the dashboard's own flag decides from then on, so a flag that turned off drops the row when that answer lands.
+  const keptFlag = useKeptOpenInvoices(!previewing && dashboard.data == null);
+  const unpaidWanted = dashboard.data == null ? keptFlag === true : unpaidMayBeOpen(dashboard.data);
   const unpaid = useUnpaidQuery(unpaidWanted);
   // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
   const changes = useRecurringChangesQuery();
