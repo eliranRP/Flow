@@ -1,0 +1,1 @@
+The `mcp_book_line` database test orders the Gross-up bill's P&L rows by category and then amount. Its two Repairs rows had no fixed order, and the deploy run of 2026-12-07 saw them swapped; no app or database change.
