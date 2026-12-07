@@ -131,6 +131,8 @@ describe("Home's kept unpaid row (FLOW-1401)", () => {
     // The fresh answer says the flag is off: the unpaid read is off, and the hook keeps the first company's kept flag (true).
     await act(async () => { rpc.dashboard.release(DASHBOARD); await Promise.resolve(); });
     await waitFor(() => { expect(screen.queryByRole("link", { name: /חשבונית פתוחה/ })).toBeNull(); });
+    // The new company's get_dashboard does not answer (a round trip on a phone): the window where only a kept flag can drive the unpaid read.
+    rpc.dashboard.answer = null;
     const before = rpc.calls.filter((name) => name === "list_unpaid").length;
     await act(async () => { setShownCompany(USER, OTHER_COMPANY); void view.client.resetQueries(); await new Promise((resolve) => { setTimeout(resolve, 60); }); });
     expect(rpc.calls.filter((name) => name === "list_unpaid")).toHaveLength(before);
