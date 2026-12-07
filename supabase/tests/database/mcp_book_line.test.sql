@@ -134,7 +134,8 @@ select is(
    join public.transactions t on t.id = s.transaction_id where t.description = 'Gross-up bill'),
   'Repairs:9000:false Repairs:2000:true Rent:1000:true', 'the credits are gross-up parts, the debit a normal part');
 select is(
-  (select string_agg(c.name || ':' || l.amount_net, ' ' order by c.name)
+  -- Two Repairs lines: the amount breaks the tie (ordering by name alone left their order to the plan, and a deploy run saw them swapped).
+  (select string_agg(c.name || ':' || l.amount_net, ' ' order by c.name, l.amount_net)
    from private.pnl_lines l join public.categories c on c.id = l.category_id
    join public.transactions t on t.id = l.transaction_id where t.description = 'Gross-up bill'),
   'Rent:1000 Repairs:-9000 Repairs:2000', 'the P&L nets Repairs to -7000 and counts Rent +1000');
