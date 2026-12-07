@@ -221,3 +221,11 @@ Deno.test("FLOW-869: a cell with a semicolon is quoted, for a spreadsheet that s
   assertEquals(cell("Cedar St; unit 2"), '"Cedar St; unit 2"');
   assertEquals(cell("Cedar St"), "Cedar St");
 });
+
+Deno.test("FLOW-869: a formula with a comma or a leading carriage return is defused as text", () => {
+  // Excel drops the CSV quotes, so a cell whose text still starts with "=" runs. The apostrophe is part of the text,
+  // and quotes inside it are doubled. A leading carriage return is skipped the same way a tab is, and it is quoted.
+  assertEquals(cell('=HYPERLINK("http://example.test","click")'), `"'=HYPERLINK(""http://example.test"",""click"")"`);
+  assertEquals(cell("=1+1,2"), `"'=1+1,2"`);
+  assertEquals(cell("\r=1+1"), "\"'\r=1+1\"");
+});

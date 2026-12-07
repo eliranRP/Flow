@@ -3,7 +3,7 @@ import { hashKey } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startHomeReads } from "./home-early-reads";
-import { KEPT_VERSION, resetKeptReadsForTests } from "./kept-reads";
+import { KEPT_MAX_AGE_MS, KEPT_VERSION, resetKeptReadsForTests } from "./kept-reads";
 import type { KeptRow, KeptStore } from "./kept-store";
 import { PRIORITY_HEADER, withReadCap } from "./lib/read-cap";
 import { resetShownCompanyForTests, setShownCompany } from "./lib/company-header";
@@ -100,6 +100,8 @@ function memoryStore(rows: KeptRow[]): KeptStore {
 
 /** A kept get_dashboard answer for another day's period: it is not the key Home reads now, but it says whether the company has the invoices. */
 const DASHBOARD_KEY = ["dashboard", "off", { kind: "months3", from: "2000-01-01", to: "2000-03-31" }] as const;
+/** A second period's kept dashboard. The hint reads every period and keeps the newest. */
+const OLDER_DASHBOARD_KEY = ["dashboard", "off", { kind: "months3", from: "1999-10-01", to: "1999-12-31" }] as const;
 
 function client() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
@@ -211,6 +213,63 @@ describe("FLOW-1401: the unpaid read's place in the boot", () => {
     await waitFor(() => { expect(t.calls).toHaveLength(BOOT_ORDER.length); });
     await new Promise((resolve) => { setTimeout(resolve, 50); });
     expect(t.calls).toEqual(BOOT_ORDER);
+  });
+
+  it("the newest kept dashboard period decides: an older period's flag does not start list_unpaid (FLOW-1401)", async () => {
+    const now = Date.now();
+    resetKeptReadsForTests(memoryStore([
+      keptRow(OLDER_DASHBOARD_KEY, { has_open_imported_invoices: true }, { at: now - 86_400_000 }),
+      keptRow(DASHBOARD_KEY, { has_open_imported_invoices: false }, { at: now }),
+    ]));
+    t.dashboard = null;
+    startHomeReads(client(), { pathname: "/", search: "" });
+    await waitFor(() => { expect(t.calls).toHaveLength(BOOT_ORDER.length); });
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    expect(t.calls).toEqual(BOOT_ORDER);
+  });
+
+  it("an expired newer dashboard is skipped, so an older period's flag still starts list_unpaid (FLOW-1401)", async () => {
+    const now = Date.now();
+    resetKeptReadsForTests(memoryStore([
+      keptRow(DASHBOARD_KEY, { has_open_imported_invoices: false }, { at: now - KEPT_MAX_AGE_MS - 86_400_000 }),
+      keptRow(OLDER_DASHBOARD_KEY, { has_open_imported_invoices: true }, { at: now - 86_400_000 }),
+    ]));
+    t.dashboard = null;
+    startHomeReads(client(), { pathname: "/", search: "" });
+    await waitFor(() => { expect(t.calls.filter((name) => name === "list_unpaid")).toHaveLength(1); });
+    expect(t.calls.filter((name) => name !== "list_unpaid")).toEqual(BOOT_ORDER);
+  });
+
+  it("a kept flag that is not the boolean true does not start list_unpaid (FLOW-1401)", async () => {
+    for (const data of [{ has_open_imported_invoices: "true" }, { has_open_imported_invoices: 1 }, null, "true"]) {
+      t.calls = [];
+      resetKeptReadsForTests(memoryStore([keptRow(DASHBOARD_KEY, data)]));
+      const queryClient = client();
+      startHomeReads(queryClient, { pathname: "/", search: "" });
+      await waitFor(() => { expect(t.calls).toHaveLength(BOOT_ORDER.length); });
+      await waitFor(() => { expect(queryClient.isFetching()).toBe(0); });
+      expect(t.calls).toEqual(BOOT_ORDER);
+    }
+    t.calls = [];
+    resetKeptReadsForTests(memoryStore([keptRow(DASHBOARD_KEY, { has_open_imported_invoices: true }, { version: KEPT_VERSION + 1 })]));
+    const queryClient = client();
+    startHomeReads(queryClient, { pathname: "/", search: "" });
+    await waitFor(() => { expect(t.calls).toHaveLength(BOOT_ORDER.length); });
+    await waitFor(() => { expect(queryClient.isFetching()).toBe(0); });
+    expect(t.calls).toEqual(BOOT_ORDER);
+  });
+
+  it("a kept store that throws is not a hint: list_unpaid still starts when the fresh dashboard has the flag (FLOW-1401)", async () => {
+    resetKeptReadsForTests({
+      ...memoryStore([]),
+      ids: () => Promise.reject(new Error("store closed")),
+      get: () => Promise.reject(new Error("store closed")),
+    });
+    t.dashboard = { read: "get_dashboard", has_open_imported_invoices: true };
+    startHomeReads(client(), { pathname: "/", search: "" });
+    await waitFor(() => { expect(t.calls.filter((name) => name === "list_unpaid")).toHaveLength(1); });
+    expect(t.calls.filter((name) => name !== "list_unpaid")).toEqual(BOOT_ORDER);
+    expect(t.calls.indexOf("list_unpaid")).toBeGreaterThan(t.calls.indexOf("get_dashboard"));
   });
 
   it("a kept flag that the fresh get_dashboard contradicts: list_unpaid was sent once at boot, and the cached dashboard answer is the fresh one without the flag (Home's row follows it)", async () => {
