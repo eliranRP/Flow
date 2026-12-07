@@ -165,7 +165,7 @@ export const PERCENT_KINDS = {
   tax: { title: "מדרגת המס", help: "מדרגת מס ההכנסה השולית שלך. משמשת להערכת החיסכון מהפחת, בכל הנכסים.", layer: "investment-tax", maxBp: 10_000, range: BRACKET_RANGE, empty: BRACKET_EMPTY, clear: "מחיקה" },
   selling: {
     title: "עלויות מכירה",
-    help: "תיווך, עלויות סגירה ומסים במכירה, באחוזים מה־ARV. נכנסות לרווח הנקי הצפוי. בלי ערך משלך, 8%.",
+    help: "תיווך, עלויות סגירה ומסים במכירה, באחוזים מה־ARV. נכנסות לרווח הצפוי. בלי ערך משלך, 8%.",
     layer: "investment-selling",
     maxBp: 3_000,
     range: SELLING_RANGE,

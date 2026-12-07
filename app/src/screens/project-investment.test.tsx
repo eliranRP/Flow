@@ -223,7 +223,8 @@ describe("the page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "איך מחושב" }));
     const dialog = await screen.findByRole("dialog", { name: "איך מחושב הרווח" });
     fireEvent.click(within(dialog).getByRole("button", { name: /^פחות עלויות מכירה/ }));
-    expect(await screen.findByRole("dialog", { name: "עלויות מכירה" })).toBeInTheDocument();
+    // FLOW-1424: the help says "רווח", the glossary's word (DESIGN-RULES §3.6).
+    expect(await screen.findByRole("dialog", { name: "עלויות מכירה" })).toHaveTextContent("נכנסות לרווח הצפוי.");
   });
 
   it("opens איך מחושב with the profit in numbers", async () => {

@@ -149,8 +149,14 @@ export const CashFlowInfoSheet: Story = { args: { rent: true, info: "cash_flow" 
 export const EquityInfoSheet: Story = { args: { rent: true, info: "equity_today" } };
 export const EditUnits: Story = { args: { rent: true, sheet: "units" } };
 export const TaxBracketSheet: Story = { args: { rent: true, sheet: "tax", returns: "missing" } };
-/** FLOW-1068: a renovation's costs of selling, the default 8% until the owner sets them. */
-export const SellingCostSheet: Story = { args: { sheet: "selling" } };
+/** FLOW-1068: a renovation's costs of selling, the default 8% until the owner sets them. FLOW-1424: the help says "רווח". */
+export const SellingCostSheet: Story = {
+  args: { sheet: "selling" },
+  play: async () => {
+    const sheet = await within(document.body).findByRole("dialog", { name: "עלויות מכירה" });
+    await expect(sheet).toHaveTextContent("נכנסות לרווח הצפוי.");
+  },
+};
 export const AllCashOut: Story = { args: { rent: true, returns: "cashOut" } };
 /** FLOW-1025: all the cash out but losing money: the loss, not ∞, and how long the cash out lasts. */
 export const AllCashOutLosing: Story = { args: { rent: true, returns: "cashOutLosing" } };
