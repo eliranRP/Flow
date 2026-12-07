@@ -485,9 +485,10 @@ test("the homepage and /settings retry like build.txt, list reads wait for the s
   assert.match(ready, /if \(!supabase\) throw new Error\("supabase"\);\n(?:\s+\/\/[^\n]*\n)?(?:\s+preloadReadSchemas\(\);\n)?\s+await waitForAccessToken\(supabase\);\n\s+(?:if \(q == null(?: && !priority)?\) )?return supabase;/);
   const books = readFileSync(new URL("../app/src/use-books.ts", import.meta.url), "utf8");
   // FLOW-1348: a read passes its query context (`readyClient(q)`) so a cancelled query leaves the read queue.
-  const waits = (books.match(/const supabase = await readyClient\((?:q)?\);/g) ?? []).length;
+  // FLOW-1401: the unpaid read asks for the priority lane (`readyClient(undefined, priority)`); it still waits for the token.
+  const waits = (books.match(/const supabase = await readyClient\((?:q|undefined, priority)?\);/g) ?? []).length;
   const rpcs = books.split(".rpc(").length - 1;
-  const guardedFrom = (books.match(/const supabase = await readyClient\((?:q)?\);\s+const \{ data, error \} = await supabase\s+\.from\(/g) ?? []).length;
+  const guardedFrom = (books.match(/const supabase = await readyClient\((?:q|undefined, priority)?\);\s+const \{ data, error \} = await supabase\s+\.from\(/g) ?? []).length;
   assert.equal(waits, rpcs + guardedFrom);
   assert.ok(waits >= 10);
   // FLOW-984: the review queue's read lives in use-review.ts; it waits for the token, then reads page by page.
