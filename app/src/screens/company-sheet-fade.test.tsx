@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetShownCompanyForTests } from "../lib/company-header";
-import { COMPANY_B, answer, companiesFor, renderTeam, resetTeamRpc, rpcCalls } from "../team-test-harness";
+import { COMPANY_A, COMPANY_B, answer, companiesFor, renderTeam, resetTeamRpc, rpcCalls } from "../team-test-harness";
 import { CompanySheet } from "./company-sheet";
 
 vi.mock("../lib/supabase", async () => {
@@ -63,6 +63,27 @@ describe("the company switch's fade timer (FLOW-1433)", () => {
     vi.advanceTimersByTime(100);
     view.unmount();
     vi.advanceTimersByTime(FADE_MS - 101);
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+    vi.advanceTimersByTime(1);
+    expect(document.documentElement).not.toHaveAttribute(FADE_ATTRIBUTE);
+  });
+
+  it("a second switch clears the first fade timer, so the fade lasts 280 ms from the later switch", async () => {
+    await switchToOtherCompany();
+    vi.advanceTimersByTime(200);
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+
+    // The sheet stays open (this test's onOpenChange is a no-op), and company A is no longer the open one.
+    fireEvent.click(screen.getByRole("radio", { name: "חברה לדוגמה" }));
+    await settle();
+    expect(rpcCalls("switch_company")).toEqual([{ p_company_id: COMPANY_B }, { p_company_id: COMPANY_A }]);
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+
+    // 280 ms after the first switch. Its timer must not strip the fade the second switch just started.
+    vi.advanceTimersByTime(80);
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+    // The second switch's own 280 ms, from when it answered.
+    vi.advanceTimersByTime(199);
     expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
     vi.advanceTimersByTime(1);
     expect(document.documentElement).not.toHaveAttribute(FADE_ATTRIBUTE);
