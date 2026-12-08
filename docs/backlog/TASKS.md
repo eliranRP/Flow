@@ -321,6 +321,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1428"></a>[FLOW-1428](tasks/FLOW-1428.md) | The Reports hub and the "not relevant" mark send no read they don't use | SMALL (perf, app) |
 | <a id="flow-1429"></a>[FLOW-1429](tasks/FLOW-1429.md) | Company profit keeps the capped answer's rows past 5,000 lines | SMALL (perf, app) |
 | <a id="flow-1430"></a>[FLOW-1430](tasks/FLOW-1430.md) | A recurring switch and its undo are one call, and the answer fills the cache | SMALL to MEDIUM (perf, DB and app) |
+| <a id="flow-1432"></a>[FLOW-1432](tasks/FLOW-1432.md) | The boot's kept-flag look-up reads only the dashboard rows, once | SMALL (perf, app) |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
@@ -346,6 +347,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1425"></a>[FLOW-1425](tasks/FLOW-1425.md) | The loans list counts flagged payments, not loan parts | SMALL CYCLE |
 | <a id="flow-1426"></a>[FLOW-1426](tasks/FLOW-1426.md) | The loan check count never blocks a sync, and its words fit every reason | SMALL CYCLE |
 | <a id="flow-1431"></a>[FLOW-1431](tasks/FLOW-1431.md) | A viewer's loan check card offers עריכה and asks them to check | SMALL UI |
+| <a id="flow-1433"></a>[FLOW-1433](tasks/FLOW-1433.md) | The company switch's fade timer is cleared when the sheet goes | SMALL (app, tests) |
 
 ## Transactions and app UX
 
