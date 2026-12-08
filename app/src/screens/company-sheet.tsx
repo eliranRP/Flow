@@ -1,5 +1,5 @@
 import "../ui/lazy.css";
-import { type RefObject } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROLE_LABEL, SWITCH_FAILED, type MyInvite } from "../team-api";
 import { useLeaveShownCompany, useMyCompaniesQuery, useMyInvitesQuery, useOpenCompany } from "../team-queries";
@@ -89,6 +89,20 @@ export function CompanySheet({
   const invites = useMyInvitesQuery(open);
   const openCompany = useOpenCompany();
   const leave = useLeaveShownCompany();
+  // FLOW-1433: the fade timer's handle. It is cleared before a second switch and when the sheet unmounts,
+  // so it never runs after the page is gone. `gone` covers a switch that answers after the unmount.
+  const fadeTimer = useRef<number | null>(null);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      if (fadeTimer.current == null) return;
+      window.clearTimeout(fadeTimer.current);
+      fadeTimer.current = null;
+      if (typeof document !== "undefined") document.documentElement.removeAttribute("data-company-switch");
+    };
+  }, []);
   const switchTo = useWrite<{ id: string; name: string }>({
     place: toastPlace,
     keys: [],
@@ -99,11 +113,20 @@ export function CompanySheet({
     },
     run: async (company) => {
       // FLOW-1049 (V3-Company): the band's figure fades out while the book changes, and back in on the new one.
+      if (fadeTimer.current != null) window.clearTimeout(fadeTimer.current);
+      fadeTimer.current = null;
       document.documentElement.setAttribute("data-company-switch", "");
       try {
         await openCompany(company.id);
       } finally {
-        window.setTimeout(() => { document.documentElement.removeAttribute("data-company-switch"); }, COMPANY_FADE_MS);
+        if (gone.current) {
+          document.documentElement.removeAttribute("data-company-switch");
+        } else {
+          fadeTimer.current = window.setTimeout(() => {
+            fadeTimer.current = null;
+            document.documentElement.removeAttribute("data-company-switch");
+          }, COMPANY_FADE_MS);
+        }
       }
     },
   });
