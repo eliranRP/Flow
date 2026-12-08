@@ -58,18 +58,27 @@ describe("the company switch's fade timer (FLOW-1433)", () => {
     expect(document.documentElement).not.toHaveAttribute(FADE_ATTRIBUTE);
   });
 
-  it("clears the fade timer and the attribute when the sheet unmounts before the 280 ms", async () => {
+  it("keeps the fade for its 280 ms when the sheet unmounts before then (Home shows its skeleton during a switch)", async () => {
     const view = await switchToOtherCompany();
-    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
     vi.advanceTimersByTime(100);
-    // The cleanup removes the attribute itself and clears the fade timer, so the timer's own removal
-    // (a second call) never comes, even once its 280 ms are up.
-    const removeSpy = vi.spyOn(document.documentElement, "removeAttribute");
     view.unmount();
-    expect(removeSpy).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(FADE_MS - 101);
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+    vi.advanceTimersByTime(1);
     expect(document.documentElement).not.toHaveAttribute(FADE_ATTRIBUTE);
-    vi.advanceTimersByTime(FADE_MS);
-    expect(removeSpy).toHaveBeenCalledTimes(1);
-    expect(document.documentElement).not.toHaveAttribute(FADE_ATTRIBUTE);
+  });
+
+  it("a fade timer that outlives the page does nothing (no document when it fires)", async () => {
+    const view = await switchToOtherCompany();
+    view.unmount();
+    vi.stubGlobal("document", undefined);
+    try {
+      expect(() => { vi.advanceTimersByTime(FADE_MS); }).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    // The timer ran (and skipped its removal), so the attribute the switch set is still there; clear it for the next test.
+    expect(document.documentElement).toHaveAttribute(FADE_ATTRIBUTE);
+    document.documentElement.removeAttribute(FADE_ATTRIBUTE);
   });
 });

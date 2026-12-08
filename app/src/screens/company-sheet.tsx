@@ -1,5 +1,5 @@
 import "../ui/lazy.css";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROLE_LABEL, SWITCH_FAILED, type MyInvite } from "../team-api";
 import { useLeaveShownCompany, useMyCompaniesQuery, useMyInvitesQuery, useOpenCompany } from "../team-queries";
@@ -16,6 +16,12 @@ export const NEW_COMPANY_PATH = "/setup/1?new=1";
 
 /** FLOW-1049: how long the band's figure stays faded after the switch answers (the radio dot's 280ms, then the fade back). */
 const COMPANY_FADE_MS = 280;
+/**
+ * FLOW-1433: the fade timer of the last switch. At module scope, not in the sheet: on Home the sheet unmounts a few ms into a switch (the reset
+ * queries show Home's skeleton, which has no switcher) and mounts again, and the fade must still end 280 ms after the switch. A new switch
+ * clears it; its callback checks `document`, so a timer that outlives a test's page does nothing.
+ */
+let fadeTimer: number | undefined;
 
 function InviteBlock({
   invite,
@@ -89,20 +95,6 @@ export function CompanySheet({
   const invites = useMyInvitesQuery(open);
   const openCompany = useOpenCompany();
   const leave = useLeaveShownCompany();
-  // FLOW-1433: the fade timer's handle. It is cleared before a second switch and when the sheet unmounts,
-  // so it never runs after the page is gone. `gone` covers a switch that answers after the unmount.
-  const fadeTimer = useRef<number | null>(null);
-  const gone = useRef(false);
-  useEffect(() => {
-    gone.current = false;
-    return () => {
-      gone.current = true;
-      if (fadeTimer.current == null) return;
-      window.clearTimeout(fadeTimer.current);
-      fadeTimer.current = null;
-      if (typeof document !== "undefined") document.documentElement.removeAttribute("data-company-switch");
-    };
-  }, []);
   const switchTo = useWrite<{ id: string; name: string }>({
     place: toastPlace,
     keys: [],
@@ -113,20 +105,16 @@ export function CompanySheet({
     },
     run: async (company) => {
       // FLOW-1049 (V3-Company): the band's figure fades out while the book changes, and back in on the new one.
-      if (fadeTimer.current != null) window.clearTimeout(fadeTimer.current);
-      fadeTimer.current = null;
+      window.clearTimeout(fadeTimer);
+      fadeTimer = undefined;
       document.documentElement.setAttribute("data-company-switch", "");
       try {
         await openCompany(company.id);
       } finally {
-        if (gone.current) {
-          document.documentElement.removeAttribute("data-company-switch");
-        } else {
-          fadeTimer.current = window.setTimeout(() => {
-            fadeTimer.current = null;
-            document.documentElement.removeAttribute("data-company-switch");
-          }, COMPANY_FADE_MS);
-        }
+        fadeTimer = window.setTimeout(() => {
+          fadeTimer = undefined;
+          if (typeof document !== "undefined") document.documentElement.removeAttribute("data-company-switch");
+        }, COMPANY_FADE_MS);
       }
     },
   });
