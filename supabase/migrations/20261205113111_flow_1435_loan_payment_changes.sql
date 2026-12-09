@@ -5,7 +5,8 @@
 --    escrow is escrow_minor; before the first change, the loan's own escrow. One per loan and date. Principal and
 --    interest do not move with it: they stay driven by the principal, the rate and the rate rows, and a row's payment
 --    is its interest and principal plus the escrow in force on its due date. A demand loan takes none (it has no
---    escrow), and none is dated before the loan's start. Read with the loan (RLS like loan_rates); written only
+--    escrow), and none is dated before the loan's start; the loan's start does not move past one, and the loan does
+--    not become a demand loan while it has one. Read with the loan (RLS like loan_rates); written only
 --    through the functions below. Audited like the loan's other rows.
 -- 2. The schedule's database port (FLOW-1306) reads them as buildLoanSchedule does (packages/shared/src/loan-schedule.ts,
 --    withEscrowChanges): private.loan_schedule_escrows gives each row its escrow (refusing a bad date or two changes
@@ -126,6 +127,38 @@ create trigger loan_payment_changes_check
 create trigger loan_payment_changes_audit
   after insert or update or delete on public.loan_payment_changes
   for each row execute function private.audit_row();
+
+-- The loan keeps them valid too: its start does not move past a change (as loans_rates_start_check keeps the rates),
+-- and it does not become a demand loan while it has one (remove them first).
+create function private.loans_payment_changes_check()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.kind = 'demand'::public.loan_kind and exists (
+    select 1 from public.loan_payment_changes c where c.company_id = new.company_id and c.loan_id = new.id
+  ) then
+    raise exception 'a demand loan has no escrow' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from public.loan_payment_changes c
+    where c.company_id = new.company_id and c.loan_id = new.id and c.effective_date < new.start_date
+  ) then
+    raise exception 'payment change before the loan start' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.loans_payment_changes_check() from public, anon, authenticated;
+
+create trigger loans_payment_changes_check
+  before update of start_date, kind on public.loans
+  for each row
+  when (new.start_date > old.start_date or (new.kind = 'demand'::public.loan_kind and old.kind <> 'demand'::public.loan_kind))
+  execute function private.loans_payment_changes_check();
 
 -- ---------------------------------------------------------------------------
 -- 2. The schedule.

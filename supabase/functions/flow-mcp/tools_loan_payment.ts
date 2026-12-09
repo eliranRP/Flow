@@ -97,9 +97,12 @@ export async function loanPaymentWrite(args: Record<string, unknown>, rpc: ToolR
     if (loanKindOf(loan) === "demand") return fail("refused", "a demand loan has no escrow");
     const schedule = storedLoanSchedule(loan);
     if ("rows" in schedule) row = schedule.rows.find((candidate) => candidate.dueDate >= effectiveDate) ?? null;
-    else if (paymentMinor != null) return schedule;
-    if (paymentMinor != null) {
-      if (row == null) return fail("validation", `payment: no schedule row is due on or after ${effectiveDate}; give escrow`);
+    else if (paymentMinor != null && escrowMinor == null) return schedule;
+    // With escrow given too and no row to check it against, the escrow stands.
+    if (paymentMinor != null && row == null && escrowMinor == null) {
+      return fail("validation", `payment: no schedule row is due on or after ${effectiveDate}; give escrow`);
+    }
+    if (paymentMinor != null && row != null) {
       const pi = row.interestMinor + row.principalMinor;
       if (escrowMinor == null) {
         if (paymentMinor < pi) {

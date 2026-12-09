@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(28);
+select plan(35);
 
 do $users$
 begin
@@ -197,10 +197,34 @@ insert into f1435 (label, id) values ('app', public.save_loan_payment_change(pg_
 select is(public.save_loan_payment_change(pg_temp.id('loan'), '2026-10-01', 95000, null, pg_temp.id('app')), pg_temp.id('app'),
   'the app changes a change by its id');
 select is(public.delete_loan_payment_change(pg_temp.id('app')), pg_temp.id('app'), 'and removes it');
+insert into f1435 (label, id) values ('kept', public.save_loan_payment_change(pg_temp.id('loan'), '2026-11-01', 85000, null));
 select pg_temp.as_user('f1435_other');
 select throws_ok(format('select public.save_loan_payment_change(%L, ''2026-09-01'', 1000)', pg_temp.id('loan')),
   '42501', 'forbidden', 'another company''s loan is forbidden');
+select throws_ok(format('select public.save_loan_payment_change(%L, ''2026-09-01'', 1000, null, %L)', pg_temp.id('loan_b'), pg_temp.id('kept')),
+  '42501', 'forbidden', 'another company''s change, by its id, is forbidden even with B''s own loan');
+select throws_ok(format('select public.delete_loan_payment_change(%L)', pg_temp.id('kept')),
+  '42501', 'forbidden', 'and B cannot remove it');
 reset role;
+select is((select escrow_minor from public.loan_payment_changes where id = pg_temp.id('kept')), 85000::bigint,
+  'A''s change is as A left it');
+
+-- 8. B's MCP token: A's write id is not found, A's loan is not found, B's own loan works.
+select public.store_mcp_credential(tests.get_supabase_uid('f1435_other'), 'hash-f1435-write-0002',
+  array['read','write'], now() + interval '90 days', 'pepper-1');
+insert into f1435 (label, id) select 'write_b', id from private.mcp_credentials where token_hash = 'hash-f1435-write-0002';
+select pg_temp.as_user('f1435_other', 'write_b');
+select is(public.mcp_undo('f1435-b-undo', 'loan_payment', (pg_temp.out('set')->'data'->>'id')::uuid)->'error'->>'code',
+  'not_found', 'B cannot undo A''s write');
+select is(public.mcp_set_loan_payment('f1435-b-set', pg_temp.id('loan_b'), '2026-06-01', 70000, null)->'data'->>'escrow_minor',
+  '70000', 'B sets its own loan''s escrow');
+reset role;
+
+-- 9. The loan keeps its changes valid.
+select throws_ok(format('update public.loans set start_date = ''2026-12-01'' where id = %L', pg_temp.id('loan')),
+  '23514', 'payment change before the loan start', 'the start does not move past a change');
+select throws_ok(format('update public.loans set kind = ''demand'', term_months = null, payment_minor = null, escrow_minor = 0 where id = %L', pg_temp.id('loan')),
+  '23514', 'a demand loan has no escrow', 'a loan with changes does not become a demand loan');
 
 select * from finish();
 rollback;

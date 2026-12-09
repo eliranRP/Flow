@@ -83,6 +83,13 @@ Deno.test("set_loan_payment refuses a payment and escrow that do not fit the sch
   assertEquals(calls.filter((c) => c.name === "mcp_set_loan_payment").length, 0);
 });
 
+Deno.test("set_loan_payment with both a payment and an escrow and no row due then writes the escrow", async () => {
+  const { calls, rpc } = rpcOf(written);
+  const result = await call({ payment: "1332.80", escrow: "300.00", effective_date: "2027-01-01" }, rpc);
+  assertEquals(result.isError, false);
+  assertEquals(calls.filter((c) => c.name === "mcp_set_loan_payment").map((c) => c.body.p_escrow_minor), [30_000]);
+});
+
 Deno.test("set_loan_payment with escrow null removes the change without reading the loan, and undo takes loan_payment", async () => {
   const { calls, rpc } = rpcOf(written);
   const removed = await call({ escrow: null }, rpc);

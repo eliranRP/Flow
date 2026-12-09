@@ -321,7 +321,7 @@ export function LoanPaidCard({ loan, payments, categories, today, onOpenPart }: 
 
 export type LoanTermRow = {
   key: string;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   /** Null for a viewer's row: static, no chevron. */
   onOpen: (() => void) | null;
@@ -370,7 +370,7 @@ export function LoanRateChangesCard({ rates, onOpen }: { rates: readonly LoanRat
       head={<h2 className="ui-loan-card-title ui-loan-card-pad">שינויי ריבית</h2>}
       rows={rates.map((rate) => ({
         key: rate.id,
-        label: `מ־${formatDisplay(rate.effectiveDate)}`,
+        label: <>מ־<bdi className="ui-num" dir="ltr">{formatDisplay(rate.effectiveDate)}</bdi></>,
         value: <bdi className="ui-num" dir="ltr">{formatRatePpm(rate.annualRatePpm)}</bdi>,
         onOpen: onOpen == null ? null : () => { onOpen(rate); },
       }))}
@@ -401,7 +401,7 @@ export function LoanEscrowChangesCard({ changes, currency, onOpen }: {
       head={<h2 className="ui-loan-card-title ui-loan-card-pad">שינויי מסים וביטוח</h2>}
       rows={changes.map((change) => ({
         key: change.id,
-        label: `מ־${formatDisplay(change.effectiveDate)}`,
+        label: <>מ־<bdi className="ui-num" dir="ltr">{formatDisplay(change.effectiveDate)}</bdi></>,
         value: <bdi className="ui-num" dir="ltr">{formatLoanMoney(change.escrowMinor, currency)}</bdi>,
         onOpen: onOpen == null ? null : () => { onOpen(change); },
       }))}

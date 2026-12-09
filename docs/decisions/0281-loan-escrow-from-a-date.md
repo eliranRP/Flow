@@ -9,7 +9,7 @@ A servicer's escrow analysis changes a mortgage's monthly payment from a given m
 
 ## Decision
 
-- A loan has dated escrow changes: `public.loan_payment_changes` (`loan_id`, `effective_date`, `escrow_minor`, `note`), one per loan and date. From a change's date on, a schedule row's escrow is that change's; before the first, the loan's own `escrow_minor`. A demand loan takes none (it has no escrow), and none is dated before the loan's start.
+- A loan has dated escrow changes: `public.loan_payment_changes` (`loan_id`, `effective_date`, `escrow_minor`, `note`), one per loan and date. From a change's date on, a schedule row's escrow is that change's; before the first, the loan's own `escrow_minor`. A demand loan takes none (it has no escrow), and none is dated before the loan's start; the loan's start does not move past a change, and a loan with changes does not become a demand loan (remove them first).
 - Principal and interest stay driven by the principal, the rate and the rate rows (0132): a row's payment is its principal and interest plus the escrow in force on its due date. A change does not recast anything. The balloon and the final adjustment, the last row's payment, move with that row's escrow.
 - The schedule builder (`packages/shared/src/loan-schedule.ts`, `LoanTerms.escrowChanges`) and its database port (FLOW-1306) apply them after the build, the same way; the shared vectors hold both to it. The stored schedule rebuilds when a change is added, changed or removed.
 - Payments already attached keep their saved parts. A new payment's suggested split (the app's match and split sheets, Jev's tagger) uses the escrow due on its line's date.
@@ -27,4 +27,5 @@ A servicer's escrow analysis changes a mortgage's monthly payment from a given m
 
 - A loan's escrow analysis is one write, and the months before it keep what was paid.
 - An escrow change set retroactively moves only the schedule; attached payments keep their parts.
+- `set_loan_payment` with a payment alone reads the schedule, then writes the escrow: a rate change saved in between leaves that escrow computed on the rate before. The tool answers the principal and interest it used, so a client can see it.
 - The forecasts' months after a future-dated change show the escrow before it until that change's month is the next payment.
