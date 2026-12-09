@@ -125,6 +125,14 @@ describe("shared vectors: loan-schedule", () => {
       principalMinor: BigInt(input.principalMinor as number),
       paymentMinor: BigInt(input.paymentMinor as number),
       escrowMinor: BigInt(input.escrowMinor as number),
+      ...(Array.isArray(input.escrowChanges)
+        ? {
+          escrowChanges: (input.escrowChanges as Array<{ effectiveDate: string; escrowMinor: number }>).map((change) => ({
+            effectiveDate: change.effectiveDate,
+            escrowMinor: BigInt(change.escrowMinor),
+          })),
+        }
+        : {}),
     } as unknown as LoanTerms;
   }
 
@@ -140,10 +148,10 @@ describe("shared vectors: loan-schedule", () => {
 
   it("has every refusal code and a balloon, an adjustment, a rate change and each kind", () => {
     const text = vectors.map((vector) => JSON.stringify(vector.expected) + JSON.stringify(vector.input)).join("\n");
-    for (const code of ["principal", "rate", "term", "payment", "escrow", "start_date", "payment_below_interest", "kind", "interest_only_months", "amortization_months", "rate_date"]) {
+    for (const code of ["principal", "rate", "term", "payment", "escrow", "start_date", "payment_below_interest", "kind", "interest_only_months", "amortization_months", "rate_date", "escrow_date"]) {
       expect(text, code).toContain(`"error":"${code}"`);
     }
-    for (const part of ['"balloon":{', '"finalAdjustment":{', '"rates":[{', '"kind":"interest_only"', '"kind":"balloon"']) {
+    for (const part of ['"balloon":{', '"finalAdjustment":{', '"rates":[{', '"escrowChanges":[{', '"kind":"interest_only"', '"kind":"balloon"']) {
       expect(text, part).toContain(part);
     }
   });

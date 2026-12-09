@@ -1,0 +1,23 @@
+{
+  "name": "escrow-changes-out-of-order-and-before-start",
+  "description": "Changes are read by date, whatever their order; one before the start applies from the first row, and a later one replaces it.",
+  "input": {"principalMinor":1200000,"annualRatePpm":60000,"termMonths":12,"startDate":"2026-01-01","paymentMinor":123280,"escrowMinor":20000,"escrowChanges":[{"effectiveDate":"2026-09-01","escrowMinor":0},{"effectiveDate":"2025-12-01","escrowMinor":15000}]},
+  "expected": {
+    "rows": [
+      {"period":1,"dueDate":"2026-01-01","interestMinor":6000,"escrowMinor":15000,"principalMinor":97280,"paymentMinor":118280,"balanceMinor":1102720},
+      {"period":2,"dueDate":"2026-02-01","interestMinor":5514,"escrowMinor":15000,"principalMinor":97766,"paymentMinor":118280,"balanceMinor":1004954},
+      {"period":3,"dueDate":"2026-03-01","interestMinor":5025,"escrowMinor":15000,"principalMinor":98255,"paymentMinor":118280,"balanceMinor":906699},
+      {"period":4,"dueDate":"2026-04-01","interestMinor":4533,"escrowMinor":15000,"principalMinor":98747,"paymentMinor":118280,"balanceMinor":807952},
+      {"period":5,"dueDate":"2026-05-01","interestMinor":4040,"escrowMinor":15000,"principalMinor":99240,"paymentMinor":118280,"balanceMinor":708712},
+      {"period":6,"dueDate":"2026-06-01","interestMinor":3544,"escrowMinor":15000,"principalMinor":99736,"paymentMinor":118280,"balanceMinor":608976},
+      {"period":7,"dueDate":"2026-07-01","interestMinor":3045,"escrowMinor":15000,"principalMinor":100235,"paymentMinor":118280,"balanceMinor":508741},
+      {"period":8,"dueDate":"2026-08-01","interestMinor":2544,"escrowMinor":15000,"principalMinor":100736,"paymentMinor":118280,"balanceMinor":408005},
+      {"period":9,"dueDate":"2026-09-01","interestMinor":2040,"escrowMinor":0,"principalMinor":101240,"paymentMinor":103280,"balanceMinor":306765},
+      {"period":10,"dueDate":"2026-10-01","interestMinor":1534,"escrowMinor":0,"principalMinor":101746,"paymentMinor":103280,"balanceMinor":205019},
+      {"period":11,"dueDate":"2026-11-01","interestMinor":1025,"escrowMinor":0,"principalMinor":102255,"paymentMinor":103280,"balanceMinor":102764},
+      {"period":12,"dueDate":"2026-12-01","interestMinor":514,"escrowMinor":0,"principalMinor":102764,"paymentMinor":103278,"balanceMinor":0}
+    ],
+    "balloon": null,
+    "finalAdjustment": {"amountMinor":103278}
+  }
+}

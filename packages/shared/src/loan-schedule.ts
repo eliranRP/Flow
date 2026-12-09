@@ -37,6 +37,16 @@ export type LoanRate = {
   readonly annualRatePpm: number;
 };
 
+/**
+ * An escrow change (FLOW-1435): from `effectiveDate` on, a schedule row's escrow is
+ * `escrowMinor`. Before the first change the loan's own escrow applies. Principal and
+ * interest do not move with it. Matches `public.loan_payment_changes`.
+ */
+export type LoanEscrowChange = {
+  readonly effectiveDate: string;
+  readonly escrowMinor: bigint;
+};
+
 type LoanScheduleErrorCode =
   | "principal"
   | "rate"
@@ -48,7 +58,8 @@ type LoanScheduleErrorCode =
   | "kind"
   | "interest_only_months"
   | "amortization_months"
-  | "rate_date";
+  | "rate_date"
+  | "escrow_date";
 
 export class LoanScheduleError extends Error {
   readonly code: LoanScheduleErrorCode;
@@ -77,6 +88,8 @@ export type LoanTerms = {
   readonly amortizationMonths?: number | null;
   /** Rate changes. The rate in force on a row's due date is used. */
   readonly rates?: readonly LoanRate[];
+  /** Escrow changes (FLOW-1435). The escrow in force on a row's due date is used. */
+  readonly escrowChanges?: readonly LoanEscrowChange[];
 };
 
 export type LoanScheduleRow = {
@@ -180,6 +193,37 @@ function sortedRates(rates: readonly LoanRate[] | undefined): LoanRate[] {
     if (index > 0 && sorted[index - 1]?.effectiveDate === rate.effectiveDate) throw new LoanScheduleError("rate_date");
   }
   return sorted;
+}
+
+/** Escrow changes sorted by date, each checked. Two on one date are refused (`escrow_date`). */
+function sortedEscrowChanges(changes: readonly LoanEscrowChange[] | undefined): LoanEscrowChange[] {
+  const sorted = [...(changes ?? [])].sort((a, b) => (a.effectiveDate < b.effectiveDate ? -1 : a.effectiveDate > b.effectiveDate ? 1 : 0));
+  for (const [index, change] of sorted.entries()) {
+    try {
+      parseStartDate(change.effectiveDate);
+    } catch {
+      throw new LoanScheduleError("escrow_date");
+    }
+    if (typeof change.escrowMinor !== "bigint" || change.escrowMinor < 0n) throw new LoanScheduleError("escrow");
+    if (index > 0 && sorted[index - 1]?.effectiveDate === change.effectiveDate) throw new LoanScheduleError("escrow_date");
+  }
+  return sorted;
+}
+
+/**
+ * The escrow in force on `date` (FLOW-1435): the latest change on or before it, else the
+ * loan's own escrow. `changes` need not be sorted.
+ */
+export function escrowOnDate(baseEscrowMinor: bigint, changes: readonly LoanEscrowChange[] | undefined, date: string): bigint {
+  let escrow = baseEscrowMinor;
+  let latest = "";
+  for (const change of changes ?? []) {
+    if (change.effectiveDate <= date && change.effectiveDate >= latest) {
+      escrow = change.escrowMinor;
+      latest = change.effectiveDate;
+    }
+  }
+  return escrow;
 }
 
 /** The rate in force on `date`: the latest row on or before it, else the loan's own rate. */
@@ -369,6 +413,37 @@ export function impliedAmortizationMonths(terms: LoanTerms): number {
  * or a recast leaves it null.
  */
 export function buildLoanSchedule(terms: LoanTerms): LoanSchedule {
+  return withEscrowChanges(buildOnOwnEscrow(terms), terms);
+}
+
+/**
+ * FLOW-1435: each row's escrow is the one in force on its due date, and its payment moves
+ * with it; interest, principal and the balance do not. The balloon and the final
+ * adjustment are the last row's payment, so they move with its escrow too (the balloon's
+ * ratio compares principal and interest, so it stays). The changes are checked after the
+ * schedule is built, as the database's port does.
+ */
+function withEscrowChanges(schedule: LoanSchedule, terms: LoanTerms): LoanSchedule {
+  const changes = sortedEscrowChanges(terms.escrowChanges);
+  if (changes.length === 0) return schedule;
+  const rows = schedule.rows.map((row) => {
+    const escrowMinor = escrowOnDate(terms.escrowMinor, changes, row.dueDate);
+    return escrowMinor === row.escrowMinor
+      ? row
+      : { ...row, escrowMinor, paymentMinor: row.interestMinor + escrowMinor + row.principalMinor };
+  });
+  const last = rows.at(-1);
+  const moved = last == null ? 0n : last.escrowMinor - terms.escrowMinor;
+  return {
+    rows,
+    balloon: schedule.balloon == null ? null : { ...schedule.balloon, amountMinor: schedule.balloon.amountMinor + moved },
+    finalAdjustment: schedule.finalAdjustment == null
+      ? null
+      : { amountMinor: schedule.finalAdjustment.amountMinor + moved },
+  };
+}
+
+function buildOnOwnEscrow(terms: LoanTerms): LoanSchedule {
   assertTerms(terms);
   const rates = sortedRates(terms.rates);
   const start = parseStartDate(terms.startDate);
@@ -496,13 +571,18 @@ export function monthlyPaymentMinor(input: {
   readonly kind?: LoanKind;
   readonly interestOnlyMonths?: number | null;
   readonly rates?: readonly LoanRate[];
+  /** FLOW-1435: with `asOf`, the escrow in force on that day replaces the loan's own. */
+  readonly escrowChanges?: readonly LoanEscrowChange[];
   readonly asOf?: string;
 }): bigint {
-  if (input.kind !== "interest_only" || input.interestOnlyMonths !== input.termMonths) return input.paymentMinor;
+  const escrow = input.asOf == null ? input.escrowMinor : escrowOnDate(input.escrowMinor, input.escrowChanges, input.asOf);
+  if (input.kind !== "interest_only" || input.interestOnlyMonths !== input.termMonths) {
+    return input.paymentMinor - input.escrowMinor + escrow;
+  }
   const rate = input.asOf == null
     ? input.annualRatePpm
     : rateOnDate(input.annualRatePpm, sortedRates(input.rates ?? []), input.asOf);
-  return divHalfEven(input.principalMinor * BigInt(rate), MONTHLY_DENOMINATOR) + input.escrowMinor;
+  return divHalfEven(input.principalMinor * BigInt(rate), MONTHLY_DENOMINATOR) + escrow;
 }
 
 /** Demand-loan interest for a period, as an exact numerator over `365 × RATE_PPM_SCALE`. */
