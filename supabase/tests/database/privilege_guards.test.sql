@@ -256,6 +256,7 @@ insert into pg_allowed (sig) values
     ('reassign_recurring_charge(text,uuid,text,uuid,uuid,uuid)'),
     ('reassign_transaction(uuid,uuid,uuid)'),
     ('receipt_match(bigint,date,text)'),
+    ('recurring_amount_changes(date)'),
     ('recurring_changes(date)'),
     ('recurring_party_line(text,uuid,text,date,uuid)'),
     ('recurring_schedule(date)'),

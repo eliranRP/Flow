@@ -272,6 +272,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-962"></a>[FLOW-962](tasks/FLOW-962.md) | Loans v2: the UX/UI rules review of הלוואות | UI (design approved) |
 | <a id="flow-964"></a>[FLOW-964](tasks/FLOW-964.md) | A loan closes by itself when its balance reaches 0 | feature (owner call) |
 | <a id="flow-1439"></a>[FLOW-1439](tasks/FLOW-1439.md) | A loan's recurring charge expects the loan's payment for that month | DB |
+| <a id="flow-1440"></a>[FLOW-1440](tasks/FLOW-1440.md) | `recurring_amount_changes` is on the privilege-guards allowlist | DB |
 
 ## MCP
 
