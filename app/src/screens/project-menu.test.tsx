@@ -169,10 +169,46 @@ describe("the project page by kind (FLOW-445b, FLOW-1044)", () => {
     expect(screen.queryByRole("heading", { name: "השקעה והלוואות" })).not.toBeInTheDocument();
   });
 
-  it("a project with nothing filed yet: the budget, then the empty card, and no profit rows", () => {
+  it("a project with nothing filed yet: the budget card, and no profit rows", () => {
     renderKind("new");
     expect(screen.getByRole("heading", { name: "אין עדיין תנועות" })).toBeInTheDocument();
     expect(screen.queryByText("רווח מתחילת הפרויקט")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "תקציב" })).toBeInTheDocument();
+  });
+
+  // FLOW-1434: the dashed "אין תקציב לפרויקט" card is gone. This is the renovation that used to show it
+  // (lines already exist, so the page is not the fresh empty state, and the project is still active).
+  it("a renovation with no budget shows nothing in its place, even when a budget mark is still stored", () => {
+    const data = kindSample("new", devProjectsCash.projects[0]);
+    renderWithProviders(
+      <ProjectDetailScreen
+        sample={{ ...data.project, budget_agorot: null, direct_agorot: 6_130_000n, not_relevant: ["budget"] }}
+        sampleCash={data.cash}
+        sampleInvestment={data.investment}
+        sampleMenuRow={data.row && { ...data.row, type: "שיפוץ", budget_minor: null, spent_minor: 6_130_000, first_month: "2026-06-01" }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "קיר תמך חדש" })).toBeInTheDocument();
+    expect(screen.queryByText("אין תקציב לפרויקט")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "תקציב" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "הוספת תקציב" })).not.toBeInTheDocument();
+    expect(screen.queryByText("תקציב · לא רלוונטי")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "לא רלוונטי" })).not.toBeInTheDocument();
+    expect(screen.queryByText("עבר את התקציב")).not.toBeInTheDocument();
+  });
+
+  it("a finished renovation keeps its budget card, and a stored budget mark does not hide it", () => {
+    const data = kindSample("new", devProjectsCash.projects[0]);
+    renderWithProviders(
+      <ProjectDetailScreen
+        sample={{ ...data.project, status: "finished", state_label: "הסתיים", not_relevant: ["budget"] }}
+        sampleCash={data.cash}
+        sampleInvestment={data.investment}
+        sampleMenuRow={data.row && { ...data.row, type: "שיפוץ", first_month: "2026-06-01" }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "תקציב" })).toBeInTheDocument();
+    expect(screen.queryByText("אין תקציב לפרויקט")).not.toBeInTheDocument();
+    expect(screen.queryByText("תקציב · לא רלוונטי")).not.toBeInTheDocument();
   });
 });
