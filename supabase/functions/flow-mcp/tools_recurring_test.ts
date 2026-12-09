@@ -461,3 +461,14 @@ Deno.test("get_recurring_schedule takes no arguments and passes the SQL rows thr
   assertEquals((await callTool("get_recurring_schedule", {}, ["read"], () => Promise.resolve({ status: 200, json: {} }))).isError, true);
   assertEquals((await callTool("get_recurring_schedule", {}, ["write"], rpc)).isError, true);
 });
+
+Deno.test("list_recurring_amount_changes passes the month's changes through (FLOW-1436)", async () => {
+  const changes = [{ direction: "expense", party_name: "Example Servicing", difference_minor: 24000, changed_part: "escrow" }];
+  const { calls, rpc } = rpcOf((name) => name === "recurring_amount_changes" ? { status: 200, json: changes } : { status: 500, json: null });
+  assertEquals((await callTool("list_recurring_amount_changes", {}, ["read"], rpc)).structuredContent, { ok: true, data: { changes } });
+  assertEquals(calls, [{ name: "recurring_amount_changes", body: {} }]);
+  const failed = await callTool("list_recurring_amount_changes", {}, ["read"], () => Promise.resolve({ status: 200, json: null }));
+  if (!failed.structuredContent.ok) assertEquals(failed.structuredContent.error.code, "refused");
+  const extra = await callTool("list_recurring_amount_changes", { today: "2026-12-09" }, ["read"], rpc);
+  if (!extra.structuredContent.ok) assertEquals(extra.structuredContent.error.code, "validation");
+});

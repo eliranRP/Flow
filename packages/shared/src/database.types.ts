@@ -2757,6 +2757,9 @@ isOneToOne: false
 "record_mercury_file":
 { Args: { "p_bytes": number,"p_company": string,"p_file_name": string,"p_mime": string,"p_path": string,"p_transaction_id": string }; Returns: string
                            },
+"recurring_amount_changes":
+{ Args: { "p_today"?: string }; Returns: Json
+                           },
 "recurring_changes":
 { Args: { "p_today"?: string }; Returns: Json
                            },
