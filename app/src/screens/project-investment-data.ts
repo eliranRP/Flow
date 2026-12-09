@@ -10,7 +10,7 @@ import type { LoanDetail } from "./loan-detail-data";
 /** A loan's terms as get_project returns them (FLOW-446): enough for loan-outlook's next payment. */
 export type InvestmentLoanTerms = Pick<
   LoanDetail,
-  "principalMinor" | "annualRatePpm" | "termMonths" | "startDate" | "paymentMinor" | "escrowMinor" | "kind" | "interestOnlyMonths" | "amortizationMonths" | "rates"
+  "principalMinor" | "annualRatePpm" | "termMonths" | "startDate" | "paymentMinor" | "escrowMinor" | "kind" | "interestOnlyMonths" | "amortizationMonths" | "rates" | "escrowChanges"
 >;
 export type InvestmentLoan = {
   id: string;
@@ -51,6 +51,10 @@ function loanTermsOf(loan: ProjectLoanRow): InvestmentLoanTerms | null {
     rates: [...(loan.rates ?? [])]
       .sort((a, b) => (a.effective_date < b.effective_date ? 1 : -1))
       .map((rate) => ({ id: rate.effective_date, effectiveDate: rate.effective_date, annualRatePpm: rate.annual_rate_ppm })),
+    // FLOW-1435: newest first too.
+    escrowChanges: [...(loan.escrow_changes ?? [])]
+      .sort((a, b) => (a.effective_date < b.effective_date ? 1 : -1))
+      .map((change) => ({ id: change.effective_date, effectiveDate: change.effective_date, escrowMinor: BigInt(change.escrow_minor), note: null })),
   };
 }
 

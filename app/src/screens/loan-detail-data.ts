@@ -13,6 +13,9 @@ import type { LoanCurrency } from "./loan-form";
 
 export type LoanRateRow = { id: string; effectiveDate: string; annualRatePpm: number };
 
+/** FLOW-1435: the escrow from a day on (the payment moves with it; principal and interest stay). */
+export type LoanEscrowRow = { id: string; effectiveDate: string; escrowMinor: bigint; note: string | null };
+
 export type LoanDetail = {
   id: string;
   companyId: string;
@@ -39,6 +42,8 @@ export type LoanDetail = {
   categoryIds: Record<LoanSplitPart, string | null>;
   /** Newest first. */
   rates: LoanRateRow[];
+  /** FLOW-1435: newest first. */
+  escrowChanges: LoanEscrowRow[];
   balanceMinor: bigint;
   flaggedParts: number;
 };
@@ -65,9 +70,9 @@ export type LoanCategory = {
   hidden: boolean;
 };
 
-/** The loan's columns the page reads, with the rate rows embedded. */
+/** The loan's columns the page reads, with the rate rows and escrow changes embedded. */
 export const LOAN_DETAIL_COLUMNS =
-  "id, company_id, name, currency, principal_minor, annual_rate_ppm, term_months, start_date, payment_minor, escrow_minor, kind, interest_only_months, amortization_months, status, closed_on, refinanced_into_id, project_id, closing_paid_minor, interest_category_id, escrow_category_id, principal_category_id, fees_category_id, loan_rates(id, effective_date, annual_rate_ppm)";
+  "id, company_id, name, currency, principal_minor, annual_rate_ppm, term_months, start_date, payment_minor, escrow_minor, kind, interest_only_months, amortization_months, status, closed_on, refinanced_into_id, project_id, closing_paid_minor, interest_category_id, escrow_category_id, principal_category_id, fees_category_id, loan_rates(id, effective_date, annual_rate_ppm), loan_payment_changes(id, effective_date, escrow_minor, note)";
 
 export type LoanDetailDbRow = {
   id: string;
@@ -93,7 +98,15 @@ export type LoanDetailDbRow = {
   principal_category_id: string | null;
   fees_category_id: string | null;
   loan_rates?: Array<{ id: string; effective_date: string; annual_rate_ppm: number }> | null;
+  loan_payment_changes?: Array<{ id: string; effective_date: string; escrow_minor: number; note: string | null }> | null;
 };
+
+/** The escrow changes embedded in a loan row, newest first. */
+export function readEscrowChanges(rows: LoanDetailDbRow["loan_payment_changes"]): LoanEscrowRow[] {
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => ({ id: row.id, effectiveDate: row.effective_date, escrowMinor: BigInt(row.escrow_minor), note: row.note ?? null }))
+    .sort((a, b) => (a.effectiveDate < b.effectiveDate ? 1 : a.effectiveDate > b.effectiveDate ? -1 : 0));
+}
 
 function asLoanCurrency(currency: string): LoanCurrency {
   return currency === "USD" ? "USD" : "ILS";
@@ -129,6 +142,7 @@ export function readLoanRow(row: LoanDetailDbRow, balance: { balanceMinor: bigin
       fees: row.fees_category_id,
     },
     rates,
+    escrowChanges: readEscrowChanges(row.loan_payment_changes),
     // A loan with no balance row has nothing attached yet: its balance is the principal.
     balanceMinor: balance?.balanceMinor ?? BigInt(row.principal_minor),
     flaggedParts: balance?.flaggedParts ?? 0,
@@ -233,6 +247,18 @@ export function rateInForce(loan: Pick<LoanDetail, "annualRatePpm" | "rates">, t
   let from: string | null = null;
   for (const rate of sorted) if (rate.effectiveDate <= today) from = rate.effectiveDate;
   return { ppm, from };
+}
+
+/** FLOW-1435: the escrow in force on a day, and the change it comes from (null: the loan's own escrow). */
+export function escrowInForce(loan: Pick<LoanDetail, "escrowMinor" | "escrowChanges">, day: string): { escrowMinor: bigint; from: string | null } {
+  let escrowMinor = loan.escrowMinor;
+  let from: string | null = null;
+  for (const change of [...loan.escrowChanges].reverse()) {
+    if (change.effectiveDate > day) break;
+    escrowMinor = change.escrowMinor;
+    from = change.effectiveDate;
+  }
+  return { escrowMinor, from };
 }
 
 /** The סוג row: the kind and its months. */

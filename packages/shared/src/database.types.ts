@@ -829,6 +829,43 @@ isOneToOne: false
       referencedColumns: ["company_id","id"]
     }
                   ]
+                },"loan_payment_changes": {
+                  Row: {
+                    "company_id": string,"created_at": string,"effective_date": string,"escrow_minor": number,"id": string,"loan_id": string,"note": string | null,"updated_at": string
+                  }
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"effective_date": string,"escrow_minor": number,"id"?: string,"loan_id": string,"note"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"effective_date"?: string,"escrow_minor"?: number,"id"?: string,"loan_id"?: string,"note"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "loan_payment_changes_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "loan_payment_changes_loan_fkey"
+      columns: ["company_id","loan_id"]
+isOneToOne: false
+      referencedRelation: "loan_balances"
+      referencedColumns: ["company_id","loan_id"]
+    },{
+      foreignKeyName: "loan_payment_changes_loan_fkey"
+      columns: ["company_id","loan_id"]
+isOneToOne: false
+      referencedRelation: "loan_unsplit_payments"
+      referencedColumns: ["company_id","loan_id"]
+    },{
+      foreignKeyName: "loan_payment_changes_loan_fkey"
+      columns: ["company_id","loan_id"]
+isOneToOne: false
+      referencedRelation: "loans"
+      referencedColumns: ["company_id","id"]
+    }
+                  ]
                 },"loan_rates": {
                   Row: {
                     "annual_rate_ppm": number,"company_id": string,"created_at": string,"effective_date": string,"id": string,"loan_id": string,"updated_at": string
@@ -1991,6 +2028,9 @@ isOneToOne: false
 "delete_loan":
 { Args: { "p_loan_id": string }; Returns: Json
                            },
+"delete_loan_payment_change":
+{ Args: { "p_change_id": string }; Returns: string
+                           },
 "delete_loan_rate":
 { Args: { "p_loan_rate_id": string }; Returns: string
                            },
@@ -2572,6 +2612,9 @@ isOneToOne: false
 "mcp_set_loan_part_category":
 { Args: { "p_category_id": string,"p_idempotency_key": string,"p_part": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
+"mcp_set_loan_payment":
+{ Args: { "p_effective_date": string,"p_escrow_minor": number,"p_idempotency_key": string,"p_loan_id": string,"p_note"?: string }; Returns: Json
+                           },
 "mcp_set_loan_rate":
 { Args: { "p_annual_rate_ppm": number,"p_effective_date": string,"p_idempotency_key": string,"p_loan_id": string }; Returns: Json
                            },
@@ -2849,6 +2892,9 @@ isOneToOne: false
                            },
 "save_line_split":
 { Args: { "p_parts": Json,"p_preview"?: boolean,"p_transaction_id": string }; Returns: Json
+                           },
+"save_loan_payment_change":
+{ Args: { "p_change_id"?: string,"p_effective_date": string,"p_escrow_minor": number,"p_loan_id": string,"p_note"?: string }; Returns: string
                            },
 "save_loan_rate":
 { Args: { "p_annual_rate_ppm": number,"p_effective_date": string,"p_loan_id": string,"p_loan_rate_id"?: string }; Returns: string

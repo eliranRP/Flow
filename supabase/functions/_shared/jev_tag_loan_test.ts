@@ -74,6 +74,18 @@ Deno.test("matchLoan falls back to the loan's last payment, once its payment no 
   assertEquals(matchLoan(raised, [loan()]), null);
 });
 
+Deno.test("an escrow change moves the payment a line matches from its date on, and the split's escrow", () => {
+  const changed = loan({ escrow_changes: [{ effective_date: "2026-03-01", escrow_minor: 12500 }] });
+  assertEquals(changed.escrowChanges, [{ effectiveDate: "2026-03-01", escrowMinor: 12500n }]);
+  // Before the change the payment is the loan's own; from its date on, 2,500 more.
+  assertEquals(matchLoan(line, [changed])?.id, MORTGAGE);
+  const march = { ...line, amountMinor: 84446n, docDate: "2026-03-02" };
+  assertEquals(matchLoan(march, [changed])?.id, MORTGAGE);
+  assertEquals(matchLoan({ ...march, amountMinor: 81946n }, [changed]), null);
+  const parts = loanSplit(march, changed);
+  assertEquals(parts?.find((part) => part.part === "escrow")?.amountMinor, 12500n);
+});
+
 Deno.test("matchLoan leaves out a loan that already has a payment attached in the line's month", () => {
   assertEquals(matchLoan(line, [loan({ attached_months: ["2026-01"] })]), null);
   assertEquals(matchLoan(line, [loan({ attached_months: ["2025-12"] })])?.id, MORTGAGE);

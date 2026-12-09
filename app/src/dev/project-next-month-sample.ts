@@ -192,6 +192,7 @@ export const JUNIPER_NEXT_LOAN: NextMonthSample = {
     interestOnlyMonths: null,
     amortizationMonths: null,
     rates: [],
+    escrowChanges: [],
     // After the September and October payments, as the schedule has it.
     balanceMinor: LOAN_ROWS[1]?.balanceMinor ?? LOAN_PRINCIPAL,
     categoryIds: { interest: null, escrow: "taxes", principal: "loan-principal", fees: null },

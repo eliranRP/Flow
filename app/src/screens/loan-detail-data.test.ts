@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LoanKind } from "@flow/shared";
 import { SAMPLE_AMORTIZING, SAMPLE_DEMAND, SAMPLE_INTEREST_ONLY, SAMPLE_LOAN_CATEGORIES, sampleLoanStore } from "../dev/loan-detail-sample";
 import {
+  escrowInForce,
   formatRatePpm,
   kindPatch,
   kindValue,
@@ -12,6 +13,7 @@ import {
   rateInput,
   ratePpmOfInput,
   readLoanPayments,
+  readEscrowChanges,
   readLoanRow,
   type LoanDetailDbRow,
 } from "./loan-detail-data";
@@ -257,5 +259,21 @@ describe("the list", () => {
   it("the loan page leads with נפרעה only: no balance for a paid-off loan or a closed loan with nothing owed (FLOW-138)", () => {
     expect(rows.map((row) => showsLoanBalance(row))).toEqual([true, true, false, false]);
     expect(showsLoanBalance({ ...(rows[2] as LoanListRow), balanceMinor: 1200n })).toBe(true);
+  });
+});
+
+describe("escrow changes (FLOW-1435)", () => {
+  it("reads them newest first, and the escrow in force on a day", () => {
+    const changes = readEscrowChanges([
+      { id: "esc-1", effective_date: "2026-09-01", escrow_minor: 41_000, note: "Letter" },
+      { id: "esc-2", effective_date: "2027-01-01", escrow_minor: 39_500, note: null },
+    ]);
+    expect(changes.map((change) => change.id)).toEqual(["esc-2", "esc-1"]);
+    expect(changes[1]).toEqual({ id: "esc-1", effectiveDate: "2026-09-01", escrowMinor: 41_000n, note: "Letter" });
+    expect(readEscrowChanges(null)).toEqual([]);
+    const loan = { escrowMinor: 36_300n, escrowChanges: changes };
+    expect(escrowInForce(loan, "2026-08-31")).toEqual({ escrowMinor: 36_300n, from: null });
+    expect(escrowInForce(loan, "2026-09-01")).toEqual({ escrowMinor: 41_000n, from: "2026-09-01" });
+    expect(escrowInForce(loan, "2027-02-01")).toEqual({ escrowMinor: 39_500n, from: "2027-01-01" });
   });
 });

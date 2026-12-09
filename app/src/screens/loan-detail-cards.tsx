@@ -15,8 +15,8 @@ import { TopBand } from "../ui/top-band";
 import { LOAN_CLOSED_NOTE, loanClosedLine, type LoanCloseReason } from "./loan-copy";
 import { PartsBar } from "../ui/parts-bar";
 import { SegmentedControl } from "../ui/segmented-control";
-import type { LoanCategory, LoanDetail, LoanPayment, LoanRateRow } from "./loan-detail-data";
-import { formatRatePpm, rateInForce } from "./loan-detail-data";
+import type { LoanCategory, LoanDetail, LoanEscrowRow, LoanPayment, LoanRateRow } from "./loan-detail-data";
+import { escrowInForce, formatRatePpm, rateInForce } from "./loan-detail-data";
 import { formatLoanMoney, type LoanCurrency } from "./loan-form";
 import type { LoanOutlook } from "./loan-outlook";
 import { loanPaidCard, loanPaidParts, PAID_PARTS, type PaidPeriod } from "./loans-paid";
@@ -321,7 +321,7 @@ export function LoanPaidCard({ loan, payments, categories, today, onOpenPart }: 
 
 export type LoanTermRow = {
   key: string;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   /** Null for a viewer's row: static, no chevron. */
   onOpen: (() => void) | null;
@@ -370,9 +370,40 @@ export function LoanRateChangesCard({ rates, onOpen }: { rates: readonly LoanRat
       head={<h2 className="ui-loan-card-title ui-loan-card-pad">שינויי ריבית</h2>}
       rows={rates.map((rate) => ({
         key: rate.id,
-        label: `מ־${formatDisplay(rate.effectiveDate)}`,
+        label: <>מ־<bdi className="ui-num" dir="ltr">{formatDisplay(rate.effectiveDate)}</bdi></>,
         value: <bdi className="ui-num" dir="ltr">{formatRatePpm(rate.annualRatePpm)}</bdi>,
         onOpen: onOpen == null ? null : () => { onOpen(rate); },
+      }))}
+    />
+  );
+}
+
+/** FLOW-1435: "$812.26 · מ־01/12/2026", or "$564.56 · מההתחלה": the escrow in force and the day it took effect. */
+export function EscrowValue({ loan, today }: { loan: Pick<LoanDetail, "escrowMinor" | "escrowChanges" | "currency">; today: string }) {
+  const { escrowMinor, from } = escrowInForce(loan, today);
+  return (
+    <>
+      <bdi className="ui-num" dir="ltr">{formatLoanMoney(escrowMinor, loan.currency)}</bdi>
+      {from == null ? " · מההתחלה" : <> · מ־<bdi className="ui-num" dir="ltr">{formatDisplay(from)}</bdi></>}
+    </>
+  );
+}
+
+/** FLOW-1435: the escrow changes (only when there are some): one button row each, newest first. */
+export function LoanEscrowChangesCard({ changes, currency, onOpen }: {
+  changes: readonly LoanEscrowRow[];
+  currency: LoanCurrency;
+  onOpen: ((change: LoanEscrowRow) => void) | null;
+}) {
+  return (
+    <LoanRowsCard
+      className="ui-loan-rate-changes"
+      head={<h2 className="ui-loan-card-title ui-loan-card-pad">שינויי מסים וביטוח</h2>}
+      rows={changes.map((change) => ({
+        key: change.id,
+        label: <>מ־<bdi className="ui-num" dir="ltr">{formatDisplay(change.effectiveDate)}</bdi></>,
+        value: <bdi className="ui-num" dir="ltr">{formatLoanMoney(change.escrowMinor, currency)}</bdi>,
+        onOpen: onOpen == null ? null : () => { onOpen(change); },
       }))}
     />
   );

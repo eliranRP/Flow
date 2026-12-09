@@ -11,7 +11,7 @@ import { FORECAST_READ_SPECS } from "./tools_forecast_read.ts";
 import { UTILITY_READ_SPECS, UTILITY_WRITE_SPECS } from "./tools_utility_refunds.ts";
 import { HELD_REVIEW_NOTE, HELD_WRITE_SPECS } from "./tools_held.ts";
 import { NOT_RELEVANT_WRITE_SPECS } from "./tools_not_relevant.ts";
-import { LOAN_REVIEW_WRITE_SPECS } from "./tools_loan_review.ts";
+import { LOAN_WRITES_SPECS } from "./tools_loan_writes.ts";
 function toolSpec(name: string, description: string, properties: Record<string, unknown>, write = false) {
   return {
     name,
@@ -787,7 +787,7 @@ function writeTools() {
       idempotency_key: { type: "string" },
       batch_key: { type: "string" },
     }, true),
-    ...THREAD_WRITE_SPECS, ...END_DATE_WRITE_SPECS, ...HANDOVER_WRITE_SPECS, ...UTILITY_WRITE_SPECS, ...HELD_WRITE_SPECS, ...NOT_RELEVANT_WRITE_SPECS, ...LOAN_REVIEW_WRITE_SPECS,
+    ...THREAD_WRITE_SPECS, ...END_DATE_WRITE_SPECS, ...HANDOVER_WRITE_SPECS, ...UTILITY_WRITE_SPECS, ...HELD_WRITE_SPECS, ...NOT_RELEVANT_WRITE_SPECS, ...LOAN_WRITES_SPECS,
   ];
 }
 

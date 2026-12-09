@@ -26,6 +26,7 @@ const regular: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: { interest: null, escrow: null, principal: null, fees: null },
   rates: [],
+  escrowChanges: [],
   balanceMinor: 24_000_000n,
   flaggedParts: 0,
 };

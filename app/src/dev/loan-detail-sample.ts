@@ -66,6 +66,7 @@ export const SAMPLE_INTEREST_ONLY: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: { interest: "cat-bridge", escrow: null, principal: null, fees: null },
   rates: [],
+  escrowChanges: [],
   balanceMinor: 21_000_000n,
   flaggedParts: 0,
 };
@@ -117,6 +118,7 @@ export const SAMPLE_AMORTIZING: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: NO_CATEGORIES,
   rates: [],
+  escrowChanges: [],
   balanceMinor: 17_650_000n,
   flaggedParts: 0,
 };
@@ -142,6 +144,7 @@ export const SAMPLE_BALLOON: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: NO_CATEGORIES,
   rates: [],
+  escrowChanges: [],
   balanceMinor: 9_612_040n,
   flaggedParts: 3,
 };
@@ -167,6 +170,7 @@ export const SAMPLE_DEMAND: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: { interest: null, escrow: null, principal: "cat-partner", fees: null },
   rates: [],
+  escrowChanges: [],
   balanceMinor: 3_878_904n,
   flaggedParts: 0,
 };
@@ -192,6 +196,7 @@ export const SAMPLE_PAID_OFF: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: NO_CATEGORIES,
   rates: [],
+  escrowChanges: [],
   balanceMinor: 124_000n,
   flaggedParts: 0,
 };
@@ -217,6 +222,7 @@ export const SAMPLE_CLOSED: LoanDetail = {
   closingPaidMinor: null,
   categoryIds: NO_CATEGORIES,
   rates: [],
+  escrowChanges: [],
   balanceMinor: 0n,
   flaggedParts: 0,
 };
@@ -280,6 +286,26 @@ export function closingPaidLoanStore(options: Parameters<typeof memoryLoanStore>
   const samples = sampleLoans()
     .filter((sample) => sample.loan.id === "loan-bridge")
     .map((sample) => ({ ...sample, loan: { ...sample.loan, closingPaidMinor: 18_000_000n } }));
+  return memoryLoanStore(samples, { projects: SAMPLE_LOAN_PROJECTS, ...options });
+}
+
+/**
+ * FLOW-1435: the mortgage after an escrow analysis letter: 363.00 a month to 2026-08-31, 410.00 from 2026-09-01 (past
+ * payments keep their parts), and 395.00 from 2027-01-01.
+ */
+export function escrowChangeLoanStore(options: Parameters<typeof memoryLoanStore>[1] = {}): MemoryLoanStore {
+  const samples = sampleLoans()
+    .filter((sample) => sample.loan.id === "loan-mortgage")
+    .map((sample) => ({
+      ...sample,
+      loan: {
+        ...sample.loan,
+        escrowChanges: [
+          { id: "esc-2", effectiveDate: "2027-01-01", escrowMinor: 39_500n, note: null },
+          { id: "esc-1", effectiveDate: "2026-09-01", escrowMinor: 41_000n, note: "Escrow analysis" },
+        ],
+      },
+    }));
   return memoryLoanStore(samples, { projects: SAMPLE_LOAN_PROJECTS, ...options });
 }
 

@@ -52,6 +52,7 @@ function toLoan(json: Vector["input"]["loan"]): OutlookLoan {
     interestOnlyMonths: json.interestOnlyMonths as number | null,
     amortizationMonths: json.amortizationMonths as number | null,
     rates,
+    escrowChanges: [],
     status: json.status,
     balanceMinor: big(json.balanceMinor),
   };

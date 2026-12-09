@@ -470,6 +470,8 @@ export const projectDetailSchema = z
       amortization_months: z.number().nullable().optional(),
       closed_on: z.string().nullable().optional(),
       rates: z.array(z.object({ effective_date: z.string(), annual_rate_ppm: z.number() })).optional(),
+      /** FLOW-1435. The escrow from a date on. Omitted on payloads from before the migration. */
+      escrow_changes: z.array(z.object({ effective_date: z.string(), escrow_minor: z.number() })).optional(),
       /** FLOW-1240. The categories the loan's payment parts file to (null: the company's keyed one), which the project forecast reads. Omitted on payloads from before the migration. */
       interest_category_id: z.string().nullable().optional(),
       escrow_category_id: z.string().nullable().optional(),
