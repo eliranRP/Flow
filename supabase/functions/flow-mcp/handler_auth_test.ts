@@ -159,6 +159,7 @@ Deno.test("tools/list returns the read and write tools and does not throttle a v
     "get_line_charges",
     "get_recurring_this_month",
     "get_recurring_schedule",
+    "list_recurring_amount_changes",
     "list_unpaid",
     "get_setup_suggestions",
     "list_team",

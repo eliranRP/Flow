@@ -267,6 +267,7 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-955
 - FLOW-962
 - FLOW-964
+- FLOW-1439
 
 ## MCP
 
@@ -344,9 +345,12 @@ Everything else follows by area, roughly in priority order inside each area.
 - FLOW-1431
 - FLOW-1433
 - FLOW-1434
+- FLOW-1436
 
 ## Transactions and app UX
 
+- FLOW-1437
+- FLOW-1438
 - FLOW-1043
 - FLOW-1035
 - FLOW-1110

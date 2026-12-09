@@ -12,6 +12,7 @@ import { THREAD_ALLOWED, THREAD_UNDO_KINDS } from "./tools_thread.ts";
 import { MEMBER_SHARE_ALLOWED, MEMBER_SHARE_READS } from "./tools_member_share.ts";
 import { PROPERTY_ALLOWED, PROPERTY_READS } from "./tools_property.ts";
 import { HANDOVER_ALLOWED, HANDOVER_UNDO_KINDS } from "./tools_handover.ts";
+import { RECURRING_READ_ALLOWED, RECURRING_READS } from "./tools_recurring_reads.ts";
 import { END_DATE_ALLOWED, END_DATE_UNDO_KINDS } from "./tools_end_date.ts";
 import { UTILITY_ALLOWED, UTILITY_READS, UTILITY_UNDO_KINDS, UTILITY_WRITES } from "./tools_utility_refunds.ts";
 import { HELD_ALLOWED, HELD_UNDO_KINDS, HELD_WRITES } from "./tools_held.ts";
@@ -49,8 +50,7 @@ export const READ_TOOL_NAMES = [
   "get_recurring_changes",
   "get_line_recurring",
   "get_line_charges",
-  "get_recurring_this_month",
-  "get_recurring_schedule",
+  ...RECURRING_READS,
   "list_unpaid",
   "get_setup_suggestions",
   "list_team",
@@ -160,8 +160,6 @@ export const ALLOWED: Record<string, Set<string>> = {
   get_recurring_changes: new Set(["project_id"]),
   get_line_recurring: new Set(["transaction_id"]),
   get_line_charges: new Set(["transaction_id"]),
-  get_recurring_this_month: new Set(),
-  get_recurring_schedule: new Set(),
   list_unpaid: new Set(),
   list_team: new Set(),
   get_setup_suggestions: new Set(),
@@ -170,7 +168,7 @@ export const ALLOWED: Record<string, Set<string>> = {
   get_cash_years: new Set(),
   get_cash_lines: new Set(["month", "side", "currency", "limit", "offset"]),
   match_lines: new Set(["rows", "window_days", "direction", "currency"]),
-  ...FORECAST_ALLOWED, ...FORECAST_READ_ALLOWED, ...PROJECT_FORECAST_ALLOWED, ...BANK_ALLOWED, ...LEDGER_ALLOWED, ...THREAD_ALLOWED, ...PROPERTY_ALLOWED, ...MEMBER_SHARE_ALLOWED, ...END_DATE_ALLOWED, ...HANDOVER_ALLOWED, ...UTILITY_ALLOWED, ...HELD_ALLOWED, ...NOT_RELEVANT_ALLOWED, ...LOAN_WRITES_ALLOWED,
+  ...FORECAST_ALLOWED, ...FORECAST_READ_ALLOWED, ...PROJECT_FORECAST_ALLOWED, ...BANK_ALLOWED, ...LEDGER_ALLOWED, ...THREAD_ALLOWED, ...PROPERTY_ALLOWED, ...MEMBER_SHARE_ALLOWED, ...END_DATE_ALLOWED, ...HANDOVER_ALLOWED, ...RECURRING_READ_ALLOWED, ...UTILITY_ALLOWED, ...HELD_ALLOWED, ...NOT_RELEVANT_ALLOWED, ...LOAN_WRITES_ALLOWED,
   assign_expense: new Set(["idempotency_key", "transaction_id", "project_id", "category_id", "remember", "unshare"]),
   assign_expense_split: new Set(["idempotency_key", "transaction_id", "category_id", "shares"]),
   assign_expenses: new Set(["idempotency_key", "items"]),

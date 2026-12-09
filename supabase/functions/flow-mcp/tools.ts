@@ -278,6 +278,14 @@ export async function callTool(
     return ok(changes ? { changes: data } : { arrived: data });
   }
 
+  // FLOW-1436 (decision 0282): this month's arrivals off their usual amount, with a loan payment's parts.
+  if (name === "list_recurring_amount_changes") {
+    const result = await rpc("recurring_amount_changes", {});
+    const data = result.json;
+    if (result.status >= 400 || !Array.isArray(data)) return fail("refused", READ_REFUSED);
+    return ok({ changes: data });
+  }
+
   // FLOW-447: the קבועים list, every recurring party with its state this month.
   if (name === "get_recurring_schedule") {
     const result = await rpc("recurring_schedule", {});

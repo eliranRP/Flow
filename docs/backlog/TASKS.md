@@ -271,6 +271,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-955"></a>[FLOW-955](tasks/FLOW-955.md) | Ledger UI B: the journal entry composer (פקודת יומן · עריכה) and the review of Jev's bookings | UI |
 | <a id="flow-962"></a>[FLOW-962](tasks/FLOW-962.md) | Loans v2: the UX/UI rules review of הלוואות | UI (design approved) |
 | <a id="flow-964"></a>[FLOW-964](tasks/FLOW-964.md) | A loan closes by itself when its balance reaches 0 | feature (owner call) |
+| <a id="flow-1439"></a>[FLOW-1439](tasks/FLOW-1439.md) | A loan's recurring charge expects the loan's payment for that month | DB |
 
 ## MCP
 
@@ -350,11 +351,14 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1431"></a>[FLOW-1431](tasks/FLOW-1431.md) | A viewer's loan check card offers עריכה and asks them to check | SMALL UI |
 | <a id="flow-1433"></a>[FLOW-1433](tasks/FLOW-1433.md) | The company switch's fade timer does nothing once the page is gone | SMALL (app, tests) |
 | <a id="flow-1434"></a>[FLOW-1434](tasks/FLOW-1434.md) | A project with no budget shows no "אין תקציב לפרויקט" card | SMALL UI (app) |
+| <a id="flow-1436"></a>[FLOW-1436](tasks/FLOW-1436.md) | A loan payment counts as its loan's recurring charge under any payee, and a changed amount is listed | MCP + DB |
 
 ## Transactions and app UX
 
 | Id | Title | Type |
 | --- | --- | --- |
+| <a id="flow-1437"></a>[FLOW-1437](tasks/FLOW-1437.md) | "Amount changed – update?" card for a recurring charge | SMALL UI |
+| <a id="flow-1438"></a>[FLOW-1438](tasks/FLOW-1438.md) | Home shows a loan payment split into parts as one row | SMALL UI |
 | <a id="flow-1043"></a>[FLOW-1043](tasks/FLOW-1043.md) | v3 shared parts: the docking compact bar, the sliding segment, one-line group heads, attention row-cards, status marks | UI (design approved) |
 | <a id="flow-1035"></a>[FLOW-1035](tasks/FLOW-1035.md) | Month lines say which are recurring (Home v3 data) | SMALL CYCLE |
 | <a id="flow-1110"></a>[FLOW-1110](tasks/FLOW-1110.md) | A project page lists its month's one-off lines | SMALL CYCLE |
