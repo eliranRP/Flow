@@ -348,6 +348,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1426"></a>[FLOW-1426](tasks/FLOW-1426.md) | The loan check count never blocks a sync, and its words fit every reason | SMALL CYCLE |
 | <a id="flow-1431"></a>[FLOW-1431](tasks/FLOW-1431.md) | A viewer's loan check card offers עריכה and asks them to check | SMALL UI |
 | <a id="flow-1433"></a>[FLOW-1433](tasks/FLOW-1433.md) | The company switch's fade timer does nothing once the page is gone | SMALL (app, tests) |
+| <a id="flow-1434"></a>[FLOW-1434](tasks/FLOW-1434.md) | A project with no budget shows no "אין תקציב לפרויקט" card | SMALL UI (app) |
 
 ## Transactions and app UX
 

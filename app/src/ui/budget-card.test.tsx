@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { BudgetCard, BudgetEmptyCard, budgetUsedPercent } from "./budget-card";
+import { BudgetCard, budgetUsedPercent } from "./budget-card";
 
 describe("BudgetCard (FLOW-445, FLOW-961)", () => {
   it("floors the used percent and keeps an overrun as the real percent", () => {
@@ -36,26 +36,6 @@ describe("BudgetCard (FLOW-445, FLOW-961)", () => {
     render(<BudgetCard spentMinor={4_000_000n} budgetMinor={10_000_000n} currency="USD" />);
     const bar = screen.getByRole("img", { name: "נוצל $40,000 מתוך $100,000 · 40%" });
     expect(Array.from(bar.children).map((part) => part.className)).toEqual(["ui-budget-fill", "ui-budget-left"]);
-  });
-
-  it("asks for a budget on the empty card", () => {
-    const onAdd = vi.fn();
-    render(<BudgetEmptyCard onAdd={onAdd} />);
-    expect(screen.getByRole("region", { name: "אין תקציב לפרויקט" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "הוספת תקציב" }));
-    expect(onAdd).toHaveBeenCalledTimes(1);
-  });
-
-  it("offers a quiet לא רלוונטי and no ✕ (FLOW-1419)", () => {
-    const onNotRelevant = vi.fn();
-    const { rerender } = render(<BudgetEmptyCard onAdd={() => undefined} onNotRelevant={onNotRelevant} />);
-    expect(screen.queryByRole("button", { name: /הסתרה/ })).toBeNull();
-    const quiet = screen.getByRole("button", { name: "לא רלוונטי" });
-    expect(quiet).toHaveClass("ui-btn-link", "ui-btn-quiet");
-    fireEvent.click(quiet);
-    expect(onNotRelevant).toHaveBeenCalledTimes(1);
-    rerender(<BudgetEmptyCard onAdd={() => undefined} />);
-    expect(screen.queryByRole("button", { name: "לא רלוונטי" })).toBeNull();
   });
 
   it("opens the project sheet from עריכה when it has an edit handler", () => {

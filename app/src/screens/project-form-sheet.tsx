@@ -56,7 +56,6 @@ export function ProjectFormSheet({
   onOpenChange,
   project,
   extras,
-  focusBudget = false,
   onCreated,
   returnFocusRef,
 }: {
@@ -65,8 +64,6 @@ export function ProjectFormSheet({
   project?: ProjectFormValues;
   /** The edit sheet's own controls after the fields: the overhead switch and the group. */
   extras?: ReactNode;
-  /** FLOW-961: opened from הוספת תקציב, the sheet puts the cursor in the budget. */
-  focusBudget?: boolean;
   /** FLOW-1093: a new project goes here (its id and name) in place of opening its page and the create toast. */
   onCreated?: (id: string, name: string) => void;
   /** FLOW-1093: ✕ and Escape put focus back on the control that opened the sheet (a removed control is skipped). */
@@ -102,7 +99,6 @@ export function ProjectFormSheet({
         key={project == null ? `new:${String(opens)}` : `${project.id}:${project.name}:${project.type ?? ""}:${String(project.budget)}`}
         project={project}
         extras={extras}
-        focusBudget={focusBudget}
         onCreated={onCreated}
         takeMade={takeMade}
         onClose={() => { close(false); }}
@@ -132,14 +128,12 @@ function minorOf(text: string): number | null {
 function ProjectForm({
   project,
   extras,
-  focusBudget,
   onCreated,
   takeMade,
   onClose,
 }: {
   project?: ProjectFormValues;
   extras?: ReactNode;
-  focusBudget: boolean;
   onCreated?: (id: string, name: string) => void;
   takeMade: RefObject<(() => MadeProject | null) | null>;
   onClose: () => void;
@@ -169,13 +163,6 @@ function ProjectForm({
   // FLOW-1088: each tap that stops on the name redraws its message, so a repeated tap is announced again.
   const [nameTries, setNameTries] = useState(0);
   const nameField = useRef<HTMLInputElement>(null);
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!focusBudget) return;
-    // After the sheet's own focus on its title (its open runs first), the budget takes the cursor.
-    const timer = window.setTimeout(() => { form.current?.querySelector<HTMLInputElement>(".ui-money-field input")?.focus(); }, 0);
-    return () => { window.clearTimeout(timer); };
-  }, [focusBudget]);
   useEffect(() => {
     takeMade.current = () => {
       const made = created.current;
@@ -253,7 +240,7 @@ function ProjectForm({
   }
 
   return (
-    <form ref={form} className="ui-stack" onSubmit={submit}>
+    <form className="ui-stack" onSubmit={submit}>
       <TextField
         ref={nameField}
         label="שם הפרויקט"

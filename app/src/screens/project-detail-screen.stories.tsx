@@ -338,80 +338,25 @@ export const ProjectOverBudget: Story = {
 
 // The budget card is a renovation's: with no budget, the row's type word ("שיפוץ") is what makes the project one.
 const renovationRow = devProjectsCash.projects.find((project) => project.id === "p3");
-/** A renovation with no budget; `notRelevant` is what the project read says is marked (get_project, FLOW-1422). */
-const noBudget = (notRelevant: string[] = [], viewer = false) => () => (
-  <StoryRoute entry={`/projects/${PROJECT_ID}`} tabs viewer={viewer}>
-    <ProjectDetailScreen
-      example={exampleOnBand}
-      sample={{ ...periodProject, budget_agorot: null, pending_count: 2, not_relevant: notRelevant }}
-      sampleMenuRow={renovationRow && { ...renovationRow, id: PROJECT_ID, budget_minor: null, deletable: false }}
-      sectionTo={sectionTo}
-    />
-  </StoryRoute>
-);
-
-/**
- * FLOW-961: no budget yet: the dashed card in the budget's place opens the edit sheet at the budget. FLOW-1419: no ✕;
- * a quiet לא רלוונטי beside הוספת תקציב.
- */
+/** FLOW-1434 (owner, 2026-12-09): a renovation with no budget shows nothing in the budget's place: no card, no prompt. */
 export const ProjectNoBudget: Story = {
   name: "Project, no budget",
-  render: noBudget(),
-  play: async ({ canvasElement }) => {
-    const card = await within(canvasElement).findByRole("region", { name: "אין תקציב לפרויקט" });
-    await expect(within(card).getByRole("button", { name: "לא רלוונטי" })).toHaveClass("ui-btn-quiet");
-    await expect(within(card).queryByRole("button", { name: /הסתרה/ })).toBeNull();
-  },
-};
-
-/** FLOW-1419: לא רלוונטי puts the card away; a toast offers ביטול, and the same quiet row says so with ביטול. */
-export const ProjectBudgetMarkNotRelevant: Story = {
-  name: "Project, no budget, לא רלוונטי",
-  render: noBudget(),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const card = await canvas.findByRole("region", { name: "אין תקציב לפרויקט" });
-    await userEvent.click(within(card).getByRole("button", { name: "לא רלוונטי" }));
-    const toast = await canvas.findByText("סומן כלא רלוונטי");
-    await expect(within(toast.closest(".ui-toast") ?? canvasElement).getByRole("button", { name: "ביטול" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("region", { name: "אין תקציב לפרויקט" })).toBeNull();
-    await expect(canvas.getByText("תקציב · לא רלוונטי")).toBeVisible();
-    // Held on screen for the shot: a pointer over the toast pauses its time.
-    await userEvent.hover(toast);
-  },
-};
-
-/** FLOW-1419: marked before (on any device, FLOW-1422): the quiet row is the state, and its ביטול brings the card back. */
-export const ProjectBudgetNotRelevant: Story = {
-  name: "Project, budget לא רלוונטי",
-  render: noBudget(["budget"]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("תקציב · לא רלוונטי")).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "אין תקציב לפרויקט" })).toBeNull();
-    await expect(canvas.getByText("תקציב · לא רלוונטי").closest(".ui-not-relevant")?.querySelector(".ui-btn-quiet")).toHaveTextContent("ביטול");
-  },
-};
-
-/** FLOW-1422: the mark is the server's: a viewer, who may not write it, sees the no-budget card with no לא רלוונטי. */
-export const ProjectNoBudgetViewer: Story = {
-  name: "Project, no budget, viewer",
-  render: noBudget([], true),
-  play: async ({ canvasElement }) => {
-    const card = await within(canvasElement).findByRole("region", { name: "אין תקציב לפרויקט" });
-    await expect(within(card).queryByRole("button", { name: "לא רלוונטי" })).toBeNull();
-  },
-};
-
-/** FLOW-1422: marked by an editor: a viewer sees neither the card nor the marked row's ביטול. */
-export const ProjectBudgetNotRelevantViewer: Story = {
-  name: "Project, budget לא רלוונטי, viewer",
-  render: noBudget(["budget"], true),
+  render: () => (
+    <StoryRoute entry={`/projects/${PROJECT_ID}`} tabs>
+      <ProjectDetailScreen
+        example={exampleOnBand}
+        sample={{ ...periodProject, budget_agorot: null, pending_count: 2 }}
+        sampleMenuRow={renovationRow && { ...renovationRow, id: PROJECT_ID, budget_minor: null, deletable: false }}
+        sectionTo={sectionTo}
+      />
+    </StoryRoute>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { level: 1 });
-    await expect(canvas.queryByRole("region", { name: "אין תקציב לפרויקט" })).toBeNull();
-    await expect(canvas.queryByText("תקציב · לא רלוונטי")).toBeNull();
+    await expect(canvas.queryByText("אין תקציב לפרויקט")).toBeNull();
+    await expect(canvas.queryByRole("heading", { name: "תקציב" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "הוספת תקציב" })).toBeNull();
   },
 };
 
