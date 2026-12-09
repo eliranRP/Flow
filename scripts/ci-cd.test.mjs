@@ -971,10 +971,10 @@ function functionBody(text, name) {
 }
 
 test("pr.yml checks every push to a PR before its merge: pinned actions, no secrets, and an aggregate that fails on a failed job", () => {
-  assert.match(pr, /\non:\n {2}pull_request:\n {4}branches:\n {6}- main\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n/);
+  assert.match(pr, /\non:\n {2}pull_request:\n {4}branches:\n {6}- main\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n {2}workflow_dispatch:\n/);
   assert.equal(pr.includes("push:"), false);
   assert.match(pr, /\npermissions:\n {2}contents: read\n/);
-  assert.match(pr, /\nconcurrency:\n {2}group: pr-\$\{\{ github\.event\.pull_request\.number \}\}\n {2}cancel-in-progress: true\n/);
+  assert.match(pr, /\nconcurrency:\n {2}group: pr-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref_name \}\}\n {2}cancel-in-progress: true\n/);
   assert.equal(pr.includes("secrets."), false, "no secret reaches a pull request");
   assert.equal(pr.includes("continue-on-error"), false);
   assert.deepEqual(usesProblems(pr), []);
