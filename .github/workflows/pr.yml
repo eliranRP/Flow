@@ -8,17 +8,21 @@ name: pr
 # FLOW-835: the typecheck is its own job (types), beside static; the app tests run in six shards; and the
 # runner jobs restore the pnpm store from main's cache and never save one (ci.yml saves it), so a job's
 # post-step does not wait on an upload. The test shards run in a container and install without it.
+# A person can also start it by hand on a PR's branch (workflow_dispatch: gh workflow run pr --ref <branch>) when GitHub
+# did not start it for a push. The run reports the `pr` check on the branch's head commit, which the ruleset accepts.
+# The branch must contain this trigger, so merge main into an older branch first.
 on:
   pull_request:
     branches:
       - main
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
+  group: pr-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
