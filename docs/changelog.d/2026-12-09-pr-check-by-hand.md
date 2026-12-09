@@ -1,0 +1,1 @@
+CI: `pr.yml` can be started by hand on a PR branch (`gh workflow run pr --ref <branch>`), for the case where GitHub does not start the required `pr` check for a push. The check keeps its name, and its concurrency group is the PR number, or the branch name for a manual run. The runbook (docs/runbooks/ci-cd.md) says when and how.
