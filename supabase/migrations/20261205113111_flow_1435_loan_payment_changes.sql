@@ -21,10 +21,11 @@
 --    a date. Idempotency key and the write gate. Undo kind loan_payment, by the write's id: the change goes back to
 --    what it was, or conflict if it changed since. mcp_list_loans lists a loan's escrow_changes.
 -- 5. The app: save_loan_payment_change (add, or change one by its id) and delete_loan_payment_change. Jev's
---    jev_loan_candidates lists each loan's escrow changes, so its match and split use the escrow due on the line's date.
+--    jev_loan_candidates lists each loan's escrow changes, so its match and split use the escrow due on the line's date;
+--    get_project's loans carry them for the project page's next payment.
 --
 -- Payments already attached keep their saved parts: nothing here touches loan_splits.
--- mcp_writes' constraints, mcp_undo, mcp_refused, mcp_list_loans and the three reads are patched in place from their
+-- mcp_writes' constraints, mcp_undo, mcp_refused, mcp_list_loans, get_project and the three reads are patched in place from their
 -- live definitions, each anchor found exactly once, or the migration fails.
 -- supabase/tests/database/flow_1435_loan_payment_changes.test.sql checks it.
 
@@ -696,6 +697,27 @@ select pg_temp.patch('public.jev_loan_candidates(uuid)',
         where c.company_id = l.company_id and c.loan_id = l.id
       ), '[]'::jsonb),
       -- The newest payment attached to this loan: its line's amount, for a recurring payment.$n$]);
+
+-- The project page's loans carry them too, so its next payment is the one due (app/src/screens/project-investment-data.ts).
+select pg_temp.patch('public.get_project(uuid, text, date, date, boolean)',
+  array[$a$          where r.company_id = l.company_id
+            and r.loan_id = l.id
+        ), '[]'::jsonb)
+      ) order by l.name, l.id)$a$],
+  array[$n$          where r.company_id = l.company_id
+            and r.loan_id = l.id
+        ), '[]'::jsonb),
+        -- FLOW-1435: the escrow from a date on.
+        'escrow_changes', coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'effective_date', c.effective_date,
+            'escrow_minor', c.escrow_minor
+          ) order by c.effective_date)
+          from public.loan_payment_changes c
+          where c.company_id = l.company_id
+            and c.loan_id = l.id
+        ), '[]'::jsonb)
+      ) order by l.name, l.id)$n$]);
 
 -- ---------------------------------------------------------------------------
 -- 5. The app's writes.

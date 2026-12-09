@@ -11,6 +11,7 @@ import {
   type LoanDetail,
   type LoanDetailDbRow,
   type LoanPayment,
+  type LoanEscrowRow,
   type LoanRateRow,
 } from "./loan-detail-data";
 import { nextPaymentOf, type LoanListRow } from "./loan-list";
@@ -60,11 +61,17 @@ export type LoanPatch = {
 
 export type LoanRateWrite = { id?: string; effectiveDate: string; annualRatePpm: number };
 
+/** FLOW-1435: the escrow from a day on. */
+export type LoanEscrowWrite = { id?: string; effectiveDate: string; escrowMinor: bigint; note?: string | null };
+
 export type LoanWrites = {
   update: (loanId: string, patch: LoanPatch) => Promise<void>;
   /** Adds a rate row, or changes one by id. Returns the row's id. */
   saveRate: (loan: Pick<LoanDetail, "id">, rate: LoanRateWrite) => Promise<string>;
   deleteRate: (rateId: string) => Promise<void>;
+  /** FLOW-1435 save_loan_payment_change: adds an escrow change, or changes one by id. Returns its id. */
+  saveEscrow: (loan: Pick<LoanDetail, "id">, change: LoanEscrowWrite) => Promise<string>;
+  deleteEscrow: (changeId: string) => Promise<void>;
   /** delete_loan: the loan, its rates and its split parts. Returns how many payments count whole again. */
   deleteLoan: (loanId: string) => Promise<{ payments: number }>;
   /** restore_loan: the app's undo of a delete. */
@@ -200,6 +207,29 @@ export const liveLoanWrites: LoanWrites = {
     const supabase = getSupabase();
     if (!supabase) throw new Error("supabase");
     const result = await supabase.rpc("delete_loan_rate", { p_loan_rate_id: rateId });
+    assertNoError(result);
+    if (typeof result.data !== "string") throw refused();
+  },
+  saveEscrow: async (loan, change) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("supabase");
+    // With an id it changes that change; without, one per day: a second on the same day replaces it.
+    const result = await supabase.rpc("save_loan_payment_change", {
+      p_loan_id: loan.id,
+      p_effective_date: change.effectiveDate,
+      // The generated Args type the bigint as number.
+      p_escrow_minor: Number(change.escrowMinor),
+      ...(change.note != null ? { p_note: change.note } : {}),
+      ...(change.id != null ? { p_change_id: change.id } : {}),
+    });
+    assertNoError(result);
+    if (typeof result.data !== "string") throw refused();
+    return result.data;
+  },
+  deleteEscrow: async (changeId) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("supabase");
+    const result = await supabase.rpc("delete_loan_payment_change", { p_change_id: changeId });
     assertNoError(result);
     if (typeof result.data !== "string") throw refused();
   },
@@ -340,7 +370,7 @@ export function memoryLoanStore(
   options: {
     projects?: LoanProjectChoice[];
     phase?: "loading" | "error";
-    refuse?: Partial<Record<"update" | "saveRate" | "deleteRate" | "deleteLoan" | "restoreLoan" | "setClosingPaid" | "confirmReview", string>>;
+    refuse?: Partial<Record<"update" | "saveRate" | "deleteRate" | "saveEscrow" | "deleteEscrow" | "deleteLoan" | "restoreLoan" | "setClosingPaid" | "confirmReview", string>>;
     /** FLOW-1423: payments (transaction ids) whose parts the loan rules refuse, so a confirm leaves them flagged. */
     keepFlagged?: readonly string[];
     /** Milliseconds each write waits, so a busy state can be seen. */
@@ -368,6 +398,7 @@ export function memoryLoanStore(
     return sample;
   };
   const sortRates = (rates: LoanRateRow[]) => [...rates].sort((a, b) => (a.effectiveDate < b.effectiveDate ? 1 : -1));
+  const sortEscrow = (rows: LoanEscrowRow[]) => [...rows].sort((a, b) => (a.effectiveDate < b.effectiveDate ? 1 : -1));
   return {
     projects,
     read: (loanId) => {
@@ -429,6 +460,33 @@ export function memoryLoanStore(
         }
       }
       throw new Error("rate not found");
+    },
+    saveEscrow: async (loan, change) => {
+      await wait();
+      guard("saveEscrow");
+      const sample = find(loan.id);
+      if (sample.loan.kind === "demand") throw new Error("a demand loan has no escrow");
+      if (change.effectiveDate < sample.loan.startDate) throw new Error("payment change before the loan start");
+      const others = sample.loan.escrowChanges.filter((row) => row.id !== change.id && row.effectiveDate !== change.effectiveDate);
+      const sameDay = sample.loan.escrowChanges.find((row) => row.effectiveDate === change.effectiveDate && row.id !== change.id);
+      rateSeq += 1;
+      const id = change.id ?? sameDay?.id ?? `escrow-${String(rateSeq)}`;
+      const row: LoanEscrowRow = { id, effectiveDate: change.effectiveDate, escrowMinor: change.escrowMinor, note: change.note ?? null };
+      live.set(loan.id, { ...sample, loan: { ...sample.loan, escrowChanges: sortEscrow([...others, row]) } });
+      emit();
+      return id;
+    },
+    deleteEscrow: async (changeId) => {
+      await wait();
+      guard("deleteEscrow");
+      for (const [id, sample] of live) {
+        if (sample.loan.escrowChanges.some((row) => row.id === changeId)) {
+          live.set(id, { ...sample, loan: { ...sample.loan, escrowChanges: sample.loan.escrowChanges.filter((row) => row.id !== changeId) } });
+          emit();
+          return;
+        }
+      }
+      throw new Error("payment change not found");
     },
     deleteLoan: async (loanId) => {
       await wait();

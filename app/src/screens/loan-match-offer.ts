@@ -107,6 +107,7 @@ function scheduledOffer(loan: LoanChoice, payments: readonly LoanPayment[], line
     interestOnlyMonths: loan.interestOnlyMonths ?? null,
     amortizationMonths: loan.amortizationMonths ?? null,
     rates: loan.rates ?? [],
+    escrowChanges: loan.escrowChanges ?? [],
   });
   const paid = paidInterestAndPrincipal(payments.map((payment) => ({
     transactionId: payment.transactionId,

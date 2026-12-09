@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Route, Routes } from "react-router-dom";
-import { closingPaidLoanStore, oneLoanStore, sampleLoanStore, twoFlaggedNoteStore } from "../dev/loan-detail-sample";
+import { closingPaidLoanStore, escrowChangeLoanStore, oneLoanStore, sampleLoanStore, twoFlaggedNoteStore } from "../dev/loan-detail-sample";
 import { StoryRoute } from "../ui/story-route";
 import { LoanDetailScreen } from "./loan-detail-screen";
 import type { MemoryLoanStore } from "./loan-detail-store";
@@ -261,6 +261,30 @@ export const RateFromDay: Story = {
     const sheet = await bodyOf(canvasElement).findByRole("dialog", { name: "קביעת ריבית" });
     await userEvent.click(within(sheet).getByRole("radio", { name: /מתאריך…/ }));
     await expect(within(sheet).getByRole("button", { name: /^מתאריך/ })).toBeInTheDocument();
+  },
+};
+
+/** FLOW-1435: on 2026-10-09 the escrow row shows the amount in force and its day; the changes card lists each change. */
+export const EscrowChanges: Story = {
+  name: "Escrow changes",
+  args: { loanId: "loan-mortgage", store: () => escrowChangeLoanStore() },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(await page.findByRole("button", { name: /^מסים וביטוח \$410 · מ־01\/09\/2026/ })).toBeInTheDocument();
+    const card = page.getByText("שינויי מסים וביטוח");
+    await expect(card).toBeVisible();
+  },
+};
+
+/** FLOW-1435: the escrow sheet: from a day, the new amount, and the payment it makes. */
+export const EscrowSheet: Story = {
+  name: "Escrow sheet",
+  args: { loanId: "loan-mortgage", store: () => escrowChangeLoanStore() },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: /^מסים וביטוח \$/ }));
+    const sheet = await bodyOf(canvasElement).findByRole("dialog", { name: "מסים וביטוח" });
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "מסים וביטוח בחודש" }), "450");
+    await expect(within(sheet).getByText(/^התשלום החודשי /)).toBeInTheDocument();
   },
 };
 

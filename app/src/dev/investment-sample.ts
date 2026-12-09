@@ -43,6 +43,7 @@ export const birchLaneInvestment: ProjectInvestment = {
         interestOnlyMonths: 12,
         amortizationMonths: null,
         rates: [],
+        escrowChanges: [],
       },
     },
     {

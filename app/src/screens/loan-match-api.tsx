@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { allocateLoanSplitWithFees, type LoanKind, type LoanRate, type LoanSplitPart, type LoanStatus, type TransactionLoanSplit } from "@flow/shared";
+import { allocateLoanSplitWithFees, type LoanKind, type LoanEscrowChange, type LoanRate, type LoanSplitPart, type LoanStatus, type TransactionLoanSplit } from "@flow/shared";
 import { getSupabase } from "../lib/supabase";
 import { assertNoError, type WriteFailure } from "../use-write";
 import { readLoanPayments, type LoanCategory, type LoanPayment } from "./loan-detail-data";
@@ -53,6 +53,8 @@ export type LoanChoice = {
   interestOnlyMonths?: number | null;
   amortizationMonths?: number | null;
   rates?: readonly LoanRate[];
+  /** FLOW-1435: the escrow from a date on, oldest first. */
+  escrowChanges?: readonly LoanEscrowChange[];
   status?: LoanStatus;
   closedOn?: string | null;
   /** The loan's own category per part (decision 0128). A missing one uses the keyed default. */
@@ -371,7 +373,7 @@ async function readLoanMatch(transactionId: string, known: boolean): Promise<Loa
         .not("loan_id", "is", null),
     supabase
       .from("loans")
-      .select("id, name, currency, principal_minor, annual_rate_ppm, term_months, start_date, payment_minor, escrow_minor, status, closed_on, interest_category_id, escrow_category_id, principal_category_id, fees_category_id, kind, interest_only_months, amortization_months, loan_rates(effective_date, annual_rate_ppm)")
+      .select("id, name, currency, principal_minor, annual_rate_ppm, term_months, start_date, payment_minor, escrow_minor, status, closed_on, interest_category_id, escrow_category_id, principal_category_id, fees_category_id, kind, interest_only_months, amortization_months, loan_rates(effective_date, annual_rate_ppm), loan_payment_changes(effective_date, escrow_minor)")
       .eq("company_id", companyId),
     supabase
       .from("categories")
@@ -441,6 +443,9 @@ async function readLoanMatch(transactionId: string, known: boolean): Promise<Loa
       amortizationMonths: loan.amortization_months,
       // Test doubles and older rows may leave the embed out.
       rates: (Array.isArray(loan.loan_rates) ? loan.loan_rates : []).map((rate) => ({ effectiveDate: rate.effective_date, annualRatePpm: rate.annual_rate_ppm })),
+      escrowChanges: (Array.isArray(loan.loan_payment_changes) ? loan.loan_payment_changes : [])
+        .map((change) => ({ effectiveDate: change.effective_date, escrowMinor: BigInt(change.escrow_minor) }))
+        .sort((a, b) => (a.effectiveDate < b.effectiveDate ? -1 : 1)),
       status: loan.status,
       closedOn: loan.closed_on,
       categoryIds: {

@@ -34,6 +34,7 @@ function loanOf(id: string, projectId: string | null, kind: ForecastLoan["kind"]
     termMonths: demand ? null : kind === "balloon" ? 60 : kind === "interest_only" ? 120 : 360,
     paymentMinor: demand ? null : (payment ?? monthly),
     rates: [{ id: "rate-1", effectiveDate: "2025-03-05", annualRatePpm: 60_000 }],
+    escrowChanges: [],
     principalMinor: principal,
     annualRatePpm: 60_000,
     startDate: "2025-03-05",

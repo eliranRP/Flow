@@ -6,6 +6,7 @@ import {
   demandAccrual,
   demandStatement,
   impliedAmortizationMonths,
+  escrowOnDate,
   LoanScheduleError,
   monthlyPaymentMinor,
   rateOnDate,
@@ -610,6 +611,19 @@ describe("loan kinds and rate changes (decision 0132)", () => {
     // The bullet's balloon is measured against that monthly interest, not against itself.
     const { balloon } = buildLoanSchedule({ ...bullet, paymentMinor });
     expect(balloon?.ratioToPayment).toBe(Number(12_060_000n) / Number(60_000n));
+  });
+
+  // FLOW-1435: the escrow in force on a day, and the payment shown with it.
+  it("reads the escrow in force on a day, and moves the monthly payment with it", () => {
+    const changes = [{ effectiveDate: "2026-12-01", escrowMinor: 81_226n }, { effectiveDate: "2026-10-01", escrowMinor: 60_000n }];
+    expect(escrowOnDate(56_456n, changes, "2026-09-30")).toBe(56_456n);
+    expect(escrowOnDate(56_456n, changes, "2026-10-01")).toBe(60_000n);
+    expect(escrowOnDate(56_456n, changes, "2027-03-01")).toBe(81_226n);
+    expect(escrowOnDate(56_456n, undefined, "2027-03-01")).toBe(56_456n);
+    const loan = { ...base, paymentMinor: 59_955n + 10_000n, escrowMinor: 10_000n, escrowChanges: [{ effectiveDate: "2026-06-01", escrowMinor: 12_500n }] };
+    expect(monthlyPaymentMinor(loan)).toBe(69_955n);
+    expect(monthlyPaymentMinor({ ...loan, asOf: "2026-05-31" })).toBe(69_955n);
+    expect(monthlyPaymentMinor({ ...loan, asOf: "2026-06-01" })).toBe(72_455n);
   });
 
   it("a rate change recasts a low hand-entered payment to the annuity, so no balloon is left", () => {
