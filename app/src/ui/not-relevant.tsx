@@ -8,8 +8,9 @@ import { Button } from "./button";
 import { useToast } from "./toast";
 
 // FLOW-1419 (decision 0279): an attention card with no natural fix (a renovation's ARV the owner will not set) can be
-// marked "לא רלוונטי" on its item's screen; the card then leaves for good. FLOW-1422 (decision 0280): the mark is kept on the server, per project and kind (projects.not_relevant, which get_project answers), so
-// every device and member sees it. The members who may edit the project write it (set_project_not_relevant).
+// marked "לא רלוונטי" on its item's screen; the card then leaves for good. FLOW-1422 (decision 0280): the mark is
+// kept on the server, per project and kind (projects.not_relevant, which get_project answers), so every device and
+// member sees it. The members who may edit the project write it (set_project_not_relevant).
 
 /**
  * The kinds a project can mark: its ARV. The server also keeps "budget" (FLOW-1422), which the app no longer offers since
