@@ -67,7 +67,7 @@ select is(
 select is(
   pg_temp.loan(false, 'l_own') - array['id', 'name', 'currency', 'balance_minor', 'status', 'closed_on', 'kind',
     'principal_minor', 'annual_rate_ppm', 'term_months', 'start_date', 'payment_minor', 'escrow_minor',
-    'interest_only_months', 'amortization_months', 'rates'],
+    'interest_only_months', 'amortization_months', 'rates', 'escrow_changes'],
   jsonb_build_object(
     'interest_category_id', pg_temp.id('c_int'), 'escrow_category_id', pg_temp.id('c_esc'),
     'principal_category_id', pg_temp.id('c_prin'), 'fees_category_id', pg_temp.id('c_fee')),
@@ -77,15 +77,15 @@ select is(
 select is(
   pg_temp.loan(false, 'l_plain') - array['id', 'name', 'currency', 'balance_minor', 'status', 'closed_on', 'kind',
     'principal_minor', 'annual_rate_ppm', 'term_months', 'start_date', 'payment_minor', 'escrow_minor',
-    'interest_only_months', 'amortization_months', 'rates'],
+    'interest_only_months', 'amortization_months', 'rates', 'escrow_changes'],
   '{"interest_category_id": null, "escrow_category_id": null, "principal_category_id": null, "fees_category_id": null}'::jsonb,
   'a loan with no categories has the four keys, as JSON null'
 );
 
 select is(
   (select count(*)::int from jsonb_object_keys(pg_temp.loan(false, 'l_plain')) k),
-  20,
-  'a loan has the 16 keys it had and the four new ones'
+  21,
+  'a loan has the 16 keys it had, the four category ids and FLOW-1435''s escrow_changes'
 );
 
 select is(
@@ -95,7 +95,7 @@ select is(
 );
 
 select is(
-  pg_temp.loan(false, 'l_own') - 'rates' - array['interest_category_id', 'escrow_category_id', 'principal_category_id', 'fees_category_id'],
+  pg_temp.loan(false, 'l_own') - 'rates' - 'escrow_changes' - array['interest_category_id', 'escrow_category_id', 'principal_category_id', 'fees_category_id'],
   (select jsonb_build_object(
       'id', l.id, 'name', l.name, 'currency', l.currency, 'balance_minor', b.balance_minor, 'status', l.status,
       'closed_on', l.closed_on, 'kind', l.kind, 'principal_minor', l.principal_minor,

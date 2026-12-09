@@ -4,10 +4,12 @@
 import {
   buildLoanSchedule,
   demandAccrual,
+  escrowOnDate,
   LoanScheduleError,
   monthlyPaymentMinor,
   regularPaymentMinor,
   type DemandPayment,
+  type LoanEscrowChange,
   type LoanKind,
   type LoanRate,
   type LoanScheduleRow,
@@ -74,6 +76,8 @@ type LoanRow = {
   interest_only_months?: number | null;
   amortization_months?: number | null;
   rates?: Array<{ id?: string; effective_date: string; annual_rate_ppm: number }>;
+  /** FLOW-1435: from effective_date on, a schedule row's escrow is escrow_minor. */
+  escrow_changes?: Array<{ id?: string; effective_date: string; escrow_minor: number; note?: string | null }>;
   /** FLOW-148: from effective_date on, a part of the loan's payments goes to category_id. */
   category_switches?: Array<{ part: string; effective_date: string; category_id: string }>;
 };
@@ -89,6 +93,10 @@ export function loanKindOf(loan: LoanRow): LoanKind {
 
 function loanRatesOf(loan: LoanRow): LoanRate[] {
   return (loan.rates ?? []).map((rate) => ({ effectiveDate: rate.effective_date, annualRatePpm: rate.annual_rate_ppm }));
+}
+
+function escrowChangesOf(loan: LoanRow): LoanEscrowChange[] {
+  return (loan.escrow_changes ?? []).map((change) => ({ effectiveDate: change.effective_date, escrowMinor: BigInt(change.escrow_minor) }));
 }
 
 /** A stored loan whose terms no longer build a schedule, for example one saved before FLOW-111. */
@@ -108,6 +116,7 @@ export function storedLoanSchedule(loan: LoanRow): ReturnType<typeof buildLoanSc
       interestOnlyMonths: loan.interest_only_months ?? null,
       amortizationMonths: loan.amortization_months ?? null,
       rates: loanRatesOf(loan),
+      escrowChanges: escrowChangesOf(loan),
     });
   } catch (error) {
     if (error instanceof LoanScheduleError && error.code === "payment_below_interest") {
@@ -119,7 +128,8 @@ export function storedLoanSchedule(loan: LoanRow): ReturnType<typeof buildLoanSc
 }
 
 /**
- * A loan as `list_loans` shows it. `payment_minor` is the monthly payment: on an
+ * A loan as `list_loans` shows it. `payment_minor` and `escrow_minor` are those in force today
+ * (FLOW-1435: the latest escrow change on or before today), and `payment_minor` is the monthly payment: on an
  * interest_only loan whose interest-only months are the term, the interest at the rate
  * in force today plus escrow, not the stored bullet the schedule pays at the term (FLOW-136).
  */
@@ -134,9 +144,11 @@ export function listedLoan(loan: LoanRow): LoanRow {
     kind: loanKindOf(loan),
     interestOnlyMonths: loan.interest_only_months ?? null,
     rates: loanRatesOf(loan),
+    escrowChanges: escrowChangesOf(loan),
     asOf: todayIso(),
   });
-  return { ...loan, payment_minor: Number(paymentMinor) };
+  const escrowMinor = escrowOnDate(BigInt(loan.escrow_minor), escrowChangesOf(loan), todayIso());
+  return { ...loan, payment_minor: Number(paymentMinor), escrow_minor: Number(escrowMinor) };
 }
 
 export async function loadLoans(rpc: ToolRpc): Promise<ToolResult | LoanRow[]> {

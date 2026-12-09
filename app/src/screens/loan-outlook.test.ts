@@ -67,6 +67,24 @@ describe("loanOutlook", () => {
   });
 });
 
+describe("loanOutlook with an escrow change (FLOW-1435)", () => {
+  it("takes the escrow due on the next payment, and leaves principal and interest as they were", () => {
+    const before = loanOutlook(SAMPLE_AMORTIZING, "2026-10-09");
+    const changed = { ...SAMPLE_AMORTIZING, escrowChanges: [{ id: "esc-1", effectiveDate: "2026-11-01", escrowMinor: 50_000n, note: null }] };
+    const after = loanOutlook(changed, "2026-10-09");
+    expect(after?.next.dueDate).toBe(before?.next.dueDate);
+    expect(after?.next.escrowMinor).toBe(50_000n);
+    expect(after?.next.interestMinor).toBe(before?.next.interestMinor);
+    expect(after?.next.principalMinor).toBe(before?.next.principalMinor);
+    expect(after?.next.paymentMinor).toBe((before?.next.paymentMinor ?? 0n) - SAMPLE_AMORTIZING.escrowMinor + 50_000n);
+    expect(after?.toEnd.totals.principal).toBe(before?.toEnd.totals.principal);
+    // A change after the next payment counts once that payment is the next.
+    const later = { ...SAMPLE_AMORTIZING, escrowChanges: [{ id: "esc-1", effectiveDate: "2026-12-01", escrowMinor: 50_000n, note: null }] };
+    expect(loanOutlook(later, "2026-10-09")?.next.escrowMinor).toBe(SAMPLE_AMORTIZING.escrowMinor);
+    expect(loanOutlook(later, "2026-11-09")?.next.escrowMinor).toBe(50_000n);
+  });
+});
+
 describe("paidInPeriod", () => {
   const payments = [pay("2026-01-01", 100n, 50n, 10n), pay("2025-12-01", 999n, 0n, 0n), pay("2026-02-01", 100n, 50n, 12n, 5n)];
 

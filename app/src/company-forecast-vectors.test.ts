@@ -100,6 +100,7 @@ function toLoan(json: JsonLoan): ForecastLoan {
     interestOnlyMonths: json.interestOnlyMonths,
     amortizationMonths: json.amortizationMonths,
     rates: json.rates.map((rate, index) => ({ id: `rate-${String(index)}`, ...rate })).reverse(),
+    escrowChanges: [],
   };
 }
 

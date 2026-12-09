@@ -6,6 +6,7 @@ import {
   LoanScheduleError,
   monthlyPaymentMinor,
   type LoanKind,
+  type LoanEscrowChange,
   type LoanRate,
 } from "../../../packages/shared/src/loan-schedule.ts";
 import {
@@ -33,6 +34,8 @@ export type TagLoan = {
   amortizationMonths: number | null;
   balanceMinor: bigint;
   rates: LoanRate[];
+  /** FLOW-1435: the loan's escrow changes; the payment and split on a date use the escrow in force then. */
+  escrowChanges: LoanEscrowChange[];
   /** The amount of the newest payment attached to this loan, if any. */
   lastPaymentMinor: bigint | null;
   /** Every month (YYYY-MM) that has a payment attached to this loan. */
@@ -85,6 +88,14 @@ export function loanFromRow(row: unknown): TagLoan | null {
       return effectiveDate && typeof ppm === "number" ? [{ effectiveDate, annualRatePpm: ppm }] : [];
     })
     : [];
+  const escrowChanges = Array.isArray(r.escrow_changes)
+    ? r.escrow_changes.flatMap((change) => {
+      if (change == null || typeof change !== "object") return [];
+      const effectiveDate = text((change as Record<string, unknown>).effective_date);
+      const escrow = int((change as Record<string, unknown>).escrow_minor);
+      return effectiveDate && escrow != null ? [{ effectiveDate, escrowMinor: escrow }] : [];
+    })
+    : [];
   return {
     id,
     currency,
@@ -101,6 +112,7 @@ export function loanFromRow(row: unknown): TagLoan | null {
     amortizationMonths: typeof r.amortization_months === "number" ? r.amortization_months : null,
     balanceMinor,
     rates,
+    escrowChanges,
     lastPaymentMinor: int(r.last_payment_minor),
     attachedMonths: Array.isArray(r.attached_months)
       ? r.attached_months.filter((month): month is string => typeof month === "string")
@@ -119,6 +131,7 @@ function paymentOn(loan: TagLoan, docDate: string): bigint {
     kind: loan.kind,
     interestOnlyMonths: loan.interestOnlyMonths,
     rates: loan.rates,
+    escrowChanges: loan.escrowChanges,
     asOf: docDate,
   });
 }
@@ -165,6 +178,7 @@ export function loanSplit(line: LoanLine, loan: TagLoan): readonly LoanSplitAmou
       interestOnlyMonths: loan.interestOnlyMonths,
       amortizationMonths: loan.amortizationMonths,
       rates: loan.rates,
+      escrowChanges: loan.escrowChanges,
     }).rows;
   } catch (error) {
     if (error instanceof LoanScheduleError) return null;

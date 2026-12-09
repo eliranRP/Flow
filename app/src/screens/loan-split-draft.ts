@@ -71,6 +71,7 @@ export function schedulePlan(loan: LoanChoice, payments: readonly LoanPayment[],
     interestOnlyMonths: loan.interestOnlyMonths ?? null,
     amortizationMonths: loan.amortizationMonths ?? null,
     rates: loan.rates ?? [],
+    escrowChanges: loan.escrowChanges ?? [],
   }).rows;
   const paid = paidInterestAndPrincipal(payments.map((payment) => ({
     transactionId: payment.transactionId,

@@ -39,12 +39,14 @@ import {
   kindValue,
   lastPaymentDate,
   partCategoryValue,
+  type LoanEscrowRow,
   type LoanRateRow,
 } from "./loan-detail-data";
-import { LoanBand, loanBandRows, LoanCheckCard, LoanClosedCard, LoanNextCard, LoanRateChangesCard, LoanPaidCard, LoanRecentCard, LoanRowsCard, RateValue, type LoanTermRow } from "./loan-detail-cards";
+import { EscrowValue, LoanBand, loanBandRows, LoanCheckCard, LoanClosedCard, LoanEscrowChangesCard, LoanNextCard, LoanRateChangesCard, LoanPaidCard, LoanRecentCard, LoanRowsCard, RateValue, type LoanTermRow } from "./loan-detail-cards";
 import { LoanPaymentsView, type LoanPaymentsTab } from "./loan-payments-view";
 import { LoanPartSheet } from "./loan-detail-sheets";
 import { LoanRateSheet } from "./loan-rate-sheet";
+import { LoanEscrowSheet } from "./loan-escrow-sheet";
 import { LoanCloseSheet, LoanLinkPicker, type LoanLinkChoice } from "./loan-close-sheet";
 import { BandOfflineLine, PageLoadFailed, useOnline } from "../ui/band-states";
 import { LoanKindSheet } from "./loan-kind-sheet";
@@ -63,7 +65,7 @@ import {
 import { showsLoanBalance, useLoanList } from "./loan-list";
 import { LOAN_WRITE_KEYS } from "./loan-match-api";
 import { LoanProjectPicker, NO_PROJECT, type LoanProjectSource } from "./loan-project-picker";
-import { loanOutlook, paymentsLeft } from "./loan-outlook";
+import { loanOutlook, paymentsLeft, scheduleRowsOf } from "./loan-outlook";
 
 
 
@@ -77,7 +79,7 @@ import { loanOutlook, paymentsLeft } from "./loan-outlook";
 export const LOAN_ERROR_TITLE = "ההלוואה לא נטענה";
 export const LOAN_MISSING_TITLE = "ההלוואה לא נמצאה";
 
-type SheetName = "kind" | "rate" | "close" | "link" | "part" | "project" | "closing" | "delete" | "confirm";
+type SheetName = "kind" | "rate" | "escrow" | "close" | "link" | "part" | "project" | "closing" | "delete" | "confirm";
 
 /** FLOW-962: the loan page's toasts hang under its bar, and an undo stays 5s (decision 0214, extending 0212). */
 const LOAN_TOAST = { place: "top", durationMs: 5000 } as const;
@@ -250,6 +252,7 @@ function LoanDetailReady({
   const [sheet, setSheetState] = useState<SheetName | null>(null);
   const [part, setPart] = useState<LoanSplitPart | null>(null);
   const [rate, setRate] = useState<LoanRateRow | null>(null);
+  const [escrow, setEscrow] = useState<LoanEscrowRow | null>(null);
   const [projectSaving, setProjectSaving] = useState<{ id: string | null } | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -368,11 +371,14 @@ function LoanDetailReady({
   });
   const canConfirm = clearable.data?.clearable ?? 0;
   const linked = loan.refinancedIntoId == null ? null : (loanChoices.find((choice) => choice.id === loan.refinancedIntoId) ?? null);
-  const outlook = loanOutlook(loan, today);
+  const scheduleRows = scheduleRowsOf(loan);
+  const outlook = loanOutlook(loan, today, scheduleRows);
   const lastPaid = lastPaymentDate(payments);
   const termRows: LoanTermRow[] = [
     { key: "kind", label: "סוג", value: LOAN_KIND_LIST_LABEL[loan.kind], onOpen: holdWrites ? null : () => { open("kind"); } },
     { key: "rate", label: "ריבית", value: <RateValue loan={loan} today={today} />, onOpen: holdWrites ? null : () => { setRate(null); open("rate"); } },
+    // FLOW-1435: the escrow, and so the payment, from a day on. A demand loan has none.
+    ...(loan.kind === "demand" ? [] : [{ key: "escrow", label: "מסים וביטוח", value: <EscrowValue loan={loan} today={today} />, onOpen: holdWrites ? null : () => { setEscrow(null); open("escrow"); } }]),
     { key: "project", label: "פרויקט", value: projectName ?? NO_PROJECT, onOpen: holdWrites ? null : () => { open("project"); } },
     // FLOW-466: a loan paid out at closing says what it paid, for the purchase price. FLOW-473: only
     // such a loan (Sub2), or one with an amount stored, so it can still be seen and cleared.
@@ -437,6 +443,9 @@ function LoanDetailReady({
             {loan.rates.length > 0 ? (
               <LoanRateChangesCard rates={loan.rates} onOpen={holdWrites ? null : (rate) => { setRate(rate); open("rate"); }} />
             ) : null}
+            {loan.escrowChanges.length > 0 ? (
+              <LoanEscrowChangesCard changes={loan.escrowChanges} currency={loan.currency} onOpen={holdWrites ? null : (change) => { setEscrow(change); open("escrow"); }} />
+            ) : null}
             <LoanRecentCard loan={loan} payments={payments} search={search} loanPath={loanPath} year={today.slice(0, 4)} />
             {holdWrites ? null : closed ? (
               <Button variant="secondary" full buttonRef={statusRef} busy={reopening} onClick={() => { void reopen(); }}>החזרה לפעילות</Button>
@@ -492,6 +501,41 @@ function LoanDetailReady({
                 place: "rate",
                 undone: "השינוי חזר",
                 undo: async () => { await writes.saveRate(loan, { effectiveDate: removed.effectiveDate, annualRatePpm: removed.annualRatePpm }); },
+              })}
+            />
+            <LoanEscrowSheet
+              loan={loan}
+              change={escrow}
+              open={sheet === "escrow"}
+              today={today}
+              paymentDates={payments.map((payment) => payment.docDate)}
+              nextDue={outlook?.next.dueDate ?? null}
+              scheduleRows={scheduleRows}
+              onOpenChange={setSheet}
+              returnFocusRef={returnRef}
+              onSave={(next) => {
+                const previous = next.id == null
+                  ? loan.escrowChanges.find((item) => item.effectiveDate === next.effectiveDate) ?? null
+                  : loan.escrowChanges.find((item) => item.id === next.id) ?? null;
+                let savedId: string | null = null;
+                return save(async () => { savedId = await writes.saveEscrow(loan, next); }, {
+                  success: "מסים וביטוח עודכנו",
+                  place: "escrow",
+                  undone: "הסכום הקודם חזר",
+                  undo: async () => {
+                    if (previous != null) {
+                      await writes.saveEscrow(loan, { id: savedId ?? previous.id, effectiveDate: previous.effectiveDate, escrowMinor: previous.escrowMinor, note: previous.note });
+                    } else if (savedId != null) {
+                      await writes.deleteEscrow(savedId);
+                    }
+                  },
+                });
+              }}
+              onRemove={(removed) => save(() => writes.deleteEscrow(removed.id), {
+                success: "השינוי הוסר",
+                place: "escrow",
+                undone: "השינוי חזר",
+                undo: async () => { await writes.saveEscrow(loan, { effectiveDate: removed.effectiveDate, escrowMinor: removed.escrowMinor, note: removed.note }); },
               })}
             />
             <LoanCloseSheet

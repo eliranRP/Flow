@@ -98,7 +98,7 @@ import { END_DATE_WRITES, endDateWrite } from "./tools_end_date.ts";
 import { UTILITY_WRITES, utilityWrite } from "./tools_utility_refunds.ts";
 import { HELD_WRITES, heldWrite } from "./tools_held.ts";
 import { NOT_RELEVANT_WRITES, notRelevantWrite } from "./tools_not_relevant.ts";
-import { LOAN_REVIEW_WRITES, loanReviewWrite } from "./tools_loan_review.ts";
+import { LOAN_WRITES, loanWrite } from "./tools_loan_writes.ts";
 /** The largest usual amount a charge takes, in minor units (decision 0189; the database checks it too). */
 const USUAL_AMOUNT_MAX_MINOR = 999_999_999_999n;
 
@@ -130,7 +130,7 @@ export async function callWrite(
   if ((UTILITY_WRITES as readonly string[]).includes(name)) return utilityWrite(name as typeof UTILITY_WRITES[number], args, rpc);
   if ((HELD_WRITES as readonly string[]).includes(name)) return heldWrite(name as typeof HELD_WRITES[number], args, rpc);
   if ((NOT_RELEVANT_WRITES as readonly string[]).includes(name)) return notRelevantWrite(args, rpc);
-  if ((LOAN_REVIEW_WRITES as readonly string[]).includes(name)) return loanReviewWrite(args, rpc);
+  if ((LOAN_WRITES as readonly string[]).includes(name)) return loanWrite(name, args, rpc);
   if (name === "sync_bank") {
     const parsed = syncBankSchema.safeParse(args);
     if (!parsed.success) return fail("validation", "validation");

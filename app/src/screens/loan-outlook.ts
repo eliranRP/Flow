@@ -1,4 +1,4 @@
-import { buildLoanSchedule, type LoanScheduleRow, type LoanSplitPart, type LoanTerms } from "@flow/shared";
+import { buildLoanSchedule, escrowOnDate, type LoanScheduleRow, type LoanSplitPart, type LoanTerms } from "@flow/shared";
 import type { LoanDetail, LoanPayment } from "./loan-detail-data";
 
 /**
@@ -53,11 +53,12 @@ export type OutlookLoan = ScheduleLoan & Pick<LoanDetail, "status" | "balanceMin
 /** The loan's fields the schedule reads. */
 export type ScheduleLoan = Pick<
   LoanDetail,
-  "kind" | "termMonths" | "paymentMinor" | "rates" | "principalMinor" | "annualRatePpm" | "startDate" | "escrowMinor" | "interestOnlyMonths" | "amortizationMonths"
+  "kind" | "termMonths" | "paymentMinor" | "rates" | "escrowChanges" | "principalMinor" | "annualRatePpm" | "startDate" | "escrowMinor" | "interestOnlyMonths" | "amortizationMonths"
 >;
 
 /**
- * The terms buildLoanSchedule takes for a loan, as the loan page passes them (its rates oldest first).
+ * The terms buildLoanSchedule takes for a loan, as the loan page passes them (its rates oldest first, and its escrow
+ * changes, FLOW-1435).
  * Null for a demand loan, or one with no term or payment: it has no schedule.
  */
 export function loanScheduleTerms(loan: ScheduleLoan): LoanTerms | null {
@@ -73,6 +74,7 @@ export function loanScheduleTerms(loan: ScheduleLoan): LoanTerms | null {
     interestOnlyMonths: loan.interestOnlyMonths,
     amortizationMonths: loan.amortizationMonths,
     rates: [...loan.rates].reverse().map((rate) => ({ effectiveDate: rate.effectiveDate, annualRatePpm: rate.annualRatePpm })),
+    escrowChanges: [...loan.escrowChanges].reverse().map((change) => ({ effectiveDate: change.effectiveDate, escrowMinor: change.escrowMinor })),
   };
 }
 
@@ -165,13 +167,21 @@ export function latePayment(loan: OutlookLoan, paid: LoanPaidFacts, today: strin
   return due.dueDate;
 }
 
-/** The payments from `first` on, from `balanceMinor` instead of the schedule's balance (FLOW-427). */
+/**
+ * The payments from `first` on, from `balanceMinor` instead of the schedule's balance (FLOW-427). FLOW-1435: with the
+ * escrow in force on `first`'s due date, and the payment with it, as the database's forecasts and outlooks build them
+ * (private.loan_escrow_ahead): a change dated after the next payment counts once that payment is the next.
+ */
 function remainingFromBalance(terms: LoanTerms, balanceMinor: bigint, first: LoanScheduleRow): LoanScheduleRow[] {
   const done = first.period - 1;
+  const escrowMinor = escrowOnDate(terms.escrowMinor, terms.escrowChanges, first.dueDate);
   const kind = terms.kind ?? "amortizing";
   const interestOnlyLeft = kind === "interest_only" ? (terms.interestOnlyMonths ?? 0) - done : 0;
+  const { escrowChanges: _changes, ...own } = terms;
   return buildLoanSchedule({
-    ...terms,
+    ...own,
+    paymentMinor: terms.paymentMinor - terms.escrowMinor + escrowMinor,
+    escrowMinor,
     principalMinor: balanceMinor,
     termMonths: terms.termMonths - done,
     startDate: first.dueDate,

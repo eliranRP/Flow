@@ -210,6 +210,7 @@ Deno.test("a write tool counts as a write, and a read-only token cannot call it"
     "leave_held_change",
     "set_project_not_relevant",
     "confirm_loan_review",
+    "set_loan_payment",
     "get_sync_status",
   ], "write token lists writes and its sync status");
 

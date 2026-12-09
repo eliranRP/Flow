@@ -223,6 +223,8 @@ insert into pg_allowed (sig) values
     ('mcp_set_project_not_relevant(text,uuid,text,boolean)'),
     -- FLOW-1423: the MCP's confirm_loan_review.
     ('mcp_confirm_loan_split_review(text,uuid)'),
+    -- FLOW-1435: the MCP's set_loan_payment.
+    ('mcp_set_loan_payment(text,uuid,date,bigint,text)'),
     ('mcp_set_land_account(text,uuid)'),
     ('mcp_set_member_report(text,jsonb)'),
     ('mcp_refresh_treasury_yields(text)'),
@@ -340,6 +342,9 @@ insert into pg_allowed (sig) values
     ('create_loan(uuid,jsonb)'),
     ('delete_loan_rate(uuid)'),
     ('save_loan_rate(uuid,date,integer,uuid)'),
+    -- FLOW-1435: the loan page's escrow changes.
+    ('save_loan_payment_change(uuid,date,bigint,text,uuid)'),
+    ('delete_loan_payment_change(uuid)'),
     ('save_setup_state(uuid,jsonb)'),
     ('update_loan(uuid,jsonb)');
 

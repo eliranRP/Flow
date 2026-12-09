@@ -1,0 +1,18 @@
+{
+  "name": "escrow-change-moves-the-final-adjustment",
+  "description": "A full term that ends on a rounding difference: the final adjustment is the last payment, with the escrow in force then.",
+  "input": {"principalMinor":100000,"annualRatePpm":70000,"termMonths":7,"startDate":"2026-01-31","paymentMinor":19621,"escrowMinor":5000,"escrowChanges":[{"effectiveDate":"2026-06-30","escrowMinor":6000}]},
+  "expected": {
+    "rows": [
+      {"period":1,"dueDate":"2026-01-31","interestMinor":583,"escrowMinor":5000,"principalMinor":14038,"paymentMinor":19621,"balanceMinor":85962},
+      {"period":2,"dueDate":"2026-02-28","interestMinor":501,"escrowMinor":5000,"principalMinor":14120,"paymentMinor":19621,"balanceMinor":71842},
+      {"period":3,"dueDate":"2026-03-31","interestMinor":419,"escrowMinor":5000,"principalMinor":14202,"paymentMinor":19621,"balanceMinor":57640},
+      {"period":4,"dueDate":"2026-04-30","interestMinor":336,"escrowMinor":5000,"principalMinor":14285,"paymentMinor":19621,"balanceMinor":43355},
+      {"period":5,"dueDate":"2026-05-31","interestMinor":253,"escrowMinor":5000,"principalMinor":14368,"paymentMinor":19621,"balanceMinor":28987},
+      {"period":6,"dueDate":"2026-06-30","interestMinor":169,"escrowMinor":6000,"principalMinor":14452,"paymentMinor":20621,"balanceMinor":14535},
+      {"period":7,"dueDate":"2026-07-31","interestMinor":85,"escrowMinor":6000,"principalMinor":14535,"paymentMinor":20620,"balanceMinor":0}
+    ],
+    "balloon": null,
+    "finalAdjustment": {"amountMinor":20620}
+  }
+}

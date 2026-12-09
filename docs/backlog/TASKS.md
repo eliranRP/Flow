@@ -222,6 +222,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-153"></a>[FLOW-153](tasks/FLOW-153.md) | The ledger is the only write model: cut the legacy split tables and the rollback view | BIG CYCLE (DB + MCP + app) |
 | <a id="flow-154"></a>[FLOW-154](tasks/FLOW-154.md) | Book and merge lock accounts in one order | BACKLOG NIT |
 | <a id="flow-158"></a>[FLOW-158](tasks/FLOW-158.md) | The part writers hold their accounts in id order too | BACKLOG NIT |
+| <a id="flow-1435"></a>[FLOW-1435](tasks/FLOW-1435.md) | A loan's payment and escrow change from an effective date | MCP + DB + SMALL UI |
 | <a id="flow-155"></a>[FLOW-155](tasks/FLOW-155.md) | Prepaid amortization schedules (MCP) | BIG CYCLE (MCP + DB) |
 | <a id="flow-156"></a>[FLOW-156](tasks/FLOW-156.md) | Books closed through a date | MCP |
 | <a id="flow-157"></a>[FLOW-157](tasks/FLOW-157.md) | Prepaid schedules in the app | PLAN FIRST |

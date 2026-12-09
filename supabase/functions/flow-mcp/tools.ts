@@ -278,7 +278,7 @@ export async function callTool(
     return ok(changes ? { changes: data } : { arrived: data });
   }
 
-  // FLOW-1436 (decision 0281): this month's arrivals off their usual amount, with a loan payment's parts.
+  // FLOW-1436 (decision 0282): this month's arrivals off their usual amount, with a loan payment's parts.
   if (name === "list_recurring_amount_changes") {
     const result = await rpc("recurring_amount_changes", {});
     const data = result.json;

@@ -49,6 +49,24 @@ describe("the loan page's live writes", () => {
     expect(from).not.toHaveBeenCalled();
   });
 
+  it("adds an escrow change, changes one by its id, and removes one, through their RPCs (FLOW-1435)", async () => {
+    rpc.mockResolvedValueOnce({ data: "esc-1", error: null });
+    await expect(liveLoanWrites.saveEscrow({ id: "loan-1" }, { effectiveDate: "2026-12-01", escrowMinor: 81_226n })).resolves.toBe("esc-1");
+    expect(rpc).toHaveBeenLastCalledWith("save_loan_payment_change", { p_loan_id: "loan-1", p_effective_date: "2026-12-01", p_escrow_minor: 81_226 });
+    rpc.mockResolvedValueOnce({ data: "esc-1", error: null });
+    await liveLoanWrites.saveEscrow({ id: "loan-1" }, { id: "esc-1", effectiveDate: "2027-01-01", escrowMinor: 80_000n, note: "Letter" });
+    expect(rpc).toHaveBeenLastCalledWith("save_loan_payment_change", {
+      p_loan_id: "loan-1", p_effective_date: "2027-01-01", p_escrow_minor: 80_000, p_note: "Letter", p_change_id: "esc-1",
+    });
+    rpc.mockResolvedValueOnce({ data: "esc-1", error: null });
+    await liveLoanWrites.deleteEscrow("esc-1");
+    expect(rpc).toHaveBeenLastCalledWith("delete_loan_payment_change", { p_change_id: "esc-1" });
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "payment change before the loan start", code: "23514" } });
+    await expect(liveLoanWrites.saveEscrow({ id: "loan-1" }, { effectiveDate: "2020-01-01", escrowMinor: 1n }))
+      .rejects.toMatchObject({ message: "payment change before the loan start" });
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it("confirms a loan's flagged payments, and asks first how many it can clear (FLOW-1423)", async () => {
     rpc.mockResolvedValueOnce({ data: { loan_id: "loan-1", flagged: 2, clearable: 1 }, error: null });
     await expect(liveLoanWrites.reviewClearable("loan-1")).resolves.toEqual({ clearable: 1 });

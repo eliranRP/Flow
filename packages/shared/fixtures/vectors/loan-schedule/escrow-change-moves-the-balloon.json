@@ -1,0 +1,17 @@
+{
+  "name": "escrow-change-moves-the-balloon",
+  "description": "A balloon loan's last payment, the balloon, carries the escrow in force then; its ratio compares principal and interest only, so it stays.",
+  "input": {"principalMinor":1000000,"annualRatePpm":60000,"termMonths":6,"amortizationMonths":24,"kind":"balloon","startDate":"2026-02-01","paymentMinor":54321,"escrowMinor":10000,"escrowChanges":[{"effectiveDate":"2026-05-01","escrowMinor":12500}]},
+  "expected": {
+    "rows": [
+      {"period":1,"dueDate":"2026-02-01","interestMinor":5000,"escrowMinor":10000,"principalMinor":39321,"paymentMinor":54321,"balanceMinor":960679},
+      {"period":2,"dueDate":"2026-03-01","interestMinor":4803,"escrowMinor":10000,"principalMinor":39518,"paymentMinor":54321,"balanceMinor":921161},
+      {"period":3,"dueDate":"2026-04-01","interestMinor":4606,"escrowMinor":10000,"principalMinor":39715,"paymentMinor":54321,"balanceMinor":881446},
+      {"period":4,"dueDate":"2026-05-01","interestMinor":4407,"escrowMinor":12500,"principalMinor":39914,"paymentMinor":56821,"balanceMinor":841532},
+      {"period":5,"dueDate":"2026-06-01","interestMinor":4208,"escrowMinor":12500,"principalMinor":40113,"paymentMinor":56821,"balanceMinor":801419},
+      {"period":6,"dueDate":"2026-07-01","interestMinor":4007,"escrowMinor":12500,"principalMinor":801419,"paymentMinor":817926,"balanceMinor":0}
+    ],
+    "balloon": {"amountMinor":817926,"ratioToPayment":18.17255928340967},
+    "finalAdjustment": null
+  }
+}

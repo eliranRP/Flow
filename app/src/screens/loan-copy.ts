@@ -38,7 +38,7 @@ export const LOAN_PART_LABEL: Record<LoanSplitPart, string> = {
 };
 
 /** Where a refusal shows. A sheet keeps its own line; the rest go to a toast. */
-export type LoanRefusalPlace = "toast" | "status" | "category" | "kind" | "rate" | "editor";
+export type LoanRefusalPlace = "toast" | "status" | "category" | "kind" | "rate" | "escrow" | "editor";
 
 export type LoanCopyContext = {
   currency?: LoanCurrency;
@@ -82,6 +82,9 @@ export const LOAN_REFUSALS = [
   "payment before the loan start",
   "a later payment is already attached",
   "rate before the loan start",
+  "payment change before the loan start",
+  "a demand loan has no escrow",
+  "payment change not found",
   "loan_split_currency",
   "loan currency mismatch",
   "loan already attached",
@@ -159,6 +162,14 @@ export function loanRefusalText(reason: LoanRefusal, ctx: LoanCopyContext = {}):
       return ctx.startDate
         ? `התאריך לפני תחילת ההלוואה (${formatDisplay(ctx.startDate)}).`
         : "התאריך לפני תחילת ההלוואה.";
+    case "payment change before the loan start":
+      return ctx.startDate
+        ? `התאריך לפני תחילת ההלוואה (${formatDisplay(ctx.startDate)}).`
+        : "התאריך לפני תחילת ההלוואה.";
+    case "a demand loan has no escrow":
+      return "להלוואה לפי דרישה אין מסים וביטוח.";
+    case "payment change not found":
+      return "השינוי כבר הוסר.";
     case "loan_split_currency":
     case "loan currency mismatch":
       return "המטבע של השורה לא מתאים להלוואה.";
@@ -212,6 +223,8 @@ export function loanRefusalPlace(reason: LoanRefusal): LoanRefusalPlace {
       return "kind";
     case "rate before the loan start":
       return "rate";
+    case "payment change before the loan start":
+      return "escrow";
     case "loan_split_category":
     case "loan_split_incomplete":
     case "loan_split_sum":
@@ -315,6 +328,20 @@ export function rateChangeLine(day: string, today: string, since: number, nextDu
   }
   if (nextDue == null) return `מ־${formatDisplay(day)} החישוב לפי הריבית החדשה. ${kept}`;
   return `התשלום הבא, ${nextDue.slice(8, 10)}/${nextDue.slice(5, 7)}, יחושב לפי הריבית החדשה. ${kept}`;
+}
+
+/**
+ * FLOW-1435: the escrow sheet's line under the date. Principal and interest stay; payments already attached keep
+ * their parts.
+ */
+export function escrowChangeLine(day: string, today: string, since: number, nextDue: string | null): string {
+  const kept = "קרן וריבית לא משתנות, ותשלומים קודמים נשארים כפי שהם.";
+  if (day < today && since > 0) {
+    const count = since === 1 ? "תשלום אחד שויך" : `${String(since)} תשלומים שויכו`;
+    return `${count} מאז ${formatDisplay(day)}, והם נשארים כפי שהם. התאריך קובע רק ממתי הלוח והצפי לפי הסכום החדש.`;
+  }
+  if (day > today || nextDue == null) return `מ־${formatDisplay(day)} התשלום החודשי לפי הסכום החדש. ${kept}`;
+  return `התשלום הבא, ${nextDue.slice(8, 10)}/${nextDue.slice(5, 7)}, יהיה לפי הסכום החדש. ${kept}`;
 }
 
 /** The line under a closed loan's head. */
