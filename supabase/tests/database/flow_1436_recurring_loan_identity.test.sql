@@ -5,12 +5,13 @@
 
 begin;
 
-select plan(23);
+select plan(24);
 
 do $users$
 begin
   perform tests.create_supabase_user('li_owner', 'li-owner@example.com');
   perform tests.create_supabase_user('li_outsider', 'li-outsider@example.com');
+  perform tests.create_supabase_user('li_nobody', 'li-nobody@example.com');
 end
 $users$;
 
@@ -64,11 +65,11 @@ insert into li_lines values
   -- December: the escrow went up 24000 (12% of the payment), under the bank's short name.
   ('ng_12', 'ngsvc', 'elm', 'loan', '2026-12-08', 224000, 80000, 84000, 60000),
   ('ngsvc_fee', 'ngsvc', 'elm', null, '2026-12-02', 3000, null, null, null),
-  ('willow_09', 'willow', 'elm', null, '2026-09-03', 100000, null, null, null),
-  ('willow_10', 'willow', 'elm', null, '2026-10-03', 100000, null, null, null),
-  ('willow_11', 'willow', 'elm', null, '2026-11-03', 100000, null, null, null),
-  -- 0.4% more: under the 5-unit floor, so no change.
-  ('willow_12', 'willow', 'elm', null, '2026-12-03', 100400, null, null, null),
+  ('willow_09', 'willow', 'elm', null, '2026-09-03', 10000, null, null, null),
+  ('willow_10', 'willow', 'elm', null, '2026-10-03', 10000, null, null, null),
+  ('willow_11', 'willow', 'elm', null, '2026-11-03', 10000, null, null, null),
+  -- 3% more (300 units: over 1%, under the 5-unit floor): no change.
+  ('willow_12', 'willow', 'elm', null, '2026-12-03', 10300, null, null, null),
   ('pine_08', 'pine', 'birch', 'birch_loan', '2026-08-04', 200000, 80000, 60000, 60000),
   ('pinesvc_09', 'pinesvc', 'birch', 'birch_loan', '2026-09-04', 200000, 80000, 60000, 60000),
   ('pinesvc_10', 'pinesvc', 'birch', 'birch_loan', '2026-10-04', 200000, 80000, 60000, 60000),
@@ -184,7 +185,7 @@ reset role;
 select is(
   (select jsonb_array_length(j) from li_changes),
   1,
-  'one change: the loan payment; the utility''s 0.4% is under the floor'
+  'one change: the loan payment; the utility''s 3% is under the floor'
 );
 select is(
   (select (j->0->>'difference_minor')::bigint from li_changes),
@@ -245,6 +246,17 @@ select is(
   (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
   0,
   'another company''s member reads only their own company'
+);
+select tests.clear_authentication();
+reset role;
+
+-- A signed-in member of no company is refused, not given an empty list (the company guard).
+select tests.authenticate_as('li_nobody');
+select throws_ok(
+  $$select public.recurring_amount_changes('2026-12-09')$$,
+  '42501',
+  null,
+  'a member of no company is refused'
 );
 select tests.clear_authentication();
 reset role;
