@@ -1,0 +1,1 @@
+FLOW-1436: the client-role privilege guard (supabase/tests/database/privilege_guards.test.sql) lists `recurring_amount_changes(date)`, the definer function #1435 granted to signed-in users. The test failed on main without it, so the deploy was skipped. No migration and no grant changes.

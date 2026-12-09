@@ -256,6 +256,9 @@ insert into pg_allowed (sig) values
     ('reassign_recurring_charge(text,uuid,text,uuid,uuid,uuid)'),
     ('reassign_transaction(uuid,uuid,uuid)'),
     ('receipt_match(bigint,date,text)'),
+    -- FLOW-1436 (decision 0282): this month's recurring arrivals whose amount changed; flow-mcp's list_recurring_amount_changes
+    -- calls it. It reads the caller's readable company (private.readable_company_id), like recurring_changes below.
+    ('recurring_amount_changes(date)'),
     ('recurring_changes(date)'),
     ('recurring_party_line(text,uuid,text,date,uuid)'),
     ('recurring_schedule(date)'),
