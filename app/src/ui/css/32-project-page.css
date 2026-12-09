@@ -88,41 +88,9 @@
   color: var(--color-bad);
 }
 
-/* FLOW-961: no budget yet: a dashed card in the budget's place, with what a budget gives. */
-.ui-budget-empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: var(--stroke-strong) dashed var(--color-track-outline);
-  border-radius: var(--radius-card);
-}
-
 /* The list's one quiet row for the lines with no project, under the kind groups. */
 .ui-projects-unassigned {
   margin-block-start: var(--space-4);
-}
-
-.ui-budget-empty-title {
-  margin: 0;
-  font-size: var(--type-body-size);
-  font-weight: var(--type-section-weight);
-}
-
-.ui-budget-empty-body {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--type-line2-size);
-  line-height: var(--type-line2-line);
-}
-
-/* FLOW-1419: הוספת תקציב, and beside it the quiet לא רלוונטי; they wrap at 320 if they must. */
-.ui-budget-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-block-start: var(--space-1);
 }
 
 /* FLOW-445: the השקעה והלוואות card (investment-card.tsx InvestmentSummary). */
