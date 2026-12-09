@@ -1,4 +1,4 @@
--- FLOW-1436 (decision 0281). A line split to a loan counts for its loan's recurring charge (the loan's first
+-- FLOW-1436 (decision 0282). A line split to a loan counts for its loan's recurring charge (the loan's first
 -- paying supplier), whatever payee the bank gave it; recurring_amount_changes lists this month's arrivals off
 -- the usual amount by more than 1% or 5 units, with a loan payment's parts. Invented data only. Amounts are
 -- agorot. "Today" is 2026-12-09.

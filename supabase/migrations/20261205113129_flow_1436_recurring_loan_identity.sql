@@ -1,4 +1,4 @@
--- FLOW-1436 (decision 0281). A loan payment counts as its loan's recurring charge under any payee, and a
+-- FLOW-1436 (decision 0282). A loan payment counts as its loan's recurring charge under any payee, and a
 -- changed amount is listed.
 --
 -- A servicer's payment came in one month under a new payee name from the bank, so the sync made a new
