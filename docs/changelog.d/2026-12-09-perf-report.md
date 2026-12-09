@@ -1,0 +1,1 @@
+Daily perf report for 2026-12-09: every screen measured on 5b514cc (the same six screens under 0.5 s on a repeat visit, Projects at 0.48 s alone; cold Home at 2.1 s on 15 requests), the diff since 0a06c29 reviewed (no finding; the lenses ran on Opus because Fable was out of credits), a FLOW-1300 update and errata to the 12-08 report.
