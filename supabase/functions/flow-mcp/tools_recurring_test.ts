@@ -468,7 +468,9 @@ Deno.test("list_recurring_amount_changes passes the month's changes through (FLO
   assertEquals((await callTool("list_recurring_amount_changes", {}, ["read"], rpc)).structuredContent, { ok: true, data: { changes } });
   assertEquals(calls, [{ name: "recurring_amount_changes", body: {} }]);
   const failed = await callTool("list_recurring_amount_changes", {}, ["read"], () => Promise.resolve({ status: 200, json: null }));
+  assertEquals(failed.structuredContent.ok, false, "a non-array answer is refused, not passed through");
   if (!failed.structuredContent.ok) assertEquals(failed.structuredContent.error.code, "refused");
   const extra = await callTool("list_recurring_amount_changes", { today: "2026-12-09" }, ["read"], rpc);
+  assertEquals(extra.structuredContent.ok, false, "an argument the tool does not take is refused");
   if (!extra.structuredContent.ok) assertEquals(extra.structuredContent.error.code, "validation");
 });
