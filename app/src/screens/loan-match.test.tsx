@@ -32,6 +32,8 @@ const db = vi.hoisted(() => ({
   saveHold: null as Promise<void> | null,
   readError: null as { message: string } | null,
   readHold: null as Promise<void> | null,
+  /** The loans select, so a test can see that the escrow embed is requested. */
+  loanSelect: "",
   loans: [{
     id: "loan-1",
     name: "הלוואת דוגמה",
@@ -96,7 +98,10 @@ vi.mock("../lib/supabase", () => ({
       }
       if (table === "loans") {
         return {
-          select: () => ({ eq: () => held(() => ({ data: db.loans, error: null })) }),
+          select: (columns: string) => {
+            db.loanSelect = columns;
+            return { eq: () => held(() => ({ data: db.loans, error: null })) };
+          },
         };
       }
       if (table === "categories") {
@@ -189,6 +194,7 @@ beforeEach(() => {
   db.saveHold = null;
   db.readError = null;
   db.readHold = null;
+  db.loanSelect = "";
   db.loans = [{
     id: "loan-1",
     name: "הלוואת דוגמה",
@@ -556,6 +562,47 @@ describe("LoanTransactionSplit", () => {
     await waitFor(() => { expect(saves()).toHaveLength(1); });
     expect((saves()[0]?.p_parts ?? []).map((part) => [part.part, part.amount_minor])).toEqual([["interest", 60_000], ["escrow", 0], ["principal", 40_000]]);
     expect(db.loanUpdates).toEqual([]);
+  });
+
+  it("splits an interest-only payment by the escrow in force on its date, not a later change (FLOW-1435)", async () => {
+    // 100,000.00 at 12% from February: ₪1,000 interest. Escrow becomes ₪125 on 2026-03-01 and ₪300 on 2026-04-01.
+    // The embed lists the later change first; March must still take ₪125, and February the loan's own 0.
+    db.loans = [{
+      ...db.loans[0],
+      kind: "interest_only",
+      interest_only_months: 12,
+      loan_rates: [{ effective_date: "2026-02-01", annual_rate_ppm: 120_000 }],
+      loan_payment_changes: [
+        { effective_date: "2026-04-01", escrow_minor: 30_000 },
+        { effective_date: "2026-03-01", escrow_minor: 12_500 },
+      ],
+    } as unknown as (typeof db.loans)[number]];
+    db.txn = { company_id: "co-1", amount_original: 112_500, currency: "ILS" };
+    const march = renderSplit({ docDate: "2026-03-01" });
+    await waitFor(() => { expect(matchButton()).toBeInTheDocument(); });
+    expect(db.loanSelect).toContain("loan_payment_changes(effective_date, escrow_minor)");
+    fireEvent.click(matchButton());
+    fireEvent.click(screen.getByRole("radio", { name: "הלוואת דוגמה" }));
+    await waitFor(() => { expect(saves()).toHaveLength(1); });
+    expect((saves()[0]?.p_parts ?? []).map((row) => [row.part, row.amount_minor, row.scheduled_minor])).toEqual([
+      ["interest", 100_000, 100_000],
+      ["escrow", 12_500, 12_500],
+      ["principal", 0, 0],
+    ]);
+    march.unmount();
+
+    db.rpcs = [];
+    db.txn = { company_id: "co-1", amount_original: 100_000, currency: "ILS" };
+    renderSplit({ docDate: "2026-02-01" });
+    await waitFor(() => { expect(matchButton()).toBeInTheDocument(); });
+    fireEvent.click(matchButton());
+    fireEvent.click(screen.getByRole("radio", { name: "הלוואת דוגמה" }));
+    await waitFor(() => { expect(saves()).toHaveLength(1); });
+    expect((saves()[0]?.p_parts ?? []).map((row) => [row.part, row.amount_minor, row.scheduled_minor])).toEqual([
+      ["interest", 100_000, 100_000],
+      ["escrow", 0, 0],
+      ["principal", 0, 0],
+    ]);
   });
 
   it("splits an interest-only payment by its schedule and rate rows", async () => {

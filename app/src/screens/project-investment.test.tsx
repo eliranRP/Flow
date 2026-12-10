@@ -815,4 +815,39 @@ describe("investment helpers", () => {
     expect(loans[0]?.terms).toEqual(expect.objectContaining({ annualRatePpm: 105_000, kind: "interest_only" }));
     expect(loans[1]).toEqual(expect.objectContaining({ closedOn: "2026-08-14", terms: null }));
   });
+
+  it("applies an escrow change to the next payment from its date, newest first (FLOW-1435)", () => {
+    // 100,000.00 at 6% pays ₪500 interest. Escrow is ₪100 until 2026-04-01, then ₪250, then ₪400 from June.
+    // On 2026-03-10 the next due is 01/04, so the note is ₪750, not ₪600 from the start and not June's ₪900.
+    const project = projectDetailSchema.parse(payload({}, {
+      loans: [{
+        id: "l1",
+        name: "פעילה",
+        currency: "ILS",
+        balance_minor: 10_000_000,
+        status: "open",
+        principal_minor: 10_000_000,
+        annual_rate_ppm: 60_000,
+        start_date: "2026-01-01",
+        payment_minor: 60_000,
+        escrow_minor: 10_000,
+        kind: "interest_only",
+        term_months: 12,
+        interest_only_months: 12,
+        escrow_changes: [
+          { effective_date: "2026-04-01", escrow_minor: 25_000 },
+          { effective_date: "2026-06-01", escrow_minor: 40_000 },
+        ],
+      }],
+    }));
+    if (project == null) throw new Error("project");
+    const loan = toProjectInvestment(project).loans[0];
+    if (loan == null) throw new Error("loan");
+    expect(loan.terms?.escrowChanges.map((change) => [change.effectiveDate, change.escrowMinor])).toEqual([
+      ["2026-06-01", 40_000n],
+      ["2026-04-01", 25_000n],
+    ]);
+    const { container } = render(<p>{loanNote(loan, "2026-03-10")}</p>);
+    expect(container).toHaveTextContent("6% · תשלום הבא ₪750 ב־01/04");
+  });
 });
