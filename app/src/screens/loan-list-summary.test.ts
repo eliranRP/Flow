@@ -126,6 +126,10 @@ describe("loan refusal copy (FLOW-106 §5)", () => {
     expect(loanRefusalText("a loan uses this category for a part the other category cannot take", { target: "עלויות סגירה" }))
       .toBe("הלוואה משתמשת בקטגוריה הזו, ו־עלויות סגירה לא מתאימה לאותו חלק. החליפו קודם את הקטגוריה בהלוואה.");
     expect(loanRefusalText("rate before the loan start", { startDate: "2026-03-01" })).toBe("התאריך לפני תחילת ההלוואה (01/03/2026).");
+    expect(loanRefusalText("payment change before the loan start")).toBe("התאריך לפני תחילת ההלוואה.");
+    expect(loanRefusalText("payment change before the loan start", { startDate: "2026-03-01" })).toBe("התאריך לפני תחילת ההלוואה (01/03/2026).");
+    expect(loanRefusalText("a demand loan has no escrow")).toBe("להלוואה לפי דרישה אין מסים וביטוח.");
+    expect(loanRefusalText("payment change not found")).toBe("השינוי כבר הוסר.");
     expect(loanRefusalText("loan_split_sum", { currency: "USD", lineMinor: 400_000n, missingMinor: 5_000n })).toBe("החלקים צריכים להסתכם ב־$4,000. חסרים $50.");
     expect(loanRefusalText("loan_split_sum", { currency: "USD", overMinor: 1_250n })).toBe("עוברים את השורה ב־$12.50.");
   });
@@ -136,6 +140,10 @@ describe("loan refusal copy (FLOW-106 §5)", () => {
     expect(loanRefusalOf(new Error('new row for relation "loans" violates check constraint "loans_closed_chk"'))).toBe("loans_closed_chk");
     expect(loanRefusalOf(new Error("loan closed"))).toBe("loan closed");
     expect(loanRefusalOf(new Error("loan cannot be restored"))).toBe("loan cannot be restored");
+    // Longer than "payment before the loan start", so the escrow reason is not swallowed by it.
+    expect(loanRefusalOf(new Error("payment change before the loan start"))).toBe("payment change before the loan start");
+    expect(loanRefusalOf(new Error("a demand loan has no escrow"))).toBe("a demand loan has no escrow");
+    expect(loanRefusalOf(new Error("payment change not found"))).toBe("payment change not found");
     expect(loanRefusalOf(Object.assign(new Error("permission denied"), { code: "42501" }))).toBe("forbidden");
     expect(loanRefusalOf(new Error("Failed to fetch"))).toBeNull();
   });
@@ -145,6 +153,9 @@ describe("loan refusal copy (FLOW-106 §5)", () => {
     expect(loanRefusalPlace("loan_category_not_allowed")).toBe("category");
     expect(loanRefusalPlace("loan_payment_below_interest")).toBe("kind");
     expect(loanRefusalPlace("rate before the loan start")).toBe("rate");
+    expect(loanRefusalPlace("payment change before the loan start")).toBe("escrow");
+    expect(loanRefusalPlace("a demand loan has no escrow")).toBe("toast");
+    expect(loanRefusalPlace("payment change not found")).toBe("toast");
     expect(loanRefusalPlace("fees category required")).toBe("editor");
     expect(loanRefusalPlace("forbidden")).toBe("toast");
   });

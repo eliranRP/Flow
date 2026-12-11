@@ -626,6 +626,41 @@ describe("loan kinds and rate changes (decision 0132)", () => {
     expect(monthlyPaymentMinor({ ...loan, asOf: "2026-06-01" })).toBe(72_455n);
   });
 
+  // A whole-term interest-only loan recomputes interest and then adds escrow. An escrow change has to
+  // land on that sum, and on the balloon, without moving principal or interest (FLOW-1435).
+  it("moves a whole-term interest-only payment and its balloon with the escrow in force", () => {
+    const bullet = { ...io, termMonths: 12, interestOnlyMonths: 12 };
+    const paymentMinor = regularPaymentMinor(bullet);
+    const changes = [{ effectiveDate: "2026-06-01", escrowMinor: 12_500n }];
+    const withChange = { ...bullet, paymentMinor, escrowChanges: changes };
+    // No as-of date: the loan's own escrow, even when a later change exists.
+    expect(monthlyPaymentMinor(withChange)).toBe(60_000n + 10_000n);
+    expect(monthlyPaymentMinor({ ...withChange, asOf: "2026-05-31" })).toBe(60_000n + 10_000n);
+    expect(monthlyPaymentMinor({ ...withChange, asOf: "2026-06-01" })).toBe(60_000n + 12_500n);
+    // A rate change and an escrow change on the same day both apply.
+    const rates = [{ effectiveDate: "2026-06-01", annualRatePpm: 70_000 }];
+    expect(monthlyPaymentMinor({ ...withChange, rates, asOf: "2026-06-01" })).toBe(70_000n + 12_500n);
+
+    const plain = buildLoanSchedule({ ...bullet, paymentMinor });
+    const { rows, balloon } = buildLoanSchedule(withChange);
+    expect(rows[4]).toEqual(plain.rows[4]);
+    const changed = rows[5];
+    expect(changed?.dueDate).toBe("2026-06-01");
+    expect(changed?.interestMinor).toBe(60_000n);
+    expect(changed?.principalMinor).toBe(0n);
+    expect(changed?.escrowMinor).toBe(12_500n);
+    expect(changed?.paymentMinor).toBe(72_500n);
+    const last = rows[11];
+    expect(last?.principalMinor).toBe(12_000_000n);
+    expect(last?.interestMinor).toBe(plain.rows[11]?.interestMinor);
+    expect(last?.escrowMinor).toBe(12_500n);
+    expect(last?.paymentMinor).toBe((plain.rows[11]?.paymentMinor ?? 0n) + 2_500n);
+    expect(last?.balanceMinor).toBe(0n);
+    expect(balloon?.amountMinor).toBe((plain.balloon?.amountMinor ?? 0n) + 2_500n);
+    // The ratio compares principal and interest, so the escrow move leaves it.
+    expect(balloon?.ratioToPayment).toBe(plain.balloon?.ratioToPayment);
+  });
+
   it("a rate change recasts a low hand-entered payment to the annuity, so no balloon is left", () => {
     const regular = regularPaymentMinor(io);
     const rates = [{ effectiveDate: "2026-07-01", annualRatePpm: 70_000 }];

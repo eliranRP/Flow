@@ -20,6 +20,8 @@ describe("the escrow sheet (FLOW-1435)", () => {
     expect(row).toBeDefined();
     expect(paymentWithEscrow(rows, "2026-10-15", 50_000n)).toBe((row?.interestMinor ?? 0n) + (row?.principalMinor ?? 0n) + 50_000n);
     expect(paymentWithEscrow(null, "2026-10-15", 50_000n)).toBeNull();
+    // A day after the last due date has no row to price.
+    expect(paymentWithEscrow(rows, "2099-01-01", 50_000n)).toBeNull();
   });
 
   it("says which payments it changes", () => {
@@ -29,5 +31,13 @@ describe("the escrow sheet (FLOW-1435)", () => {
       "התשלום הבא, 01/11, יהיה לפי הסכום החדש. קרן וריבית לא משתנות, ותשלומים קודמים נשארים כפי שהם.");
     expect(escrowChangeLine("2026-09-01", "2026-10-09", 2, "2026-11-01")).toBe(
       "2 תשלומים שויכו מאז 01/09/2026, והם נשארים כפי שהם. התאריך קובע רק ממתי הלוח והצפי לפי הסכום החדש.");
+    // One attached payment uses the singular; zero attached payments still talks about the next one.
+    expect(escrowChangeLine("2026-09-01", "2026-10-09", 1, "2026-11-01")).toBe(
+      "תשלום אחד שויך מאז 01/09/2026, והם נשארים כפי שהם. התאריך קובע רק ממתי הלוח והצפי לפי הסכום החדש.");
+    expect(escrowChangeLine("2026-09-01", "2026-10-09", 0, "2026-11-01")).toBe(
+      "התשלום הבא, 01/11, יהיה לפי הסכום החדש. קרן וריבית לא משתנות, ותשלומים קודמים נשארים כפי שהם.");
+    // No next due date: the line names the effective day, including when that day is today.
+    expect(escrowChangeLine("2026-10-09", "2026-10-09", 0, null)).toBe(
+      "מ־09/10/2026 התשלום החודשי לפי הסכום החדש. קרן וריבית לא משתנות, ותשלומים קודמים נשארים כפי שהם.");
   });
 });
