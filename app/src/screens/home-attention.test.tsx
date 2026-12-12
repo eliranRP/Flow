@@ -1,5 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { amountChangeView } from "../amount-changes";
+import { SAMPLE_AMOUNT_CHANGES } from "../amount-changes-sample";
 import { cashMonthKey } from "../cash";
 import { sampleCashMonths } from "../dev/cash-sample";
 import { renderWithProviders } from "../test-render";
@@ -100,6 +102,14 @@ describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
     const both = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [change, { ...change, id: "t2" }], search: "" });
     expect(both.map((card) => [card.id, card.to])).toEqual([["changes", "/recurring/changes"]]);
     expect(attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], search: "" })).toEqual([]);
+  });
+
+  it("draws one amount change as a card naming its payee, and two or more as one count (FLOW-1437)", () => {
+    const views = SAMPLE_AMOUNT_CHANGES.map(amountChangeView);
+    const [one] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: views.slice(0, 1), search: "?preview=1" });
+    expect([one?.id, one?.to, one?.tag]).toEqual(["amount-changes", "/recurring/amounts?preview=1", "₪2,236"]);
+    const both = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: views, search: "" });
+    expect(both.map((card) => [card.id, card.to, card.tag])).toEqual([["amount-changes", "/recurring/amounts", "2"]]);
   });
 
   it("keeps the preview search on both cards", () => {

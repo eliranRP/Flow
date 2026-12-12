@@ -94,6 +94,45 @@ const recurringChangeSchema = z.object({
 export const recurringChangesSchema = z.array(recurringChangeSchema).nullable().transform((rows) => rows ?? []);
 
 /**
+ * FLOW-1437 (decision 0283): `recurring_amount_changes` (FLOW-1436, decision 0282): this month's recurring payments off
+ * their usual amount by more than 1% or 5 units, less what the user dismissed. A loan payment names its loan, its parts
+ * against the previous payment, and the part that explains the difference. Largest difference first.
+ */
+const amountChangePartSchema = z.object({
+  part: z.string(),
+  amount_minor: agorotSchema,
+  previous_minor: agorotSchema.nullable(),
+  scheduled_minor: agorotSchema.nullable(),
+});
+
+const recurringAmountChangeSchema = z.object({
+  direction: z.enum(["expense", "income"]),
+  party_id: z.string(),
+  party_name: z.string(),
+  currency: currencySchema,
+  project_id: z.string().nullable(),
+  project_name: z.string().nullable(),
+  /** The month's latest line: the key `dismiss_recurring_alert('change', …)` takes, and the line `set_payment_amount` writes through. */
+  transaction_id: z.string(),
+  doc_date: z.string(),
+  /** Signed: expenses negative. */
+  amount_minor: agorotSchema,
+  typical_amount_minor: agorotSchema,
+  /** Signed: positive is more than usual. */
+  difference_minor: agorotSchema,
+  change_percent: z.number().int(),
+  /** Unsigned: this month's amount. */
+  suggested_usual_minor: agorotSchema,
+  loan_id: z.string().nullable(),
+  loan_name: z.string().nullable(),
+  changed_part: z.string().nullable(),
+  components: z.array(amountChangePartSchema).nullable().transform((parts) => parts ?? []),
+});
+
+export const recurringAmountChangesSchema = z.array(recurringAmountChangeSchema).nullable().transform((rows) => rows ?? []);
+export type RecurringAmountChange = z.output<typeof recurringAmountChangeSchema>;
+
+/**
  * FLOW-415 (decision 0175): every recurring supplier and customer seen this month, changed or not
  * (`recurring_this_month`), for הגיעו החודש. The same rows as `recurring_changes`, not filtered by
  * dismissals. Expenses first, then by name.

@@ -55,6 +55,7 @@ const ForecastScreen = lazy(() => screenLoaders.forecast().then((m) => ({ defaul
 const CompanyNextMonthScreen = lazy(() => screenLoaders.companyNextMonth().then((m) => ({ default: m.CompanyNextMonthScreen })));
 const RecurringScreen = lazy(() => screenLoaders.recurring().then((m) => ({ default: m.RecurringScreen })));
 const RecurringChangesScreen = lazy(() => screenLoaders.recurringChanges().then((m) => ({ default: m.RecurringChangesScreen })));
+const AmountChangesScreen = lazy(() => screenLoaders.amountChanges().then((m) => ({ default: m.AmountChangesScreen })));
 const RecurringChargeScreen = lazy(() => screenLoaders.recurringCharge().then((m) => ({ default: m.RecurringChargeScreen })));
 const LineSplitScreen = lazy(() => screenLoaders.lineSplit().then((m) => ({ default: m.LineSplitScreen })));
 const JournalComposerScreen = lazy(() => screenLoaders.journalComposer().then((m) => ({ default: m.JournalComposerScreen })));
@@ -207,6 +208,7 @@ function AppRoutes() {
                 <Route path="missing-bills" element={<RecurringRedirect />} />
                 <Route path="recurring" element={<RecurringScreen />} />
                 <Route path="recurring/changes" element={<RecurringChangesScreen />} />
+                <Route path="recurring/amounts" element={<AmountChangesScreen />} />
                 <Route path="recurring/:direction/:partyId" element={<RecurringChargeScreen />} />
                 {UnpaidInvoiceRoute()}
                 <Route path="transactions/:transactionId" element={<TransactionRoute />} />

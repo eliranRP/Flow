@@ -21,6 +21,7 @@ export const screenLoaders = {
   recurring: () => import("./screens/recurring-screen"),
   recurringCharge: () => import("./screens/recurring-charge-screen"),
   recurringChanges: () => import("./screens/recurring-changes-screen"),
+  amountChanges: () => import("./screens/amount-changes-screen"),
   invoice: () => import("./screens/invoice-screen"),
   transaction: () => import("./screens/transaction-screen"),
   settings: () => import("./screens/settings-screen"),
