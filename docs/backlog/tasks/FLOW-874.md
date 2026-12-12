@@ -1,6 +1,6 @@
 <a id="flow-874"></a>
 # FLOW-874 · Kept reads: the put-back checks the company list, and a missing list drops nothing
-- **Type:** SMALL CYCLE (app) · **Status:** in-progress (#1409) · **Source:** the FLOW-862 review (#1318), 2026-11-28; the weekly security scan, 2026-12-05.
+- **Type:** SMALL CYCLE (app) · **Status:** done (#1409) · **Source:** the FLOW-862 review (#1318), 2026-11-28; the weekly security scan, 2026-12-05.
 - **Files:** `app/src/kept-reads.ts`, `app/src/team-api.ts`, `app/src/team-queries.ts`, `app/src/kept-reads.test.ts`, `app/src/team-queries-kept.test.ts`, a changelog fragment.
 
 - [x] The put-back (restoreKeptReads) checks the rows it read against the company list that came in while it read them: a company no longer listed is not put back, and its rows go.
