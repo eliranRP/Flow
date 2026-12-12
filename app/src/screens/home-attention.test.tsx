@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from "react";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { amountChangeView } from "../amount-changes";
@@ -7,7 +8,12 @@ import { sampleCashMonths } from "../dev/cash-sample";
 import { renderWithProviders } from "../test-render";
 import type { ChargeChangeView } from "../forecast";
 import type { HomeActivityData } from "./home-activity";
+import { TrendDownIcon, TrendUpIcon } from "../ui/icons";
 import { attentionRows, CashHome } from "./HomeScreen";
+
+function attentionIcon(icon: ReactNode) {
+  return isValidElement(icon) ? icon.type : null;
+}
 
 const ACTIVITY: HomeActivityData = { schedule: [], scheduleFailed: false, lines: [], linesFailed: false, onRetry: () => undefined };
 
@@ -108,8 +114,23 @@ describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
     const views = SAMPLE_AMOUNT_CHANGES.map(amountChangeView);
     const [one] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: views.slice(0, 1), search: "?preview=1" });
     expect([one?.id, one?.to, one?.tag]).toEqual(["amount-changes", "/recurring/amounts?preview=1", "₪2,236"]);
+    expect(attentionIcon(one?.icon)).toBe(TrendUpIcon);
     const both = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: views, search: "" });
     expect(both.map((card) => [card.id, card.to, card.tag])).toEqual([["amount-changes", "/recurring/amounts", "2"]]);
+    expect(attentionIcon(both[0]?.icon)).toBe(TrendUpIcon);
+    const fallen = attentionRows({
+      pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [],
+      amountChanges: views.map((view) => ({ ...view, up: false })), search: "",
+    });
+    expect(attentionIcon(fallen[0]?.icon)).toBe(TrendDownIcon);
+    const [firstView] = views;
+    if (firstView == null) throw new Error("sample");
+    const [oneDown] = attentionRows({
+      pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [],
+      amountChanges: [{ ...firstView, up: false }], search: "",
+    });
+    expect(attentionIcon(oneDown?.icon)).toBe(TrendDownIcon);
+    expect(oneDown?.tag).toBe("₪2,236");
   });
 
   it("keeps the preview search on both cards", () => {

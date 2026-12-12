@@ -3,10 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_AMOUNT_CHANGES } from "../amount-changes-sample";
 import { ToastProvider } from "../ui/toast";
 import { AmountChangesScreen } from "./amount-changes-screen";
+
+const db = vi.hoisted(() => ({ hold: false }));
+
+vi.mock("../use-is-viewer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../use-is-viewer")>()),
+  useHoldWrites: () => db.hold,
+}));
 
 function withQuery(node: ReactNode) {
   return <QueryClientProvider client={new QueryClient()}><ToastProvider>{node}</ToastProvider></QueryClientProvider>;
@@ -21,6 +28,9 @@ function renderWith(sample: readonly RecurringAmountChange[]) {
 }
 
 describe("סכומים שהשתנו (FLOW-1437)", () => {
+  afterEach(() => {
+    db.hold = false;
+  });
   it("lists each changed payment with its usual amount, the difference and the part that explains it", () => {
     renderWith(SAMPLE_AMOUNT_CHANGES);
     expect(screen.getByRole("heading", { name: "סכומים שהשתנו" })).toBeTruthy();
@@ -47,5 +57,23 @@ describe("סכומים שהשתנו (FLOW-1437)", () => {
   it("says so when nothing changed", () => {
     renderWith([]);
     expect(screen.getByText("אין שינויים")).toBeTruthy();
+  });
+
+  it("עדכון מהחודש names an escrow change on a loan and the usual amount on any other", async () => {
+    renderWith(SAMPLE_AMOUNT_CHANGES);
+    fireEvent.click(screen.getAllByRole("button", { name: "עדכון מהחודש" })[0] as HTMLElement);
+    expect(await screen.findByText("מסים וביטוח עודכנו מהחודש: Harbor Servicing")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "תשובה: Harbor Servicing · Elm House" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "עדכון מהחודש" }));
+    expect(await screen.findByText("הסכום הרגיל עודכן: Bayside Water")).toBeTruthy();
+  });
+
+  it("hides the three answers while writes are held", () => {
+    db.hold = true;
+    renderWith(SAMPLE_AMOUNT_CHANGES);
+    expect(screen.queryByRole("button", { name: "עדכון מהחודש" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "חד-פעמי" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "התעלמות" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "2 סכומים לבדיקה" })).toBeTruthy();
   });
 });

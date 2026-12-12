@@ -107,6 +107,36 @@ describe("the month's activity groups (FLOW-1036)", () => {
     expect(parts[0]?.amount_minor).toBe(80_000n);
   });
 
+  it("keeps two split loan payments apart when their parts are interleaved with a plain line (FLOW-1438)", () => {
+    const [base] = LINES;
+    if (base == null) throw new Error("sample");
+    const part = (id: string, name: string, partName: string, amount: bigint) => ({
+      ...base,
+      transaction_id: id,
+      part: partName,
+      description: name,
+      supplier_name: name,
+      amount_minor: amount,
+    });
+    const lines = [
+      part("t-elm", "Elm Servicing", "interest", 80_000n),
+      base,
+      part("t-oak", "Oak Servicing", "escrow", 10_000n),
+      part("t-elm", "Elm Servicing", "principal", 60_000n),
+      part("t-elm", "Elm Servicing", "fees", -5_000n),
+      part("t-oak", "Oak Servicing", "interest", 20_000n),
+    ];
+    const once = onceActivity(lines, "") ?? [];
+    // A negative part reduces the row. Each payment stays where its first part was.
+    expect(once.map((row) => [row.title, row.minor, row.href])).toEqual([
+      ["Elm Servicing", 135_000n, "/transactions/t-elm"],
+      ["Oakridge Lumber", 118_000n, "/transactions/t-lumber"],
+      ["Oak Servicing", 30_000n, "/transactions/t-oak"],
+    ]);
+    expect(lines[0]?.amount_minor).toBe(80_000n);
+    expect(lines[4]?.amount_minor).toBe(-5_000n);
+  });
+
   it("hides חד-פעמי while the server does not say which lines are recurring (BUILD-PLAN §5)", () => {
     expect(onceActivity(homeActivityLines(MONTH, { flag: false }), "")).toBeNull();
     expect(groupsFor("all", homeActivityLines(MONTH, { flag: false })).map((group) => group.id)).toEqual(["left", "paid"]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectedMonthsSchema, missingBillsSchema, paymentRecurringSchema, recurringChangesSchema, recurringThisMonthSchema } from "./forecast";
+import { expectedMonthsSchema, missingBillsSchema, paymentRecurringSchema, recurringAmountChangesSchema, recurringChangesSchema, recurringThisMonthSchema } from "./forecast";
 
 describe("missingBillsSchema", () => {
   it("reads the RPC rows as bigint minor units", () => {
@@ -132,6 +132,54 @@ describe("FLOW-415 recurring reads (decision 0172)", () => {
     expect(arrived?.changed).toBe(false);
     expect(arrived?.amount_minor).toBe(-132000n);
     expect(() => missingBillsSchema.parse([{ ...late, typical_amount_minor: 1, pace: "weekly" }])).toThrow();
+  });
+
+  it("reads recurring_amount_changes, a null part list as none, and null as no rows (FLOW-1437)", () => {
+    expect(recurringAmountChangesSchema.parse(null)).toEqual([]);
+    const [row] = recurringAmountChangesSchema.parse([
+      {
+        direction: "income",
+        party_id: "c1",
+        party_name: "Harbor Servicing",
+        currency: "ILS",
+        project_id: null,
+        project_name: null,
+        transaction_id: "t-harbor",
+        doc_date: "2026-12-08",
+        amount_minor: "-223577",
+        typical_amount_minor: -198807,
+        difference_minor: 24770,
+        change_percent: -4,
+        suggested_usual_minor: "223577",
+        loan_id: "l-elm",
+        loan_name: null,
+        changed_part: "interest",
+        components: null,
+      },
+    ]);
+    expect(row?.amount_minor).toBe(-223577n);
+    expect(row?.typical_amount_minor).toBe(-198807n);
+    expect(row?.difference_minor).toBe(24770n);
+    expect(row?.suggested_usual_minor).toBe(223577n);
+    expect(row?.change_percent).toBe(-4);
+    expect(row?.components).toEqual([]);
+    expect(row?.direction).toBe("income");
+  });
+
+  it("reads a part's previous and scheduled amounts, and refuses a row that cannot be an amount", () => {
+    const base = {
+      direction: "expense", party_id: "s", party_name: "Harbor Servicing", currency: "ILS", project_id: "p", project_name: "Elm House",
+      transaction_id: "t", doc_date: "2026-12-08", amount_minor: -223577, typical_amount_minor: -198807, difference_minor: 24770,
+      change_percent: 12, suggested_usual_minor: 223577, loan_id: "l", loan_name: "Elm mortgage", changed_part: "escrow",
+      components: [{ part: "escrow", amount_minor: "-81226", previous_minor: null, scheduled_minor: "56456" }],
+    };
+    const [row] = recurringAmountChangesSchema.parse([base]);
+    expect(row?.components[0]).toEqual({ part: "escrow", amount_minor: -81226n, previous_minor: null, scheduled_minor: 56456n });
+    expect(() => recurringAmountChangesSchema.parse([{ ...base, amount_minor: 1.5 }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...base, currency: "ils" }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...base, change_percent: 12.5 }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...base, direction: "transfer" }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...base, loan_id: undefined }])).toThrow();
   });
 
   it("reads payment_recurring, with and without a party", () => {
