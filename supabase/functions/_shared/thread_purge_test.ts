@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { machineProblems } from "../../../packages/shared/src/machine.ts";
 import { PURGE_BATCH, PURGE_ROUNDS, purgeName, purgeThreadFiles, type PurgeClient } from "./thread_purge.ts";
 

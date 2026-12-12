@@ -1,6 +1,7 @@
 // Tagging job: the PostgREST store that reads work and writes suggestions.
 // Split out of jev_tag.ts (FLOW-807). Decisions 0084 and 0124.
 
+import { internalCall } from "./http.ts";
 import { JEV_MODEL, type FetchLike, type JsonValue } from "./jev.ts";
 import { loanFromRow, type TagLoan } from "./jev_tag_loan.ts";
 import {
@@ -89,6 +90,9 @@ function asBool(value: unknown): boolean {
   return value === true;
 }
 
+/** FLOW-877: a PostgREST call of the tag job, with the service key. */
+const REST_TIMEOUT_MS = 30_000;
+
 async function rest(
   fetch: FetchLike,
   url: string,
@@ -106,6 +110,7 @@ async function rest(
         "content-type": "application/json",
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      ...internalCall(REST_TIMEOUT_MS),
     });
   } catch {
     throw new Error("store");

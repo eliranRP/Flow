@@ -1,6 +1,6 @@
 // FLOW-1119: the Treasury's daily par yield curve CSV, parsed and stored. The sample rows are the
 // feed's own format (public market data), trimmed to a few days.
-import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1.0.19";
 import { parseTreasuryCsv, percentToPpm, refreshTreasuryYields, treasuryCsvUrl, type TreasuryYield } from "./treasury_yields.ts";
 
 const CSV = [

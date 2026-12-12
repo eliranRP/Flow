@@ -1,6 +1,6 @@
 // FLOW-1168, FLOW-1174: a line Jev refused as invalid stops spending a call; the run's lease covers its calls;
 // a run that finds nothing to tag leaves the rate gate for the next one.
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { machineProblems } from "../../../packages/shared/src/machine.ts";
 import { JEV_MODEL, JevError } from "./jev.ts";
 import { createTagStore, handleJevTag, jevRun, JEV_TAG_BUDGET_MS, tagWork } from "./jev_tag.ts";

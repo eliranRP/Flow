@@ -1,5 +1,5 @@
 // Jev tagging tests: income lines, flags, the no-project option, finished projects and past guesses.
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { JEV_MODEL, type JevCall } from "./jev.ts";
 import {
   JEV_NO_PROJECT,
