@@ -39,6 +39,8 @@ export const LEDGER_KEYS = [
   "month-forecast",
   "missing-bills",
   "recurring-changes",
+  // FLOW-1437: this month's payments off their usual amount, which a sync's new line changes.
+  "recurring-amount-changes",
   "transfer-matches",
   "transfer-match-count",
   // FLOW-1135: the utility bills not paid back, Home's count and a property's utilities, which a sync changes.
