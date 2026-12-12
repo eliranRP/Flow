@@ -66,6 +66,25 @@ Deno.test("set_loan_payment with a payment alone sets the escrow to the payment 
   assertEquals(calls[3]?.body.p_escrow_minor, 30_000);
 });
 
+Deno.test("set_loan_payment sends the principal and interest a payment was read against, and passes on the conflict", async () => {
+  const { calls, rpc } = rpcOf(written);
+  assertEquals((await call({ payment: "1332.80" }, rpc)).isError, false);
+  assertEquals(calls[1]?.body.p_principal_interest_minor, 103_280);
+  assertEquals((await call({ payment: "1332.80", escrow: "300.00" }, rpc)).isError, false);
+  assertEquals(calls[3]?.body.p_principal_interest_minor, 103_280);
+  // An escrow alone stands on no principal and interest: none is sent.
+  assertEquals((await call({ escrow: "300.00" }, rpc)).isError, false);
+  assertEquals("p_principal_interest_minor" in (calls[5]?.body ?? {}), false);
+  const moved = rpcOf((name, body) =>
+    name === "mcp_set_loan_payment"
+      ? { status: 200, json: { ok: false, error: { code: "conflict", message: "the principal and interest due changed: read the loan again" } } }
+      : written(name, body)
+  );
+  const result = await call({ payment: "1332.80" }, moved.rpc);
+  assertEquals(result.isError, true);
+  if (!result.structuredContent.ok) assertEquals(result.structuredContent.error.code, "conflict");
+});
+
 Deno.test("set_loan_payment refuses a payment and escrow that do not fit the schedule's principal and interest", async () => {
   const { calls, rpc } = rpcOf(written);
   const result = await call({ payment: "1332.80", escrow: "250.00" }, rpc);

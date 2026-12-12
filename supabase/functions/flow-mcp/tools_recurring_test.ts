@@ -465,7 +465,7 @@ Deno.test("get_recurring_schedule takes no arguments and passes the SQL rows thr
 Deno.test("list_recurring_amount_changes passes the month's changes through (FLOW-1436)", async () => {
   const changes = [{ direction: "expense", party_name: "Example Servicing", difference_minor: 24000, changed_part: "escrow" }];
   const { calls, rpc } = rpcOf((name) => name === "recurring_amount_changes" ? { status: 200, json: changes } : { status: 500, json: null });
-  assertEquals((await callTool("list_recurring_amount_changes", {}, ["read"], rpc)).structuredContent, { ok: true, data: { changes } });
+  assertEquals((await callTool("list_recurring_amount_changes", {}, ["read"], rpc)).structuredContent, { ok: true, data: { changes, has_more: false } });
   assertEquals(calls, [{ name: "recurring_amount_changes", body: {} }]);
   const failed = await callTool("list_recurring_amount_changes", {}, ["read"], () => Promise.resolve({ status: 200, json: null }));
   assertEquals(failed.structuredContent.ok, false, "a non-array answer is refused, not passed through");
@@ -473,4 +473,12 @@ Deno.test("list_recurring_amount_changes passes the month's changes through (FLO
   const extra = await callTool("list_recurring_amount_changes", { today: "2026-12-09" }, ["read"], rpc);
   assertEquals(extra.structuredContent.ok, false, "an argument the tool does not take is refused");
   if (!extra.structuredContent.ok) assertEquals(extra.structuredContent.error.code, "validation");
+});
+
+Deno.test("list_recurring_amount_changes lists at most 500 changes and says has_more past them (FLOW-876)", async () => {
+  const many = Array.from({ length: 501 }, (_, i) => ({ direction: "expense", party_name: `Example ${i}`, difference_minor: 1000 - i }));
+  const result = await callTool("list_recurring_amount_changes", {}, ["read"], () => Promise.resolve({ status: 200, json: many }));
+  assertEquals(result.structuredContent, { ok: true, data: { changes: many.slice(0, 500), has_more: true } });
+  const exact = await callTool("list_recurring_amount_changes", {}, ["read"], () => Promise.resolve({ status: 200, json: many.slice(0, 500) }));
+  assertEquals(exact.structuredContent, { ok: true, data: { changes: many.slice(0, 500), has_more: false } });
 });

@@ -2613,7 +2613,7 @@ isOneToOne: false
 { Args: { "p_category_id": string,"p_idempotency_key": string,"p_part": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
 "mcp_set_loan_payment":
-{ Args: { "p_effective_date": string,"p_escrow_minor": number,"p_idempotency_key": string,"p_loan_id": string,"p_note"?: string }; Returns: Json
+{ Args: { "p_effective_date": string,"p_escrow_minor": number,"p_idempotency_key": string,"p_loan_id": string,"p_note"?: string,"p_principal_interest_minor"?: number }; Returns: Json
                            },
 "mcp_set_loan_rate":
 { Args: { "p_annual_rate_ppm": number,"p_effective_date": string,"p_idempotency_key": string,"p_loan_id": string }; Returns: Json
