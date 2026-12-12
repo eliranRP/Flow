@@ -82,20 +82,25 @@ describe("the month's activity groups (FLOW-1036)", () => {
   });
 
   it("shows a loan payment split into parts as one row at the bank line's amount (FLOW-1438)", () => {
+    const [base] = LINES;
+    if (base == null) throw new Error("sample");
+    const amounts = [80_000n, 84_000n, 60_000n];
     const parts = (["interest", "escrow", "principal"] as const).map((part, index) => ({
-      ...LINES[0]!,
+      ...base,
       transaction_id: "t-mortgage",
       part,
       description: "Harbor Servicing",
       supplier_name: "Harbor Servicing",
-      amount_minor: [80_000n, 84_000n, 60_000n][index]!,
+      amount_minor: amounts[index] ?? 0n,
     }));
     const once = onceActivity([...parts, ...LINES], "") ?? [];
     const mortgage = once.filter((row) => row.title === "Harbor Servicing");
     expect(mortgage).toHaveLength(1);
     expect(mortgage[0]).toMatchObject({ minor: 224_000n, href: "/transactions/t-mortgage" });
     // Parts that count in different groups, or on different sides, stay apart.
-    const apart = mergeLoanParts([parts[0]!, { ...parts[1]!, recurring: true }, { ...parts[2]!, side: "in" }]);
+    const [interest, escrow, principal] = parts;
+    if (interest == null || escrow == null || principal == null) throw new Error("parts");
+    const apart = mergeLoanParts([interest, { ...escrow, recurring: true }, { ...principal, side: "in" }]);
     expect(apart).toHaveLength(3);
     // A line that is not split is as it was, and the merge leaves its input as it was.
     expect(mergeLoanParts(LINES)).toEqual(LINES);

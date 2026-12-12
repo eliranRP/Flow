@@ -95,7 +95,7 @@ export function AmountChangesScreen({ sample }: { sample?: readonly RecurringAmo
     setBusy(id);
     let undo: () => Promise<void>;
     try {
-      undo = live ? await write() : async () => undefined;
+      undo = live ? await write() : () => Promise.resolve();
     } catch {
       mark(id, false);
       failure();
