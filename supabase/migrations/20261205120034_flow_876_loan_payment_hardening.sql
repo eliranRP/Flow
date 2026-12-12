@@ -279,6 +279,10 @@ begin
   exception
     when deadlock_detected or serialization_failure or lock_not_available then
       return private.mcp_error('unavailable', 'retry');
+    when check_violation then
+      -- FLOW-876: a constraint refusal (the cap, the loan's start) is not stored, so the same key can write once the
+      -- loan changes.
+      return private.mcp_refused(sqlerrm);
     when others then
       response := private.mcp_refused(sqlerrm);
   end;
@@ -370,7 +374,8 @@ select pg_temp.patch('public.recurring_amount_changes(date)',
   array[$n$            and x.alert_key = r.this_month_transaction_id::text
         )
       -- FLOW-876: a cap.
-      order by abs(abs(r.this_month_minor) - abs(r.typical_amount_minor)) desc, r.direction = 'income', r.party_id
+      order by abs(abs(r.this_month_minor) - abs(r.typical_amount_minor)) desc, r.direction = 'income', r.party_id,
+        r.this_month_transaction_id
       limit 501
     ),$n$]);
 

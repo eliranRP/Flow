@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(20);
+select plan(21);
 
 select tests.create_supabase_user('f876_owner', 'f876-owner@example.com');
 
@@ -138,6 +138,10 @@ select is(public.save_loan_payment_change(pg_temp.id('loan'), '2026-07-01', 8100
   'a change on a date that has one still replaces it');
 select is(public.mcp_set_loan_payment('f876-cap', pg_temp.id('loan'), '2040-01-01', 1000)->'error'->>'message',
   'too many payment changes', 'and MCP''s 121st is refused by name');
+select public.delete_loan_payment_change((select c.id from public.loan_payment_changes c
+  where c.loan_id = pg_temp.id('loan') and c.effective_date = '2026-09-01'));
+select is(public.mcp_set_loan_payment('f876-cap', pg_temp.id('loan'), '2040-01-01', 1000)->>'ok', 'true',
+  'the same key writes once a change is removed: the refusal was not stored');
 reset role;
 
 select * from finish();
