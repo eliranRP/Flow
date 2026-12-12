@@ -39,3 +39,17 @@ test("a directory that maps imports reads a frozen lock beside its deno.json", (
     assert.ok(existsSync(new URL(join(dir, "deno.lock"), functions)), `${dir}: deno.lock`);
   }
 });
+
+// FLOW-877: the _shared Deno tests run with --no-lock (package.json test:unit, ci.yml), so a module they import
+// from a registry names its exact version; with a lock, a range resolves to the version the frozen lock holds.
+test("a _shared test imports a registry module at an exact version", () => {
+  const shared = new URL("_shared/", functions);
+  const files = readdirSync(shared).filter((file) => file.endsWith(".ts"));
+  assert.ok(files.some((file) => file.endsWith("_test.ts")));
+  for (const file of files) {
+    const text = readFileSync(new URL(file, shared), "utf8");
+    for (const [, specifier] of text.matchAll(/from "((?:jsr|npm):[^"]+)"/g)) {
+      assert.match(specifier, /@\d+\.\d+\.\d+(\/[^"]*)?$/, `_shared/${file}: ${specifier}`);
+    }
+  }
+});

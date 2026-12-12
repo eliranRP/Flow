@@ -489,6 +489,7 @@ Deno.test("initialize stamps the tool list, and a stale session hears list_chang
   const notified = await post(call, { "mcp-session-id": stale, accept: stream });
   assertEquals(notified.status, 200, "stream status");
   assertEquals(notified.headers.get("content-type"), "text/event-stream", "a stale session gets a stream");
+  assertEquals(notified.headers.get("x-content-type-options"), "nosniff", "the stream is not sniffed (FLOW-877)");
   const events = (await notified.text()).split("\n\n").filter((part) => part.length > 0);
   assertEquals(events.length, 2, "notification then reply");
   assertEquals(JSON.parse(events[0].replace("event: message\ndata: ", "")), {

@@ -1,5 +1,5 @@
 // FLOW-1032 (decision 0254): a loan payment Jev filed under a loan category is split onto its loan.
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { JEV_MODEL } from "./jev.ts";
 import { createTagStore, tagWork } from "./jev_tag.ts";
 import { loanPaymentEvidence } from "./jev_tag_plan.ts";

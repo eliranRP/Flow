@@ -18,8 +18,16 @@ export function corsHeadersFor(origin: string): Record<string, string> {
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "content-type": "application/json" },
+    headers: { ...corsHeaders, "content-type": "application/json", "x-content-type-options": "nosniff" },
   });
+}
+
+/**
+ * FLOW-877: the options of a call to SUPABASE_URL that carries the service key, the caller's token or the cron
+ * secret: it never follows a redirect (the key would go with it), and it gives up after `timeoutMs`.
+ */
+export function internalCall(timeoutMs: number): { redirect: "error"; signal: AbortSignal } {
+  return { redirect: "error", signal: AbortSignal.timeout(timeoutMs) };
 }
 
 export function empty(): Response {
