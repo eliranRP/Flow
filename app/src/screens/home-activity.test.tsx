@@ -6,7 +6,7 @@ import { RECURRING_FIXTURE } from "../recurring-sample";
 import type { ScheduleRow } from "../recurring-schedule";
 import { renderWithProviders } from "../test-render";
 import { israelToday } from "../ui/date-math";
-import { activityGroups, HomeActivity, monthFilter, onceActivity, pastActivityGroups, regroupSkipped, scheduleActivity, type ActivityFilter, type ActivitySkip, type ActivityGroup, type HomeActivityData } from "./home-activity";
+import { activityGroups, HomeActivity, mergeLoanParts, monthFilter, onceActivity, pastActivityGroups, regroupSkipped, scheduleActivity, type ActivityFilter, type ActivitySkip, type ActivityGroup, type HomeActivityData } from "./home-activity";
 
 // This year's October, so the line dates read without a year.
 const MONTH = `${israelToday().slice(0, 4)}-10`;
@@ -79,6 +79,27 @@ describe("the month's activity groups (FLOW-1036)", () => {
     expect(once.map((row) => row.title)).toEqual(["Oakridge Lumber", "Juniper Ct closing", "Northstar Fuel", "Greenway Market"]);
     expect(once[1]).toMatchObject({ mark: "once", income: true, minor: 504_000n, href: "/transactions/t-sale" });
     expect(once[0]?.meta).toBe("09/10 · Birch Lane");
+  });
+
+  it("shows a loan payment split into parts as one row at the bank line's amount (FLOW-1438)", () => {
+    const parts = (["interest", "escrow", "principal"] as const).map((part, index) => ({
+      ...LINES[0]!,
+      transaction_id: "t-mortgage",
+      part,
+      description: "Harbor Servicing",
+      supplier_name: "Harbor Servicing",
+      amount_minor: [80_000n, 84_000n, 60_000n][index]!,
+    }));
+    const once = onceActivity([...parts, ...LINES], "") ?? [];
+    const mortgage = once.filter((row) => row.title === "Harbor Servicing");
+    expect(mortgage).toHaveLength(1);
+    expect(mortgage[0]).toMatchObject({ minor: 224_000n, href: "/transactions/t-mortgage" });
+    // Parts that count in different groups, or on different sides, stay apart.
+    const apart = mergeLoanParts([parts[0]!, { ...parts[1]!, recurring: true }, { ...parts[2]!, side: "in" }]);
+    expect(apart).toHaveLength(3);
+    // A line that is not split is as it was, and the merge leaves its input as it was.
+    expect(mergeLoanParts(LINES)).toEqual(LINES);
+    expect(parts[0]?.amount_minor).toBe(80_000n);
   });
 
   it("hides חד-פעמי while the server does not say which lines are recurring (BUILD-PLAN §5)", () => {
