@@ -71,6 +71,8 @@
   Content-Type: text/html; charset=utf-8
 /recurring/changes
   Content-Type: text/html; charset=utf-8
+/recurring/amounts
+  Content-Type: text/html; charset=utf-8
 /recurring/:direction/:partyId
   Content-Type: text/html; charset=utf-8
 /forecast
