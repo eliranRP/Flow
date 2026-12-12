@@ -69,6 +69,8 @@
 /recurring/ /recurring 301
 /recurring/changes /app-shell 200
 /recurring/changes/ /recurring/changes 301
+/recurring/amounts /app-shell 200
+/recurring/amounts/ /recurring/amounts 301
 /notifications /app-shell 200
 /notifications/ /notifications 301
 /settings /app-shell 200
