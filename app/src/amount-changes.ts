@@ -100,22 +100,39 @@ export function beyondBigChanges(rows: readonly RecurringAmountChange[], big: re
   return rows.filter((row) => !shown.has(row.transaction_id));
 }
 
-/** The write's undo: the escrow change it added, or the owner's amount before. */
-export type AmountUndo = { kind: "escrow"; changeId: string } | { kind: "usual"; lineId: string; projectId: string | null; before: number | null };
+/**
+ * The write's undo: the escrow change it added (deleted on ביטול), or the one it replaced on the same date (written
+ * back), or the owner's amount before.
+ */
+export type AmountUndo =
+  | { kind: "escrow"; loanId: string; changeId: string; before: { effectiveDate: string; escrowMinor: number; note: string | null } | null }
+  | { kind: "usual"; lineId: string; projectId: string | null; before: number | null };
 
 /** עדכון מהחודש. Returns what ביטול writes back. */
 export async function runAmountUpdate(client: RpcClient, update: AmountUpdate): Promise<AmountUndo> {
   if (update.kind === "escrow") {
+    // One escrow change per loan and date (FLOW-1435): the owner's own change on the month's 1st is changed, not
+    // replaced, and ביטול writes it back.
+    const existing = await client
+      .from("loan_payment_changes")
+      .select("id, effective_date, escrow_minor, note")
+      .eq("loan_id", update.loanId)
+      .eq("effective_date", update.effectiveDate)
+      .maybeSingle();
+    assertNoError(existing);
+    const prior = existing.data;
     const result = await client.rpc("save_loan_payment_change", {
       p_loan_id: update.loanId,
       p_effective_date: update.effectiveDate,
       // The generated Args type the bigint as number.
       p_escrow_minor: Number(update.escrowMinor),
       p_note: "עדכון מהחודש (שינוי בסכום הקבוע)",
+      ...(prior == null ? {} : { p_change_id: prior.id }),
     });
     assertNoError(result);
     if (typeof result.data !== "string") throw new Error("refused");
-    return { kind: "escrow", changeId: result.data };
+    const before = prior == null ? null : { effectiveDate: prior.effective_date, escrowMinor: Number(prior.escrow_minor), note: prior.note };
+    return { kind: "escrow", loanId: update.loanId, changeId: result.data, before };
   }
   const before = await runUsualAmount(client, { lineId: update.lineId, projectId: update.projectId, next: update.minor });
   return { kind: "usual", lineId: update.lineId, projectId: update.projectId, before };
@@ -124,7 +141,17 @@ export async function runAmountUpdate(client: RpcClient, update: AmountUpdate): 
 /** ביטול of עדכון מהחודש. */
 export async function undoAmountUpdate(client: RpcClient, undo: AmountUndo): Promise<void> {
   if (undo.kind === "escrow") {
-    assertNoError(await client.rpc("delete_loan_payment_change", { p_change_id: undo.changeId }));
+    if (undo.before == null) {
+      assertNoError(await client.rpc("delete_loan_payment_change", { p_change_id: undo.changeId }));
+      return;
+    }
+    assertNoError(await client.rpc("save_loan_payment_change", {
+      p_loan_id: undo.loanId,
+      p_effective_date: undo.before.effectiveDate,
+      p_escrow_minor: undo.before.escrowMinor,
+      ...(undo.before.note == null ? {} : { p_note: undo.before.note }),
+      p_change_id: undo.changeId,
+    }));
     return;
   }
   await runUsualAmount(client, { lineId: undo.lineId, projectId: undo.projectId, next: undo.before });

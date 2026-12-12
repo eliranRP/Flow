@@ -29,15 +29,23 @@ declare
   def text := pg_get_functiondef('private.recurring_charges(uuid,date,boolean,boolean)'::regprocedure);
 begin
   def := pg_temp.swap(def, $a$  seen as (
-    select c.*,$a$, $b$  -- FLOW-1439: the loan each expense charge's latest loan line pays (by date, then entry, then id).
-  charge_loan as (
-    select distinct on (l.direction, l.party_id, l.currency, l.stream_project)
-      l.direction, l.party_id, l.currency, l.stream_project, ls.loan_id
+    select c.*,$a$, $b$  -- FLOW-1439: the loan each expense charge pays: its lines split to a loan in the latest month that has any. A
+  -- charge paying two loans that month (one servicer, two loans) keeps its computed amount.
+  charge_month as (
+    select l.direction, l.party_id, l.currency, l.stream_project, max(date_trunc('month', l.doc_date)) as month
     from lines l
     join private.loan_parts ls on ls.company_id = p_company and ls.transaction_id = l.id
     where l.direction = 'expense'
-    order by l.direction, l.party_id, l.currency, l.stream_project, l.doc_date desc, l.created_at desc, l.id desc,
-      ls.loan_id
+    group by l.direction, l.party_id, l.currency, l.stream_project
+  ),
+  charge_loan as (
+    select cm.direction, cm.party_id, cm.currency, cm.stream_project, (array_agg(ls.loan_id))[1] as loan_id
+    from charge_month cm
+    join lines l on l.direction = cm.direction and l.party_id = cm.party_id and l.currency = cm.currency
+      and l.stream_project is not distinct from cm.stream_project and date_trunc('month', l.doc_date) = cm.month
+    join private.loan_parts ls on ls.company_id = p_company and ls.transaction_id = l.id
+    group by cm.direction, cm.party_id, cm.currency, cm.stream_project
+    having count(distinct ls.loan_id) = 1
   ),
   -- Its payment due this month, while the loan is open: the schedule row's principal, interest and escrow.
   loan_due as (
@@ -45,6 +53,7 @@ begin
     from charge_loan cl
     cross join bounds b
     join public.loans ln on ln.company_id = p_company and ln.id = cl.loan_id and ln.status = 'open'
+      and ln.currency = cl.currency
     join public.loan_schedule_rows r on r.company_id = p_company and r.loan_id = cl.loan_id
       and r.due_date >= b.this_month and r.due_date < (b.this_month + interval '1 month')::date
     group by cl.direction, cl.party_id, cl.currency, cl.stream_project

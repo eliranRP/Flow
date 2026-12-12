@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(10);
+select plan(11);
 
 do $users$
 begin
@@ -42,11 +42,12 @@ insert into lc (label, id) values ('co', tests.fixture_company('lc_owner', 'Exam
 insert into lc (label, id) values
   ('elm', tests.fixture_project(pg_temp.id('co'), 'Elm House')),
   ('oak', tests.fixture_project(pg_temp.id('co'), 'Oak House')),
+  ('pine', tests.fixture_project(pg_temp.id('co'), 'Pine House')),
   ('utilities', tests.fixture_category(pg_temp.id('co'), 'Utilities'));
 
--- maple services Elm's open loan; aspen paid Oak's loan, now closed; birch is a utility.
+-- maple services Elm's open loan; aspen paid Oak's loan, now closed; birch is a utility; cedar services Pine's two loans.
 insert into public.suppliers (company_id, name)
-select pg_temp.id('co'), n from unnest(array['Maple Servicing', 'Aspen Lending', 'Birch Water']) n;
+select pg_temp.id('co'), n from unnest(array['Maple Servicing', 'Aspen Lending', 'Birch Water', 'Cedar Servicing']) n;
 insert into lc (label, id)
 select lower(split_part(s.name, ' ', 1)), s.id from public.suppliers s where s.company_id = pg_temp.id('co');
 
@@ -54,9 +55,13 @@ insert into public.loans (company_id, name, principal_minor, annual_rate_ppm, te
   escrow_minor, currency, project_id)
 values
   (pg_temp.id('co'), 'Elm mortgage', 10000000, 60000, 360, '2026-08-01', 200000, 60000, 'ILS', pg_temp.id('elm')),
-  (pg_temp.id('co'), 'Oak mortgage', 10000000, 60000, 360, '2026-08-01', 200000, 60000, 'ILS', pg_temp.id('oak'));
+  (pg_temp.id('co'), 'Oak mortgage', 10000000, 60000, 360, '2026-08-01', 200000, 60000, 'ILS', pg_temp.id('oak')),
+  (pg_temp.id('co'), 'Pine first', 10000000, 60000, 360, '2026-08-01', 200000, 60000, 'ILS', pg_temp.id('pine')),
+  (pg_temp.id('co'), 'Pine second', 10000000, 60000, 360, '2026-08-01', 200000, 60000, 'ILS', pg_temp.id('pine'));
 insert into lc select 'elm_loan', id from public.loans where name = 'Elm mortgage';
 insert into lc select 'oak_loan', id from public.loans where name = 'Oak mortgage';
+insert into lc select 'pine_a', id from public.loans where name = 'Pine first';
+insert into lc select 'pine_b', id from public.loans where name = 'Pine second';
 
 -- label, party, project, loan, date, amount (the bank's, positive). Maple's payments carried a 5000 late fee in
 -- September to November, so their median (205000) is not the schedule's 200000.
@@ -73,7 +78,15 @@ insert into lc_lines values
   ('birch_08', 'birch', 'elm', null, '2026-08-03', 12000),
   ('birch_09', 'birch', 'elm', null, '2026-09-03', 12000),
   ('birch_10', 'birch', 'elm', null, '2026-10-03', 12000),
-  ('birch_11', 'birch', 'elm', null, '2026-11-03', 12000);
+  ('birch_11', 'birch', 'elm', null, '2026-11-03', 12000),
+  ('cedar_a08', 'cedar', 'pine', 'pine_a', '2026-08-07', 205000),
+  ('cedar_a09', 'cedar', 'pine', 'pine_a', '2026-09-07', 205000),
+  ('cedar_a10', 'cedar', 'pine', 'pine_a', '2026-10-07', 205000),
+  ('cedar_a11', 'cedar', 'pine', 'pine_a', '2026-11-07', 205000),
+  ('cedar_b08', 'cedar', 'pine', 'pine_b', '2026-08-08', 205000),
+  ('cedar_b09', 'cedar', 'pine', 'pine_b', '2026-09-08', 205000),
+  ('cedar_b10', 'cedar', 'pine', 'pine_b', '2026-10-08', 205000),
+  ('cedar_b11', 'cedar', 'pine', 'pine_b', '2026-11-08', 205000);
 
 insert into lc (label, id)
 select l.label, tests.fixture_line(pg_temp.id('co'), 'lc:' || l.label, l.amount, 'expense', pg_temp.id(l.project),
@@ -101,6 +114,8 @@ select is(pg_temp.usual('maple', '2026-11-20'), -200000::bigint,
   'November: the loan''s charge expects the schedule''s payment (200000), not the median of what the bank took');
 select is(pg_temp.source('maple', '2026-11-20'), 'computed', 'and it is not the owner''s amount');
 select is(pg_temp.usual('birch', '2026-11-20'), -12000::bigint, 'a charge that pays no loan keeps its median');
+select is(pg_temp.usual('cedar', '2026-11-20'), -410000::bigint,
+  'a servicer paid for two loans in a month keeps its computed amount, not one loan''s payment');
 
 -- 2. An escrow change from December 1st (60000 to 84000).
 select tests.authenticate_as('lc_owner');

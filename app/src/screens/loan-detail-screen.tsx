@@ -63,6 +63,7 @@ import {
   type MemoryLoanStore,
 } from "./loan-detail-store";
 import { showsLoanBalance, useLoanList } from "./loan-list";
+import { RECURRING_KEYS } from "../pace-write";
 import { LOAN_WRITE_KEYS } from "./loan-match-api";
 import { LoanProjectPicker, NO_PROJECT, type LoanProjectSource } from "./loan-project-picker";
 import { loanOutlook, paymentsLeft, scheduleRowsOf } from "./loan-outlook";
@@ -277,7 +278,8 @@ function LoanDetailReady({
     setSheet(true);
   }
 
-  async function refresh(keys: readonly string[] = ["loans", "project", "dashboard", "categories"]) {
+  // FLOW-1439: a loan's terms and escrow set its recurring charge's expected amount, so the recurring reads follow.
+  async function refresh(keys: readonly string[] = ["loans", "project", "dashboard", "categories", ...RECURRING_KEYS]) {
     if (!liveKeys) return;
     await Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })));
   }

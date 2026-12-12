@@ -2,7 +2,7 @@ import "../ui/lazy.css";
 import type { RecurringAmountChange } from "@flow/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { AMOUNT_CHANGES_KEY, amountChangeView, runAmountUpdate, undoAmountUpdate, useAmountChangesQuery, type AmountUndo } from "../amount-changes";
+import { amountChangeView, runAmountUpdate, undoAmountUpdate, useAmountChangesQuery, type AmountUndo } from "../amount-changes";
 import { RECURRING_KEYS } from "../pace-write";
 import { previewFails, useHomePreview, usePreviewSearch } from "../preview";
 import { dismissRecurringAlert, liveRpcClient, restoreRecurringAlert } from "../recurring-actions";
@@ -23,7 +23,7 @@ import "../ui/css/39-recurring.css";
 const NO_CHANGES: readonly RecurringAmountChange[] = [];
 
 /** The reads a write moves: the recurring ones, this list, and the loans' (an escrow change). */
-const REFRESH_KEYS = [...RECURRING_KEYS, AMOUNT_CHANGES_KEY, "loans"];
+const REFRESH_KEYS = [...RECURRING_KEYS, "loans"];
 
 /**
  * FLOW-1437 (decision 0283): סכומים שהשתנו, Home's "הסכום של X השתנה" (or "N סכומים קבועים השתנו") opened: each

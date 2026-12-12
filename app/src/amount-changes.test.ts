@@ -6,9 +6,15 @@ import type { RpcClient } from "./recurring-actions";
 const [mortgage, water] = SAMPLE_AMOUNT_CHANGES;
 if (mortgage == null || water == null) throw new Error("sample");
 
-function fakeClient(answers: Record<string, unknown>) {
+/** An RPC client whose reads answer `existing` (the escrow change already on the date, if any). */
+function fakeClient(answers: Record<string, unknown>, existing: unknown = null) {
   const rpc = vi.fn((name: string) => Promise.resolve({ data: answers[name] ?? null, error: null }));
-  return { client: { rpc } as unknown as RpcClient, rpc };
+  const query = {
+    select: () => query,
+    eq: vi.fn(() => query),
+    maybeSingle: () => Promise.resolve({ data: existing, error: null }),
+  };
+  return { client: { rpc, from: () => query } as unknown as RpcClient, rpc };
 }
 
 describe("amount changes (FLOW-1437)", () => {
@@ -32,13 +38,27 @@ describe("amount changes (FLOW-1437)", () => {
     expect(amountUpdate({ ...mortgage, changed_part: null })).toMatchObject({ kind: "usual", lineId: "t-harbor-12", projectId: "p-elm", minor: 223_577 });
   });
 
-  it("writes the escrow change and undoes it by its id", async () => {
+  it("adds the escrow change and ביטול deletes it", async () => {
     const { client, rpc } = fakeClient({ save_loan_payment_change: "chg-1", delete_loan_payment_change: "chg-1" });
     const undo = await runAmountUpdate(client, amountUpdate(mortgage));
     expect(rpc).toHaveBeenCalledWith("save_loan_payment_change", expect.objectContaining({ p_loan_id: "l-elm", p_effective_date: "2026-12-01", p_escrow_minor: 81_226 }));
-    expect(undo).toEqual({ kind: "escrow", changeId: "chg-1" });
+    expect(rpc.mock.calls[0]?.[1]).not.toHaveProperty("p_change_id");
+    expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-1", before: null });
     await undoAmountUpdate(client, undo);
     expect(rpc).toHaveBeenLastCalledWith("delete_loan_payment_change", { p_change_id: "chg-1" });
+  });
+
+  it("changes the owner's escrow change already on the month's 1st, and ביטול writes it back", async () => {
+    const owner = { id: "chg-own", effective_date: "2026-12-01", escrow_minor: 70_000, note: "Servicer letter" };
+    const { client, rpc } = fakeClient({ save_loan_payment_change: "chg-own" }, owner);
+    const undo = await runAmountUpdate(client, amountUpdate(mortgage));
+    expect(rpc).toHaveBeenCalledWith("save_loan_payment_change", expect.objectContaining({ p_change_id: "chg-own", p_escrow_minor: 81_226 }));
+    expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-own", before: { effectiveDate: "2026-12-01", escrowMinor: 70_000, note: "Servicer letter" } });
+    await undoAmountUpdate(client, undo);
+    expect(rpc).toHaveBeenLastCalledWith("save_loan_payment_change", {
+      p_loan_id: "l-elm", p_effective_date: "2026-12-01", p_escrow_minor: 70_000, p_note: "Servicer letter", p_change_id: "chg-own",
+    });
+    expect(rpc).not.toHaveBeenCalledWith("delete_loan_payment_change", expect.anything());
   });
 
   it("writes the usual amount and writes back the owner's amount before", async () => {
