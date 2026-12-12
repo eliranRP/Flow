@@ -51,7 +51,7 @@ const LOAN_PAYMENT_PROPERTIES: Record<string, unknown> = {
 export const LOAN_PAYMENT_WRITE_SPECS = [
   {
     name: "set_loan_payment",
-    description: "Change a loan's monthly payment from effective_date (YYYY-MM-DD) on, for example after the servicer's escrow analysis (FLOW-1435): schedule rows due on or after that date take the new escrow, and rows before it keep theirs (update_loan's escrow and payment change every row). Principal and interest stay driven by the principal and the rate (set_loan_rate), so the payment is principal and interest plus escrow. Give escrow (the new escrow, in major units), payment (the new total; the escrow is then the payment less the principal and interest of the first schedule row on or after the date), or both (they must agree with that row's principal and interest, else validation naming it). escrow null (and no payment) removes the change on that date (payment change not found when there is none). note (up to 200 characters) is kept with it, for example the servicer's letter. A date before the loan's start is refused (payment change before the loan start), and so is a demand loan (a demand loan has no escrow). Payments already attached keep their parts; attach_loan_payment, get_loan_schedule, list_loans (escrow_changes, and payment_minor and escrow_minor as of today) and the forecasts use the escrow in force. Returns id (the write), change_id, loan_id, effective_date, escrow_minor, note, previous_escrow_minor (null when there was no change on that date), payment_minor and principal_interest_minor (the first row on or after the date; null when none is due then or the change was removed) and undo_kind; undo is kind loan_payment with that id and puts the change back as it was, a conflict once it changed since.",
+    description: "Change a loan's monthly payment from effective_date (YYYY-MM-DD) on, for example after the servicer's escrow analysis (FLOW-1435): schedule rows due on or after that date take the new escrow, and rows before it keep theirs (update_loan's escrow and payment change every row). Principal and interest stay driven by the principal and the rate (set_loan_rate), so the payment is principal and interest plus escrow. Give escrow (the new escrow, in major units), payment (the new total; the escrow is then the payment less the principal and interest of the first schedule row on or after the date), or both (they must agree with that row's principal and interest, else validation naming it; conflict when a rate or terms write moved that row since it was read: read the loan and try again). escrow null (and no payment) removes the change on that date (payment change not found when there is none). note (up to 200 characters) is kept with it, for example the servicer's letter. A date before the loan's start is refused (payment change before the loan start), and so is a demand loan (a demand loan has no escrow). Payments already attached keep their parts; attach_loan_payment, get_loan_schedule, list_loans (escrow_changes, and payment_minor and escrow_minor as of today) and the forecasts use the escrow in force. Returns id (the write), change_id, loan_id, effective_date, escrow_minor, note, previous_escrow_minor (null when there was no change on that date), payment_minor and principal_interest_minor (the first row on or after the date; null when none is due then or the change was removed) and undo_kind; undo is kind loan_payment with that id and puts the change back as it was, a conflict once it changed since or while a later set_loan_payment write on that loan and date is not undone (undo that first). A loan takes at most 120 changes (too many payment changes).",
     inputSchema: {
       type: "object",
       properties: LOAN_PAYMENT_PROPERTIES,
@@ -118,12 +118,16 @@ export async function loanPaymentWrite(args: Record<string, unknown>, rpc: ToolR
     }
   }
 
+  // FLOW-876: a payment derived or checked here stands on the principal and interest read above. The database checks
+  // it against the stored schedule under the loan's lock (conflict when a rate or terms write moved it since).
+  const checkedPi = paymentMinor != null && row != null ? row.interestMinor + row.principalMinor : null;
   const result = await rpc("mcp_set_loan_payment", {
     p_idempotency_key: parsed.data.idempotency_key,
     p_loan_id: parsed.data.loan_id,
     p_effective_date: effectiveDate,
     p_escrow_minor: escrowMinor == null ? null : Number(escrowMinor),
     p_note: note,
+    ...(checkedPi == null ? {} : { p_principal_interest_minor: Number(checkedPi) }),
   });
   if (result.status >= 400) return fail("refused", WRITE_REFUSED);
   const body = result.json as { ok?: unknown; data?: Record<string, unknown> } | null;
