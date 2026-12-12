@@ -8,7 +8,7 @@ if (mortgage == null || water == null) throw new Error("sample");
 
 /** An RPC client whose reads answer `existing` (the escrow change already on the date, if any). */
 function fakeClient(answers: Record<string, unknown>, existing: unknown = null) {
-  const rpc = vi.fn((name: string) => Promise.resolve({ data: answers[name] ?? null, error: null }));
+  const rpc = vi.fn((name: string, _args?: unknown) => Promise.resolve({ data: answers[name] ?? null, error: null }));
   const query = {
     select: () => query,
     eq: vi.fn(() => query),

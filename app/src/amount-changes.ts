@@ -131,7 +131,7 @@ export async function runAmountUpdate(client: RpcClient, update: AmountUpdate): 
     });
     assertNoError(result);
     if (typeof result.data !== "string") throw new Error("refused");
-    const before = prior == null ? null : { effectiveDate: prior.effective_date, escrowMinor: Number(prior.escrow_minor), note: prior.note };
+    const before = prior == null ? null : { effectiveDate: prior.effective_date, escrowMinor: prior.escrow_minor, note: prior.note };
     return { kind: "escrow", loanId: update.loanId, changeId: result.data, before };
   }
   const before = await runUsualAmount(client, { lineId: update.lineId, projectId: update.projectId, next: update.minor });
