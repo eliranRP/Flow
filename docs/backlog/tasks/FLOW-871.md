@@ -1,6 +1,6 @@
 <a id="flow-871"></a>
 # FLOW-871 · get_breakdown_lines: a hard cap on the read with no limit
-- **Type:** SMALL CYCLE (DB) · **Status:** in-progress (#1407) · **Source:** the weekly security scan, 2026-12-05.
+- **Type:** SMALL CYCLE (DB) · **Status:** done (#1407) · **Source:** the weekly security scan, 2026-12-05.
 - **Files:** a migration (`*_flow_871_breakdown_lines_cap.sql`), `supabase/migrations.lock`, `supabase/tests/database/flow_871_breakdown_lines_cap.test.sql`, a changelog fragment.
 
 - [x] A read with a limit stays capped at 200 rows a page, as before.
