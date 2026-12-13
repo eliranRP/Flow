@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(40);
+select plan(44);
 
 select tests.create_supabase_user('f1387_owner', 'owner1387@example.com');
 select tests.create_supabase_user('f1387_other', 'other1387@example.com');
@@ -41,7 +41,7 @@ $$;
 grant execute on function pg_temp.mcp(text) to authenticated, service_role;
 
 -- The same call as another user with their own write token (FLOW-1390: a viewer's write).
-create or replace function pg_temp.mcp_as(p_user text, p_sql text)
+create or replace function pg_temp.mcp_as(p_user text, p_sql text, p_token text default 'viewer')
 returns jsonb
 language plpgsql
 set search_path = ''
@@ -54,7 +54,7 @@ begin
   perform set_config('request.jwt.claim.sub', uid::text, true);
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   perform set_config('request.jwt.claims',
-    json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1', 'mcp_tid', pg_temp.id('viewer'))::text, true);
+    json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1', 'mcp_tid', pg_temp.id(p_token))::text, true);
   execute p_sql into result;
   reset role;
   perform set_config('request.jwt.claims', '', true);
@@ -62,7 +62,7 @@ begin
   return result;
 end;
 $$;
-grant execute on function pg_temp.mcp_as(text, text) to authenticated, service_role;
+grant execute on function pg_temp.mcp_as(text, text, text) to authenticated, service_role;
 
 select tests.authenticate_as('f1387_owner');
 select public.create_company('Example Reconcile Co', true);
@@ -327,6 +327,32 @@ select tests.authenticate_as('f1387_other');
 select public.create_company('Example Bystander Co', true);
 select is(public.mcp_get_reconciliation(pg_temp.id('rec1')), null, 'another company reads none of it');
 reset role;
+-- FLOW-1390: that company's owner, with a write token of their own company, writes none of it.
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+select tests.get_supabase_uid('f1387_other'), c.id, 'hash-f1387-other-1', 'pepper-1', array['read','write'], now() + interval '90 days'
+from public.companies c where c.name = 'Example Bystander Co';
+insert into f1387 (label, id) select 'other', id from private.mcp_credentials where token_hash = 'hash-f1387-other-1';
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, %L)', 'f1387-o1', pg_temp.id('rec1'), 'reopen', 'Example'), 'other') -> 'error' ->> 'message',
+  'reconciliation not found',
+  'another company''s owner cannot reopen it'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_clear_reconciliation_lines(%L, %L::uuid, array[%L::uuid], false)',
+    'f1387-o2', pg_temp.id('rec3'), pg_temp.id('m-april')), 'other') -> 'error' ->> 'message',
+  'reconciliation not found',
+  'nor clear its lines'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', 'select public.mcp_start_reconciliation(''f1387-o3'', ''acct-1'', ''2026-05-31'', 0, 0)', 'other') -> 'error' ->> 'message',
+  'bank account not found',
+  'nor start one on its bank account'
+);
+select is(
+  (select status from public.bank_reconciliations where id = pg_temp.id('rec1')),
+  'finished',
+  'and the statement is as it was'
+);
 -- A finished statement does not stop its company from being deleted.
 select tests.authenticate_as('f1387_owner');
 select lives_ok($$ select public.delete_company((select id from pg_temp.f1387 where label = 'company'), 'Example Reconcile Co') $$,

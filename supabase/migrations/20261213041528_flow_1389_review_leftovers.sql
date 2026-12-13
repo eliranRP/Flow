@@ -179,6 +179,9 @@ $editable$;
 
 revoke all on function private.journal_entry_editable(uuid, uuid, date) from public, anon, authenticated, service_role;
 
+-- No person (auth.uid() null: the daily jobs, a bank sync, the service role) passes, as with
+-- transactions_prepaid_held: the guard is for a person's edit; the schedules' own writers set
+-- flow.prepaid_apply.
 create function private.schedule_entry_description_guard()
 returns trigger
 language plpgsql

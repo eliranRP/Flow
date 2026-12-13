@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(64);
+select plan(65);
 
 do $users$
 begin
@@ -368,19 +368,57 @@ select is(
   'false',
   'another company cannot delete it'
 );
+reset role;
+-- FLOW-1389: another company's owner, with a write token of their own company, reaches none of it.
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+select tests.get_supabase_uid('f1385_other'), c.id, 'hash-f1385-other-1', 'pepper-1', array['read','write'], now() + interval '90 days'
+from public.companies c where c.name = 'Example Bystander Co';
+create or replace function pg_temp.mcp_other(p_sql text)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := tests.get_supabase_uid('f1385_other');
+  tid uuid := (select m.id from private.mcp_credentials m where m.token_hash = 'hash-f1385-other-1');
+  result jsonb;
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1',
+    'mcp_tid', tid)::text, true);
+  execute p_sql into result;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  return result;
+end;
+$$;
+grant execute on function pg_temp.mcp_other(text) to authenticated, service_role;
 select is(
-  coalesce(public.mcp_update_fixed_asset('f1385-other-upd', pg_temp.id('house'), '{"name": "Example taken"}'::jsonb) ->> 'ok', 'false'),
-  'false',
-  'nor change it (FLOW-1389)'
+  pg_temp.mcp_other(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-other-upd', pg_temp.id('house'),
+    '{"name": "Example taken"}')) -> 'error' ->> 'message',
+  'asset not found',
+  'another company''s owner, with their own write token, cannot change it (FLOW-1389)'
 );
 select is(
-  coalesce(public.mcp_dispose_fixed_asset('f1385-other-disp', pg_temp.id('house'), current_date, 'sold', 0) ->> 'ok', 'false'),
-  'false',
+  pg_temp.mcp_other(format('select public.mcp_dispose_fixed_asset(%L, %L::uuid, %L::date, %L, 0)', 'f1385-other-disp', pg_temp.id('house'),
+    current_date, 'sold')) -> 'error' ->> 'message',
+  'asset not found',
   'nor dispose of it'
 );
-reset role;
-select is((select name from public.fixed_assets where id = pg_temp.id('house')), 'Example Maple House building',
-  'the asset is as it was');
+select is(
+  (select name || ':' || coalesce(disposed_on::text, 'active') from public.fixed_assets where id = pg_temp.id('house')),
+  'Example Maple House building:active',
+  'the asset is as it was, not renamed and not disposed'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-own-desc', pg_temp.id('house'),
+    '{"description": "Example main building"}')) ->> 'ok',
+  'true',
+  'while its owner, with their own token, still changes it'
+);
 -- A viewer of the company, with a write token of their own, writes nothing.
 insert into public.company_members (company_id, user_id, role) values (pg_temp.id('company'), tests.get_supabase_uid('f1385_other'), 'viewer');
 insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
@@ -488,10 +526,13 @@ select is(
   (select count(*)::integer from pg_proc p
    where p.oid in ('public.mcp_create_fixed_asset(text,text,text,date,bigint,uuid,bigint,bigint,numeric,uuid,bigint,date,text,text)'::regprocedure,
      'public.mcp_update_fixed_asset(text,uuid,jsonb)'::regprocedure, 'public.mcp_dispose_fixed_asset(text,uuid,date,text,bigint)'::regprocedure,
-     'public.mcp_delete_fixed_asset(text,uuid)'::regprocedure)
+     'public.mcp_delete_fixed_asset(text,uuid)'::regprocedure,
+     'public.mcp_start_reconciliation(text,text,date,bigint,bigint,boolean)'::regprocedure,
+     'public.mcp_clear_reconciliation_lines(text,uuid,uuid[],boolean)'::regprocedure,
+     'public.mcp_set_reconciliation(text,uuid,text,text)'::regprocedure)
      and position('lock_not_available or query_canceled then' in pg_get_functiondef(p.oid)) > 0),
-  4,
-  'the four writes answer a statement timeout as unavailable, not a stored refusal'
+  7,
+  'the seven fixed-asset and reconciliation writes answer a statement timeout as unavailable, not a stored refusal'
 );
 
 select * from finish();

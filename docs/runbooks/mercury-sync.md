@@ -4,7 +4,7 @@ Operational notes for `mercury-sync` and its drain. The design is in [connector-
 
 ## Drain URL
 
-The connector drain posts Mercury refresh requests to Vault `flow_mercury_sync_url` when it is set, and otherwise to `mercury-sync` under the functions URL of `flow_sync_url` (FLOW-509; `private.function_url`, FLOW-1391, migration `20261213041528_flow_1389_review_leftovers.sql`). Setting it is optional; the drain reads the Vault row on every run, so no reschedule is needed. `scripts/check-connector-cron.sh` then still reports "Connector cron jobs match".
+The connector drain posts Mercury refresh requests to Vault `flow_mercury_sync_url` when it is set, and otherwise to `mercury-sync` under the functions URL of `flow_sync_url` (FLOW-509; `private.function_url`, FLOW-1391, migration `20261213041528_flow_1389_review_leftovers.sql`). Setting it is optional (`flow_sync_url` must still name a functions URL, since the drain is scheduled only then); the drain reads the Vault row on every run, so no reschedule is needed. `scripts/check-connector-cron.sh` then still reports "Connector cron jobs match".
 
 `flow_sync_url` gives the functions URL: `private.function_url(name)` takes its part through `/functions/v1` and adds the function's name, whatever function the value names (FLOW-1391). The production value still names `sumit-sync` from before SUMIT was removed ([0273](../decisions/0273-remove-sumit.md)); that works, and so does the bare functions URL. The Mercury drain, `flow-jev-tag`, the push jobs, the thread purge and the Treasury job take their URLs from it. Vault rows, when a project is set up from scratch (use the `CRON_SECRET` Edge secret's value; do not print it, and update a row that already exists instead of adding a second):
 
