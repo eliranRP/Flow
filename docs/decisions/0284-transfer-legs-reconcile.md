@@ -21,6 +21,9 @@ The Mercury sync skips a transfer between two of the company's synced accounts (
 
 ## Consequences
 
-- A pending transfer has no leg until it posts.
+- A pending transfer has no leg until it posts, and the sync rechecks only stored ledger lines: its leg is recorded when a later run's window (the 30-day lookback) lists it posted, which covers the usual case.
+- A leg leaves only on a void status or when its id becomes a ledger line. A leg is never rechecked after its window; Mercury reports a cancelled transfer with a void status.
+- A leg is stored only for an account the owner syncs: a line on an account the owner chose not to sync is skipped as `unsynced_account` before any leg is built.
+- "Read only by the reconciliation" is a rule of the code, not of access: a member can read both tables through the API, as with the ledger and reconciliation tables (RLS by company).
 - A transfer in another currency has no leg; such an account's statement still needs the owner's attention.
 - A cleared leg the bank later voids shows under `changed_since` with `removed: true`; nothing blocks the sync.
