@@ -956,4 +956,20 @@ Deno.test("FLOW-1440: a skipped transfer carries its posted leg; a pending or no
   assertEquals(normalizeMercury({ ...posted, currency: "EUR" }, ctx()), { ok: false, skip: "own_account_transfer" });
   // A voided transfer is a void, not a leg.
   assertEquals(normalizeMercury({ ...posted, status: "cancelled" }, ctx()), { ok: false, skip: "void_status" });
+  // Internal and treasury transfers are the same posted leg, under their own skip.
+  assertEquals(normalizeMercury({ ...posted, kind: "internalTransfer" }, ctx()), {
+    ok: false,
+    skip: "internal_transfer",
+    leg: { account_id: from, amount_minor: -25040, cash_date: "2026-05-04", currency: "USD" },
+  });
+  assertEquals(normalizeMercury({ ...posted, kind: "treasuryTransfer" }, ctx()), {
+    ok: false,
+    skip: "treasury_transfer",
+    leg: { account_id: from, amount_minor: -25040, cash_date: "2026-05-04", currency: "USD" },
+  });
+  // No usable amount or posted day: nothing for the reconciliation to clear.
+  assertEquals(normalizeMercury({ ...posted, amount: 0 }, ctx()), { ok: false, skip: "own_account_transfer" });
+  assertEquals(normalizeMercury({ ...posted, amount: "250.4" }, ctx()), { ok: false, skip: "own_account_transfer" });
+  assertEquals(normalizeMercury({ ...posted, postedAt: null }, ctx()), { ok: false, skip: "own_account_transfer" });
+  assertEquals(normalizeMercury({ ...posted, postedAt: "not-a-date" }, ctx()), { ok: false, skip: "own_account_transfer" });
 });
