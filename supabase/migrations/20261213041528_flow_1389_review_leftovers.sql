@@ -76,37 +76,17 @@ begin
 end
 $start$;
 
-create or replace function private.undo_reconcile_write(p_company uuid, p_write private.mcp_writes)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
+-- The undo, as 20261205100212_flow_870_reconcile_depreciation.sql left it, with one more check.
+do $undo$
 declare
-  rid uuid := (p_write.prior ->> 'reconciliation_id')::uuid;
-  target jsonb := p_write.prior -> 'before' -> 'reconciliation';
+  def text;
+  anchor constant text := $a$  perform set_config('flow.audit_reason', 'undo ' || p_write.kind, true);$a$;
 begin
-  perform 1 from public.bank_reconciliations x where x.company_id = p_company and x.id = rid for update;
-  if private.reconcile_snapshot(p_company, rid) is distinct from p_write.prior -> 'after' then
-    return private.mcp_error('conflict', 'conflict');
+  def := pg_get_functiondef('private.undo_reconcile_write(uuid,private.mcp_writes)'::regprocedure);
+  if pg_temp.anchor_count(def, anchor) <> 1 then
+    raise exception 'undo_reconcile_write is not the expected definition';
   end if;
-  -- Undoing a finish or a reopen changes a finished statement: only the account's latest, as reopen.
-  if p_write.kind in ('reconcile_finish', 'reconcile_reopen') and exists (
-    select 1 from public.bank_reconciliations x
-    where x.company_id = p_company and x.bank_account_id = target ->> 'bank_account_id'
-      and x.statement_date > (target ->> 'statement_date')::date)
-  then
-    return private.mcp_refused('reopen the later reconciliation first');
-  end if;
-  -- Undoing a delete puts the statement back only while no other took its place.
-  if p_write.kind = 'reconcile_delete' and exists (
-    select 1 from public.bank_reconciliations x
-    where x.company_id = p_company and x.bank_account_id = target ->> 'bank_account_id' and x.id <> rid
-      and (x.status = 'open' or x.statement_date >= (target ->> 'statement_date')::date))
-  then
-    return private.mcp_error('conflict', 'conflict');
-  end if;
-  -- FLOW-1390: nor while another statement has cleared one of its lines since (a line is cleared once).
+  execute replace(def, anchor, $n$  -- FLOW-1390: nor while another statement has cleared one of its lines since (a line is cleared once).
   if exists (
     select 1 from jsonb_array_elements(coalesce(p_write.prior -> 'before' -> 'lines', '[]'::jsonb)) l
     join public.bank_reconciliation_lines o
@@ -115,63 +95,33 @@ begin
   then
     return private.mcp_error('conflict', 'conflict');
   end if;
-  perform set_config('flow.audit_reason', 'undo ' || p_write.kind, true);
-  perform private.reconcile_apply(p_company, rid, p_write.prior -> 'before');
-  perform set_config('flow.audit_reason', '', true);
-  update private.mcp_writes set undone_at = clock_timestamp() where id = p_write.id and undone_at is null;
-  return jsonb_build_object('ok', true, 'data', jsonb_build_object('kind', p_write.kind, 'id', rid));
-end;
-$$;
-
-revoke all on function private.undo_reconcile_write(uuid, private.mcp_writes) from public, anon, authenticated, service_role;
+$n$ || anchor);
+end
+$undo$;
 
 -- ---------------------------------------------------------------------------
 -- 3. Fixed assets: prior_through is a month.
 -- ---------------------------------------------------------------------------
-create or replace function private.fa_check(p_company uuid, a public.fixed_assets)
-returns void
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+-- fa_check, as 20261205100212_flow_870_reconcile_depreciation.sql left it: prior_through is its month's
+-- last day, so the month counts against today and the disposal while it has begun.
+do $check$
+declare
+  def text;
+  a_today constant text := $a$  if a.prior_through is not null and a.prior_through > current_date then$a$;
+  a_disposed constant text := $a$  if a.disposed_on is not null and a.prior_through is not null and a.prior_through > a.disposed_on then$a$;
 begin
-  if a.placed_in_service > current_date then
-    raise exception 'placed_in_service is after today';
+  def := pg_get_functiondef('private.fa_check(uuid,public.fixed_assets)'::regprocedure);
+  if pg_temp.anchor_count(def, a_today) <> 1 or pg_temp.anchor_count(def, a_disposed) <> 1 then
+    raise exception 'fa_check is not the expected definition';
   end if;
-  if a.project_id is not null
-    and not exists (select 1 from public.projects p where p.company_id = p_company and p.id = a.project_id)
-  then
-    raise exception 'project not found';
-  end if;
-  if a.land_minor + a.salvage_minor >= a.cost_basis_minor then
-    raise exception 'land and salvage must be below the cost basis';
-  end if;
-  if a.salvage_minor > 0 and a.asset_class <> 'straight_line' then
-    raise exception 'salvage is only for straight_line';
-  end if;
-  -- FLOW-1389: prior_through is its month's last day; the month counts while it has begun.
-  if a.prior_through is not null and date_trunc('month', a.prior_through)::date > current_date then
-    raise exception 'prior_through is after today';
-  end if;
-  if a.prior_through is not null and a.prior_through < a.placed_in_service then
-    raise exception 'prior_through is before placed_in_service';
-  end if;
-  if a.prior_depreciation_minor > a.cost_basis_minor - a.land_minor - a.salvage_minor then
-    raise exception 'prior depreciation is above the depreciable basis';
-  end if;
-  if a.disposed_on is not null and (a.disposed_on < a.placed_in_service or a.disposed_on > current_date) then
-    raise exception 'disposed_on must be between placed_in_service and today';
-  end if;
-  if a.disposed_on is not null and a.prior_through is not null
+  def := replace(def, a_today,
+    $n$  if a.prior_through is not null and date_trunc('month', a.prior_through)::date > current_date then$n$);
+  def := replace(def, a_disposed, $n$  if a.disposed_on is not null and a.prior_through is not null
     and date_trunc('month', a.prior_through)::date > a.disposed_on
-  then
-    raise exception 'prior_through is after disposed_on';
-  end if;
-end;
-$$;
-
-revoke all on function private.fa_check(uuid, public.fixed_assets) from public, anon, authenticated, service_role;
+  then$n$);
+  execute def;
+end
+$check$;
 
 do $prior$
 declare
