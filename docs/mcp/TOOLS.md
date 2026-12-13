@@ -568,6 +568,8 @@ Owner only. Moving the date back, or `null`, reopens closed months and needs `re
 
 Decision [0276](../decisions/0276-bank-reconciliation.md). A Mercury account's statement: `bank_account_id` is an account id from `list_bank_connections`. Writes need owner or editor and an `idempotency_key`; reads any member. A finished statement locks its cleared lines' money against a person (`the line is reconciled`); their category and project stay free, and a bank sync's later change shows in `changed_since`.
 
+Transfer legs (FLOW-1440, decision [0284](../decisions/0284-transfer-legs-reconcile.md)): a transfer between two of the company's synced accounts (an own-account or treasury transfer, a card autopay) is not in the books, but the bank statement shows it. Its posted leg on each account is a statement line with `transfer: true` and its id in `transaction_id`. It clears, unclears and undoes like a ledger line and never touches profit and loss. A leg the bank voids shows in `changed_since` with `removed: true`.
+
 ### start_reconciliation
 
 ```json
@@ -598,7 +600,7 @@ Refused: `reconciliation not found`, `the reconciliation is finished`, `a line i
 { "bank_account_id": "<optional>" }
 ```
 
-`reconciliations[]` and `unreconciled_before_last[]` (lines on or before an account's last finished statement that no statement cleared).
+`reconciliations[]` and `unreconciled_before_last[]` (lines and transfer legs on or before an account's last finished statement that no statement cleared).
 
 ### get_reconciliation
 
@@ -606,7 +608,7 @@ Refused: `reconciliation not found`, `the reconciliation is finished`, `a line i
 { "reconciliation_id": "<id>" }
 ```
 
-The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`), by cash date, at most 2000, and `lines_truncated` (more were left out; the summary figures count every line). `not_found` for another company's or an unknown id.
+The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`; `transfer: true` on a transfer leg), by cash date, at most 2000, and `lines_truncated` (more were left out; the summary figures count every line). `not_found` for another company's or an unknown id.
 
 ## Accounting statements · FLOW-1386
 
