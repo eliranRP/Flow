@@ -110,7 +110,7 @@ export const Static: Story = {
   args: { variant: "static", title: "אלפא בנייה", hint: "עוסק מורשה" },
 };
 export const Button: Story = {
-  args: { variant: "button", title: "חיבור SUMIT", hint: "מספר חברה ומפתח API" },
+  args: { variant: "button", title: "חיבור Mercury", hint: "מפתח API" },
   // FLOW-326: a <button> row starts its title and hint on the start side instead of centring them.
   play: async ({ canvasElement }) => {
     const row = within(canvasElement).getByRole("button");
