@@ -26,7 +26,7 @@ async function openSheet(canvasElement: HTMLElement, name: string): Promise<HTML
 const meta = {
   title: "Components/ConnectSheets",
   decorators: [padded],
-  parameters: { viewport: { defaultViewport: "flow390-short" } },
+  globals: { viewport: { value: "flow390-short", isRotated: false } },
 } satisfies Meta;
 
 export default meta;

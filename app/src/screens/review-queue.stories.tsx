@@ -17,7 +17,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const se = { parameters: { viewport: { defaultViewport: "flow375-se" } } };
+const se = { globals: { viewport: { value: "flow375-se", isRotated: false } } };
 
 /** FLOW-327: the card with its bar pinned on the tab bar. */
 function ReviewQueueStory({ row = sampleReview, viewer = false }: { row?: ReviewRow; viewer?: boolean }) {
@@ -171,7 +171,7 @@ export const ReviewQueueSkipMoves: Story = {
  * FLOW-309: the short-phone worst case at 320x693: a supplier that wraps, Jev's reason line and the
  * plural filed-today banner. The card ends above the pinned bar, and the bar sits on the tab bar.
  */
-const shortPhone = { parameters: { viewport: { defaultViewport: "flow320-short" } } };
+const shortPhone = { globals: { viewport: { value: "flow320-short", isRotated: false } } };
 const fitRow: ReviewRow = { ...jevRow, supplier_name: "חומרי בניין ואינסטלציה לדוגמה בע״מ" };
 function ReviewFitStory() {
   return (

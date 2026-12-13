@@ -31,8 +31,10 @@ const unitAliased: TestProjectInlineConfiguration = {
 
 // Both themes run the same stories: `storybook` renders light (preview.tsx's default), and
 // `storybook-dark` the same set with the theme global set to dark (FLOW-833).
-const storybookProject = async (name: string, setupFile: string): Promise<TestProjectInlineConfiguration> => ({
-  plugins: await storybookTest({ configDir: path.join(dirname, ".storybook") }),
+// Storybook 11 applies .storybook/preview itself, so the projects have no setup file; the dark
+// project sets its theme with the plugin's initialGlobals.
+const storybookProject = async (name: string, initialGlobals: Record<string, unknown> = {}): Promise<TestProjectInlineConfiguration> => ({
+  plugins: await storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals }),
   test: {
     name,
     browser: {
@@ -42,12 +44,11 @@ const storybookProject = async (name: string, setupFile: string): Promise<TestPr
       provider: playwright(),
       instances: [{ browser: "chromium", viewport: { width: 390, height: 844 } }],
     },
-    setupFiles: [setupFile],
   },
 });
 
 export default defineConfig(async () => {
-  const storybook = await storybookProject("storybook", "./.storybook/vitest.setup.ts");
-  const storybookDark = await storybookProject("storybook-dark", "./.storybook/vitest.setup-dark.ts");
+  const storybook = await storybookProject("storybook");
+  const storybookDark = await storybookProject("storybook-dark", { theme: "dark" });
   return { test: { projects: [unit, unitAliased, storybook, storybookDark] } };
 });

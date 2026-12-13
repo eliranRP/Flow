@@ -59,7 +59,8 @@ function Demo({ state, charges }: { state: keyof typeof stateSamples | "loading"
 const meta = {
   title: "Components/TransactionRecurring",
   component: Demo,
-  parameters: { flowRouter: false, viewport: { defaultViewport: "flow390-short" } },
+  parameters: { flowRouter: false },
+  globals: { viewport: { value: "flow390-short", isRotated: false } },
   tags: ["autodocs"],
 } satisfies Meta<typeof Demo>;
 

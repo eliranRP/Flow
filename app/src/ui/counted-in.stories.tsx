@@ -23,7 +23,7 @@ const meta = {
   title: "Components/CountedIn",
   component: Demo,
   decorators: [padded],
-  parameters: { viewport: { defaultViewport: "flow390-short" } },
+  globals: { viewport: { value: "flow390-short", isRotated: false } },
   tags: ["autodocs"],
 } satisfies Meta<typeof Demo>;
 

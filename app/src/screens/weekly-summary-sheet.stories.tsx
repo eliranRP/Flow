@@ -25,7 +25,7 @@ const LINES: WeeklySummary = {
 const meta = {
   title: "Screens/WeeklySummarySheet",
   component: WeeklySummarySheet,
-  parameters: { viewport: { defaultViewport: "flow390" } },
+  globals: { viewport: { value: "flow390", isRotated: false } },
   // Summaries hold bigints, which story args cannot carry (story-args.test.ts), so each story renders its own state.
   args: { open: true, onOpenChange: () => undefined, weekStart: WEEK, state: { kind: "loading" } },
 } satisfies Meta<typeof WeeklySummarySheet>;

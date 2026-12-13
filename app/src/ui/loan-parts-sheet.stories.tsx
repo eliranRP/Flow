@@ -57,7 +57,7 @@ function Demo({ readOnly, retry, fields = FIELDS, total = "₪6,200", problem, n
 const meta = {
   title: "Components/LoanPartsSheet",
   component: Demo,
-  parameters: { viewport: { defaultViewport: "flow375-se" } },
+  globals: { viewport: { value: "flow375-se", isRotated: false } },
 } satisfies Meta<typeof Demo>;
 
 export default meta;
