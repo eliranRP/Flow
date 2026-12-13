@@ -936,7 +936,7 @@ Deno.test("FLOW-1440: a skipped transfer carries its posted leg; a pending or no
     createdAt: "2026-05-03T22:30:00Z",
     postedAt: "2026-05-03T22:30:00Z",
   };
-  // Posted on the 2nd in Jerusalem: the leg's day is the ledger's cash_date day, signed money out.
+  // Posted on May 4 in Jerusalem (22:30 UTC on the 3rd): the leg's day is the ledger's cash_date day, signed money out.
   assertEquals(normalizeMercury(posted, ctx()), {
     ok: false,
     skip: "own_account_transfer",
