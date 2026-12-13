@@ -25,7 +25,7 @@ The keys are made once and kept: a new key pair invalidates every saved subscrip
 - A failed send logs `push failed host=<push service host> status=<HTTP status or error name> body=<first 120 characters>`, never the endpoint's path, a key or a token. A failed RPC logs `push-send <kind> error=push_rpc_<name>_<status>`. Apple answers with a reason such as `BadJwtToken` or `ExpiredSubscription`.
 - It posts only to the browsers' push services (FCM, Mozilla, Apple, Windows). A subscription for any other host is refused when it is saved.
 
-The crons are scheduled by the migrations when Vault holds `cron_secret` and `flow_sync_url`, like `flow-jev-tag`. To reschedule after changing either, run `select private.schedule_push_evening(); select private.schedule_push_kind('new'); select private.schedule_push_kind('weekly');` as `service_role`.
+The crons are scheduled by the migrations when Vault holds `cron_secret` and `flow_sync_url`, like `flow-jev-tag`; they post to `private.function_url('push-send')` (FLOW-1391). To reschedule after changing either, run `select private.schedule_push_evening(); select private.schedule_push_kind('new'); select private.schedule_push_kind('weekly');` as `service_role`.
 
 ## RPCs for the app
 

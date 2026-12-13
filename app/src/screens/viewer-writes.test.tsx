@@ -239,7 +239,7 @@ describe("viewer gates", () => {
     ["V22", "empty home hides connect", () => {
       viewer(<HomeScreen />, "/?preview=1");
       expect(screen.getByText("חברו את הבנק")).toBeInTheDocument();
-      expect(screen.queryByRole("link", { name: "חיבור SUMIT" })).not.toBeInTheDocument();
+      expect(screen.queryByText("חיבור Mercury")).not.toBeInTheDocument();
     }],
     ["V23", "empty projects drop the invitation", () => {
       viewer(<ProjectsScreen sample={{ projects: [] } as unknown as Dashboard} />);
