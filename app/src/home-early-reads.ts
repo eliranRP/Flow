@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { amountChangesQueryOptions } from "./amount-changes";
 import { CASH_MONTHS } from "./cash";
 import { missingBillsQueryOptions, recurringChangesQueryOptions } from "./forecast";
 import { homeMonthKey } from "./home-month";
@@ -36,7 +37,7 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * FLOW-1364 (owner, 2026-11-30: "Try it, measure"): the attention reads that need nothing else start behind those, so the read slots
  * do not sit idle until Home's first render (about half a second, longer on the FLOW-804 phone) and then take about 13 reads at once.
  * Each uses its screen hook's own options builder (same key, same read): Home's hook picks the boot read up, one request each.
- * The ones Home reads whatever the month (unpaid, recurring changes, the two counts, Jev's bookings, the company list) start on any
+ * The ones Home reads whatever the month (unpaid, recurring changes, the amount changes, the two counts, Jev's bookings, the company list) start on any
  * month; the ones it reads on the current month only (missing bills, the recurring schedule, the same-day cash) on the current month.
  * Not started here: anything that needs what is known only once Home mounts (a `?preview=` flag: the start returns above, so no
  * boot read is for a preview), and a month other than the current one for the current-month reads. No read depends on the viewer
@@ -44,13 +45,15 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * first paint (FLOW-1346), and the weekly summary card is its own chunk.
  *
  * FLOW-1392: `list_unpaid` is not one of them for a company without imported invoices: it starts only when get_dashboard's answer carries
- * `has_open_imported_invoices` (Home's hook waits for the same flag), so a company without any sends 15 boot requests, not 16.
+ * `has_open_imported_invoices` (Home's hook waits for the same flag), so a company without any sends 14 boot requests, not 15.
  * FLOW-1401: for a company with some it is not at the tail: a kept dashboard answer with the flag starts it as soon as the kept rows are read,
  * and with none kept (a first visit) it starts when get_dashboard lands; either way at the head of the read queue (`priority`).
  *
  * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
  * FLOW-1376: a phone with no saved company starts the same full set in the same order (the FLOW-1367 two-read branch saved no request: HomeScreen's
  * own hooks sent the rest at mount, before the setup redirect, so it only delayed the boot for a new phone).
+ * FLOW-1441: Home reads the amount changes on a cold start on every month (FLOW-1437), so the boot starts them with the attention reads, not at Home's
+ * mount; the same key as Home's, so it is one request.
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -97,6 +100,7 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
     start(client.query(recurringChangesQueryOptions("off")));
+    start(client.query(amountChangesQueryOptions("off")));
     start(client.query(transferMatchCountQueryOptions("off")));
     start(client.query(utilityRefundCountQueryOptions("off")));
     start(client.query(jevBookingsQueryOptions("off", true)));
