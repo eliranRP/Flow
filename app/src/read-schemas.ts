@@ -19,6 +19,7 @@ export {
   partyChargesSchema,
   paymentRecurringSchema,
   profitMonthsSchema,
+  recurringAmountChangesSchema,
   recurringChangesSchema,
   recurringThisMonthSchema,
   projectCategoryMonthsSchema,

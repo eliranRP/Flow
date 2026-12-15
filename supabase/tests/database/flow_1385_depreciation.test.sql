@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(52);
+select plan(65);
 
 do $users$
 begin
@@ -243,6 +243,12 @@ select is(
   200000::bigint,
   'the rest is spread so the asset still depreciates to its basis'
 );
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-fridge-mid', pg_temp.id('fridge'),
+    jsonb_build_object('prior_depreciation_minor', 40000, 'prior_through', pg_temp.m(20) + 9))) -> 'data' ->> 'prior_through',
+  (pg_temp.m(19) - 1)::text,
+  'a prior_through inside a month is taken to that month''s last day (FLOW-1389)'
+);
 
 -- ---------------------------------------------------------------------------------------------
 -- 28-32. Disposal stops the schedule and reports the gain and the recapture.
@@ -346,6 +352,11 @@ select is(
   'puts every month back at its own amount, the re-posted ones too'
 );
 select is(
+  (select count(*)::integer from public.depreciation_rows d where d.asset_id = pg_temp.id('van')),
+  (select count(*)::integer from private.fa_base('macrs_5', null, pg_temp.m(26) + 9, 10000000, null)),
+  'and every month of the schedule is there again, none left over (FLOW-1389)'
+);
+select is(
   pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-b2c', pg_temp.id('house'),
     '{"cost_basis_minor": 5000001}')) -> 'error' ->> 'message',
   'depreciation already posted is above the new basis',
@@ -358,6 +369,73 @@ select is(
   'another company cannot delete it'
 );
 reset role;
+-- FLOW-1389: another company's owner, with a write token of their own company, reaches none of it.
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+select tests.get_supabase_uid('f1385_other'), c.id, 'hash-f1385-other-1', 'pepper-1', array['read','write'], now() + interval '90 days'
+from public.companies c where c.name = 'Example Bystander Co';
+create or replace function pg_temp.mcp_other(p_sql text)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := tests.get_supabase_uid('f1385_other');
+  tid uuid := (select m.id from private.mcp_credentials m where m.token_hash = 'hash-f1385-other-1');
+  result jsonb;
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1',
+    'mcp_tid', tid)::text, true);
+  execute p_sql into result;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  return result;
+end;
+$$;
+grant execute on function pg_temp.mcp_other(text) to authenticated, service_role;
+select is(
+  pg_temp.mcp_other(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-other-upd', pg_temp.id('house'),
+    '{"name": "Example taken"}')) -> 'error' ->> 'message',
+  'asset not found',
+  'another company''s owner, with their own write token, cannot change it (FLOW-1389)'
+);
+select is(
+  pg_temp.mcp_other(format('select public.mcp_dispose_fixed_asset(%L, %L::uuid, %L::date, %L, 0)', 'f1385-other-disp', pg_temp.id('house'),
+    current_date, 'sold')) -> 'error' ->> 'message',
+  'asset not found',
+  'nor dispose of it'
+);
+select is(
+  (select name || ':' || coalesce(disposed_on::text, 'active') from public.fixed_assets where id = pg_temp.id('house')),
+  'Example Maple House building:active',
+  'the asset is as it was, not renamed and not disposed'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-own-desc', pg_temp.id('house'),
+    '{"description": "Example main building"}')) ->> 'ok',
+  'true',
+  'while its owner, with their own token, still changes it'
+);
+-- A viewer of the company, with a write token of their own, writes nothing.
+insert into public.company_members (company_id, user_id, role) values (pg_temp.id('company'), tests.get_supabase_uid('f1385_other'), 'viewer');
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+values (tests.get_supabase_uid('f1385_other'), pg_temp.id('company'), 'hash-f1385-viewer-1', 'pepper-1', array['read','write'], now() + interval '90 days');
+select set_config('role', 'authenticated', true),
+  set_config('request.jwt.claim.sub', tests.get_supabase_uid('f1385_other')::text, true),
+  set_config('request.jwt.claims', json_build_object('sub', tests.get_supabase_uid('f1385_other'), 'role', 'authenticated',
+    'aal', 'aal1', 'mcp_tid', (select id from private.mcp_credentials where token_hash = 'hash-f1385-viewer-1'))::text, true);
+select is(
+  public.mcp_update_fixed_asset('f1385-viewer-upd', pg_temp.id('house'), '{"name": "Example viewer"}'::jsonb) -> 'error' ->> 'code',
+  'forbidden',
+  'a viewer cannot change an asset'
+);
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+delete from private.mcp_credentials where token_hash = 'hash-f1385-viewer-1';
+delete from public.company_members where user_id = tests.get_supabase_uid('f1385_other');
 select is(
   (pg_temp.mcp(format('select public.mcp_get_fixed_asset(%L::uuid)', pg_temp.id('house'))) ->> 'unadopted_manual_minor')::bigint,
   0::bigint,
@@ -401,6 +479,60 @@ select is(
   pg_temp.mcp(format('select public.mcp_delete_fixed_asset(%L, %L::uuid)', 'f1385-del-closed', pg_temp.id('house'))) -> 'error' ->> 'message',
   'the books are closed through ' || to_char(pg_temp.m(1) - 1, 'YYYY-MM-DD'),
   'deleting an asset with posted months in the closed period is refused'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_dispose_fixed_asset(%L, %L::uuid, %L::date, %L, 0)', 'f1385-disp-closed', pg_temp.id('house'),
+    pg_temp.m(4) + 9, 'sold')) -> 'error' ->> 'message',
+  'the books are closed through ' || to_char(pg_temp.m(1) - 1, 'YYYY-MM-DD'),
+  'a disposal that would drop posted months in the closed period is refused (FLOW-1389)'
+);
+insert into r1385 values ('desk', pg_temp.mcp(format(
+  'select public.mcp_create_fixed_asset(%L, %L, %L, %L::date, %s, %L::uuid)',
+  'f1385-desk', 'Example desk', 'macrs_7', current_date, 100000, pg_temp.id('maple'))));
+select is(
+  pg_temp.mcp(format('select public.mcp_update_fixed_asset(%L, %L::uuid, %L::jsonb)', 'f1385-upd-closed',
+    (select (r -> 'data' ->> 'asset_id')::uuid from r1385 where label = 'desk'),
+    jsonb_build_object('placed_in_service', pg_temp.m(6) + 1))) -> 'error' ->> 'message',
+  'the books are closed through ' || to_char(pg_temp.m(1) - 1, 'YYYY-MM-DD'),
+  'so is a change that would post months in it'
+);
+
+-- FLOW-1389. A posted month's entry keeps its description.
+select is(
+  pg_temp.mcp(format('select public.mcp_update_journal_entry(%L, %L::uuid, %L, %L, null, %L)', 'f1385-je-desc',
+    (select d.entry_id from public.depreciation_rows d where d.asset_id = pg_temp.id('fridge') and d.entry_id is not null
+     order by d.seq desc limit 1), '1', 'Example rename', 'Example renamed month')) -> 'error' ->> 'message',
+  'the entry belongs to a depreciation schedule',
+  'update_journal_entry refuses a depreciation month''s entry'
+);
+select set_config('request.jwt.claim.sub', tests.get_supabase_uid('f1385_owner')::text, true),
+  set_config('request.jwt.claims', json_build_object('sub', tests.get_supabase_uid('f1385_owner'), 'role', 'authenticated')::text, true);
+select throws_ok(
+  format('update public.transactions set description = %L where id = %L', 'Example renamed month',
+    (select d.entry_id from public.depreciation_rows d where d.asset_id = pg_temp.id('fridge') and d.entry_id is not null
+     order by d.seq desc limit 1)),
+  'P0001', 'the entry belongs to a depreciation schedule',
+  'and a person cannot rename it another way'
+);
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+
+-- FLOW-1389. The close names what holds a month, and a statement timeout is a retry.
+select is(
+  private.mcp_refused('a due depreciation month is not posted yet: the daily job posts it at 00:47 UTC') -> 'error' ->> 'message',
+  'a due depreciation month is not posted yet: the daily job posts it at 00:47 UTC',
+  'the close''s refusal says the daily job posts the month'
+);
+select is(
+  (select count(*)::integer from pg_proc p
+   where p.oid in ('public.mcp_create_fixed_asset(text,text,text,date,bigint,uuid,bigint,bigint,numeric,uuid,bigint,date,text,text)'::regprocedure,
+     'public.mcp_update_fixed_asset(text,uuid,jsonb)'::regprocedure, 'public.mcp_dispose_fixed_asset(text,uuid,date,text,bigint)'::regprocedure,
+     'public.mcp_delete_fixed_asset(text,uuid)'::regprocedure,
+     'public.mcp_start_reconciliation(text,text,date,bigint,bigint,boolean)'::regprocedure,
+     'public.mcp_clear_reconciliation_lines(text,uuid,uuid[],boolean)'::regprocedure,
+     'public.mcp_set_reconciliation(text,uuid,text,text)'::regprocedure)
+     and position('lock_not_available or query_canceled then' in pg_get_functiondef(p.oid)) > 0),
+  7,
+  'the seven fixed-asset and reconciliation writes answer a statement timeout as unavailable, not a stored refusal'
 );
 
 select * from finish();

@@ -14,7 +14,7 @@ const preflight = readFileSync(new URL("./cd-preflight.sh", import.meta.url), "u
 const USES_PIN = /^\s*(?:-\s*)?uses: ([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+)@([0-9a-f]{40}) # v\d+\.\d+\.\d+$/;
 const ACTION_SHA = {
   "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
-  "actions/setup-node": "949feb2413d6458794dcd2491c4babbbce0c15c1",
+  "actions/setup-node": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
   "actions/cache": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
   "actions/cache/restore": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
   "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
@@ -254,7 +254,7 @@ test("deploy runs only after CI on a push to main, and the bundle is checked bef
   assert.match(deploy, /actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\.0\.1/);
   assert.match(deploy, /persist-credentials: false/);
   assert.match(deploy, /pnpm\/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6\.1\.1/);
-  assert.match(deploy, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7\.1\.0/);
+  assert.match(deploy, /actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7\.2\.0/);
   assert.match(deploy, /supabase\/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3\.2\.0/);
   assert.match(deploy, /SUPABASE_DB_URL/);
   assert.match(deploy, /CLOUDFLARE_API_TOKEN/);
@@ -448,7 +448,7 @@ test("CI bounds every job, cancels only pull requests, and installs Playwright b
   assert.equal(ci.includes("env.ImageVersion"), false);
   assert.match(ci, /timeout-minutes: 8\n\s+run: bash scripts\/ci-apt-cache\.sh install\n/);
   assert.match(ci, /timeout-minutes: 5\n\s+run: pnpm --filter @flow\/app exec playwright install chromium\n/);
-  assert.match(ci, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7\.1\.0/);
+  assert.match(ci, /actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7\.2\.0/);
   assert.match(ci, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6\.1\.0/);
   // check (core) keeps the hosted dist for deploy. Only that upload exists until the next artifact is added.
   assert.equal((ci.match(/uses: actions\/upload-artifact@/g) ?? []).length, 2);
@@ -997,7 +997,7 @@ test("pr.yml checks every push to a PR before its merge: pinned actions, no secr
   for (const name of ["static", "types", "db"]) {
     const body = jobIn(pr, name);
     assert.match(body, /uses: pnpm\/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6\.1\.1\n {8}with:\n {10}version: 10\.33\.3\n/, name);
-    assert.match(body, /uses: actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7\.1\.0\n {8}with:\n {10}node-version: 26\n/, name);
+    assert.match(body, /uses: actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7\.2\.0\n {8}with:\n {10}node-version: 26\n/, name);
     assert.ok(body.includes("run: echo \"path=$(pnpm store path --silent)\" >> \"$GITHUB_OUTPUT\"\n"), name);
     assert.match(body, /uses: actions\/cache\/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6\.1\.0\n {8}with:\n {10}path: \$\{\{ steps\.pnpm-store\.outputs\.path \}\}\n {10}key: node-cache-Linux-x64-pnpm-\$\{\{ hashFiles\('\*\*\/pnpm-lock\.yaml'\) \}\}\n {10}restore-keys: node-cache-Linux-x64-pnpm-\n/, name);
     assert.ok(body.indexOf("actions/setup-node") < body.indexOf("pnpm store path"), name);

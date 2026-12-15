@@ -309,6 +309,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1388"></a>[FLOW-1388](tasks/FLOW-1388.md) | The extended reports as files in export_report | MCP |
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 | <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
+| <a id="flow-1440"></a>[FLOW-1440](tasks/FLOW-1440.md) | Own-account transfers count on a bank reconciliation | DB + EDGE + MCP |
 | <a id="flow-1391"></a>[FLOW-1391](tasks/FLOW-1391.md) | After SUMIT: the review's remaining items | BACKLOG NIT |
 | <a id="flow-1394"></a>[FLOW-1394](tasks/FLOW-1394.md) | The audit trail skips the bank sync's no-op bookkeeping | MEDIUM (perf, DB; the owner's pick) |
 | <a id="flow-1395"></a>[FLOW-1395](tasks/FLOW-1395.md) | The database keeps two weeks of pg_cron run history, not all of it | SMALL (perf, DB) |
@@ -828,6 +829,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-875"></a>[FLOW-875](tasks/FLOW-875.md) | set_line_recurring's answer leaves out written_at | BUG (MCP + DB, red main) |
 | <a id="flow-877"></a>[FLOW-877](tasks/FLOW-877.md) | Edge functions and the PR check: bounded internal calls, nosniff, exact test pins, the concurrency group | SMALL CYCLE (edge functions + CI) |
+| <a id="flow-879"></a>[FLOW-879](tasks/FLOW-879.md) | Security lane bookkeeping: the merged security tasks marked done | SMALL CYCLE (docs) |
+| <a id="flow-880"></a>[FLOW-880](tasks/FLOW-880.md) | FLOW-876 review nits: the lock test waits for a state, one unconditional assertion | BACKLOG NIT |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
 | <a id="flow-705"></a>[FLOW-705](tasks/FLOW-705.md) | Jev anomalies follow-ups (#160 review) | BACKLOG NIT |
 | <a id="flow-706"></a>[FLOW-706](tasks/FLOW-706.md) | Jev fills can't be undone from the app while Jev is off | BUG |
