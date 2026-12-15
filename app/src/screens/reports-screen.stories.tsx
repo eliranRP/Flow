@@ -353,7 +353,7 @@ export const ProjectDrill: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { level: 1, name: "Cedar St" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "חזרה ללפי פרויקט" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "חזרה ל־לפי פרויקט" })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /לדף הפרויקט/ })).toBeInTheDocument();
   },
 };
