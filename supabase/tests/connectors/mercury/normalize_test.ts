@@ -89,6 +89,11 @@ function replay(rows: readonly unknown[], context = ctx()) {
   return { imported, skipped, skippedRows };
 }
 
+/** The skip alone, without a transfer's posted leg (FLOW-1440), which the leg tests check. */
+function skipOnly(result: ReturnType<typeof normalizeMercury>) {
+  return result.ok ? result : { ok: false, skip: result.skip };
+}
+
 const FORBIDDEN_SNAPSHOT = [
   "secret-token:",
   "accountNumber",
@@ -215,31 +220,31 @@ Deno.test("treasury and internal skips follow the counterparty, not the kind alo
   const own = ownAccountIds()[0];
   const treasuryId = treasuryFile.accounts[0].id;
   assertEquals(
-    normalizeMercury({
+    skipOnly(normalizeMercury({
       ...base,
       kind: "treasuryTransfer",
       amount: 25000,
       counterpartyId: treasuryId,
       counterpartyName: "Treasury",
-    }, ctx()),
+    }, ctx())),
     { ok: false, skip: "treasury_transfer" },
   );
   assertEquals(
-    normalizeMercury({
+    skipOnly(normalizeMercury({
       ...base,
       kind: "treasuryTransfer",
       amount: -10000,
       counterpartyId: treasuryId,
       counterpartyName: "Treasury",
-    }, ctx()),
+    }, ctx())),
     { ok: false, skip: "treasury_transfer" },
   );
   assertEquals(
-    normalizeMercury({ ...base, kind: "internalTransfer", counterpartyId: own }, ctx()),
+    skipOnly(normalizeMercury({ ...base, kind: "internalTransfer", counterpartyId: own }, ctx())),
     { ok: false, skip: "internal_transfer" },
   );
   assertEquals(
-    normalizeMercury({ ...base, kind: "treasuryTransfer", counterpartyId: own }, ctx()),
+    skipOnly(normalizeMercury({ ...base, kind: "treasuryTransfer", counterpartyId: own }, ctx())),
     { ok: false, skip: "treasury_transfer" },
   );
   const otherInternal = normalizeMercury({
@@ -916,4 +921,39 @@ Deno.test("openConnector does not put the secret on the session", () => {
     unavailable = error instanceof Error && error.message === "connector_unavailable";
   }
   assertEquals(unavailable, true);
+});
+
+Deno.test("FLOW-1440: a skipped transfer carries its posted leg; a pending or non-USD one does not", () => {
+  const [from, to] = ownAccountIds();
+  const posted = {
+    id: "tx-autopay",
+    status: "sent",
+    kind: "creditCardPayment",
+    accountId: from,
+    counterpartyId: to,
+    counterpartyName: "Example Card",
+    amount: -250.4,
+    createdAt: "2026-05-03T22:30:00Z",
+    postedAt: "2026-05-03T22:30:00Z",
+  };
+  // Posted on May 4 in Jerusalem (22:30 UTC on the 3rd): the leg's day is the ledger's cash_date day, signed money out.
+  assertEquals(normalizeMercury(posted, ctx()), {
+    ok: false,
+    skip: "own_account_transfer",
+    leg: { account_id: from, amount_minor: -25040, cash_date: "2026-05-04", currency: "USD" },
+  });
+  assertEquals(normalizeMercury({ ...posted, amount: 250.4, accountId: to, counterpartyId: from }, ctx()), {
+    ok: false,
+    skip: "own_account_transfer",
+    leg: { account_id: to, amount_minor: 25040, cash_date: "2026-05-04", currency: "USD" },
+  });
+  // Pending: the leg waits for the posted day.
+  assertEquals(normalizeMercury({ ...posted, status: "pending", postedAt: null }, ctx()), {
+    ok: false,
+    skip: "own_account_transfer",
+  });
+  // Not USD: the reconciliation's currency is the account's, so nothing is recorded.
+  assertEquals(normalizeMercury({ ...posted, currency: "EUR" }, ctx()), { ok: false, skip: "own_account_transfer" });
+  // A voided transfer is a void, not a leg.
+  assertEquals(normalizeMercury({ ...posted, status: "cancelled" }, ctx()), { ok: false, skip: "void_status" });
 });

@@ -485,7 +485,12 @@ async function syncConnection(
           lines,
           removed_ids: plan.removedIds,
           complete: plan.complete,
-          skips: plan.skips.map((skip) => ({ external_id: skip.externalId, reason: skip.reason })),
+          // FLOW-1440: a skipped transfer's posted leg goes with its skip, for the bank reconciliation.
+          skips: plan.skips.map((skip) => ({
+            external_id: skip.externalId,
+            reason: skip.reason,
+            ...(skip.leg ? { leg: skip.leg } : {}),
+          })),
           checked: plan.rechecked.map((item) => ({ external_id: item.externalId, checked_at: item.checkedAt })),
         } as unknown as Json,
         // Both cursors are nullable text.

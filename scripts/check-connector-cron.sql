@@ -4,8 +4,9 @@
 -- FLOW-938, 20261021060558_mercury_connections.sql), for every provider but Mercury; Mercury's is
 -- flow-mercury-refresh, three times a day (20261025120000_mercury_refresh_three_times.sql). Either one
 -- wrong is bad-daily.
--- The drain command reads Vault flow_sync_url and Vault cron_secret. Mercury rows use Vault
--- flow_mercury_sync_url when it is set (FLOW-509, 20261013050000_mercury_sync_atomic.sql).
+-- The drain command posts Mercury's queue to Vault flow_mercury_sync_url when it is set (FLOW-509),
+-- else to mercury-sync under the functions URL of Vault flow_sync_url (private.function_url,
+-- FLOW-1391, 20261213041528_flow_1389_review_leftovers.sql), with Vault cron_secret.
 -- It does not fall back to Kong and it does not embed a literal header.
 with expected as (
   select $cron$
@@ -24,22 +25,14 @@ with expected as (
 drain_expected as (
   select $cron$
       select net.http_post(
-        url := (
-          select case p.provider
-            when 'mercury' then coalesce(
-              (
-                select nullif(btrim(m.decrypted_secret), '')
-                from vault.decrypted_secrets m
-                where m.name = 'flow_mercury_sync_url'
-                limit 1
-              ),
-              replace(decrypted_secret, '/sumit-sync', '/mercury-sync')
-            )
-            else decrypted_secret
-          end
-          from vault.decrypted_secrets
-          where name = 'flow_sync_url'
-          limit 1
+        url := coalesce(
+          (
+            select nullif(btrim(m.decrypted_secret), '')
+            from vault.decrypted_secrets m
+            where m.name = 'flow_mercury_sync_url'
+            limit 1
+          ),
+          private.function_url('mercury-sync')
         ),
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
@@ -52,8 +45,8 @@ drain_expected as (
         ),
         body := '{}'::jsonb
       )
-      from (
-        select distinct r.provider
+      where exists (
+        select 1
         from public.connector_refresh_requests r
         left join public.connector_connections c
           on c.company_id = r.company_id
@@ -61,8 +54,8 @@ drain_expected as (
         where r.claimed_at is null
           and (c.next_attempt_at is null or c.next_attempt_at <= now())
           and c.last_error is distinct from 'auth'
-          and r.provider in ('sumit', 'mercury')
-      ) p;
+          and r.provider = 'mercury'
+      );
     $cron$ as command
 ),
 mercury_expected as (

@@ -170,9 +170,35 @@ function linesFlagged(lines: readonly CashLine[]): boolean {
   return lines.length === 0 || lines.some((line) => line.recurring !== undefined);
 }
 
+/**
+ * FLOW-1438: a loan payment split into parts (interest, principal, escrow) comes as one row per part; Home shows the
+ * bank line once, at the parts' sum, and its transaction page lists the parts. Parts of one line on one side and in
+ * one group merge; the first keeps its place.
+ */
+export function mergeLoanParts(lines: readonly CashLine[]): CashLine[] {
+  const merged = new Map<string, CashLine>();
+  const out: CashLine[] = [];
+  for (const line of lines) {
+    if (line.part == null) {
+      out.push(line);
+      continue;
+    }
+    const key = `${line.transaction_id}:${line.side}:${String(line.recurring)}`;
+    const seen = merged.get(key);
+    if (seen == null) {
+      const first = { ...line, part: null };
+      merged.set(key, first);
+      out.push(first);
+    } else {
+      seen.amount_minor += line.amount_minor;
+    }
+  }
+  return out;
+}
+
 /** Lines as activity rows, newest first, each opening its transaction. */
 function lineRows(lines: readonly CashLine[], mark: StatusMarkKind, search: string): ActivityRow[] {
-  return [...lines]
+  return mergeLoanParts(lines)
     .sort((a, b) => b.cash_month_date.localeCompare(a.cash_month_date))
     .map((line) => {
       // A credit on the out side (a refund) is money in, and a reversal on the in side is money out.

@@ -370,9 +370,21 @@ export type CanonicalLineSchemaMatches = Equal<z.infer<typeof canonicalLineSchem
 const schemaMatchesLine: CanonicalLineSchemaMatches = true;
 void schemaMatchesLine;
 
+/**
+ * One posted leg of a transfer between two synced accounts, which the ledger skips (FLOW-1440). It
+ * is kept outside the ledger so a bank reconciliation can clear it. Signed cents: money out is
+ * negative. cash_date is the posted day, as on a ledger line.
+ */
+export interface TransferLeg {
+  account_id: string;
+  amount_minor: number;
+  cash_date: string;
+  currency: string;
+}
+
 export type NormalizeResult =
   | { ok: true; line: CanonicalLine }
-  | { ok: false; skip: string };
+  | { ok: false; skip: string; leg?: TransferLeg };
 
 export interface ConnectorPort {
   capabilities: ConnectorCapabilities;

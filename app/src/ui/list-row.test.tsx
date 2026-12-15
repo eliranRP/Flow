@@ -83,7 +83,7 @@ describe("ListRow", () => {
       <MemoryRouter>
         <>
           <ListRow variant="static" title="אלפא" hint="עוסק מורשה" />
-          <ListRow variant="button" title="חיבור SUMIT" onClick={() => undefined} />
+          <ListRow variant="button" title="חיבור Mercury" onClick={() => undefined} />
           <ListRow variant="danger" title="התנתקות" busy onClick={() => undefined} />
           <ListRow variant="selectable" title="וילה" selected onSelect={() => undefined} />
         </>
@@ -91,10 +91,10 @@ describe("ListRow", () => {
     );
     expect(screen.getByText("אלפא").closest(".ui-row")?.tagName).toBe("DIV");
     expect(screen.getByText("אלפא").closest(".ui-row-main")?.tagName).toBe("DIV");
-    expect(screen.getByRole("button", { name: "חיבור SUMIT" }).querySelector(".ui-row-main")?.tagName).toBe("SPAN");
+    expect(screen.getByRole("button", { name: "חיבור Mercury" }).querySelector(".ui-row-main")?.tagName).toBe("SPAN");
     expect(screen.getByRole("button", { name: "התנתקות" }).querySelector(".ui-row-text")?.tagName).toBe("SPAN");
     expect(screen.getByText("אלפא").closest(".ui-row")).not.toHaveClass("ui-hit");
-    expect(screen.getByRole("button", { name: "חיבור SUMIT" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חיבור Mercury" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "התנתקות" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "וילה" })).toHaveAttribute("aria-pressed", "true");
   });
