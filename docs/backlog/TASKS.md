@@ -828,6 +828,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-873"></a>[FLOW-873](tasks/FLOW-873.md) | list_fixed_assets, verify_audit_trail and changed_since: bound their cost | SMALL CYCLE (MCP + DB, perf) |
 | <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-875"></a>[FLOW-875](tasks/FLOW-875.md) | set_line_recurring's answer leaves out written_at | BUG (MCP + DB, red main) |
+| <a id="flow-876"></a>[FLOW-876](tasks/FLOW-876.md) | Loan payment changes: one lock order, undo order, the payment check under the lock, caps | SMALL CYCLE (MCP + DB) |
 | <a id="flow-878"></a>[FLOW-878](tasks/FLOW-878.md) | mercury-connect and mercury-sync on the app's supabase-js | SMALL CYCLE (edge functions) |
 | <a id="flow-879"></a>[FLOW-879](tasks/FLOW-879.md) | Security lane bookkeeping: the merged security tasks marked done | SMALL CYCLE (docs) |
 | <a id="flow-880"></a>[FLOW-880](tasks/FLOW-880.md) | FLOW-876 review nits: the lock test waits for a state, one unconditional assertion | BACKLOG NIT |
