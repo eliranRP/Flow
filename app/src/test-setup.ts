@@ -31,6 +31,15 @@ const back = dom ? await import("./ui/back") : null;
 // FLOW-815: sheets load vaul on first mount; a test reads an open sheet right after render.
 if (dom) await (await import("./ui/sheet")).loadSheetDrawer();
 
+// jsdom 31 applies stylesheet animations to computed styles (vaul's, and ours when a file loads the
+// CSS) but never plays them, so Radix waited for an animationend that never came and a closed sheet
+// stayed mounted. No animation runs in a unit test; Storybook and e2e cover motion.
+if (dom) {
+  const still = document.createElement("style");
+  still.textContent = "*, *::before, *::after { animation: none !important; }";
+  document.head.append(still);
+}
+
 if (dom && typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = class {
     observe() {}

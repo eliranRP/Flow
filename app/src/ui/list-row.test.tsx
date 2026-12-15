@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { List, ListRow, type StatementRowProps } from "./list-row";
 import { lineTagText } from "./line-marks";
 import { SuggestTag } from "./suggest-tag";
-import { expectRtl, expectTarget } from "./test-support";
+import { expectRtl, expectTarget, tokenValue } from "./test-support";
 
 describe("ListRow", () => {
   it("draws a transaction row's initials in place of its source icon, and its tag line under the hint (FLOW-366)", () => {
@@ -400,8 +400,7 @@ describe("ListRow", () => {
     );
     const hint = screen.getByText("מחובר");
     expect(hint).toHaveClass("t-caption t-muted");
-    // jsdom keeps the custom property unresolved, so the token name is what is compared.
-    expect(getComputedStyle(hint).fontSize).toBe("var(--type-caption-size)");
+    expect(getComputedStyle(hint).fontSize).toBe(tokenValue("--type-caption-size"));
   });
 });
 

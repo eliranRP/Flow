@@ -380,7 +380,8 @@ function sheetFocusRule(): string {
     }
     for (const rule of rules) {
       if (!(rule instanceof CSSStyleRule)) continue;
-      if (rule.selectorText.includes(".ui-sheet-panel:focus-visible")) return rule.style.outline;
+      // The longhand: jsdom 31 writes the `outline: none` shorthand back as "medium".
+      if (rule.selectorText.includes(".ui-sheet-panel:focus-visible")) return rule.style.outlineStyle;
     }
   }
   return "";
