@@ -1,0 +1,1 @@
+Storybook 11.0.3 serves its own UI fonts from /sb-common-assets through the static folders list; the Storybook config replaced that list with the favicon alone, so every story logged two 404s and main's stories check failed after #1448. The config now keeps Storybook's own entry; the app's public folder still stays out (decision 0192).

@@ -1,5 +1,7 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 
+type StaticDir = string | { from: string; to: string };
+
 const config: StorybookConfig = {
   stories: ["../src/**/*.stories.@(ts|tsx)"],
   // Decision 0192: the app's public folder holds its Pages rules (_headers with X-Frame-Options DENY
@@ -7,7 +9,12 @@ const config: StorybookConfig = {
   // Storybook 11 reads publicDir from vite.config.ts and adds it to the static dirs of a build, so
   // this replaces the list instead of extending it: the favicon the manager and preview heads name
   // is copied alone. viteFinal still turns publicDir off for `storybook dev`.
-  staticDirs: () => [{ from: "../public/favicon.svg", to: "/favicon.svg" }],
+  // Storybook 11.0.3 serves its own UI fonts (/sb-common-assets) through the same list (its preset's
+  // defaults come in as `existing`), so that one entry is kept; the stories check fails on their 404s.
+  staticDirs: (existing: StaticDir[] = []) => [
+    ...existing.filter((dir) => typeof dir !== "string" && dir.to === "/sb-common-assets"),
+    { from: "../public/favicon.svg", to: "/favicon.svg" },
+  ],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   framework: {
     name: "@storybook/react-vite",
