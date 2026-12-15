@@ -10,7 +10,7 @@ const meta = {
   title: "Components/ChoiceSheet",
   component: ChoiceSheet,
   decorators: [padded],
-  parameters: { viewport: { defaultViewport: "flow390-short" } },
+  globals: { viewport: { value: "flow390-short", isRotated: false } },
 } satisfies Meta<typeof ChoiceSheet>;
 
 export default meta;

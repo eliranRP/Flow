@@ -4,8 +4,10 @@ const config: StorybookConfig = {
   stories: ["../src/**/*.stories.@(ts|tsx)"],
   // Decision 0192: the app's public folder holds its Pages rules (_headers with X-Frame-Options DENY
   // and the CSP placeholder, _redirects), which would blank every canvas in the manager's iframe.
-  // viteFinal turns publicDir off; the favicon the manager and preview heads name is copied alone.
-  staticDirs: [{ from: "../public/favicon.svg", to: "/favicon.svg" }],
+  // Storybook 11 reads publicDir from vite.config.ts and adds it to the static dirs of a build, so
+  // this replaces the list instead of extending it: the favicon the manager and preview heads name
+  // is copied alone. viteFinal still turns publicDir off for `storybook dev`.
+  staticDirs: () => [{ from: "../public/favicon.svg", to: "/favicon.svg" }],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   framework: {
     name: "@storybook/react-vite",

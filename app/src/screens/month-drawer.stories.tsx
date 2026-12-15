@@ -12,7 +12,7 @@ import { MonthDrawer } from "./month-drawer";
  */
 const meta = {
   title: "Screens/Month drawer",
-  parameters: { viewport: { defaultViewport: "flow390" } },
+  globals: { viewport: { value: "flow390", isRotated: false } },
 } satisfies Meta;
 
 export default meta;

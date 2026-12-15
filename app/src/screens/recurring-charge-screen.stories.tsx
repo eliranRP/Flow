@@ -57,7 +57,8 @@ function Demo({ state }: { state: "item" | "late" | "ignored" | "pace" | "amount
 const meta = {
   title: "Screens/RecurringCharge",
   component: Demo,
-  parameters: { flowRouter: false, viewport: { defaultViewport: "flow390-short" } },
+  parameters: { flowRouter: false },
+  globals: { viewport: { value: "flow390-short", isRotated: false } },
   tags: ["autodocs"],
 } satisfies Meta<typeof Demo>;
 

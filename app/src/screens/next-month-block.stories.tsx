@@ -9,7 +9,7 @@ import { NextMonthBlock } from "./next-month-block";
  */
 const meta = {
   title: "Screens/Next month block",
-  parameters: { viewport: { defaultViewport: "flow390" } },
+  globals: { viewport: { value: "flow390", isRotated: false } },
 } satisfies Meta;
 
 export default meta;
