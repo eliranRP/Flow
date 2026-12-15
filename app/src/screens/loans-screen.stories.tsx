@@ -90,7 +90,7 @@ export const Flat: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: /^משכנתא אלון / });
     await expect(canvas.queryByRole("heading", { name: "פריסה רגילה" })).toBeNull();
-    await expect(canvas.getByRole("button", { name: /^הלוואת ציוד, .*ריבית בלבד/ })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /^הלוואת ציוד .*ריבית בלבד/ })).toBeVisible();
   },
 };
 
