@@ -431,14 +431,14 @@ describe("ListRow statement (FLOW-305)", () => {
     expect(avatar).toHaveAttribute("dir", "rtl");
     expect(avatar).toHaveAttribute("aria-hidden", "true");
     expect(link.querySelector(".ui-row-title")).toHaveAttribute("dir", "rtl");
-    expect(link.querySelector(".t-body")?.textContent).toBe("−₪1,200.50");
+    expect(link.querySelector(".t-body")?.textContent).toBe("הוצאה −₪1,200.50");
     expect(link.querySelector(".ui-num-cents")?.textContent).toBe(".50");
     // No suggestion and no details: no second line, no method unless one is passed.
     expect(link.querySelector(".ui-statement-line")).toBeNull();
     expect(link.querySelector(".ui-statement-method")).toBeNull();
     // Named by its own text, so the name holds every word it shows (axe label-content-name-mismatch).
     expect(link).not.toHaveAttribute("aria-label");
-    expect(link).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*−₪1,200.50$/);
+    expect(link).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*הוצאה ?−₪1,200.50$/);
   });
 
   it("leads line 2 with the suggestion and hides the ✦ mark", () => {
@@ -447,7 +447,7 @@ describe("ListRow statement (FLOW-305)", () => {
     expect(line?.firstElementChild).toHaveClass("ui-statement-suggest");
     expect(line?.querySelector(".ui-statement-suggest")).toHaveAttribute("data-clip-ok");
     expect(line?.querySelector(".ui-statement-spark")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link")).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*הצעה: ?וילה לדוגמה · חומרים .*−₪1,200.50$/);
+    expect(screen.getByRole("link")).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*הצעה: ?וילה לדוגמה · חומרים .*הוצאה ?−₪1,200.50$/);
   });
 
   it("draws the details as whole parts, each carrying its separator, so one that does not fit drops whole (FLOW-339 C6-6)", () => {
