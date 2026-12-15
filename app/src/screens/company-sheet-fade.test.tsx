@@ -25,9 +25,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Lets the switch's promises and zero-delay timers run, without moving the fake clock on. */
+/** Lets the switch's promises and zero-delay timers run, without moving the fake clock on. The
+ * switch's lazy imports load in real time, so each pass first waits for them: with a cold
+ * transform cache 20 bare passes ended before the switch had run. */
 async function settle() {
   for (let i = 0; i < 20; i++) {
+    await vi.dynamicImportSettled();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
