@@ -310,7 +310,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 | <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
 | <a id="flow-1440"></a>[FLOW-1440](tasks/FLOW-1440.md) | Own-account transfers count on a bank reconciliation | DB + EDGE + MCP |
-| <a id="flow-1441"></a>[FLOW-1441](tasks/FLOW-1441.md) | Home's amount-changes read starts with the boot's attention reads | SMALL (perf, app) |
+| <a id="flow-1441"></a>[FLOW-1441](tasks/FLOW-1441.md) | Home's amount-changes read starts with the boot's reads, last | SMALL (perf, app) |
 | <a id="flow-1391"></a>[FLOW-1391](tasks/FLOW-1391.md) | After SUMIT: the review's remaining items | BACKLOG NIT |
 | <a id="flow-1394"></a>[FLOW-1394](tasks/FLOW-1394.md) | The audit trail skips the bank sync's no-op bookkeeping | MEDIUM (perf, DB; the owner's pick) |
 | <a id="flow-1395"></a>[FLOW-1395](tasks/FLOW-1395.md) | The database keeps two weeks of pg_cron run history, not all of it | SMALL (perf, DB) |

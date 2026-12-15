@@ -52,8 +52,9 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * FLOW-1367: `list_my_companies` goes right behind the figures, the forecast and the lists (it was last), so the role leaves "loading" sooner.
  * FLOW-1376: a phone with no saved company starts the same full set in the same order (the FLOW-1367 two-read branch saved no request: HomeScreen's
  * own hooks sent the rest at mount, before the setup redirect, so it only delayed the boot for a new phone).
- * FLOW-1441: Home reads the amount changes on a cold start on every month (FLOW-1437), so the boot starts them with the attention reads, not at Home's
- * mount; the same key as Home's, so it is one request.
+ * FLOW-1441: Home reads the amount changes on a cold start on every month (FLOW-1437), so the boot starts them, last, behind every other boot
+ * read (each of those fills a part of Home, so none goes out later than before), instead of at Home's mount; the same key as Home's, so it is
+ * one request.
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -100,7 +101,6 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
     start(client.query(recurringChangesQueryOptions("off")));
-    start(client.query(amountChangesQueryOptions("off")));
     start(client.query(transferMatchCountQueryOptions("off")));
     start(client.query(utilityRefundCountQueryOptions("off")));
     start(client.query(jevBookingsQueryOptions("off", true)));
@@ -108,5 +108,7 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       start(client.query(recurringScheduleQueryOptions()));
       start(client.query(cashToDayQueryOptions("off", shiftMonthKey(current, -1), Number(today.slice(8, 10)))));
     }
+    // FLOW-1441: last, so no read Home's first view or rows wait on goes out later than before.
+    start(client.query(amountChangesQueryOptions("off")));
   }, () => undefined);
 }

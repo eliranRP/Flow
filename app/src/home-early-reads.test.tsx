@@ -50,8 +50,8 @@ vi.mock("./auth", () => ({ useAuth: () => ({ status: "authed", session: { user: 
 const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
   "list_my_companies",
-  "missing_bills", "recurring_changes", "recurring_amount_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
-  "recurring_schedule", "cash_month_to_day",
+  "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+  "recurring_schedule", "cash_month_to_day", "recurring_amount_changes",
 ];
 
 vi.mock("./lib/supabase", () => ({
@@ -193,9 +193,9 @@ describe("startHomeReads (FLOW-1115)", () => {
       expect(db.calls).toHaveLength(8);
     });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
-    // The reads Home sends whatever the month still start, behind the figures (the amount changes too, FLOW-1441).
+    // The reads Home sends whatever the month still start, behind the figures (the amount changes too, last: FLOW-1441).
     expect(db.calls.map((call) => call.name)).toEqual([
-      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "recurring_amount_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "recurring_amount_changes",
     ]);
   });
 
