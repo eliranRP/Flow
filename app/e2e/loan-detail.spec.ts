@@ -60,7 +60,7 @@ test("the band opens the loans summary, its switch moves to this year, and a row
   await expect(page.getByText("החוב בהתחלה")).toBeVisible();
   await page.getByRole("radio", { name: /^20\d\d$/ }).click();
   await expect(page.getByText(/^החוב ב־01\/01\/20\d\d$/)).toBeVisible();
-  await page.getByRole("button", { name: /^משכנתא דוגמה / }).click();
+  await page.getByRole("button", { name: /^משכנתא דוגמה, / }).click();
   await expect(page).toHaveURL(/\/e2e\/loans\/loan-mortgage$/);
   await expect(page.getByRole("heading", { name: "משכנתא דוגמה" })).toBeVisible();
 });
