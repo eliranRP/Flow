@@ -28,7 +28,7 @@ async function browserKeys() {
   return { p256dh: base64UrlEncode(raw), auth: base64UrlEncode(crypto.getRandomValues(new Uint8Array(16))) };
 }
 
-type Seen = { url: string; authorization: string | null; apikey: string | null; body: unknown };
+type Seen = { url: string; authorization: string | null; apikey: string | null; body: unknown; bounded: boolean };
 
 /** Runs one push-send call with a fake database and push service. */
 async function run(
@@ -47,6 +47,7 @@ async function run(
       authorization: request.headers.get("authorization"),
       apikey: request.headers.get("apikey"),
       body: request.url.includes("/rest/v1/") && text !== "" ? JSON.parse(text) : null,
+      bounded: init?.redirect === "error" && init.signal instanceof AbortSignal,
     });
     if (request.url.endsWith("/rpc/claim_push_test")) return new Response(JSON.stringify(claim.body), { status: claim.status });
     if (request.url.endsWith("/rpc/push_test_targets")) {
@@ -86,6 +87,14 @@ Deno.test("a test push needs the user's own JWT: none, the service key or the cr
     const result = await run(headers, CLAIMED);
     assertEquals([result.status, result.json, result.seen.length], [401, { error: "unauthorized" }, 0]);
   }
+});
+
+Deno.test("FLOW-877: the claim with the user's JWT and the reads with the service key refuse a redirect and time out", async () => {
+  const result = await run({ authorization: "Bearer user-jwt" }, CLAIMED);
+  const internal = result.seen.filter((call) => call.url.startsWith("https://example.supabase.co/rest/v1/"));
+  assertEquals(internal.map((call) => call.url.split("/").pop()).includes("claim_push_test"), true);
+  assertEquals(internal.map((call) => call.url.split("/").pop()).includes("push_test_targets"), true);
+  assertEquals(internal.filter((call) => !call.bounded).map((call) => call.url), []);
 });
 
 Deno.test("a JWT the database refuses sends nothing", async () => {

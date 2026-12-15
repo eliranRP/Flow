@@ -1,5 +1,5 @@
 // Jev tagging tests: the per-company cap split, the lease and daily cap, failures and the outage stop.
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { JEV_MODEL, JevError, type JevCall } from "./jev.ts";
 import {
   JEV_TAG_BUDGET_MS,

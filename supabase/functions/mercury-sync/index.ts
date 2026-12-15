@@ -38,7 +38,7 @@ import {
 } from "../_shared/connectors/mercury/scope.ts";
 import { constantTimeEqual } from "../_shared/constant-time.ts";
 import { bytesPrefix, decodeKek, openApiKey, type Envelope } from "../_shared/envelope.ts";
-import { empty, json } from "../_shared/http.ts";
+import { boundedFetch, empty, json } from "../_shared/http.ts";
 import { companyHint, ownedCompany, resolveOwnerCompany } from "../_shared/owner.ts";
 import { runWithClaim } from "../_shared/cron_claim.ts";
 import { refreshSettle, settleRefresh, type RefreshSettle } from "../_shared/refresh_queue.ts";
@@ -87,7 +87,11 @@ Deno.serve(async (req) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const kekSecret = Deno.env.get(MERCURY_KEK_REF) ?? "";
   if (!url || !anon || !service || !kekSecret) return json({ error: "server is missing a secret" }, 500);
-  const admin = createClient<Database>(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  // FLOW-877: no redirect, and a call that waits past 120 s (a large batch of lines) gives up.
+  const admin = createClient<Database>(url, service, {
+    global: { fetch: boundedFetch(120_000) },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   try {
     const cron = req.headers.get("x-flow-cron");
@@ -151,7 +155,7 @@ Deno.serve(async (req) => {
 
     const header = req.headers.get("Authorization") ?? "";
     const userClient = createClient<Database>(url, anon, {
-      global: { headers: { Authorization: header } },
+      global: { headers: { Authorization: header }, fetch: boundedFetch(30_000) },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const owner = await resolveOwnerCompany(header, {

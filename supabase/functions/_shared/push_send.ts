@@ -7,7 +7,7 @@
 // one test push to the caller's own devices, at most 5 an hour (claim_push_test, decision 0201).
 // Nothing here changes the books.
 
-import { empty, json } from "./http.ts";
+import { empty, internalCall, json } from "./http.ts";
 import { serviceRoleKey, tagCallerKind } from "./jev_tag.ts";
 import { sendPush, type PushOutcome, type PushTarget, type VapidKeys } from "./webpush.ts";
 import { PushClaims } from "./push_claim.ts";
@@ -189,11 +189,15 @@ export async function remindEvening<T extends PushTarget & { user_id: string }>(
   return { report, reminded: [...reminded].sort(), gone: gone.sort() };
 }
 
+/** FLOW-877: a PostgREST call of push-send, with the service key or the caller's token. */
+const PUSH_RPC_TIMEOUT_MS = 30_000;
+
 async function rpc(deps: PushSendDeps, url: string, key: string, name: string, args: unknown): Promise<unknown> {
   const response = await deps.fetch(`${url.replace(/\/+$/, "")}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify(args),
+    ...internalCall(PUSH_RPC_TIMEOUT_MS),
   });
   if (!response.ok) {
     await response.body?.cancel();
@@ -214,6 +218,7 @@ export async function claimTestPush(
     method: "POST",
     headers: { apikey: anonKey, authorization, "content-type": "application/json" },
     body: "{}",
+    ...internalCall(PUSH_RPC_TIMEOUT_MS),
   });
   if (response.status === 401 || response.status === 403) {
     await response.body?.cancel();
