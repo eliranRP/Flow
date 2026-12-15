@@ -51,7 +51,7 @@ export const NextMonth: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("רווח מתחילת השנה")).toBeInTheDocument();
     await expect(canvas.getByText("5 פרויקטים וכללי")).toBeInTheDocument();
-    await expect(canvas.queryByRole("link", { name: /^צפי / })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: /^\S+ צפי פירוט ועריכה/ })).toBeNull();
     await expect(canvas.getByRole("img", { name: /\. צפי נובמבר: / })).toBeInTheDocument();
   },
 };

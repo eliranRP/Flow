@@ -96,7 +96,7 @@ function renderRow(loanApi: LoanMatchApi, { needsReview = false, dated = true } 
 }
 
 async function openEditor() {
-  fireEvent.click(screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
   const sheet = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
   const edit = within(sheet).getByRole("button", { name: "עריכת הפיצול" });
   await waitFor(() => { expect(edit).toBeEnabled(); });
@@ -120,7 +120,7 @@ describe("עריכת הפיצול on a matched line (FLOW-106 §3.4)", () => {
 
   it("shows the parts sheet as static amounts, with עריכת הפיצול as its one way to edit (FLOW-362)", async () => {
     renderRow(api([]));
-    fireEvent.click(screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
     const sheet = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
     expect(within(sheet).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "שמירה" })).not.toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("עריכת הפיצול on a matched line (FLOW-106 §3.4)", () => {
     const base = api([]);
     let fail = true;
     renderRow({ ...base, read: (...args) => (fail ? Promise.reject(new Error("supabase")) : base.read(...args)) });
-    fireEvent.click(screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
     const sheet = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
     expect(await within(sheet).findByText("לא הצלחנו לטעון את הפיצול.")).toBeInTheDocument();
     const edit = within(sheet).getByRole("button", { name: "עריכת הפיצול" });
@@ -191,7 +191,7 @@ describe("עריכת הפיצול on a matched line (FLOW-106 §3.4)", () => {
 
   it("keeps a flagged split on its own correction, with no editor link", async () => {
     renderRow(api([], { needsReview: true }), { needsReview: true });
-    fireEvent.click(screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
     const sheet = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
     expect(within(sheet).getByLabelText("סכום, קרן")).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "עריכת הפיצול" })).not.toBeInTheDocument();
@@ -199,7 +199,7 @@ describe("עריכת הפיצול on a matched line (FLOW-106 §3.4)", () => {
 
   it("does not offer the editor without the line's date", async () => {
     renderRow(api([]), { dated: false });
-    fireEvent.click(screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
     const sheet = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
     expect(within(sheet).queryByRole("button", { name: "עריכת הפיצול" })).not.toBeInTheDocument();
   });

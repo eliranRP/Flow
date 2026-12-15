@@ -39,11 +39,11 @@ export function MovedRow({ item, monthLabel, onOpen, onRestore }: {
   const amount = signed(item.minor, item.direction === "income" ? "+" : "−", item.currency);
   const status = item.kind === "invoice" ? "הועבר לחודש הבא" : `לא צפוי ב${monthLabel}`;
   const row = (
-    <button type="button" className="ui-forecast-moved-row" data-forecast-key={item.key} onClick={() => { onOpen(item); }} aria-label={`${name}, ${amount}, ${status}`}>
+    <button type="button" className="ui-forecast-moved-row" data-forecast-key={item.key} onClick={() => { onOpen(item); }} aria-label={`${name}, ${status}, ${amount}`}>
       <span className="ui-forecast-moved-text">
-        <span className="ui-forecast-moved-name">{name}</span>
+        <span className="ui-forecast-moved-name">{name}</span>{" "}
         <span className="ui-forecast-moved-status">{status}</span>
-      </span>
+      </span>{" "}
       <bdi dir="ltr">{amount}</bdi>
     </button>
   );
@@ -106,16 +106,17 @@ export function ForecastRowButton({ item, today, onOpen, leaving, onSkip }: {
 }) {
   const name = item.name === "" ? "ללא שם" : item.name;
   const amount = item.direction === "income" ? signed(item.minor, "+", item.currency) : signed(item.minor, "−", item.currency);
+  const meta = `${itemWhen(item, today)} · ${itemWhat(item)}`;
   const figure = <Amount agorot={item.minor} size="list" currency={item.currency} direction={item.direction} income={item.direction === "income"} />;
   return (
     <li className={cx("ui-forecast-li", leaving && "ui-forecast-leaving")}>
       <SwipeOut onSkip={onSkip == null ? null : () => { onSkip(item); }}>
-      <button type="button" className="ui-forecast-row" data-forecast-key={item.key} onClick={() => { onOpen(item); }} aria-label={`${name}, ${amount}`}>
-        <span className="ui-forecast-initial" aria-hidden="true">{name.slice(0, 1)}</span>
+      <button type="button" className="ui-forecast-row" data-forecast-key={item.key} onClick={() => { onOpen(item); }} aria-label={`${name}, ${meta}, ${amount}`}>
+        <span className="ui-forecast-initial" aria-hidden="true" data-initial={name.slice(0, 1)} />
         <span className="ui-forecast-text">
-          <span className="ui-forecast-name">{name}</span>
-          <span className="ui-forecast-meta">{`${itemWhen(item, today)} · ${itemWhat(item)}`}</span>
-        </span>
+          <span className="ui-forecast-name">{name}</span>{" "}
+          <span className="ui-forecast-meta">{meta}</span>
+        </span>{" "}
         <span className={cx("ui-forecast-amount", item.overridden && "ui-forecast-edited")}>{figure}</span>
       </button>
       </SwipeOut>

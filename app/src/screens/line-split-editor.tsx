@@ -54,6 +54,7 @@ import {
   LINE_SPLIT_KEYS,
   LINE_SPLIT_MAX_PARTS,
   SplitUnitToggle,
+  centsMoney,
   type LineInfo,
   type LineSplitApi,
   money,
@@ -569,7 +570,7 @@ export function LineSplitEditor({
                     <button
                       type="button"
                       className="ui-lsplit-part-remove ui-hit"
-                      aria-label={`הסרת החלק ${name}`}
+                      aria-label={`הסרה: החלק ${name}`}
                       onClick={() => { removePart(part.key); }}
                     >
                       הסרה
@@ -597,7 +598,7 @@ export function LineSplitEditor({
                         {/* The full name is in the button's label. */}
                         <span className="ui-lsplit-name" data-clip-ok="">{name}</span>
                         {/* A credit part's mark is the ✓ זיכוי chip in its head (board LedgerSplitContra). */}
-                        {!grossUp && reversal ? <ReversalTag /> : null}
+                        {!grossUp && reversal ? <> <ReversalTag /></> : null}
                       </span>
                       <ChevronDown />
                     </button>
@@ -673,15 +674,15 @@ export function LineSplitEditor({
           <button
             type="button"
             className="ui-lsplit-rest ui-hit"
-            aria-label={`השאר, ${restCategory ?? "בלי קטגוריה"}, ${restProject}, שינוי`}
+            aria-label={`השאר, נשאר בשורה, ${restProject}, ${restCategory ?? "בחירת קטגוריה"}${restShown != null ? `, ${centsMoney(restShown, currency)}` : pending ? "" : `, ${money(lineMinor, currency)}`}, שינוי`}
             aria-describedby={restMessage != null ? restMessageId : undefined}
             data-empty={restShown == null || restShown === 0n ? "" : undefined}
             onClick={(event) => { openPicker({ kind: "rest" }, "category", event.currentTarget); }}
           >
             <span className="ui-lsplit-rest-text">
-              <span className="ui-lsplit-rest-label">השאר · נשאר בשורה</span>
+              <span className="ui-lsplit-rest-label">השאר · נשאר בשורה</span>{" "}
               <span className="ui-lsplit-rest-line">{`${restProject} · ${restCategory ?? "בחירת קטגוריה"}`}</span>
-            </span>
+            </span>{" "}
             <span className="ui-lsplit-rest-amount">
               {restShown != null
                 ? <Amount minor={restShown} currency={currency} cents />

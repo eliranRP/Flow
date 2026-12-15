@@ -73,6 +73,11 @@
   font-size: var(--type-line2-size);
 }
 
+/* The letter is drawn here, not as text, so the row's name need not start with it. */
+.ui-forecast-initial::before {
+  content: attr(data-initial);
+}
+
 .ui-forecast-sum-late {
   color: var(--color-signal-soft);
   font-size: var(--type-caption-size);

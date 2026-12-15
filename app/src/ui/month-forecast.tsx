@@ -1,4 +1,3 @@
-import { formatAmountText } from "@flow/shared";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Amount } from "./amount";
@@ -12,17 +11,6 @@ import { type ChartBar, chartBars, type ChartMonth } from "./month-chart-scale";
  * (canvas notes spec-fcwide and spec-cash2): next month on the profit and project pages, the rest of this
  * month on תזרים צפוי. The screens pass figures and a `kind` only; the markup and the words are built here once.
  */
-
-function signedText(minor: bigint, currency: string): string {
-  return formatAmountText(minor, currency, { plus: minor > 0n, direction: minor > 0n ? "income" : undefined });
-}
-
-/** The card's spoken name: the month, both figures and the net, read once. */
-function forecastCardLabel(input: { title: string; kind: ForecastKind; currency: string; incomeMinor: bigint; expenseMinor: bigint; net: bigint; netLabel: string }): string {
-  const { title, kind, currency, incomeMinor, expenseMinor, net, netLabel } = input;
-  const words = forecastWords(kind);
-  return `צפי ${title}: ${words.income} ${formatAmountText(incomeMinor, currency)}, ${words.expense} ${formatAmountText(expenseMinor, currency)}, ${netLabel} ${signedText(net, currency)}`;
-}
 
 /**
  * The dashed forecast card: the title with its צפי tag, the expected income (green with "+", grey at zero)
@@ -79,41 +67,42 @@ export function ForecastCard({
     <>
       <span className="ui-fc-head">
         <span className="ui-fc-month">
-          {title}
+          {title}{" "}
           <span className="ui-fc-tag">צפי</span>
-        </span>
+        </span>{" "}
         {href == null ? (
           caption == null ? null : <span className="ui-fc-caption">{caption}</span>
         ) : (
           <span className="ui-fc-link">פירוט ועריכה<ChevronIcon size={16} /></span>
         )}
-      </span>
+      </span>{" "}
       {start == null ? null : (
         <span className={cx("ui-fc-start", start.minor < 0n && "ui-fc-neg")}>
-          <span>{start.label}</span>
+          <span>{start.label}</span>{" "}
           <Amount agorot={start.minor} currency={currency} direction={signed && start.minor > 0n ? "income" : undefined} />
         </span>
       )}
+      {" "}
       <span className="ui-fc-cols">
         <span className={incomeMinor > 0n ? "ui-fc-col ui-amount-fit" : "ui-fc-col ui-amount-fit ui-fc-col-zero"}>
-          <span className="ui-fc-label">{words.income}</span>
-          <Amount agorot={incomeMinor} currency={currency} size="column" income onFit={fitIncome} minStep={shared} />
+          <span className="ui-fc-label">{words.income}</span>{" "}
+          <Amount agorot={incomeMinor} currency={currency} size="column" income onFit={fitIncome} minStep={shared} />{" "}
           <span className="ui-fc-label">{incomeNote}</span>
-        </span>
+        </span>{" "}
         <span className="ui-fc-col ui-amount-fit">
-          <span className="ui-fc-label">{words.expense}</span>
-          <Amount agorot={expenseMinor} currency={currency} size="column" onFit={fitExpense} minStep={shared} />
+          <span className="ui-fc-label">{words.expense}</span>{" "}
+          <Amount agorot={expenseMinor} currency={currency} size="column" onFit={fitExpense} minStep={shared} />{" "}
           <span className="ui-fc-label">{expenseNote}</span>
         </span>
-      </span>
+      </span>{" "}
       {strong ? (
         <span className={cx("ui-fc-net ui-fc-net-strong", net < 0n && "ui-fc-neg")}>
-          <span>{netWords}</span>
+          <span>{netWords}</span>{" "}
           <Amount agorot={net} currency={currency} direction={signed && net > 0n ? "income" : undefined} />
         </span>
       ) : (
         <span className="ui-fc-net">
-          <span>{netWords}</span>
+          <span>{netWords}</span>{" "}
           <Amount agorot={net} currency={currency} direction={net > 0n ? "income" : undefined} />
         </span>
       )}
@@ -121,11 +110,8 @@ export function ForecastCard({
   );
   if (href == null) return <div className="ui-fc-card">{body}</div>;
   return (
-    <Link
-      to={href}
-      className="ui-fc-card ui-hit m-press"
-      aria-label={`${forecastCardLabel({ title, kind, currency, incomeMinor, expenseMinor, net, netLabel: netWords })} – פירוט ועריכה`}
-    >
+    // Named by its own text, which it shows in full (axe label-content-name-mismatch).
+    <Link to={href} className="ui-fc-card ui-hit m-press">
       {body}
     </Link>
   );

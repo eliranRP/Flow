@@ -395,12 +395,15 @@ function MonthLine({ month, title, currency, href }: { month: ProfitMonth; title
   const figures = monthFigures(month, currency);
   const expense = figures.expense_minor < 0n ? -figures.expense_minor : figures.expense_minor;
   const loss = figures.profit_minor < 0n;
+  const shown = month.open ? `${title} · עד היום` : title;
+  const hint = `הכנסות ${formatAmountText(figures.income_minor, currency)} · הוצאות ${formatAmountText(expense, currency)}`;
   return (
     <ListRow
       variant="project"
-      title={month.open ? `${title} · עד היום` : title}
-      hintParts={[`הכנסות ${formatAmountText(figures.income_minor, currency)} · הוצאות ${formatAmountText(expense, currency)}`]}
-      label={`${title}, ${loss ? "הפסד" : "רווח"} ${formatAmountText(figures.profit_minor, currency)}`}
+      title={shown}
+      hintParts={[hint]}
+      // What the row shows, in its order, then the word for the figure (axe label-content-name-mismatch).
+      label={`${shown}, ${hint}, ${formatAmountText(figures.profit_minor, currency)} ${loss ? "הפסד" : "רווח"}`}
       agorot={figures.profit_minor}
       currency={currency}
       loss={loss}

@@ -148,7 +148,7 @@ describe("Home's forecast row (FLOW-1008)", () => {
     };
     renderWithProviders(<Routes><Route path="/" element={<HomeScreen />} /></Routes>, { route: "/" });
     // ₪3,200 today + ₪500 invoice + ₪100 added line − ₪250 power − ₪200 supplier bill; the removed water bill is out.
-    const row = await screen.findByRole("link", { name: "תזרים צפוי לסוף החודש" });
+    const row = await screen.findByRole("link", { name: /^תזרים צפוי לסוף / });
     await waitFor(() => { expect(within(row).getByText("₪3,350")).toBeInTheDocument(); });
   });
 });
@@ -444,7 +444,7 @@ describe("Home's forecast row while it loads (FLOW-1031)", () => {
     const band = bandOf();
     // Drawn before the forecast is read: the row's box, a bar for its figure, and no link yet.
     expect(band.querySelector(".ui-home-forecast .ui-skel-forecast-value")).not.toBeNull();
-    expect(screen.queryByRole("link", { name: "תזרים צפוי לסוף החודש" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^תזרים צפוי לסוף / })).toBeNull();
     failForecast();
     await waitFor(() => { expect(band.querySelector(".ui-home-forecast")).toBeNull(); }, { timeout: 5000 });
   });

@@ -427,7 +427,7 @@ describe("ListRow statement (FLOW-305)", () => {
     expectTarget(link);
     expect(link).toHaveClass("ui-row", "ui-hit");
     const avatar = link.querySelector(".ui-avatar");
-    expect(avatar?.textContent).toBe("חל");
+    expect(avatar?.getAttribute("data-initials")).toBe("חל");
     expect(avatar).toHaveAttribute("dir", "rtl");
     expect(avatar).toHaveAttribute("aria-hidden", "true");
     expect(link.querySelector(".ui-row-title")).toHaveAttribute("dir", "rtl");
@@ -436,7 +436,7 @@ describe("ListRow statement (FLOW-305)", () => {
     // No suggestion and no details: no second line, no method unless one is passed.
     expect(link.querySelector(".ui-statement-line")).toBeNull();
     expect(link.querySelector(".ui-statement-method")).toBeNull();
-    expect(link).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, הוצאה −₪1,200.50");
+    expect(link).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, −₪1,200.50 הוצאה");
   });
 
   it("leads line 2 with the suggestion and hides the ✦ mark", () => {
@@ -445,7 +445,7 @@ describe("ListRow statement (FLOW-305)", () => {
     expect(line?.firstElementChild).toHaveClass("ui-statement-suggest");
     expect(line?.querySelector(".ui-statement-suggest")).toHaveAttribute("data-clip-ok");
     expect(line?.querySelector(".ui-statement-spark")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, הצעה: וילה לדוגמה · חומרים, הוצאה −₪1,200.50");
+    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, וילה לדוגמה · חומרים (הצעה), −₪1,200.50 הוצאה");
   });
 
   it("draws the details as whole parts, each carrying its separator, so one that does not fit drops whole (FLOW-339 C6-6)", () => {
@@ -474,7 +474,7 @@ describe("ListRow statement (FLOW-305)", () => {
     const link = screen.getByRole("link");
     expect(link.querySelector(".ui-income")?.textContent).toBe("+$5,000");
     expect(link.querySelector(".t-body")?.textContent).toBe("הכנסה +$5,000");
-    expect(link.querySelector(".ui-avatar")?.textContent).toBe("NT");
+    expect(link.querySelector(".ui-avatar")?.getAttribute("data-initials")).toBe("NT");
     expect(link.querySelector(".ui-row-title")).toHaveAttribute("dir", "ltr");
   });
 

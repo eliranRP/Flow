@@ -61,9 +61,9 @@ describe("/reports", () => {
     const cutsList = document.querySelector<HTMLElement>(".ui-rep-hub-cuts");
     expect(cutsList).not.toBeNull();
     const cuts = within(cutsList as HTMLElement);
-    expect(cuts.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveTextContent(/^רווח והפסד לפי פרויקטההוצאות הכלליות בנפרד$/);
+    expect(cuts.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveTextContent(/^רווח והפסד לפי פרויקט ההוצאות הכלליות בנפרד$/);
     expect(cuts.getByRole("link", { name: /רווח והפסד לפי חודש/ })).toHaveTextContent(/^רווח והפסד לפי חודש$/);
-    expect(cuts.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveTextContent(/^מאזן לפי פרויקטשווי פחות הלוואה$/);
+    expect(cuts.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveTextContent(/^מאזן לפי פרויקט שווי פחות הלוואה$/);
     expect(cutsList?.textContent).not.toMatch(/\d/);
   });
 

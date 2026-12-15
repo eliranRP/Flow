@@ -36,7 +36,7 @@ export function LoanPickRow({
       onClick={onOpen}
     >
       <span className="ui-loan-pick-text">
-        <span id={labelId} className="ui-loan-pick-label">{label}</span>
+        <span id={labelId} className="ui-loan-pick-label">{label}</span>{" "}
         <span id={valueId} className="ui-loan-pick-value" data-empty={empty ? "true" : "false"} data-clip-ok="">{value}</span>
       </span>
       <ChevronIcon size={18} />

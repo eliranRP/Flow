@@ -80,7 +80,7 @@ export const DateSheetOpen: Story = {
   args: example,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await fireEvent.click(canvas.getByRole("button", { name: "תאריך תשלום ראשון" }));
+    await fireEvent.click(canvas.getByRole("button", { name: /^תאריך תשלום ראשון / }));
     await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "תאריך תשלום ראשון" })).toBeVisible());
   },
 };

@@ -38,7 +38,7 @@ export const Rental: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /^צפי נובמבר:/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה/ })).toBeInTheDocument();
     await expect(canvas.getByRole("img", { name: /וצפי נובמבר/ })).toBeInTheDocument();
   },
 };
@@ -53,7 +53,7 @@ export const Flip: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /^צפי נובמבר: צפוי להיכנס \$0, צפוי לצאת \$12,000, תזרים צפוי/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה צפוי להיכנס \$0/ })).toBeInTheDocument();
     await expect(canvas.getByText("נכנס ויצא לפי חודש")).toBeInTheDocument();
   },
 };

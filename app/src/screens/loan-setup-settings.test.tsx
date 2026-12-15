@@ -346,7 +346,7 @@ describe("the Loans tab list and sheet", () => {
     await waitFor(() => { expect(screen.getByLabelText("סכום מקורי")).toBeDisabled(); });
     expect(screen.getByRole("button", { name: "שמירת ההלוואה" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("radio", { name: "₪" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "תאריך תשלום ראשון" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^תאריך תשלום ראשון / })).toBeDisabled();
     expect(screen.getByLabelText("מלווה")).toBeDisabled();
     db.insertError = { message: "down" };
     release();

@@ -47,7 +47,7 @@ describe("ForecastScreen", () => {
     expect(rent).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(rent);
     expect(rent).toHaveAttribute("aria-expanded", "true");
-    expect(within(into).getByRole("button", { name: "Elm St, unit 2, +$1,650" })).toBeTruthy();
+    expect(within(into).getByRole("button", { name: /^Elm St, unit 2, .*, \+\$1,650$/ })).toBeTruthy();
     // The month so far and what is still expected, with the bar, are in the opened row.
     expect(rent.parentElement?.querySelector(".ui-forecast-cat-bar")).not.toBeNull();
     expect(rent.parentElement?.textContent).toContain("עד היום");
@@ -68,15 +68,15 @@ describe("ForecastScreen", () => {
     const elm = screen.getByRole("region", { name: "Elm St" });
     expect(within(elm).getByText("+$1,476")).toBeTruthy();
     expect(within(elm).getAllByRole("button").map((row) => row.getAttribute("aria-label"))).toEqual([
-      "Elm St, unit 2, +$1,650",
-      expect.stringMatching(/^(Streaming|Cloud storage), −\$87$/),
-      expect.stringMatching(/^(Streaming|Cloud storage), −\$87$/),
+      expect.stringMatching(/^Elm St, unit 2, .+, \+\$1,650$/),
+      expect.stringMatching(/^(Streaming|Cloud storage), .+, −\$87$/),
+      expect.stringMatching(/^(Streaming|Cloud storage), .+, −\$87$/),
     ]);
     // FLOW-1013: the date leads the row's second line, so 320 cuts the document's name, never the day.
     const metas = Array.from(elm.querySelectorAll(".ui-forecast-meta")).map((node) => node.textContent);
     expect(metas.length).toBeGreaterThan(0);
     for (const meta of metas) expect(meta).toMatch(/ · (קבוע|שורה בצפי|חשבונית.*|חשבון ספק.*)$/u);
-    fireEvent.click(within(elm).getByRole("button", { name: "Elm St, unit 2, +$1,650" }));
+    fireEvent.click(within(elm).getByRole("button", { name: /^Elm St, unit 2, .*, \+\$1,650$/ }));
     expect(screen.getByRole("heading", { name: /Elm St, unit 2/ })).toBeTruthy();
   });
 
@@ -311,7 +311,7 @@ describe("ForecastScreen", () => {
     expect(section).toBeTruthy();
     expect(head.parentElement?.querySelector(".ui-forecast-section-total")).toBeNull();
     // FLOW-1081: the row says why it is out: an invoice moved to next month, a recurring charge out of this month.
-    const row = within(section as HTMLElement).getByRole("button", { name: /^Northgate Co, \+\$12,500, (הועבר לחודש הבא|לא צפוי ב.+)$/ });
+    const row = within(section as HTMLElement).getByRole("button", { name: /^Northgate Co, (הועבר לחודש הבא|לא צפוי ב.+), \+\$12,500$/ });
     expect(row.querySelector(".ui-forecast-initial")).toBeNull();
     expect(row.querySelector("bdi")?.getAttribute("dir")).toBe("ltr");
     expect(row.querySelector(".ui-forecast-moved-name")?.textContent).toBe("Northgate Co");

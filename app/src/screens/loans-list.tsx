@@ -163,7 +163,7 @@ function LoanRow({ row, withKind, onOpen }: { row: LoanListRow; withKind: boolea
       icon={closed ? <StatusMark kind="paid" /> : row.next == null ? undefined : <StatusMark kind={row.lateOn != null ? "late" : "due"} />}
       agorot={row.balanceMinor}
       currency={row.currency}
-      label={[row.name, formatLoanMoney(row.balanceMinor, row.currency === "USD" ? "USD" : "ILS"), hint].join(", ")}
+      label={[row.name, hint, formatLoanMoney(row.balanceMinor, row.currency === "USD" ? "USD" : "ILS")].join(", ")}
       onClick={() => { onOpen(row.id); }}
     />
   );

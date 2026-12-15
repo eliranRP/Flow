@@ -49,8 +49,8 @@ describe("Loans tab", () => {
     expect(screen.getByRole("heading", { level: 1, name: "הלוואות" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "פריסה רגילה" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "ריבית בלבד" })).toBeNull();
-    expect(screen.getByRole("button", { name: /^משכנתא אלון, \$200,000, / })).toHaveAccessibleName(/פריסה רגילה · בלי תשלום קבוע · וילה אלון$/);
-    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toHaveAccessibleName(/ממתין לבדיקה · ריבית בלבד · בלי תשלום קבוע · בלי פרויקט$/);
+    expect(screen.getByRole("button", { name: /^משכנתא אלון, / })).toHaveAccessibleName("משכנתא אלון, פריסה רגילה · בלי תשלום קבוע · וילה אלון, $200,000");
+    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toHaveAccessibleName(/^הלוואת ציוד, ממתין לבדיקה · ריבית בלבד · בלי תשלום קבוע · בלי פרויקט, /);
     expect(screen.getByRole("button", { name: "הלוואה חדשה" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "פעילות · 2" })).toHaveAttribute("aria-checked", "true");
   });
@@ -81,7 +81,7 @@ describe("Loans tab", () => {
     expect(screen.queryByRole("button", { name: /^הלוואת גשר, / })).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("radio", { name: "נסגרו · 1" })[0] as HTMLElement);
     const closed = screen.getByRole("button", { name: /^הלוואת גשר, / });
-    expect(closed).toHaveAccessibleName("הלוואת גשר, $0, בלון · נפרעה 11/2025 · וילה אלון");
+    expect(closed).toHaveAccessibleName("הלוואת גשר, בלון · נפרעה 11/2025 · וילה אלון, $0");
     expect(screen.queryByRole("heading", { name: "בלון" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^משכנתא אלון, / })).not.toBeInTheDocument();
   });

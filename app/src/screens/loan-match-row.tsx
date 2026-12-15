@@ -210,7 +210,6 @@ export function LoanCategoryRow({
     icon: reviewWaits ? <AlertIcon /> : <BankIcon />,
     tone: reviewWaits ? ("warning" as const) : undefined,
   };
-  const rowName = `${title}, ${reviewWaits ? "ממתין לבדיקה" : count}, פיצול`;
   const editing = shown ?? sheetSplit;
   if (readOnly) {
     if (split == null) return <>{children}</>;
@@ -219,7 +218,7 @@ export function LoanCategoryRow({
     const viewTotal = editing.parts.reduce((sum, part) => sum + part.amount_minor, 0n);
     return (
       <>
-        <IconRow {...rowProps} buttonRef={rowRef} name={rowName} onClick={() => { setShown(split); setSheet(true); }} />
+        <IconRow {...rowProps} buttonRef={rowRef} onClick={() => { setShown(split); setSheet(true); }} />
         <LoanPartsSheet
           readOnly
           open={open}
@@ -284,7 +283,7 @@ export function LoanCategoryRow({
           {...rowProps}
           className={LOAN_ROW_CLASS_NAME}
           buttonRef={rowRef}
-          name={rowName}
+         
           onClick={openSheet}
         />
       )}

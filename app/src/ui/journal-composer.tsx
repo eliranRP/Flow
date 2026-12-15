@@ -175,7 +175,7 @@ export function ComposerLegCard({
     <section className="ui-jc-card ui-jc-leg m-page-enter" aria-label={label}>
       <div className="ui-jc-leg-head">
         <span className="ui-jc-label">{label}</span>
-        <button type="button" className="ui-jc-remove" aria-label={`הסרת ${label}${account != null ? `, ${account}` : ""}`} disabled={disabled} onClick={onRemove}>הסרה</button>
+        <button type="button" className="ui-jc-remove" aria-label={`הסרה: ${label}${account != null ? `, ${account}` : ""}`} disabled={disabled} onClick={onRemove}>הסרה</button>
       </div>
       <div className="ui-jc-picks">
         <PickButton label="חשבון" value={account} placeholder="בחירת חשבון" disabled={disabled} onOpen={onAccount} />

@@ -43,9 +43,9 @@ describe("IconRow", () => {
     expect(tag.closest(".ui-icon-row")).not.toBeNull();
   });
 
-  it("shows the hint as its description", () => {
+  it("reads its hint in its name, after the label and value, as the row shows them", () => {
     render(<IconRow {...base} hint="כסף שזז בבנק" onClick={() => undefined} />);
-    expect(screen.getByRole("button", { name: "פרויקט שיפוץ דירה" })).toHaveAccessibleDescription("כסף שזז בבנק");
+    expect(screen.getByRole("button", { name: "פרויקט שיפוץ דירה כסף שזז בבנק" })).not.toHaveAttribute("aria-label");
   });
 
   it("with an action, the row is static and the action is a separate button named by its label", () => {

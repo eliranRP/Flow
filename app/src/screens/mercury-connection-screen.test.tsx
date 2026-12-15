@@ -98,7 +98,7 @@ describe("Mercury page: states (FLOW-918, FLOW-938)", () => {
     const synced = "2026-10-03T09:05:00.000Z";
     serveWith({ ...CONNECTED, last_sync_at: synced });
     const { container } = renderPage();
-    const row = await screen.findByRole("button", { name: /^חשבונות מסונכרנים: 3 מתוך 4/ });
+    const row = await screen.findByRole("button", { name: /^חשבונות מסונכרנים: .*, 3 מתוך 4/ });
     expect(row).toHaveTextContent("Checking ••4821 · Savings ••1093 · IO Credit ••7710");
     expect(screen.getByText("ארגון ב־Mercury")).toBeInTheDocument();
     expect(screen.getByText("Cedar Lane Homes LLC")).toBeInTheDocument();

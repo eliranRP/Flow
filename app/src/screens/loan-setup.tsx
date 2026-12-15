@@ -127,6 +127,7 @@ export function LoanSetupForm({
 }) {
   const panelId = useId();
   const dateLabelId = useId();
+  const dateValueId = useId();
   const kind: LoanKind = kindField?.value ?? "amortizing";
   const demand = kind === "demand";
   // The sheet's board layout (the kind field is its mark): titled blocks, pick rows, a 2-column pair.
@@ -378,12 +379,12 @@ export function LoanSetupForm({
         <button
           type="button"
           className="ui-field-control ui-date-field"
-          aria-labelledby={dateLabelId}
+          aria-labelledby={`${dateLabelId} ${dateValueId}`}
           aria-haspopup="dialog"
           disabled={busy}
           onClick={() => { setDateOpen(true); }}
         >
-          <bdi className="ui-num" dir="ltr">{formatDisplay(startDate)}</bdi>
+          <bdi id={dateValueId} className="ui-num" dir="ltr">{formatDisplay(startDate)}</bdi>
         </button>
         {/* Same rhythm as the fields around it, which reserve their message line (not in the sheet). */}
         {sheetMode ? null : <span className="ui-field-message ui-field-message-slot" aria-hidden="true" />}

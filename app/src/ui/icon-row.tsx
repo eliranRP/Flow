@@ -21,15 +21,13 @@ type CommonProps = {
   endTag?: ReactNode;
   /** A line that needs a look: its icon and hint take the warning colour. */
   tone?: "warning";
-  /** Replaces the accessible name "label value" when the row needs its own (a loan split names its title). */
-  name?: string;
   disabled?: boolean;
   /** A save or load is running: the chevron becomes a spinner, and taps do nothing. */
   busy?: boolean;
   className?: string;
 };
 
-/** The row opens something. Its accessible name is "label value". */
+/** The row opens something. Its accessible name is its text: label, value, tag, hint and end mark, in that order. */
 type OpenProps = CommonProps & {
   onClick: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
@@ -79,20 +77,21 @@ export function IconRow(props: IconRowProps) {
         {props.titled === true ? (
           <>
             <span className="ui-icon-row-value">{props.label}</span>
-            {props.value === "" ? null : <span className="ui-icon-row-hint">{props.value}</span>}
+            {props.value === "" ? null : <> <span className="ui-icon-row-hint">{props.value}</span></>}
           </>
         ) : (
           <>
             <span className="ui-icon-row-label">{props.label}</span>
+            {props.value === "" && props.tag == null ? null : " "}
             <span className="ui-icon-row-value-line">
               <span className={cx("ui-icon-row-value", props.valueTone === "accent" && "ui-icon-row-value-accent")}>{props.value}</span>
               {props.tag}
             </span>
           </>
         )}
-        {props.hint != null ? <span id={hintId} className="ui-icon-row-hint">{props.hint}</span> : null}
+        {props.hint != null ? <> <span id={hintId} className="ui-icon-row-hint">{props.hint}</span></> : null}
       </span>
-      {props.endTag}
+      {props.endTag == null ? null : <> {props.endTag}</>}
     </>
   );
   if (props.action != null) {
@@ -110,8 +109,6 @@ export function IconRow(props: IconRowProps) {
       <Link
         to={props.to}
         className={cx("ui-row", "ui-hit", "m-press", "ui-icon-row", toneClass, props.className)}
-        aria-label={props.name ?? `${props.label} ${props.value}`}
-        aria-describedby={describedBy}
       >
         {body}
         <span className="ui-icon-row-end" aria-hidden="true"><ChevronIcon size={18} /></span>
@@ -129,8 +126,6 @@ export function IconRow(props: IconRowProps) {
       className={cx("ui-row", "ui-hit", "m-press", "ui-icon-row", toneClass, props.className)}
       disabled={props.disabled}
       aria-busy={props.busy === true || undefined}
-      aria-label={props.name ?? `${props.label} ${props.value}`}
-      aria-describedby={describedBy}
       onClick={() => {
         // A busy row stays focusable but ignores taps, so one run cannot start twice.
         if (props.busy === true) return;

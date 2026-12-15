@@ -135,7 +135,7 @@ function renderRow(props: Partial<ComponentProps<typeof LoanCategoryRow>> = {}) 
 }
 
 function loanRow() {
-  return screen.getByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ });
+  return screen.getByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ });
 }
 
 async function openSheet() {
@@ -478,7 +478,7 @@ describe("the transaction card with a matched payment", () => {
 
   it("reads the split from get_transaction, with no separate split read", async () => {
     showLive();
-    expect(await screen.findByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ })).toHaveTextContent("3 חלקים");
+    expect(await screen.findByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ })).toHaveTextContent("3 חלקים");
     await new Promise((r) => { setTimeout(r, 50); });
     expect(db.reads).not.toContain("legs");
     expect(db.rpcs.map((call) => call.name)).not.toContain("get_loan_split");
@@ -486,8 +486,8 @@ describe("the transaction card with a matched payment", () => {
 
   it("locks the category while matched: the row opens the split, never the category picker", async () => {
     showLive();
-    const row = await screen.findByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ });
-    expect(screen.queryByRole("button", { name: /^קטגוריה/ })).not.toBeInTheDocument();
+    const row = await screen.findByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ });
+    expect(screen.queryByRole("button", { name: /^קטגוריה (?!תשלום הלוואה)/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^הלוואה,? ?שיוך להלוואה/ })).not.toBeInTheDocument();
     // The split by category stays off while the line is matched (decision 0136).
     expect(await screen.findByRole("button", { name: /^פיצול/ })).toBeDisabled();
@@ -499,7 +499,7 @@ describe("the transaction card with a matched payment", () => {
   it("keeps the P&L switch locked on a matched line even when pnl_fixed is false", async () => {
     db.pnlFixed = false;
     showLive();
-    await screen.findByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ });
+    await screen.findByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ });
     expect(await screen.findByText("לפי חלקי ההלוואה")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: /נספר ברווח/ })).not.toBeInTheDocument();
   });
@@ -507,7 +507,7 @@ describe("the transaction card with a matched payment", () => {
   it("gives a viewer the row and a read-only sheet", async () => {
     db.holdWrites = true;
     showLive();
-    fireEvent.click(await screen.findByRole("button", { name: /^תשלום הלוואה · משכנתא לדוגמה/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/ }));
     const dialog = await screen.findByRole("dialog", { name: "משכנתא לדוגמה" });
     expect(within(dialog).getByText("$4,150")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "שמירה" })).not.toBeInTheDocument();

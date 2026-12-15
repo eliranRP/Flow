@@ -113,7 +113,7 @@ export function HomeBandActions({ isPast, currentName, search, lateRecurring = 0
       ) : null}
       <span className="ui-band-tip-anchor" onClickCapture={tipOpen ? closeTip : undefined}>
         <IconButton
-          label={lateRecurring > 0 ? `קבועים, ${lateRecurring === 1 ? "אחד לא הגיע" : `${String(lateRecurring)} לא הגיעו`}` : "קבועים"}
+          label={lateRecurring > 0 ? `קבועים, ${String(lateRecurring)} ${lateRecurring === 1 ? "לא הגיע" : "לא הגיעו"}` : "קבועים"}
           onBand
           to={`${recurringTo}${search}`}
           className="ui-band-action"
@@ -303,14 +303,14 @@ export function FutureForecastRow({ monthKey, currentKey, search, profitMinor, c
   failed?: boolean;
 }) {
   const name = monthName(monthKey);
-  const label = profitMinor == null ? "פירוט ועריכה" : `פירוט ועריכה, רווח צפוי ב${name} ${formatAmountText(profitMinor, currency)}`;
+  const label = `פירוט ועריכה, רווח צפוי ב${name}${profitMinor == null ? "" : ` ${formatAmountText(profitMinor, currency)}`}`;
   return (
     <Link to={`/forecast/next${forecastMonthSearch(search, monthKey, currentKey)}`} className="ui-home-forecast-link" aria-label={label}>
       <div className="ui-home-forecast ui-band-fade">
         <div className="ui-home-forecast-text">
-          <p className="ui-home-forecast-title">פירוט ועריכה</p>
+          <p className="ui-home-forecast-title">פירוט ועריכה</p>{" "}
           <p className="ui-home-forecast-sub">{`רווח צפוי ב${name}`}</p>
-        </div>
+        </div>{" "}
         {failed && profitMinor == null ? null : (
           <span className="ui-home-forecast-value">
             {profitMinor == null ? <Skeleton tone="band" className="ui-skel-forecast-value" /> : <Amount agorot={profitMinor} currency={currency} size="list" />}
@@ -352,7 +352,7 @@ export function ForecastRow({ monthKey, minor, currency }: { monthKey: string; m
     <div className="ui-home-forecast ui-band-fade">
       <div className="ui-home-forecast-text">
         <p className="ui-home-forecast-title">{`תזרים צפוי לסוף ${monthName(monthKey)}`}</p>
-      </div>
+      </div>{" "}
       <span className="ui-home-forecast-value">
         {minor == null ? <Skeleton tone="band" className="ui-skel-forecast-value" /> : <Amount agorot={minor} currency={currency} size="list" />}
       </span>

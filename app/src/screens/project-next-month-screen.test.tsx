@@ -58,15 +58,16 @@ function renderNext(next: NextMonthSample = JUNIPER_NEXT) {
 describe("the next-month card and chart on the project's profit page (spec-fcwide)", () => {
   it("shows November's two figures with their captions and the net in grey, and opens the next-month page", () => {
     const { container } = renderProfit(JUNIPER_PROFIT);
-    const card = screen.getByRole("link", { name: /^צפי נובמבר/ });
+    const card = screen.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה/ });
     expect(card.getAttribute("href")).toBe("/projects/juniper-ct/profit/next");
-    expect(card.getAttribute("aria-label")).toBe("צפי נובמבר: הכנסות צפויות $4,150, הוצאות צפויות $1,865, רווח צפוי +$2,285 – פירוט ועריכה");
+    // Named by its own text, so the name holds every word it shows (axe label-content-name-mismatch).
+    expect(card).not.toHaveAttribute("aria-label");
     expect(within(card).getByText("צפי")).toBeTruthy();
     expect(within(card).getByText("פירוט ועריכה")).toBeTruthy();
     expect(within(card).getByText("2 שכירויות קבועות")).toBeTruthy();
     expect(within(card).getByText("מול $1,740 בספטמבר")).toBeTruthy();
     const net = container.querySelector(".ui-fc-net");
-    expect(net?.textContent).toBe("רווח צפוי+$2,285");
+    expect(net?.textContent).toBe("רווח צפוי +$2,285");
     expect(net?.querySelector(".ui-income")).toBeNull();
     expect(container.querySelector(".ui-fc-col .ui-income")?.textContent).toBe("+$4,150");
   });
@@ -75,14 +76,14 @@ describe("the next-month card and chart on the project's profit page (spec-fcwid
     const loss = { ...JUNIPER_NEXT, expected: { ...JUNIPER_NEXT.expected, recurring: JUNIPER_NEXT.expected.recurring.filter((party) => party.direction === "expense") } };
     const { container } = renderProfit({ ...JUNIPER_PROFIT, next: loss });
     const zero = container.querySelector(".ui-fc-col-zero");
-    expect(zero?.textContent).toBe("הכנסות צפויות$0אין הכנסה צפויה");
+    expect(zero?.textContent).toBe("הכנסות צפויות $0 אין הכנסה צפויה");
     expect(zero?.querySelector(".ui-income")).toBeNull();
-    expect(container.querySelector(".ui-fc-net")?.textContent).toBe("רווח צפוי−$1,865");
+    expect(container.querySelector(".ui-fc-net")?.textContent).toBe("רווח צפוי −$1,865");
   });
 
   it("counts the user's edits in its figures", () => {
     const { container } = renderProfit({ ...JUNIPER_PROFIT, next: JUNIPER_NEXT_EDITED });
-    expect(container.querySelector(".ui-fc-net")?.textContent).toBe("רווח צפוי+$1,185");
+    expect(container.querySelector(".ui-fc-net")?.textContent).toBe("רווח צפוי +$1,185");
   });
 
   it("charts May to October with November's forecast last, under the card and above the month rows", () => {
@@ -279,7 +280,7 @@ describe("the next-month page with a loan (decision 0190)", () => {
     expect(kept?.textContent).toContain(`−${formatAmountText(forecast.cashOnlyMinor, "USD")}`);
     unmount();
     renderProfit({ ...JUNIPER_PROFIT, next: JUNIPER_NEXT_LOAN });
-    const card = screen.getByRole("link", { name: /^צפי נובמבר/ });
+    const card = screen.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה/ });
     const figures = Array.from(card.querySelectorAll(".ui-fc-col > .ui-num")).map((figure) => figure.textContent);
     expect(`צפוי להיכנס${figures[0] ?? ""}`).toBe(rows[0]);
     expect(card.querySelector(".ui-fc-net > .ui-num")?.textContent).toBe(rows[3]?.replace("רווח צפוי", ""));

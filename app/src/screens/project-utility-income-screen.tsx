@@ -63,7 +63,7 @@ function PaymentRow({ row, search }: { row: Extract<IncomeRow, { kind: "payment"
     <li className="ui-uri-item">
       <Link className="ui-uri-link" to={`/transactions/${row.transactionId}${search}`} aria-label={label}>
         <span className="ui-uri-text">
-          <span className="ui-uri-title">{row.title}</span>
+          <span className="ui-uri-title">{row.title}</span>{" "}
           <span className="ui-uri-meta">
             <HintParts
               parts={[
@@ -73,8 +73,8 @@ function PaymentRow({ row, search }: { row: Extract<IncomeRow, { kind: "payment"
               ]}
             />
           </span>
-          {row.others.length === 0 ? null : <span className="ui-uri-others"><HintParts parts={row.others} /></span>}
-        </span>
+          {row.others.length === 0 ? null : <> <span className="ui-uri-others"><HintParts parts={row.others} /></span></>}
+        </span>{" "}
         <bdi dir="ltr" className="ui-uri-amount">{row.amount}</bdi>
         <span className="ui-uri-chevron" aria-hidden="true"><ChevronIcon size={16} /></span>
       </Link>

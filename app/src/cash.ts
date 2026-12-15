@@ -130,7 +130,7 @@ export function cashSummaryRows(key: string, rows: CashCurrencyRow[], search: st
           tone: "aside",
           amounts: kept,
           href: cashLinesPath(key, "kept", base, search),
-          name: `${NOT_IN_PROFIT_LABEL} ב${name} ${cashAmountsText(kept)} – פירוט`,
+          name: `${[NOT_IN_PROFIT_LABEL, notInProfitHint(rows[0])].filter(Boolean).join(", ")}, ${cashAmountsText(kept)} ב${name} – פירוט`,
         },
       ]
     : [];
@@ -141,7 +141,7 @@ export function cashSummaryRows(key: string, rows: CashCurrencyRow[], search: st
       tone: "in",
       amounts: incoming,
       href: cashLinesPath(key, "in", base, search),
-      name: `נכנס ב${name} ${cashAmountsText(incoming)} – פירוט`,
+      name: `נכנס ${cashAmountsText(incoming)} ב${name} – פירוט`,
     },
     {
       id: "out",
@@ -149,7 +149,7 @@ export function cashSummaryRows(key: string, rows: CashCurrencyRow[], search: st
       tone: "out",
       amounts: outgoing,
       href: cashLinesPath(key, "out", base, search),
-      name: `יצא ב${name} ${cashAmountsText(outgoing)} – פירוט`,
+      name: `יצא ${cashAmountsText(outgoing)} ב${name} – פירוט`,
     },
     {
       id: "profit",

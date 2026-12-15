@@ -141,9 +141,9 @@ function MonthCell({ cell, base, failed, onPick }: { cell: DrawerCell; base: str
   const label =
     cell.state === "future" ? `${name}, עוד לא הגיע`
     : cell.state === "before" ? `${name}, לפני הנתונים`
-    : forecast ? `${name}, תחזית`
+    : forecast ? `${name}, צפי`
     : cell.netMinor == null ? name
-    : `${name}, נטו ${formatAmountText(cell.netMinor, base)}`;
+    : `${name}, ${formatAmountText(cell.netMinor, base)} נטו`;
   return (
     <button
       type="button"
@@ -155,7 +155,7 @@ function MonthCell({ cell, base, failed, onPick }: { cell: DrawerCell; base: str
         onPick(cell.key);
       }}
     >
-      <span className="ui-month-cell-name">{name}</span>
+      <span className="ui-month-cell-name">{name}</span>{" "}
       <span className="ui-month-cell-amount">
         {cell.state === "future" ? (
           "עוד לא"

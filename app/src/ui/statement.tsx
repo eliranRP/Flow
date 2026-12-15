@@ -26,17 +26,21 @@ export function statementRowLabel(input: {
   sign: "in" | "out";
   inWord?: string;
   details?: readonly StatementDetail[];
+  note?: string;
 }): string {
   const abs = input.agorot < 0n ? -input.agorot : input.agorot;
   const income = input.sign === "in" && input.agorot >= 0n;
   const text = formatAmountText(abs, input.currency ?? "ILS", { detail: true, direction: income ? "income" : "expense" });
   const word = input.sign === "in" ? input.inWord ?? "הכנסה" : "הוצאה";
+  // The row's own order, so the name holds what it shows word for word (axe label-content-name-mismatch):
+  // the title, the suggestion, the details and note, the amount, then what is only heard.
   const parts = [
     input.title,
-    input.method ? input.method.spoken ?? input.method.text : null,
-    input.suggestion ? `${input.suggestionJev === true ? "הצעת Jev" : "הצעה"}: ${input.suggestion}` : null,
+    input.suggestion ? `${input.suggestionJev === true ? "Jev: " : ""}${input.suggestion} (הצעה)` : null,
     ...(input.details ?? []).map((detail) => detail.text),
-    `${word} ${text}`,
+    input.note ?? null,
+    `${text} ${word}`,
+    input.method ? input.method.spoken ?? input.method.text : null,
   ];
   return parts.filter((part): part is string => part != null && part !== "").join(", ");
 }

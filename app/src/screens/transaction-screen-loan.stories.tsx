@@ -119,7 +119,7 @@ function LoanMatchStory({ currency = "ILS", saveFails = false, viewer = false, l
   );
 }
 
-const LOAN_ROW = /^תשלום הלוואה · משכנתא לדוגמה/;
+const LOAN_ROW = /^קטגוריה תשלום הלוואה · משכנתא לדוגמה/;
 
 /** Matched: one row, "תשלום הלוואה · <loan>" with the part count under it. */
 export const TransactionLoanMatched: Story = {

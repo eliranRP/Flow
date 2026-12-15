@@ -49,11 +49,11 @@ function PaceRow({ item, month, search, pace, onPick }: { item: ForecastItem; mo
   if (item.kind === "recurring") {
     const charge = itemCharge(item);
     const to = charge == null ? `/recurring${search}` : chargeHref(charge.direction, charge.partyId, search, charge.projectId);
-    return <IconRow className="ui-forecast-page-row" titled icon={<RepeatIcon size={22} />} label="כל כמה זמן" value="נקבע בחיוב הקבוע" endTag={<span className="ui-forecast-page-when">{word}</span>} to={to} name={`כל כמה זמן: ${word}`} />;
+    return <IconRow className="ui-forecast-page-row" titled icon={<RepeatIcon size={22} />} label="כל כמה זמן" value="נקבע בחיוב הקבוע" endTag={<span className="ui-forecast-page-when">{word}</span>} to={to} />;
   }
   if (item.project_id == null) return null;
   if (!paceEditable(item, month)) {
-    return <IconRow className="ui-forecast-page-row" titled icon={<RepeatIcon size={22} />} label="כל כמה זמן" value="נקבע בצפי של הפרויקט" endTag={<span className="ui-forecast-page-when">{word}</span>} to={`/projects/${item.project_id}/profit/next${search}`} name={`כל כמה זמן: ${word}`} />;
+    return <IconRow className="ui-forecast-page-row" titled icon={<RepeatIcon size={22} />} label="כל כמה זמן" value="נקבע בצפי של הפרויקט" endTag={<span className="ui-forecast-page-when">{word}</span>} to={`/projects/${item.project_id}/profit/next${search}`} />;
   }
   const income = item.direction === "income";
   return (
@@ -65,7 +65,7 @@ function PaceRow({ item, month, search, pace, onPick }: { item: ForecastItem; mo
         label="כל כמה זמן"
         value={pace === "once" ? `רק ב${monthName(month)}` : income ? "הכנסה קבועה בצפי" : "הוצאה קבועה בצפי"}
         endTag={<span className="ui-forecast-page-when">{word}</span>}
-        name={`כל כמה זמן: ${word}`}
+       
         buttonRef={row}
         onClick={() => { setOpen(true); }}
       />
@@ -304,12 +304,12 @@ export function ForecastItemPage({
           label="מתי צפוי"
           value={whenHint}
           endTag={<span className="ui-forecast-page-when">{whenText}</span>}
-          name={`מתי צפוי: ${whenText}`}
+         
           buttonRef={whenRow}
           onClick={() => { setWhenOpen(true); }}
         />
         <PaceRow item={item} month={month} search={location.search} pace={pace} onPick={setPace} />
-        <IconRow className="ui-forecast-page-row" titled icon={<DocumentIcon size={22} />} label={source.title} value={source.hint} to={source.to} name={`${source.title}, ${source.hint}`} />
+        <IconRow className="ui-forecast-page-row" titled icon={<DocumentIcon size={22} />} label={source.title} value={source.hint} to={source.to} />
       </List>
       <p className="ui-forecast-page-hint">
         {paceChanged

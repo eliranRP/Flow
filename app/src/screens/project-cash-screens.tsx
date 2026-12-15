@@ -299,7 +299,7 @@ export function ProjectCashOverview({
               <div className="ui-project-band-pair">
                 {bandRows.map((row) => (
                   <Link key={row.id} to={row.href ?? "#"} className="ui-band-row-link m-press" aria-label={row.name}>
-                    <span className="ui-band-row-label">{row.id === "in" ? "נכנס" : "יצא"}</span>
+                    <span className="ui-band-row-label">{row.id === "in" ? "נכנס" : "יצא"}</span>{" "}
                     <span className="ui-band-row-amount">
                       {row.amounts.map((amount) => (
                         <Amount key={amount.currency} agorot={amount.minor} currency={amount.currency} size="list" />

@@ -57,10 +57,10 @@ export function MercuryConnectedView({
     <>
       <BankIcon size={22} />
       <span className="ui-merc-row-text">
-        <span className="ui-merc-row-title">חשבונות מסונכרנים</span>
+        <span className="ui-merc-row-title">חשבונות מסונכרנים</span>{" "}
         {/* One line with an ellipsis, as the board draws it; the count beside it says how many (FLOW-975). */}
         <bdi dir="ltr" className="ui-merc-row-sub ui-merc-row-names" data-clip-ok>{summary.names}</bdi>
-      </span>
+      </span>{" "}
       <span className="ui-merc-row-value">{summary.count}</span>
     </>
   );
@@ -82,9 +82,9 @@ export function MercuryConnectedView({
         </div>
       ) : null}
       {readOnly ? (
-        <div className="ui-settings-card ui-merc-row" aria-label={`חשבונות מסונכרנים: ${summary.count}`}>{syncedRow}</div>
+        <div className="ui-settings-card ui-merc-row" aria-label={`חשבונות מסונכרנים: ${summary.names}, ${summary.count}`}>{syncedRow}</div>
       ) : (
-        <button type="button" className="ui-settings-card ui-merc-row m-press" onClick={onEditAccounts} aria-label={`חשבונות מסונכרנים: ${summary.count}, ${connectionName(connection)}`}>
+        <button type="button" className="ui-settings-card ui-merc-row m-press" onClick={onEditAccounts} aria-label={`חשבונות מסונכרנים: ${summary.names}, ${summary.count}, ${connectionName(connection)}`}>
           {syncedRow}
           <ChevronIcon size={18} />
         </button>

@@ -174,7 +174,7 @@ describe("LoanSetupForm", () => {
     const currency = screen.getByRole("radiogroup", { name: "מטבע" });
     const rate = screen.getByLabelText("ריבית שנתית");
     const term = screen.getByLabelText("תקופה בחודשים");
-    const date = screen.getByRole("button", { name: "תאריך תשלום ראשון" });
+    const date = screen.getByRole("button", { name: /^תאריך תשלום ראשון / });
     expect(principal.compareDocumentPosition(currency) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(currency.compareDocumentPosition(rate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(getComputedStyle(term).textAlign).toBe("right");
@@ -187,7 +187,7 @@ describe("LoanSetupForm", () => {
 
   it("opens the date sheet on the first of next month and keeps a future day", () => {
     renderForm(<LoanSetupForm companyCurrency="ILS" />);
-    const field = screen.getByRole("button", { name: "תאריך תשלום ראשון" });
+    const field = screen.getByRole("button", { name: /^תאריך תשלום ראשון / });
     expect(field).toHaveTextContent(formatDisplay(firstOfNextMonth()));
     expect(document.querySelector("input[type='date']")).toBeNull();
     fireEvent.click(field);
@@ -204,12 +204,12 @@ describe("LoanSetupForm", () => {
     expect(day).toBeEnabled();
     fireEvent.click(day);
     fireEvent.click(screen.getByRole("button", { name: "בחירה" }));
-    expect(screen.getByRole("button", { name: "תאריך תשלום ראשון" })).toHaveTextContent(formatDisplay(future));
+    expect(screen.getByRole("button", { name: /^תאריך תשלום ראשון / })).toHaveTextContent(formatDisplay(future));
   });
 
   it("keeps a past day on the first-payment date with no today or yesterday shortcut", () => {
     renderForm(<LoanSetupForm companyCurrency="ILS" />);
-    fireEvent.click(screen.getByRole("button", { name: "תאריך תשלום ראשון" }));
+    fireEvent.click(screen.getByRole("button", { name: /^תאריך תשלום ראשון / }));
     expect(screen.queryByRole("button", { name: "היום" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "אתמול" })).not.toBeInTheDocument();
     const past = shiftDays(israelToday(), -1);
@@ -221,7 +221,7 @@ describe("LoanSetupForm", () => {
     expect(day).toBeEnabled();
     fireEvent.click(day);
     fireEvent.click(screen.getByRole("button", { name: "בחירה" }));
-    expect(screen.getByRole("button", { name: "תאריך תשלום ראשון" })).toHaveTextContent(formatDisplay(past));
+    expect(screen.getByRole("button", { name: /^תאריך תשלום ראשון / })).toHaveTextContent(formatDisplay(past));
   });
 
   it("keeps four rate decimals so 11.2042 is the saved rate", () => {

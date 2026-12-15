@@ -98,7 +98,7 @@ describe("transaction page: recurring card and counted-in sheet (FLOW-415, FLOW-
   it("shows the row as תשלום קבוע, לא with no pace and no hint while the charge is off (FLOW-1417)", () => {
     show(base, { ...found, recurring: false, override: false, detected: true });
     expect(recurringRow()).toHaveAccessibleName("תשלום קבוע לא");
-    expect(recurringRow().textContent).toBe("תשלום קבוע" + "לא");
+    expect(recurringRow().textContent).toBe("תשלום קבוע לא");
     expect(screen.queryByText(/כל חודש|סמנו אם/)).toBeNull();
   });
 

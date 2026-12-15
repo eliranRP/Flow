@@ -320,7 +320,7 @@ describe("review queue list", () => {
     };
     renderAt("/review");
     // The no-suggestion project row carries the current copy; the picker opens from it.
-    fireEvent.click(await screen.findByRole("button", { name: "פרויקט: אין הצעה · הקישו לבחירה" }, { timeout: 2500 }));
+    fireEvent.click(await screen.findByRole("button", { name: "פרויקט: אין הצעה · הקישו לבחירה, חסר" }, { timeout: 2500 }));
     expect(await screen.findByRole("heading", { name: "בחירת פרויקט" })).toBeInTheDocument();
     // FLOW-365: a pick saves that one field and returns to the card; there is no שמירה.
     fireEvent.click(await screen.findByRole("radio", { name: "הרצל" }, { timeout: 2500 }));
@@ -361,7 +361,7 @@ describe("review queue list", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderAt("/review");
-    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר" }));
+    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר, חסר" }));
     fireEvent.click(await screen.findByRole("radio", { name: "חומרים" }));
     await waitFor(() => {
       expect(rpc.calls.some((call) => call.name === "resolve_review")).toBe(true);
@@ -481,7 +481,7 @@ describe("review queue list", () => {
       return Promise.resolve({ data: null, error: null });
     };
     renderAt("/review");
-    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר" }));
+    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר, חסר" }));
     fireEvent.click(await screen.findByRole("radio", { name: "חומרים" }));
     await waitFor(() => {
       expect(rpc.calls.some((call) => call.name === "set_transaction_category")).toBe(true);

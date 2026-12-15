@@ -93,7 +93,7 @@ describe("MonthDrawer (FLOW-364)", () => {
     await screen.findByRole("dialog", { name: "בחירת חודש" });
     expect(screen.queryByRole("button", { name: "שנה הבאה" })).toBeNull();
     expect(screen.queryByRole("button", { name: "שנה קודמת" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /מרץ, נטו/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^מרץ, .* נטו$/ }));
     expect(onPick).toHaveBeenCalledWith(`${String(year)}-03`);
   });
 
@@ -105,7 +105,7 @@ describe("MonthDrawer (FLOW-364)", () => {
     const nextName = HEBREW_MONTHS[Number(nextKey.slice(5, 7)) - 1] ?? "";
     const { onPick } = renderDrawer({ withForecast: true, selectedKey: today, initialYear: Number(nextKey.slice(0, 4)) });
     await screen.findByRole("dialog", { name: "בחירת חודש" });
-    const next = screen.getByRole("button", { name: `${nextName}, תחזית` });
+    const next = screen.getByRole("button", { name: `${nextName}, צפי` });
     expect(next).toHaveClass("ui-month-cell-forecast");
     expect(next).not.toBeDisabled();
     fireEvent.click(next);
@@ -117,7 +117,7 @@ describe("MonthDrawer (FLOW-364)", () => {
     const nextName = HEBREW_MONTHS[Number(nextKey.slice(5, 7)) - 1] ?? "";
     renderDrawer({ withForecast: true, selectedKey: nextKey });
     await screen.findByRole("dialog", { name: "בחירת חודש" });
-    const cell = screen.getByRole("button", { name: `${nextName}, תחזית` });
+    const cell = screen.getByRole("button", { name: `${nextName}, צפי` });
     expect(cell).toHaveAttribute("aria-current", "date");
     expect(within(cell).getByText("צפי")).toBeInTheDocument();
   });

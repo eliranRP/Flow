@@ -59,7 +59,7 @@ describe("ProjectNextEditScreen, a row's edit page", () => {
     expect(screen.getByText("Juniper Ct")).toBeTruthy();
     // The forecast has nothing by category, so a row's category is a fact, not a control.
     expect(screen.queryByRole("button", { name: /^קטגוריה/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "כל כמה זמן: פעם אחת" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: / פעם אחת$/ })).toBeTruthy();
     expect(screen.getByText("רק בצפי של נובמבר")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "בפרויקט, 5 החודשים האחרונים" })).toBeTruthy();
     expect(screen.getByText("כמו הרגיל")).toBeTruthy();
@@ -91,7 +91,7 @@ describe("ProjectNextEditScreen, a row's edit page", () => {
 
   it("picks a pace in כל כמה זמן, the next month counted from November, and saves on it", async () => {
     renderEdit({ rowKey: "avg:repairs" });
-    fireEvent.click(screen.getByRole("button", { name: "כל כמה זמן: פעם אחת" }));
+    fireEvent.click(screen.getByRole("button", { name: / פעם אחת$/ }));
     const sheet = await screen.findByRole("dialog", { name: "כל כמה זמן" });
     expect(within(sheet).getByText("לא יחזור בצפי של החודשים הבאים")).toBeTruthy();
     expect(within(sheet).getByText("הבא בדצמבר")).toBeTruthy();
@@ -99,7 +99,7 @@ describe("ProjectNextEditScreen, a row's edit page", () => {
     expect(within(sheet).getByText("הבא בנובמבר 2027")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("radio", { name: /כל רבעון/ }));
     await waitFor(() => { expect(screen.queryByRole("dialog", { name: "כל כמה זמן" })).toBeNull(); });
-    expect(screen.getByRole("button", { name: "כל כמה זמן: כל רבעון" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: / כל רבעון$/ })).toBeTruthy();
     expect(screen.getByText("הוצאה קבועה בצפי")).toBeTruthy();
     expect(screen.getByText("מנובמבר · הבא בפברואר")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
@@ -266,7 +266,7 @@ describe("ProjectNextEditScreen, a new line", () => {
     try {
       rpc.mockImplementation((name: string) => Promise.resolve({ data: name === "set_project_forecast_edit" ? { edit: {}, undo: UNDO } : null, error: null }));
       renderEdit({ categoryId: "property-mgmt" }, true, "?month=2026-10&back=recurring&pace=month");
-      expect(screen.getByRole("button", { name: "כל כמה זמן: כל חודש" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: / כל חודש$/ })).toBeTruthy();
       fireEvent.change(amountField(), { target: { value: "729" } });
       fireEvent.click(screen.getByRole("button", { name: "הוספה לצפי" }));
       await waitFor(() => {
@@ -366,7 +366,7 @@ describe("ProjectNextEditScreen, an added line's pace (FLOW-1010)", () => {
       </Routes>,
       { route: "/projects/juniper-ct/profit/next/edit/add:e-mgmt" },
     );
-    expect(screen.getByRole("button", { name: "כל כמה זמן: כל חודש" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: / כל חודש$/ })).toBeTruthy();
     fireEvent.change(amountField(), { target: { value: "320" } });
     fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
     await waitFor(() => {
