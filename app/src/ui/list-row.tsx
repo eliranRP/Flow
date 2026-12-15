@@ -582,7 +582,7 @@ function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "
     <span className="t-body">
       {income ? <span className="sr-only">{props.inWord ?? "הכנסה"} </span> : null}
       {/* A row named by its own text says an expense's word too, not only its minus. */}
-      {!income && props.spokenOut === true ? <span className="sr-only">הוצאה </span> : null}
+      {props.sign === "out" && props.spokenOut === true ? <span className="sr-only">הוצאה </span> : null}
       <Amount
         agorot={abs}
         currency={props.currency}

@@ -421,6 +421,11 @@ describe("ListRow statement (FLOW-305)", () => {
     );
   }
 
+  it("says הוצאה only before an expense: an income credit keeps its minus with no expense word", () => {
+    renderRow({ sign: "in", agorot: -5_000n });
+    expect(screen.getByRole("link")).not.toHaveAccessibleName(/הוצאה/);
+  });
+
   it("is one link with a 40px-class avatar, the title, and the amount with cents", () => {
     renderRow({});
     const link = screen.getByRole("link");
