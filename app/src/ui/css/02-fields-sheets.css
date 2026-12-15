@@ -261,11 +261,17 @@
 
 /* A line kept out of profit fades, so it reads as set aside (owner's pick C, 2026-10-09).
    The parts fade, not the row, so the focus ring and the pressed tint keep full strength. The icon,
-   name and amount fade to 0.6; the hint ("לא נספר ברווח") keeps its full muted grey, so it still
-   meets AA contrast (FLOW-352). */
+   name and amount take the muted grey (an income or loss amount drops its colour too) and the hint
+   ("לא נספר ברווח") keeps it: every text stays at AA contrast, which a 0.6 fade did not (FLOW-352;
+   the a11y rules, 2026-12-15). A picture still fades. */
 .ui-row-set-aside > :not(.ui-row-main),
 .ui-row-set-aside > .ui-row-main > :not(.ui-row-text),
-.ui-row-set-aside .ui-row-text > :not(.ui-row-hint) {
+.ui-row-set-aside .ui-row-text > :not(.ui-row-hint),
+.ui-row-set-aside :is(.ui-num, .ui-row-initials) {
+  color: var(--color-text-muted);
+}
+
+.ui-row-set-aside img {
   opacity: 0.6;
 }
 

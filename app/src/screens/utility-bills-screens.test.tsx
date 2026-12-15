@@ -145,7 +145,7 @@ describe("ProjectUtilityBillsScreen", () => {
     const link = await screen.findByRole("link", { name: /^מי משלם/ });
     expect(link.getAttribute("href")).toBe(`/projects/${GEFEN}/utilities`);
     expect(link.textContent).toContain("שוכר או חברה, לכל ספק");
-    fireEvent.click(screen.getAllByRole("button", { name: "חזרה לדירת הגפן 3" })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "חזרה ל־דירת הגפן 3" })[0] as HTMLElement);
     expect(await screen.findByText("project page")).toBeTruthy();
   });
 
@@ -153,7 +153,7 @@ describe("ProjectUtilityBillsScreen", () => {
     renderBills(storyUtilityClient([]));
     expect(await screen.findByText("אין עדיין חשבונות בנכס")).toBeTruthy();
     expect(screen.getByRole("link", { name: /^מי משלם/ }).getAttribute("href")).toBe(`/projects/${GEFEN}/utilities`);
-    expect(screen.getAllByRole("button", { name: "חזרה לפרויקט" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "חזרה ל־פרויקט" }).length).toBeGreaterThan(0);
   });
 
   it("the payers page has no כל החשבונות row; its back goes to the bills by type, named so (FLOW-1169)", async () => {
@@ -161,7 +161,7 @@ describe("ProjectUtilityBillsScreen", () => {
     await screen.findByRole("heading", { name: "חשבונות" });
     expect(screen.queryByRole("link", { name: /^כל החשבונות/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /לפי חודש/ })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "חזרה לחשבונות מול השוכר" })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "חזרה ל־חשבונות מול השוכר" })[0] as HTMLElement);
     expect(await screen.findByRole("heading", { name: "חשבונות מול השוכר" })).toBeTruthy();
   });
 });

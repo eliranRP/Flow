@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { balanceWarning, type BalanceCurrency } from "../reports";
 import type { NetRow, ViewGroup, ViewRow } from "../report-views";
 import { Amount } from "../ui/amount";
-import { BackButton, useGoBack } from "../ui/back";
+import { BackButton, backLabel, useGoBack } from "../ui/back";
 import { BandLoadFailed, BandOfflineLine } from "../ui/band-states";
 import { CompactBar } from "../ui/compact-bar";
 import { DockSlot, useDockedFilter } from "../ui/dock-filter";
@@ -136,7 +136,7 @@ export function amountText(amount: bigint, currency: string, signed = false): st
 
 function UndrillButton({ label, onBack }: { label: string; onBack: () => void }) {
   return (
-    <button type="button" className="ui-back-labelled ui-rep-undrill m-press" aria-label={`חזרה ל${label}`} onClick={onBack}>
+    <button type="button" className="ui-back-labelled ui-rep-undrill m-press" aria-label={backLabel(label)} onClick={onBack}>
       <BackIcon />
       <span className="ui-back-text" data-clip-ok="">{label}</span>
     </button>

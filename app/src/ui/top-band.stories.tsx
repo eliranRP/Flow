@@ -100,6 +100,9 @@ export const ProjectName: Story = {
  */
 export const ScrollFade: Story = {
   args: { heading: "רווח מתחילת השנה" },
+  // The story stops the figure half way through fading out of view, on purpose; a figure at rest
+  // is at full strength, which every other band story checks for contrast.
+  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: ({ heading }) => (
     <div>
       <TopBand

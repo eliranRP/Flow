@@ -57,7 +57,7 @@ describe("ScreenHeader", () => {
     expect(header).toHaveClass("ui-page-stacked");
     const bar = header?.querySelector(".ui-page-title-row");
     // FLOW-334 H2: the kicker is Back's label now, "‹ הגדרות".
-    const back = screen.getByRole("button", { name: "חזרה להגדרות" });
+    const back = screen.getByRole("button", { name: "חזרה ל־הגדרות" });
     const title = screen.getByRole("heading", { name: "קטגוריות" });
     expect(bar).toContainElement(back);
     expect(back).toHaveTextContent("הגדרות");
@@ -86,12 +86,12 @@ describe("ScreenHeader", () => {
       at(0, "/").unmount();
       const fromHome = at(1, "/settings/connections");
       expect(screen.getByRole("button", { name: "חזרה" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "חזרה להגדרות" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "חזרה ל־הגדרות" })).not.toBeInTheDocument();
       fromHome.unmount();
       // Opened from Settings: Back pops to Settings, so it says so.
       at(0, "/settings").unmount();
       at(1, "/settings/connections");
-      expect(screen.getByRole("button", { name: "חזרה להגדרות" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "חזרה ל־הגדרות" })).toBeInTheDocument();
     } finally {
       window.history.replaceState(null, "");
     }

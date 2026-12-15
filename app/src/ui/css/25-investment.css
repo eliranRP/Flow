@@ -11,7 +11,7 @@
   padding-inline: var(--space-4);
   border: 0;
   border-radius: var(--radius-chip);
-  background: color-mix(in srgb, var(--color-on-band) 16%, transparent);
+  background: var(--band-track);
   color: var(--color-on-band);
   font: inherit;
   font-size: var(--type-line2-size);

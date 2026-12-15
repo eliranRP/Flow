@@ -106,11 +106,11 @@ function keptMeta(item: StatementCurrency["kept_out"][number]): string | undefin
 }
 
 /** What stays out of profit: loans, principal, deposits. In the balance sheet, not the P&L. */
-function KeptOut({ row }: { row: StatementCurrency }) {
+function KeptOut({ row, alsoLabelledBy }: { row: StatementCurrency; /** The currency's heading, when there is one. */ alsoLabelledBy?: string }) {
   if (row.kept_out.length === 0) return null;
   const id = `pnl-kept-${row.currency}`;
   return (
-    <section className="ui-month ui-rep-v3-group" aria-labelledby={id}>
+    <section className="ui-month ui-rep-v3-group" aria-labelledby={alsoLabelledBy == null ? id : `${id} ${alsoLabelledBy}`}>
       <GroupHead id={id} title="לא נספר ברווח" summary={row.kept_out.length === 1 ? "קטגוריה אחת" : `${String(row.kept_out.length)} קטגוריות`} />
       <List>
         {row.kept_out.map((item) => (
@@ -269,7 +269,7 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
             <ViewGroups id={`pnl-${row.currency}`} {...(index > 0 ? { alsoLabelledBy: `pnl-${row.currency}-title` } : {})} groups={statementGroups(row)} currency={row.currency} href={(item) => (item.category == null ? undefined : reportLinesPath(range, item.category.side, item.category, location.search, row.currency, null))} />
             {/* FLOW-1421: the band says the base currency's profit once; another currency's has no band, so it keeps its line. */}
             {index > 0 ? <ReportBottomLine label="רווח" amount={row.net_minor} currency={row.currency} /> : null}
-            <KeptOut row={row} />
+            <KeptOut row={row} {...(index > 0 ? { alsoLabelledBy: `pnl-${row.currency}-title` } : {})} />
           </div>
         ))}
       </>

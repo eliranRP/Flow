@@ -226,7 +226,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
   it("Back closes the page and gives the focus back to the row", async () => {
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
     expect(screen.getByTestId("where").textContent).toBe("/forecast");
     await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Northgate Co, +$12,500" })); });
   });
@@ -246,7 +246,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
       openNorthgate();
       // The app's ScrollMemory starts the page at the top (ui/scroll-memory.test.tsx).
       y = 0;
-      fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
+      fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
       await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Northgate Co, +$12,500" })); });
       expect(scrollTo).toHaveBeenLastCalledWith(0, 600);
       expect(y).toBe(600);
@@ -500,7 +500,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     rpc.mockClear();
     renderForecast(withAddedLine("2026-10"), `/forecast/item/${encodeURIComponent("added:e-1")}`);
     await pickMonthly();
-    fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
     await waitFor(() => { expect(screen.getByTestId("where")).toHaveTextContent(/^\/forecast$/); });
     expect(rpc).not.toHaveBeenCalledWith("set_project_forecast_edit", expect.anything());
   });

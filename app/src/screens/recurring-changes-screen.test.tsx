@@ -119,7 +119,7 @@ describe("חיובים שהשתנו, live (FLOW-1021 r1)", () => {
     const { container } = live("/recurring/changes");
     expect(screen.getByRole("heading", { name: "חיובים שהשתנו" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "קבועים" })).toBeNull();
-    expect(screen.getByRole("button", { name: "חזרה לבית" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "חזרה ל־בית" })).toBeTruthy();
     expect(container.querySelector(".ui-changes-skel [role=status]")?.textContent).toBe("טוען…");
     expect(container.querySelectorAll(".ui-changes-skel .ui-skel-list-row")).toHaveLength(2);
   });
@@ -129,8 +129,8 @@ describe("חיובים שהשתנו, live (FLOW-1021 r1)", () => {
     vi.spyOn(forecast, "useRecurringChangesQuery").mockReturnValue(result({}));
     vi.spyOn(forecast, "useProjectRecurringChangesQuery").mockReturnValue(result({ data: [{ ...power, project_id: "p9", project_name: "בית הכרם 4" }] }));
     live("/recurring/changes?project=p9");
-    expect(screen.getByRole("button", { name: "חזרה לבית הכרם 4" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "חזרה לבית" })).toBeNull();
+    expect(screen.getByRole("button", { name: "חזרה ל־בית הכרם 4" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "חזרה ל־בית" })).toBeNull();
   });
 
   it("names the project on Back while its changes load, from the project page's read", () => {
@@ -145,7 +145,7 @@ describe("חיובים שהשתנו, live (FLOW-1021 r1)", () => {
         </MemoryRouter>
       </ToastProvider></QueryClientProvider>,
     );
-    expect(screen.getByRole("button", { name: "חזרה למגדלי הים" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "חזרה ל־מגדלי הים" })).toBeTruthy();
   });
 
   it("goes back to the project's page on a deep link", () => {
@@ -159,7 +159,7 @@ describe("חיובים שהשתנו, live (FLOW-1021 r1)", () => {
         </Routes>
       </MemoryRouter>,
     ));
-    fireEvent.click(screen.getByRole("button", { name: "חזרה לפרויקט" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־פרויקט" }));
     expect(screen.getByText("project page")).toBeTruthy();
   });
 

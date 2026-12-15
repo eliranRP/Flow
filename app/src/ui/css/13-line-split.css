@@ -614,8 +614,10 @@
   box-shadow: var(--shadow-sm);
 }
 
-.ui-lsplit-rest[data-empty] {
-  opacity: 0.5;
+/* Nothing is left: the row reads in the muted grey, at AA contrast (a 0.5 fade was 2.1:1). */
+.ui-lsplit-rest[data-empty],
+.ui-lsplit-rest[data-empty] :is(.ui-lsplit-rest-label, .ui-lsplit-rest-line, .ui-num) {
+  color: var(--color-text-muted);
 }
 
 .ui-lsplit-rest-text {

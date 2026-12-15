@@ -55,7 +55,7 @@ describe("Invoice page follows the board (FLOW-367b)", () => {
   it("has no page title, and the back row is labelled with the list's name", () => {
     renderPage("inv-1043");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(screen.getByRole("button", { name: "חזרה לחשבוניות פתוחות" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חזרה ל־חשבוניות פתוחות" })).toBeInTheDocument();
   });
 
   it("FLOW-1416: draws the open amount in the text colour with no plus (none of it has arrived), and says the open days once", () => {

@@ -36,7 +36,7 @@ describe("קבועים v3 (FLOW-1048, V3-Recurring)", () => {
   it("heads with Back to בית, the title, the month line and what is still to pay", () => {
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "קבועים" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "חזרה לבית" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "חזרה ל־בית" })).toBeTruthy();
     expect(screen.getByText("אוקטובר 2026 • נכון ל־11/10")).toBeTruthy();
     expect(document.querySelector(".ui-recurring-sum-figure")?.textContent).toBe("$962");
   });

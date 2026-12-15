@@ -122,7 +122,7 @@ describe("ProjectNextMonthScreen", () => {
     renderNext();
     expect(screen.getByRole("heading", { name: "צפי נובמבר" })).toBeTruthy();
     expect(screen.getByText("Juniper Ct · עוד לא התחיל · 6 צפויות")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "חזרה לרווח Juniper Ct" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "חזרה ל־רווח Juniper Ct" })).toBeTruthy();
   });
 
   it("adds the summary card up: expected in and out, the monthly share and the profit after it", () => {

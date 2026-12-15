@@ -88,6 +88,15 @@ export function useGoBack(): (fallback: string) => void {
   }, [navigate, action]);
 }
 
+/**
+ * Back's spoken name when it shows where it goes: "חזרה ל־הגדרות". The maqaf keeps the shown word
+ * whole, so the name holds the visible label as a word of its own (WCAG 2.5.3, axe
+ * label-content-name-mismatch) and still reads "חזרה להגדרות".
+ */
+export function backLabel(text: string): string {
+  return `חזרה ל־${text}`;
+}
+
 export function BackButton({
   fallback,
   label = "חזרה",
@@ -114,7 +123,7 @@ export function BackButton({
       <button
         type="button"
         className="ui-back-labelled"
-        aria-label={`חזרה ל${text}`}
+        aria-label={backLabel(text)}
         disabled={disabled}
         onClick={() => {
           if (disabled) return;
