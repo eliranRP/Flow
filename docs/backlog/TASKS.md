@@ -829,6 +829,9 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-875"></a>[FLOW-875](tasks/FLOW-875.md) | set_line_recurring's answer leaves out written_at | BUG (MCP + DB, red main) |
 | <a id="flow-877"></a>[FLOW-877](tasks/FLOW-877.md) | Edge functions and the PR check: bounded internal calls, nosniff, exact test pins, the concurrency group | SMALL CYCLE (edge functions + CI) |
+| <a id="flow-881"></a>[FLOW-881](tasks/FLOW-881.md) | The MCP idempotency lock takes a namespace of its own | SMALL CYCLE (DB) |
+| <a id="flow-876"></a>[FLOW-876](tasks/FLOW-876.md) | Loan payment changes: one lock order, undo order, the payment check under the lock, caps | SMALL CYCLE (MCP + DB) |
+| <a id="flow-878"></a>[FLOW-878](tasks/FLOW-878.md) | mercury-connect and mercury-sync on the app's supabase-js | SMALL CYCLE (edge functions) |
 | <a id="flow-879"></a>[FLOW-879](tasks/FLOW-879.md) | Security lane bookkeeping: the merged security tasks marked done | SMALL CYCLE (docs) |
 | <a id="flow-880"></a>[FLOW-880](tasks/FLOW-880.md) | FLOW-876 review nits: the lock test waits for a state, one unconditional assertion | BACKLOG NIT |
 | <a id="flow-853"></a>[FLOW-853](tasks/FLOW-853.md) | The Storybook preview deploys with code from main only | SMALL CYCLE (infra) |
