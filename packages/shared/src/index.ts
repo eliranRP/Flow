@@ -119,6 +119,7 @@ export {
   expectedMonthsSchema,
   missingBillsSchema,
   paymentRecurringSchema,
+  recurringAmountChangesSchema,
   recurringChangesSchema,
   recurringThisMonthSchema,
 } from "./forecast.ts";
@@ -127,6 +128,7 @@ export type {
   ExpectedParty,
   MissingBill,
   PaymentRecurring,
+  RecurringAmountChange,
   RecurringChange,
   RecurringPace,
 } from "./forecast.ts";

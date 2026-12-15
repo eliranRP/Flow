@@ -1,6 +1,6 @@
 <a id="flow-870"></a>
 # FLOW-870 · Reconciliation, depreciation and loan review: caps, a date floor, the lock's columns, per-account order
-- **Type:** SMALL CYCLE (MCP + DB) · **Status:** in-progress (#1408) · **Source:** the weekly security scan, 2026-12-05.
+- **Type:** SMALL CYCLE (MCP + DB) · **Status:** done (#1408) · **Source:** the weekly security scan, 2026-12-05.
 - **Files:** a migration (`*_flow_870_reconcile_depreciation.sql`), `supabase/migrations.lock`, `supabase/tests/database/flow_870_reconcile_depreciation.test.sql`, `flow_870_reconcile_lock.test.sql`, `supabase/functions/flow-mcp/tools_depreciation.ts`, `tools_depreciation_specs.ts`, `tools_reconcile_specs.ts`, `tools_export_ledger.ts` and their tests, `docs/mcp/TOOLS.md`, a changelog fragment.
 
 - [x] get_reconciliation returns at most 2000 lines, with `lines_truncated`.

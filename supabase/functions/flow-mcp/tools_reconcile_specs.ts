@@ -13,21 +13,21 @@ function spec(name: string, description: string, properties: Record<string, unkn
 }
 
 const REC =
-  "A reconciliation: reconciliation_id, bank_account_id, currency, statement_date, status (open or finished), opening_balance_minor, cleared_minor (the cleared lines' sum, signed: deposits positive), cleared_count, ending_balance_minor, difference_minor (opening + cleared - ending; 0 to finish), finished_at, finished_by_name, changed_since[] (a cleared line a bank sync changed or removed after it cleared: transaction_id, cleared_amount_minor, cleared_cash_date, amount_minor, cash_date, removed) and created_at.";
+  "A reconciliation: reconciliation_id, bank_account_id, currency, statement_date, status (open or finished), opening_balance_minor, cleared_minor (the cleared lines' sum, signed: deposits positive), cleared_count, ending_balance_minor, difference_minor (opening + cleared - ending; 0 to finish), finished_at, finished_by_name, changed_since[] (a cleared line a bank sync changed or removed after it cleared: transaction_id, cleared_amount_minor, cleared_cash_date, amount_minor, cash_date, removed; transfer true on a transfer leg) and created_at.";
 
 const RULES =
-  "Rules (FLOW-1387, decision 0276): a bank account is a Mercury account: bank_account_id is the account id of list_bank_connections' accounts[] (a line's provider_meta account_id). A statement's lines are that account's posted lines paid on or before statement_date that no other statement cleared. A statement finishes only when it balances; finishing locks its cleared lines' money (amount, currency, dates, removal) against a person's change (the line is reconciled) while their category and project stay free; a bank sync is never refused, and its later change shows in changed_since. One open statement per account at a time; each statement opens at the previous finished one's ending balance.";
+  "Rules (FLOW-1387, decision 0276): a bank account is a Mercury account: bank_account_id is the account id of list_bank_connections' accounts[] (a line's provider_meta account_id). A statement's lines are that account's posted lines paid on or before statement_date that no other statement cleared, and its transfer legs (FLOW-1440, decision 0284): a transfer between two of the company's synced accounts (an own-account or treasury transfer, a card autopay) is not in the books, so its posted leg on each account is listed with transfer true and its id in transaction_id; it clears like a line and never touches profit and loss. A statement finishes only when it balances; finishing locks its cleared lines' money (amount, currency, dates, removal) against a person's change (the line is reconciled) while their category and project stay free; a bank sync is never refused, and its later change shows in changed_since. One open statement per account at a time; each statement opens at the previous finished one's ending balance.";
 
 export const RECONCILE_READ_SPECS = [
   spec(
     "list_reconciliations",
-    `The company's bank reconciliations (any member reads it), by account and newest statement first: reconciliations[] and unreconciled_before_last[] (per account, the lines dated on or before its last finished statement that no statement cleared, usually a late sync: lines and amount_minor; clear them on the next statement). bank_account_id narrows to one account. ${REC}`,
+    `The company's bank reconciliations (any member reads it), by account and newest statement first: reconciliations[] and unreconciled_before_last[] (per account, the lines and transfer legs dated on or before its last finished statement that no statement cleared, usually a late sync: lines and amount_minor; clear them on the next statement). bank_account_id narrows to one account. ${REC}`,
     { bank_account_id: { type: ["string", "null"] } },
     false,
   ),
   spec(
     "get_reconciliation",
-    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared), by cash date, at most 2000; lines_truncated says whether more were left out (the summary figures count them all). ${REC} Another company's or an unknown id is not_found.`,
+    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared; transfer true on a transfer leg), by cash date, at most 2000; lines_truncated says whether more were left out (the summary figures count them all). ${REC} Another company's or an unknown id is not_found.`,
     { reconciliation_id: { type: "string" } },
     false,
   ),

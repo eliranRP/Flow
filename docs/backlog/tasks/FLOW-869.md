@@ -1,6 +1,6 @@
 <a id="flow-869"></a>
 # FLOW-869 · Edge functions: download headers, CSV quoting, outbound fetch options, end-date check
-- **Type:** SMALL CYCLE (edge functions) · **Status:** in-progress (#1406) · **Source:** the weekly security scan, 2026-12-05.
+- **Type:** SMALL CYCLE (edge functions) · **Status:** done (#1406) · **Source:** the weekly security scan, 2026-12-05.
 - **Files:** `supabase/functions/flow-mcp/handler.ts`, `supabase/functions/flow-mcp/tools_end_date.ts`, `supabase/functions/_shared/report_csv.ts`, `supabase/functions/_shared/connectors/mercury/client.ts`, `supabase/functions/_shared/jev.ts`, `supabase/functions/_shared/invite_email.ts`, their Deno tests, a changelog fragment.
 
 - [x] A report download says `x-content-type-options: nosniff`.

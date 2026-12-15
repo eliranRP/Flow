@@ -37,6 +37,7 @@ import { useHoldOwnerSettings } from "../use-is-viewer";
 import { CompanySwitcher } from "./company-switcher";
 import { useDashboardQuery, useUnpaidQuery } from "../use-books";
 import { useKeptOpenInvoices } from "../kept-reads";
+import { amountChangeView, beyondBigChanges, useAmountChangesQuery } from "../amount-changes";
 import { chargeChangeViews, lateCounts, lateItemName, lateTarget, useRecurringChangesQuery } from "../forecast";
 import { attentionRows } from "./attention-rows";
 import { useTransferMatchCountQuery } from "../transfer-match-count";
@@ -160,6 +161,8 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const unpaid = useUnpaidQuery(unpaidWanted);
   // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
   const changes = useRecurringChangesQuery();
+  // FLOW-1437: the smaller amount changes (more than 1%), the payments the 20% rows leave out. A failed read hides the row.
+  const amountChanges = useAmountChangesQuery();
   // FLOW-941: suggested transfers between two Mercury connections, a count. A failed read hides the row.
   const transfers = useTransferMatchCountQuery();
   // FLOW-1135: the utility bills the tenant did not pay back, a count and a total. A failed read hides the row.
@@ -357,6 +360,7 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
         missingTarget: lateTarget(missing.data ?? [], false),
         missingIncomeTarget: lateTarget(missing.data ?? [], true),
         changes: chargeChangeViews(changes.data ?? [], search),
+        amountChanges: beyondBigChanges(amountChanges.data ?? [], changes.data ?? []).map(amountChangeView),
         search,
       }) : []}
       // A failed unpaid read, or a failed get_dashboard (the review count) once cash drew the books.
