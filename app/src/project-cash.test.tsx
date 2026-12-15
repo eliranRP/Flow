@@ -28,7 +28,7 @@ const listRow = { id: "p1", name: "Oak Ridge", status: "active", is_overhead: fa
 function makeClient(seeded: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30 * 60_000 }, mutations: { retry: false } } });
   if (seeded) {
-    client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [listRow as never], unassigned: { count: 0, cash: [] } } as never);
+    client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [listRow as never], unassigned: { count: 0, cash: [] } });
   }
   return client;
 }

@@ -974,7 +974,8 @@ test("pr.yml checks every push to a PR before its merge: pinned actions, no secr
   assert.match(pr, /\non:\n {2}pull_request:\n {4}branches:\n {6}- main\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n {2}workflow_dispatch:\n/);
   assert.equal(pr.includes("push:"), false);
   assert.match(pr, /\npermissions:\n {2}contents: read\n/);
-  assert.match(pr, /\nconcurrency:\n {2}group: pr-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref_name \}\}\n {2}cancel-in-progress: true\n/);
+  // FLOW-877: a manual run on a branch named like a pull request's number is in a group of its own.
+  assert.ok(pr.includes("\nconcurrency:\n  group: ${{ github.event.pull_request.number && format('pr-n{0}', github.event.pull_request.number) || format('pr-b-{0}', github.ref_name) }}\n  cancel-in-progress: true\n"));
   assert.equal(pr.includes("secrets."), false, "no secret reaches a pull request");
   assert.equal(pr.includes("continue-on-error"), false);
   assert.deepEqual(usesProblems(pr), []);
@@ -1028,7 +1029,9 @@ test("pr.yml checks every push to a PR before its merge: pinned actions, no secr
   assert.equal(tests.includes("actions/cache/restore"), false);
   assert.equal(tests.includes("pnpm store path"), false);
   assert.match(tests, /fail-fast: false\n/);
-  assert.ok(tests.includes(`image: mcr.microsoft.com/playwright:v${playwrightVersion}-noble`));
+  assert.ok(tests.includes(`image: mcr.microsoft.com/playwright:v${playwrightVersion}-noble@sha256:`));
+  // FLOW-877: the image is pinned by its digest, not only by its tag.
+  assert.match(tests, /image: mcr\.microsoft\.com\/playwright:v[0-9.]+-noble@sha256:[0-9a-f]{64}\n/);
   assert.ok(tests.includes("run: bash scripts/local-ci.sh --part tests --shard ${{ matrix.shard }}/6"));
   assert.equal(tests.includes("playwright install"), false);
   // The container runs as root on a checkout the runner owns: the workspace is marked safe before the fetch.

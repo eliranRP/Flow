@@ -7,6 +7,7 @@
  */
 
 import { edgeWaitUntil, type Defer } from "./edge_defer.ts";
+import { internalCall } from "./http.ts";
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -44,6 +45,8 @@ export async function kickJev(
       method: "POST",
       headers: { "x-flow-cron": cronSecret, "content-type": "application/json" },
       body: JSON.stringify(companyId == null ? {} : { company_id: companyId }),
+      // jev-tag answers once its run is done: as long as an edge function may run.
+      ...internalCall(150_000),
     });
     await response.body?.cancel();
     return response.status;

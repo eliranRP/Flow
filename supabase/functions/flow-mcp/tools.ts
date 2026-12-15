@@ -40,6 +40,7 @@ import { ALLOWED, READ_TOOL_NAMES, SYNC_STATUS_TOOL, WRITE_TOOL_NAMES } from "./
 import { countedPayments, demandPaymentsOf, demandTermsOf, listedLoan, loadLoanPayments, loadLoans } from "./tools_loans.ts";
 import { loanKindOf, loansPaidRead, storedLoanSchedule } from "./tools_loans.ts";
 import { scopeAllows } from "./tools_specs.ts";
+import { RECURRING_CHANGES_CAP } from "./tools_recurring_reads.ts";
 import { getStartedPayload } from "./tools_guide.ts";
 import { companyNextMonthInputsRead, projectForecastRead } from "./tools_project_forecast.ts";
 import { bankRead } from "./tools_bank.ts";
@@ -283,7 +284,8 @@ export async function callTool(
     const result = await rpc("recurring_amount_changes", {});
     const data = result.json;
     if (result.status >= 400 || !Array.isArray(data)) return fail("refused", READ_REFUSED);
-    return ok({ changes: data });
+    // FLOW-876: the database gives at most one past the cap, largest difference first.
+    return ok({ changes: data.slice(0, RECURRING_CHANGES_CAP), has_more: data.length > RECURRING_CHANGES_CAP });
   }
 
   // FLOW-447: the קבועים list, every recurring party with its state this month.

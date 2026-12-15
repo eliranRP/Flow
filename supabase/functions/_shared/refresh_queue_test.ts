@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { machineEdges, machineProblems } from "../../../packages/shared/src/machine.ts";
 import { refreshRequest, refreshSettle, settleRefresh, type RefreshSettle } from "./refresh_queue.ts";
 

@@ -1,5 +1,5 @@
 // FLOW-162: the report's PDF and CSV, from an invented company's reports (report_sample.ts).
-import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1.0.19";
 import { PDFDocument, PDFFont } from "npm:pdf-lib@1.17.1";
 import { cell, decimal, renderReportCsv } from "./report_csv.ts";
 import { reportFileName } from "./report_model.ts";

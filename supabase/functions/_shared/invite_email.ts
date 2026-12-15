@@ -11,7 +11,7 @@
 // claims (company_invites.email_releases), so Resend hears at most 6 tries for it.
 
 import { defineMachine } from "../../../packages/shared/src/machine.ts";
-import { empty, json } from "./http.ts";
+import { empty, internalCall, json } from "./http.ts";
 import { serviceRoleKey } from "./jev_tag.ts";
 
 /**
@@ -64,6 +64,8 @@ export function resendRefused(status: number): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESEND_TIMEOUT_MS = 15_000;
+/** FLOW-877: the caller's own calls to the project's API. */
+const CALLER_RPC_TIMEOUT_MS = 15_000;
 const DEFAULT_FROM = "Flow <onboarding@resend.dev>";
 const DEFAULT_APP_URL = "https://flow-app-dx5.pages.dev";
 
@@ -107,7 +109,12 @@ async function callerFetch(deps: InviteEmailDeps, req: Request, name: string, bo
   };
   const company = req.headers.get("x-flow-company");
   if (company) headers["x-flow-company"] = company;
-  return await deps.fetch(`${base}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(body) });
+  return await deps.fetch(`${base}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    ...internalCall(CALLER_RPC_TIMEOUT_MS),
+  });
 }
 
 async function callerRpc(deps: InviteEmailDeps, req: Request, name: string): Promise<unknown> {
@@ -233,6 +240,7 @@ async function releaseClaim(deps: InviteEmailDeps, inviteId: string, send: numbe
       method: "POST",
       headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({ p_invite_id: inviteId, p_send: send }),
+      ...internalCall(10_000),
     });
     await response.body?.cancel();
     if (!response.ok) console.error(`invite-email release status=${String(response.status)}`);
