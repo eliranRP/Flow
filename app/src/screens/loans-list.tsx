@@ -21,7 +21,7 @@ import { LoansSkeleton } from "../ui/screen-skeletons";
 import { StatusMark } from "../ui/status-mark";
 import { TopBand } from "../ui/top-band";
 import { LOAN_KIND_LIST_LABEL, LOAN_STATUS_LABEL } from "./loan-copy";
-import { formatLoanMoney, type LoanCurrency } from "./loan-form";
+import type { LoanCurrency } from "./loan-form";
 import { dayMonth, monthYear, wholeMoney } from "./loan-detail-view-data";
 import { groupLoans, isClosedLoan, splitLoanGroups, type LoanKindGroup, type LoanListRow } from "./loan-list";
 import { LOANS_EMPTY_OWNER, LOANS_EMPTY_TITLE, LOANS_EMPTY_VIEWER, LOANS_ERROR_TITLE, type LoansHostCtx } from "./loans-host";
@@ -42,13 +42,9 @@ function money(minor: bigint, currency: string): string {
  * it ended ("נפרעה 08/2026"), then the project. The kind is the group's head, so a row in a group leaves it out;
  * FLOW-1410: a row outside a group (`withKind`) says its kind first, after ממתין לבדיקה ("פריסה רגילה · הבא 01/01").
  * FLOW-1339: with today's outlooks not known (`outlooksUnknown`), the next-payment part is left out: an unknown is not a "none". A demand loan keeps "בלי תשלום קבוע": it never has a schedule.
+ * The hint's parts: the next payment's date and amount are one part, shown whole or dropped together (FLOW-1338).
  */
-export function loanRowHint(row: LoanListRow, withKind = false): string {
-  return loanRowHintParts(row, withKind).map((part) => part.text).join(" · ");
-}
-
-/** The hint's parts: the next payment's date and amount are one part, shown whole or dropped together (FLOW-1338). */
-function loanRowHintParts(row: LoanListRow, withKind: boolean): Array<{ text: string; whole?: true }> {
+export function loanRowHintParts(row: LoanListRow, withKind = false): Array<{ text: string; whole?: true }> {
   const project = row.projectName ?? "בלי פרויקט";
   const kind = withKind ? [{ text: LOAN_KIND_LIST_LABEL[row.kind ?? "amortizing"] }] : [];
   if (isClosedLoan(row)) {
@@ -151,7 +147,6 @@ export function BandPaid({ principalMinor, leftMinor, currency }: { principalMin
 }
 
 function LoanRow({ row, withKind, onOpen }: { row: LoanListRow; withKind: boolean; onOpen: (id: string) => void }) {
-  const hint = loanRowHint(row, withKind);
   const closed = isClosedLoan(row);
   return (
     <ListRow
@@ -163,7 +158,6 @@ function LoanRow({ row, withKind, onOpen }: { row: LoanListRow; withKind: boolea
       icon={closed ? <StatusMark kind="paid" /> : row.next == null ? undefined : <StatusMark kind={row.lateOn != null ? "late" : "due"} />}
       agorot={row.balanceMinor}
       currency={row.currency}
-      label={[row.name, formatLoanMoney(row.balanceMinor, row.currency === "USD" ? "USD" : "ILS"), hint].join(", ")}
       onClick={() => { onOpen(row.id); }}
     />
   );

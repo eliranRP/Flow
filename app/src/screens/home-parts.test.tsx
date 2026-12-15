@@ -96,7 +96,7 @@ describe("the band's קבועים icon (FLOW-986, board concept B)", () => {
     expect(screen.getByRole("link", { name: "קבועים, 2 לא הגיעו" }).querySelector(".ui-band-count")?.textContent).toBe("2");
     unmount();
     const again = renderWithProviders(<HomeBandActions isPast={false} currentName="" search="" lateRecurring={1} />);
-    expect(screen.getByRole("link", { name: "קבועים, אחד לא הגיע" }).querySelector(".ui-band-count")?.textContent).toBe("1");
+    expect(screen.getByRole("link", { name: "קבועים, 1 לא הגיע" }).querySelector(".ui-band-count")?.textContent).toBe("1");
     again.unmount();
     renderWithProviders(<HomeBandActions isPast={false} currentName="" search="" lateRecurring={12} />);
     expect(screen.getByRole("link", { name: "קבועים, 12 לא הגיעו" }).querySelector(".ui-band-count")?.textContent).toBe("9+");

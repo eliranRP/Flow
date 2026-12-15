@@ -90,11 +90,11 @@ export const ChangeItemPace: Story = {
   ),
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("button", { name: "כל כמה זמן: פעם אחת" }));
+    await userEvent.click(await body.findByRole("button", { name: /^כל כמה זמן .*פעם אחת$/ }));
     const sheet = await body.findByRole("dialog", { name: "כל כמה זמן" });
     await waitFor(async () => { await expect(getComputedStyle(sheet).pointerEvents).not.toBe("none"); });
     await userEvent.click(within(sheet).getByRole("radio", { name: /^כל חודש(?!יים)/u }));
-    await expect(await body.findByRole("button", { name: "כל כמה זמן: כל חודש" })).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: /^כל כמה זמן .*כל חודש$/ })).toBeInTheDocument();
     await expect(body.getByText("משנה את הצפי של אוקטובר, ואת השורה בצפי של הפרויקט מאוקטובר והלאה.")).toBeInTheDocument();
   },
 };

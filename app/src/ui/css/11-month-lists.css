@@ -151,6 +151,11 @@
   line-height: 1;
 }
 
+/* The initials are drawn here, not as text (see avatar.tsx). */
+.ui-avatar[data-initials]::before {
+  content: attr(data-initials);
+}
+
 .ui-statement-title[dir="ltr"] {
   text-align: end;
 }

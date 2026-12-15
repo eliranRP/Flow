@@ -85,11 +85,11 @@ Light and dark values are both drawn from the Design canvas (the Light theme pag
 | `band` | `#7B3FE4` | `#7B3FE4` | Top band, the same in both modes |
 | `band-past` | `#5A2DB0` | `#5A2DB0` | Band of a past month (new) |
 | `income` | `#1A8048` | `#62CB8D` | Money in only. Always with "+". Never with a minus, never on the band |
-| `signal` | `#D23B2F` | `#FF8A80` | The one signal colour on a screen: a loss, a change that hurts, an invoice over 30 days (new) |
-| `signal-soft` | `#B9503F` | `#E8A598` | Soft signal fill or text beside `signal` (new) |
+| `signal` | `#BF3429` | `#FF8A80` | The one signal colour on a screen: a loss, a change that hurts, an invoice over 30 days (new) |
+| `signal-soft` | `#AB4A3A` | `#E8A598` | Soft signal fill or text beside `signal` (new) |
 | `text` | `#1D1728` | `#F1EDF8` | Main text and all figures |
 | `text-secondary` | `#5B536E` | `#B1A8C4` | Labels and secondary lines |
-| `text-muted` | `#6E6682` | `#978EAB` | Hints, dates, placeholders |
+| `text-muted` | `#6C6480` | `#978EAB` | Hints, dates, placeholders |
 | `line` | `#E7E2F0` | `#2E2740` | Hairlines |
 | `outline-secondary` | `#DAD3E6` | `#382A5E` (= `tint-strong`) | Secondary button border (new). Dark aliases `tint-strong` |
 | `tint-strong` | `#D9CBF6` | `#382A5E` | Selected outline and selected row fill (new) |

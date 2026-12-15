@@ -55,13 +55,18 @@ function TransferLeg({ side, income }: { side: TransferSide; income: boolean }) 
   );
 }
 
+/** The card's name: its place in the list, then the amount and the day, so two cards with one amount still differ. */
+function transferCardLabel(match: TransferMatch, place: { at: number; of: number }): string {
+  return `העברה אפשרית ${String(place.at)} מתוך ${String(place.of)}: ${formatAmountText(match.out.amount_minor, match.out.currency, { detail: true })}, ${formatDayMonth(match.out.doc_date)}`;
+}
+
 /**
  * FLOW-1049 (V3-Transfers): one pair card. The money out and the money in as two rows, why Flow pairs them,
  * and the two answers side by side (none for a viewer). The question is the card's hidden heading.
  */
-export function TransferMatchCard({ match, readOnly, onAnswer }: { match: TransferMatch; readOnly: boolean; onAnswer: (same: boolean) => void }) {
+export function TransferMatchCard({ match, place, readOnly, onAnswer }: { match: TransferMatch; place: { at: number; of: number }; readOnly: boolean; onAnswer: (same: boolean) => void }) {
   return (
-    <section className="ui-xfer-card" aria-label={`העברה אפשרית: ${formatAmountText(match.out.amount_minor, match.out.currency, { detail: true })}`}>
+    <section className="ui-xfer-card" aria-label={transferCardLabel(match, place)}>
       <h2 className="sr-only">זו העברה בין החשבונות שלכם?</h2>
       <ul className="ui-xfer-legs">
         <TransferLeg side={match.out} income={false} />
@@ -191,8 +196,8 @@ export function TransfersScreen({ sample }: { sample?: TransferMatch[] } = {}) {
     >
       <div className="ui-page-pad ui-xfer-page">
         <p className="ui-xfer-lead">{LEAD}</p>
-        {rows.map((match) => (
-          <TransferMatchCard key={transferMatchKey(match)} match={match} readOnly={holdWrites && live} onAnswer={(same) => void answer(match, same)} />
+        {rows.map((match, index) => (
+          <TransferMatchCard key={transferMatchKey(match)} match={match} place={{ at: index + 1, of: rows.length }} readOnly={holdWrites && live} onAnswer={(same) => void answer(match, same)} />
         ))}
       </div>
     </ScreenState>

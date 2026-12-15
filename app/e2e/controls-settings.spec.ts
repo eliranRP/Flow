@@ -48,14 +48,14 @@ test("the AI page selects a scope, and a preview does not mint", async ({ page }
 
 test("settings categories and the account row", async ({ page }) => {
   await page.goto("/e2e/business?preview=1");
-  await page.getByRole("button", { name: "שם העסק: בדיקה" }).click();
+  await page.getByRole("button", { name: "שם: בדיקה" }).click();
   const rename = page.getByRole("dialog", { name: "שם העסק" });
   await expect(rename.getByRole("textbox", { name: "השם כפי שיופיע" })).toHaveValue("בדיקה");
   await rename.getByRole("textbox", { name: "השם כפי שיופיע" }).fill("בדיקה חדשה");
   await rename.getByRole("button", { name: "שמירת השם" }).click();
   await toast(page, previewToast);
   await rename.getByRole("button", { name: "סגירה" }).click();
-  await expect(page.getByRole("button", { name: "שם העסק: בדיקה" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "שם: בדיקה" })).toBeFocused();
   await page.goto("/e2e/settings?preview=1");
   await expect(page.getByText("owner@example.com")).toBeVisible();
   await expect(page.getByText("עוסק מורשה")).toHaveCount(0);

@@ -227,7 +227,7 @@ describe("rejected writes", () => {
     };
     renderAt("/review");
     expect(screen.queryByText("חסר קטגוריה, הקישו לבחירה")).not.toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "קטגוריה: לא נבחר" }, { timeout: 2500 })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "קטגוריה: לא נבחר, חסר" }, { timeout: 2500 })).toBeEnabled();
     // FLOW-960: אישור is never a dead button; the line under it says what a tap opens.
     expect(screen.getByRole("button", { name: "אישור" })).toBeEnabled();
     expect(screen.getByText("חסר קטגוריה · אישור יפתח את הבחירה")).toBeInTheDocument();

@@ -61,9 +61,9 @@ describe("/reports", () => {
     const cutsList = document.querySelector<HTMLElement>(".ui-rep-hub-cuts");
     expect(cutsList).not.toBeNull();
     const cuts = within(cutsList as HTMLElement);
-    expect(cuts.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveTextContent(/^רווח והפסד לפי פרויקטההוצאות הכלליות בנפרד$/);
+    expect(cuts.getByRole("link", { name: /רווח והפסד לפי פרויקט/ })).toHaveTextContent(/^רווח והפסד לפי פרויקט ההוצאות הכלליות בנפרד$/);
     expect(cuts.getByRole("link", { name: /רווח והפסד לפי חודש/ })).toHaveTextContent(/^רווח והפסד לפי חודש$/);
-    expect(cuts.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveTextContent(/^מאזן לפי פרויקטשווי פחות הלוואה$/);
+    expect(cuts.getByRole("link", { name: /מאזן לפי פרויקט/ })).toHaveTextContent(/^מאזן לפי פרויקט שווי פחות הלוואה$/);
     expect(cutsList?.textContent).not.toMatch(/\d/);
   });
 
@@ -226,7 +226,7 @@ describe("the P&L", () => {
     expect(screen.getByRole("link", { name: /לדף הפרויקט/ })).toHaveAttribute("href", `/projects/${CEDAR}`);
     const lines = new URLSearchParams(screen.getByRole("link", { name: /מס רכוש/ }).getAttribute("href")?.split("?")[1]);
     expect(lines.get("project")).toBe(CEDAR);
-    fireEvent.click(screen.getByRole("button", { name: "חזרה ללפי פרויקט" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־לפי פרויקט" }));
     expect(where()).toBe("/reports/pnl?view=project");
   });
 
@@ -245,7 +245,7 @@ describe("the P&L", () => {
     expect(screen.getByRole("heading", { level: 1, name: "אוקטובר 2026" })).toBeInTheDocument();
     expect(band()?.textContent).toContain("$3,800");
     expect(screen.getByRole("link", { name: /תנועות החודש/ })).toHaveAttribute("href", "/search?period=custom&from=2026-10-01&to=2026-10-31");
-    expect(screen.getByRole("button", { name: "חזרה ללפי חודש" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חזרה ל־לפי חודש" })).toBeInTheDocument();
   });
 
   it("in a month's drill, the pill picks another month and stays in the drill (FLOW-1092)", async () => {
@@ -256,7 +256,7 @@ describe("the P&L", () => {
     fireEvent.click(within(sheet).getByRole("radio", { name: "יולי 2026" }));
     await waitFor(() => { expect(where()).toBe("/reports/pnl?view=month&month=2026-07"); });
     expect(screen.getByRole("heading", { level: 1, name: "יולי 2026" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "חזרה ללפי חודש" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חזרה ל־לפי חודש" })).toBeInTheDocument();
   });
 
   it("in a month's drill, the pill's chevrons step to the next month either way, none past the last", () => {
@@ -332,7 +332,7 @@ describe("the P&L", () => {
     expect(where()).toBe("/reports/pnl?view=month&month=2026-10");
     fireEvent.click(screen.getByRole("button", { name: "חודש קודם" }));
     expect(where()).toBe("/reports/pnl?view=month&month=2026-09");
-    fireEvent.click(screen.getByRole("button", { name: "חזרה ללפי חודש" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־לפי חודש" }));
     // Back to the list's own history entry, not a new one on top of it.
     expect(where()).toBe("/reports/pnl?view=month");
     expect(screen.getByTestId("key").textContent).toBe(listKey);
@@ -407,7 +407,7 @@ describe("the balance sheet", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Oak Ridge" })).toBeInTheDocument();
     expect(band()?.textContent).toContain("$95,700");
     expect(screen.getByRole("heading", { name: "התחייבויות" }).closest(".ui-group-head-line")?.textContent).toContain("$145,300");
-    fireEvent.click(screen.getByRole("button", { name: "חזרה ללפי פרויקט" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־לפי פרויקט" }));
     expect(where()).toBe("/reports/balance?view=project");
   });
 

@@ -107,7 +107,7 @@ test("a project's profit page opens a month, and Back steps back one screen at a
 
 test("next month's card opens the next-month page, and the project page's links open its profit pages", async ({ page }) => {
   await page.goto("/e2e/project-profit?preview=1");
-  await page.getByRole("link", { name: /^צפי [^:]+: הכנסות צפויות/ }).click();
+  await page.getByRole("link", { name: /^\S+ צפי פירוט ועריכה הכנסות צפויות/ }).click();
   await expect(page).toHaveURL(/\/projects\/[^/]+\/profit\/next\?preview=1$/);
   // FLOW-1044: the project page's chart and next-month card are gone; its link rows open those pages.
   await page.goto("/e2e/project-detail?preview=1");

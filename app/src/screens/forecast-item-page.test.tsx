@@ -43,7 +43,7 @@ async function sheetGone() {
 }
 
 function openNorthgate() {
-  fireEvent.click(screen.getByRole("button", { name: "Northgate Co, +$12,500" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ }));
 }
 
 describe("ForecastItemPage (MonthForecastEdit)", () => {
@@ -58,8 +58,8 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     expect(screen.getByText("אוקטובר · הכנסה · חשבונית פתוחה")).toBeTruthy();
     expect(screen.getByText("הכנסה מלקוחות")).toBeTruthy();
     expect(document.querySelector(".ui-forecast-page-project .ui-icon-row-value")?.textContent).toBe("Northgate Co");
-    expect(screen.getByRole("button", { name: "מתי צפוי: השבוע" }).textContent).toContain("עבר המועד הרגיל");
-    expect(screen.getByRole("link", { name: "חשבונית #1043, פתיחת החשבונית" })).toHaveAttribute("href", "/unpaid/inv-1043");
+    expect(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }).textContent).toContain("עבר המועד הרגיל");
+    expect(screen.getByRole("link", { name: "חשבונית #1043 פתיחת החשבונית" })).toHaveAttribute("href", "/unpaid/inv-1043");
     expect(screen.getByText("משנה רק את הצפי. החשבונית עצמה לא משתנה.")).toBeTruthy();
   });
 
@@ -70,9 +70,9 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     expect(screen.getByText("אוקטובר · הכנסה · קבוע")).toBeTruthy();
     expect(screen.getByText("כללי")).toBeTruthy();
     expect(screen.getByText("ללא קטגוריה")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "חיוב קבוע, פתיחת החיוב בקבועים" })).toHaveAttribute("href", "/recurring/income/retainer");
+    expect(screen.getByRole("link", { name: "חיוב קבוע פתיחת החיוב בקבועים" })).toHaveAttribute("href", "/recurring/income/retainer");
     expect(screen.getByText("משנה רק את הצפי של אוקטובר. החיוב הקבוע לא משתנה.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "מתי צפוי: עד 31/10" }).textContent).toContain("בצפי של אוקטובר");
+    expect(screen.getByRole("button", { name: /^מתי צפוי .*עד 31\/10$/ }).textContent).toContain("בצפי של אוקטובר");
   });
 
   it("an expense reads plain with a minus", () => {
@@ -115,7 +115,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     rpc.mockClear();
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     const group = await screen.findByRole("radiogroup", { name: "מתי צפוי" });
     expect(screen.getByText("Northgate Co · בצפי של אוקטובר")).toBeTruthy();
     expect(within(group).getByRole("radio", { name: /^השבוע/ })).toHaveAttribute("aria-checked", "true");
@@ -126,10 +126,10 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     await sheetGone();
     // Picking saves nothing: the page's שמירה does.
     expect(rpc.mock.calls.filter(([name]) => name === "set_forecast_item")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: עד 31/10" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*עד 31\/10$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^לא החודש/ }));
     await sheetGone();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: לא החודש" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*לא החודש$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^עד 31\/10/ }));
     await sheetGone();
     fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי" }));
@@ -146,7 +146,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     rpc.mockClear();
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^עד 31\/10/ }));
     // No wait: the sheet is still closing (the page is still behind its modal) and its entry may still be on the history.
     fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי", hidden: true }));
@@ -157,7 +157,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     expect(screen.getByTestId("where").textContent).toBe("/forecast");
     expect(screen.queryByRole("textbox", { name: "סכום צפוי" })).toBeNull();
     expect(document.querySelector(".ui-forecast-screen")?.classList.contains("ui-forecast-screen-paged")).toBe(false);
-    expect(screen.getByRole("button", { name: "Northgate Co, +$12,500" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ })).toBeTruthy();
     expect(rpc.mock.calls.filter(([name]) => name === "set_forecast_item")).toEqual([
       ["set_forecast_item", { p_month: "2026-10", p_item_key: "invoice:inv-1043", p_patch: { amount_minor: null, due_on: "2026-10-31", moved_out: false } }],
     ]);
@@ -167,13 +167,13 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     rpc.mockClear();
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^לא החודש/ }));
     await sheetGone();
-    expect(screen.getByRole("button", { name: "מתי צפוי: לא החודש" }).textContent).toContain("יוצא מהצפי של אוקטובר");
+    expect(screen.getByRole("button", { name: /^מתי צפוי .*לא החודש$/ }).textContent).toContain("יוצא מהצפי של אוקטובר");
     expect(screen.getByRole("textbox", { name: "סכום צפוי" })).toBeDisabled();
     // The fold lasts a moment on a loaded machine: watch for it rather than poll for it.
-    const li = screen.getByRole("button", { name: "Northgate Co, +$12,500" }).closest("li");
+    const li = screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ }).closest("li");
     if (li == null) throw new Error("row");
     let folded = false;
     const watch = new MutationObserver(() => { folded ||= li.classList.contains("ui-forecast-leaving"); });
@@ -195,7 +195,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     rpc.mockClear();
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^לא החודש/ }));
     await sheetGone();
     fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי" }));
@@ -204,7 +204,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     // Past the fold (280ms) and its two frames: still no write, and the row stays in the list.
     await new Promise((resolve) => { setTimeout(resolve, 500); });
     expect(rpc.mock.calls.filter(([name]) => name === "set_forecast_item")).toHaveLength(0);
-    const li = screen.getByRole("button", { name: "Northgate Co, +$12,500" }).closest("li");
+    const li = screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ }).closest("li");
     expect(li).not.toHaveClass("ui-forecast-leaving");
   });
 
@@ -212,7 +212,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     rpc.mockClear();
     const view = renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^לא החודש/ }));
     await sheetGone();
     // The row folds, then its fold timer sends the move; the screen is gone by then, and the write still goes out.
@@ -226,15 +226,15 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
   it("Back closes the page and gives the focus back to the row", async () => {
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
     expect(screen.getByTestId("where").textContent).toBe("/forecast");
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Northgate Co, +$12,500" })); });
+    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ })); });
   });
 
   it("keeps the list's query on the invoice's link", () => {
     renderForecast(board(), "/forecast?from=home");
     openNorthgate();
-    expect(screen.getByRole("link", { name: "חשבונית #1043, פתיחת החשבונית" })).toHaveAttribute("href", "/unpaid/inv-1043?from=home");
+    expect(screen.getByRole("link", { name: "חשבונית #1043 פתיחת החשבונית" })).toHaveAttribute("href", "/unpaid/inv-1043?from=home");
   });
 
   it("puts the list back where it was scrolled, then focuses the row", async () => {
@@ -246,8 +246,8 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
       openNorthgate();
       // The app's ScrollMemory starts the page at the top (ui/scroll-memory.test.tsx).
       y = 0;
-      fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
-      await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Northgate Co, +$12,500" })); });
+      fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
+      await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Northgate Co, .+, \+\$12,500$/ })); });
       expect(scrollTo).toHaveBeenLastCalledWith(0, 600);
       expect(y).toBe(600);
     } finally {
@@ -259,7 +259,7 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
   it("Escape closes the When sheet first, then the page", async () => {
     renderForecast(board());
     openNorthgate();
-    fireEvent.click(screen.getByRole("button", { name: "מתי צפוי: השבוע" }));
+    fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי .*השבוע$/ }));
     const group = await screen.findByRole("radiogroup", { name: "מתי צפוי" });
     fireEvent.keyDown(group, { key: "Escape" });
     await sheetGone();
@@ -294,7 +294,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
   }
 
   async function pickMonthly() {
-    fireEvent.click(await screen.findByRole("button", { name: "כל כמה זמן: פעם אחת" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^כל כמה זמן .*פעם אחת$/ }));
     const sheet = await screen.findByRole("dialog", { name: "כל כמה זמן" });
     // The radios: פעם אחת, כל חודש, כל חודשיים, כל רבעון, כל שנה.
     const month = within(sheet).getAllByRole("radio").find((radio) => {
@@ -313,7 +313,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     await pickMonthly();
     // Nothing is written yet, and the page no longer says the project's line stays as it is.
     expect(rpc).not.toHaveBeenCalledWith("set_project_forecast_edit", expect.anything());
-    expect(screen.getByRole("button", { name: "כל כמה זמן: כל חודש" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^כל כמה זמן .*כל חודש$/ })).toBeInTheDocument();
     expect(screen.queryByText(/השורה בצפי של הפרויקט לא משתנה/)).toBeNull();
     expect(screen.getByText("משנה את הצפי של אוקטובר, ואת השורה בצפי של הפרויקט מאוקטובר והלאה.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי" }));
@@ -475,7 +475,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     try {
       renderForecast(withAddedLine("2026-10"), `/forecast/item/${encodeURIComponent("added:e-1")}`);
       await pickMonthly();
-      fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי:/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^מתי צפוי / }));
       fireEvent.click(await screen.findByRole("radio", { name: /^לא החודש/ }));
       await sheetGone();
       fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי" }));
@@ -500,7 +500,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     rpc.mockClear();
     renderForecast(withAddedLine("2026-10"), `/forecast/item/${encodeURIComponent("added:e-1")}`);
     await pickMonthly();
-    fireEvent.click(screen.getByRole("button", { name: "חזרה לתזרים צפוי" }));
+    fireEvent.click(screen.getByRole("button", { name: "חזרה ל־תזרים צפוי" }));
     await waitFor(() => { expect(screen.getByTestId("where")).toHaveTextContent(/^\/forecast$/); });
     expect(rpc).not.toHaveBeenCalledWith("set_project_forecast_edit", expect.anything());
   });
@@ -512,7 +512,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
 
   it("shows the pace of a line added in an earlier month, and opens the project's forecast to change it", async () => {
     renderForecast(withAddedLine("2026-09"), `/forecast/item/${encodeURIComponent("added:e-1")}`);
-    const row = await screen.findByRole("link", { name: "כל כמה זמן: פעם אחת" });
+    const row = await screen.findByRole("link", { name: /^כל כמה זמן .*פעם אחת$/ });
     expect(row).toHaveAttribute("href", "/projects/p-green/profit/next");
   });
 
@@ -521,7 +521,7 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     const charge = sample.data.build.items.find((item) => item.kind === "recurring");
     if (charge == null) throw new Error("no recurring item");
     renderForecast(sample, `/forecast/item/${encodeURIComponent(charge.key)}`);
-    const row = await screen.findByRole("link", { name: "כל כמה זמן: כל חודש" });
+    const row = await screen.findByRole("link", { name: /^כל כמה זמן .*כל חודש$/ });
     expect(row.getAttribute("href")).toMatch(/^\/recurring\//);
   });
 

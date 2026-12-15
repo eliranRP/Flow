@@ -366,7 +366,7 @@ export function CompanyProfitScreen({ sample }: { sample?: CompanyProfitSample }
   let body: ReactNode;
   if (by === "project") {
     body = (
-      <List layout="flat" className="ui-cp-list">
+      <List layout="flat" role="list" className="ui-cp-list">
         {model.projects.map((row) => {
           const content = (
             <>

@@ -49,8 +49,8 @@ describe("Loans tab", () => {
     expect(screen.getByRole("heading", { level: 1, name: "הלוואות" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "פריסה רגילה" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "ריבית בלבד" })).toBeNull();
-    expect(screen.getByRole("button", { name: /^משכנתא אלון, \$200,000, / })).toHaveAccessibleName(/פריסה רגילה · בלי תשלום קבוע · וילה אלון$/);
-    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toHaveAccessibleName(/ממתין לבדיקה · ריבית בלבד · בלי תשלום קבוע · בלי פרויקט$/);
+    expect(screen.getByRole("button", { name: /^משכנתא אלון / })).toHaveAccessibleName(/^משכנתא אלון פריסה רגילה ?· ?בלי תשלום קבוע ?· ?וילה אלון \$200,000$/);
+    expect(screen.getByRole("button", { name: /^הלוואת ציוד / })).toHaveAccessibleName(/^הלוואת ציוד ממתין לבדיקה ?· ?ריבית בלבד ?· ?בלי תשלום קבוע ?· ?בלי פרויקט /);
     expect(screen.getByRole("button", { name: "הלוואה חדשה" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "פעילות · 2" })).toHaveAttribute("aria-checked", "true");
   });
@@ -61,8 +61,8 @@ describe("Loans tab", () => {
     expect(screen.getByRole("heading", { name: "פריסה רגילה" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "ריבית בלבד" })).toBeNull();
     // A row in the group leaves its kind to the head; the loose loan says it.
-    expect(screen.getByRole("button", { name: /^משכנתא בן, / }).getAttribute("aria-label")).not.toContain("פריסה רגילה");
-    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toHaveAccessibleName(/ריבית בלבד/);
+    expect(screen.getByRole("button", { name: /^משכנתא בן / })).not.toHaveAccessibleName(/פריסה רגילה/);
+    expect(screen.getByRole("button", { name: /^הלוואת ציוד / })).toHaveAccessibleName(/ריבית בלבד/);
   });
 
   it("lets a viewer read the balances and open a loan's page, with no new loan (FLOW-106 B)", () => {
@@ -72,18 +72,18 @@ describe("Loans tab", () => {
       </ViewerPreview>,
     );
     expect(screen.getByText("משכנתא אלון")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^הלוואת ציוד / })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /הלוואה חדשה/ })).not.toBeInTheDocument();
   });
 
   it("shows the closed loans under נסגרו, each with how and when it ended", () => {
     renderAt(<LoansScreen sample={{ ...business, loans: withClosed }} />);
-    expect(screen.queryByRole("button", { name: /^הלוואת גשר, / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^הלוואת גשר / })).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("radio", { name: "נסגרו · 1" })[0] as HTMLElement);
-    const closed = screen.getByRole("button", { name: /^הלוואת גשר, / });
-    expect(closed).toHaveAccessibleName("הלוואת גשר, $0, בלון · נפרעה 11/2025 · וילה אלון");
+    const closed = screen.getByRole("button", { name: /^הלוואת גשר / });
+    expect(closed).toHaveAccessibleName(/^הלוואת גשר בלון ?· ?נפרעה 11\/2025 ?· ?וילה אלון \$0$/);
     expect(screen.queryByRole("heading", { name: "בלון" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^משכנתא אלון, / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^משכנתא אלון / })).not.toBeInTheDocument();
   });
 
   it("opens on נסגרו from the URL (the dev fixture's ?closed=1)", () => {
@@ -100,7 +100,7 @@ describe("Loans tab", () => {
       { initialEntries: ["/loans"] },
     );
     render(providers(<RouterProvider router={router} />));
-    fireEvent.click(await screen.findByRole("button", { name: /^הלוואת ציוד, / }));
+    fireEvent.click(await screen.findByRole("button", { name: /^הלוואת ציוד / }));
     expect(router.state.location.pathname).toBe("/loans/l2");
     expect(await screen.findByText("עמוד ההלוואה")).toBeInTheDocument();
   });

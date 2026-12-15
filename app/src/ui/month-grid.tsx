@@ -47,7 +47,7 @@ export function MonthGrid({ label, year, month, today, value, range, allowFuture
                 type="button"
                 className={cx("ui-day", inRange && "ui-day-range", edge && "ui-day-edge")}
                 aria-label={dayLabel(iso)}
-                aria-selected={picked}
+                aria-pressed={picked}
                 aria-current={iso === today ? "date" : undefined}
                 disabled={future}
                 onClick={() => {

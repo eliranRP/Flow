@@ -5,7 +5,7 @@ import { Amount } from "./amount";
 import { cx } from "./cx";
 import { HintText } from "./hint-cut";
 import { MatchText } from "./match-text";
-import { statementRowLabel, textDir, type StatementDetail, type StatementMethod } from "./statement";
+import { textDir, type StatementDetail, type StatementMethod } from "./statement";
 import { BankIcon, ChevronIcon, DocumentIcon } from "./icons";
 import { Skeleton } from "./skeleton";
 import { JevTag, SuggestTag } from "./suggest-tag";
@@ -254,8 +254,6 @@ export type StatementRowProps = {
   inWord?: string;
   href: string;
   state?: unknown;
-  /** Replaces the built name (statementRowLabel). */
-  label?: string;
   /** Typed search text: its first match in the name is tinted (FLOW-323). */
   match?: string;
   /** Muted facts on line 2 after the suggestion, joined with " · " (Search: statuses only, FLOW-339 option C). FLOW-323. */
@@ -331,7 +329,7 @@ export function ListRow(props: ListRowProps) {
           {titleText(props)}
         </span>
       ) : titleText(props)}
-      {props.tag}
+      {props.tag ? <> {props.tag}</> : null}
     </>
   );
   const body = (
@@ -339,7 +337,7 @@ export function ListRow(props: ListRowProps) {
       <CopyMain className="ui-row-main">
         {initialsLead ?? (icon ? <span className="ui-row-icon">{icon}</span> : null)}
         <CopyText className="ui-row-text">
-          {props.eyebrow ? <span className="ui-row-hint">{props.eyebrow}</span> : null}
+          {props.eyebrow ? <><span className="ui-row-hint">{props.eyebrow}</span> </> : null}
           {props.heading && blockCopy ? (
             <h3 className={titleClass} dir={titleDir}>{titleBody}</h3>
           ) : (
@@ -347,6 +345,8 @@ export function ListRow(props: ListRowProps) {
           )}
           {/* Outside the title, so it never adds to a clamped title's lines or width. */}
           {props.titleFull != null ? <span className="sr-only">{props.titleFull}</span> : null}
+          {/* The spaces between the parts keep their words apart in the row's text (axe joins it as is). */}
+          {hintValue != null ? " " : null}
           {hintValue != null ? (
             <span
               id={described}
@@ -363,18 +363,19 @@ export function ListRow(props: ListRowProps) {
               {oneLineHint ? hintParts(hintValue) : hintValue}
             </span>
           ) : null}
-          {props.variant === "transaction" && props.tagLine != null ? <span className="ui-row-tagline">{props.tagLine}</span> : null}
+          {props.variant === "transaction" && props.tagLine != null ? <> <span className="ui-row-tagline">{props.tagLine}</span></> : null}
         </CopyText>
       </CopyMain>
+      {props.variant === "project" || props.variant === "transaction" ? " " : null}
       {props.variant === "project" ? props.mark : null}
       {props.variant === "project" && props.endSub != null ? (
         <span className="ui-row-end">
-          <RowAmount {...props} />
+          <RowAmount {...props} />{" "}
           <span className="ui-row-end-sub">{props.endSub}</span>
         </span>
       ) : props.variant === "project" || props.variant === "transaction" ? <RowAmount {...props} /> : null}
-      {props.value != null ? <span className="ui-row-value">{props.value}</span> : null}
-      {props.meta ? <span className="ui-row-meta t-caption t-muted">{props.meta}</span> : null}
+      {props.value != null ? <> <span className="ui-row-value">{props.value}</span></> : null}
+      {props.meta ? <> <span className="ui-row-meta t-caption t-muted">{props.meta}</span></> : null}
       {props.action}
       {showChevron ? (
         <span className="ui-row-chevron" aria-hidden="true">
@@ -594,17 +595,18 @@ function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "
 
 function StatementRow(props: StatementRowProps) {
   const dir = textDir(props.title);
-  const label = props.label ?? statementRowLabel(props);
   const details = (props.details ?? []).filter((detail) => detail.text !== "");
   const line2 = (props.suggestion != null && props.suggestion !== "") || details.length > 0;
   return (
-    <Link to={props.href} state={props.state} className={cx("ui-row ui-hit ui-row-statement", props.setAside === true && "ui-row-set-aside")} aria-label={label}>
+    <Link to={props.href} state={props.state} className={cx("ui-row ui-hit ui-row-statement", props.setAside === true && "ui-row-set-aside")}>
+      {/* Named by its own text, whose parts can drop off a narrow line2 but stay in the name (axe label-content-name-mismatch). */}
       <span className="ui-row-main">
         <Avatar name={props.title} fallback={props.fallback} />
         <span className="ui-row-text">
           <span className="ui-row-title ui-statement-title" dir={dir}>
             <MatchText text={props.title} match={props.match} />
           </span>
+          {line2 ? " " : null}
           {line2 ? (
             <span className="ui-row-hint ui-statement-line">
               {props.suggestion ? (
@@ -617,10 +619,12 @@ function StatementRow(props: StatementRowProps) {
                   ) : null}
                   <span className="ui-hint-part ui-hint-part-keep">
                     {props.suggestionJev === true ? HINT_SEPARATOR : " "}
+                    <span className="sr-only">{props.suggestionJev === true ? "הצעת Jev: " : "הצעה: "}</span>
                     {props.suggestion}
                   </span>
                 </span>
               ) : null}
+              {props.suggestion && details.length > 0 ? " " : null}
               {details.length > 0 ? (
                 // FLOW-339 C6-6: whole parts as many as fit, as on a transaction row's hint, so a
                 // project or category never ends as one letter and "…". A state to act on
@@ -640,15 +644,19 @@ function StatementRow(props: StatementRowProps) {
               ) : null}
             </span>
           ) : null}
-          {props.note ? <span className="ui-statement-note">{props.note}</span> : null}
+          {props.note ? <> <span className="ui-statement-note">{props.note}</span></> : null}
         </span>
-      </span>
+      </span>{" "}
       <span className="ui-statement-end">
         <SignedAmount agorot={props.agorot} currency={props.currency} sign={props.sign} inWord={props.inWord} wholeCents={props.wholeCents} />
+        {props.method != null ? " " : null}
         {props.method != null ? (
           <span className="ui-statement-method t-meta">
             <span className="ui-statement-method-icon" aria-hidden="true">{props.method.icon}</span>
-            {props.method.ltr === true ? <bdi dir="ltr" className="ui-num">{props.method.text}</bdi> : <span>{props.method.text}</span>}
+            <span aria-hidden={props.method.spoken == null ? undefined : true}>
+              {props.method.ltr === true ? <bdi dir="ltr" className="ui-num">{props.method.text}</bdi> : props.method.text}
+            </span>
+            {props.method.spoken == null ? null : <span className="sr-only">{props.method.spoken}</span>}
           </span>
         ) : null}
       </span>
@@ -704,7 +712,7 @@ function RowAmount(props: Extract<ListRowProps, { variant: "project" | "transact
   );
 }
 
-export function List({ children, className, layout, busy }: { children: ReactNode; className?: string; layout?: ListLayout; /** FLOW-1219: the rows are still being read. */ busy?: boolean }) {
+export function List({ children, className, layout, busy, role }: { children: ReactNode; className?: string; layout?: ListLayout; /** FLOW-1219: the rows are still being read. */ busy?: boolean; /** "list" when the children are <li> rows. */ role?: "list" }) {
   const layoutClass = layout === "inset" ? "ui-list-inset" : false;
-  return <div className={cx("ui-project-list", layoutClass, className)} aria-busy={busy === true || undefined}>{children}</div>;
+  return <div className={cx("ui-project-list", layoutClass, className)} role={role} aria-busy={busy === true || undefined}>{children}</div>;
 }

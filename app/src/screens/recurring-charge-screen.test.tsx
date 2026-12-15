@@ -199,7 +199,7 @@ describe("the charge page: the late bill (the power bill, with its suggested mat
 
   it("heads with its own Back to קבועים, and keeps the 56px detail bar hidden until the head scrolls away", () => {
     renderPage("/recurring/expense/power");
-    expect(screen.getByRole("button", { name: "חזרה לקבועים" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "חזרה ל־קבועים" })).toBeTruthy();
     expect(document.querySelector(".ui-compact-bar-detail")).toHaveAttribute("aria-hidden", "true");
   });
 

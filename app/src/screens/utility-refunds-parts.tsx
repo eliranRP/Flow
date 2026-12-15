@@ -18,11 +18,11 @@ import { billMeta, cardBillTitle, fixCopy, openMeta, paymentMeta, paymentParts, 
 function Leg({ title, meta, amount, to }: { title: string; meta: readonly string[]; amount: string; to: string }) {
   return (
     <li className="ui-urf-leg">
-      <Link className="ui-urf-leg-link" to={to} aria-label={[title, ...meta, amount, "פתיחת התנועה"].join(" · ")}>
+      <Link className="ui-urf-leg-link" to={to}>
         <span className="ui-urf-leg-text">
-          <span className="ui-urf-leg-title" data-clip-ok="">{title}</span>
+          <span className="ui-urf-leg-title" data-clip-ok="">{title}</span>{" "}
           <span className="ui-urf-leg-meta"><HintParts parts={meta} /></span>
-        </span>
+        </span>{" "}
         <bdi dir="ltr" className="ui-urf-leg-amount" data-income={amount.startsWith("+") ? "true" : undefined}>{amount}</bdi>
         <span className="ui-urf-leg-chevron" aria-hidden="true"><ChevronIcon size={16} /></span>
       </Link>

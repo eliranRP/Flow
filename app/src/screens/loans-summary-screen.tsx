@@ -389,9 +389,9 @@ function LoansSummaryBody({ read, period: initialPeriod, month: initialMonth, ba
                       >
                         <span className="ui-loans-text">
                           <span className="ui-loans-sum-top">
-                            <span className="ui-loans-name">{loan.name}</span>
+                            <span className="ui-loans-name">{loan.name}</span>{" "}
                             <bdi className="ui-loans-amount" dir="ltr">{money(loan.paidMinor)}</bdi>
-                          </span>
+                          </span>{" "}
                           <span className="ui-loans-sum-bar" aria-hidden="true">
                             <span style={{ inlineSize: `${String(Math.max(2, loan.percent))}%` }} />
                           </span>

@@ -138,6 +138,7 @@ export function InvestmentEditSheet({
   const holdShown = useRef(false);
   const saving = useRef<Promise<boolean> | null>(null);
   const dateLabelId = useId();
+  const dateValueId = useId();
 
   // Each open starts from the stored figure; שווי היום's date starts on today (FLOW-404).
   useEffect(() => {
@@ -297,12 +298,12 @@ export function InvestmentEditSheet({
             <button
               type="button"
               className="ui-field-control ui-date-field"
-              aria-labelledby={dateLabelId}
+              aria-labelledby={`${dateLabelId} ${dateValueId}`}
               aria-haspopup="dialog"
               disabled={busy}
               onClick={() => { setDateOpen(true); }}
             >
-              <span>
+              <span id={dateValueId}>
                 {date === today ? "היום · " : null}
                 <bdi className="ui-num" dir="ltr">{formatDisplay(date)}</bdi>
               </span>

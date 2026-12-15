@@ -48,7 +48,7 @@ function AmountChangePill({
   const words = `${up ? "עלייה" : "ירידה"} של ${text} ${comparison}`;
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={cx("ui-change ui-change-amount", tone === "helps" ? "ui-delta-good" : "ui-delta-bad")} aria-label={words}>
+      <span className={cx("ui-change ui-change-amount", tone === "helps" ? "ui-delta-good" : "ui-delta-bad")} role="img" aria-label={words}>
         <span aria-hidden="true">
           {up ? "▲ " : "▼ "}
           <bdi dir="ltr">{text}</bdi>
@@ -74,6 +74,7 @@ function PercentChangePill({ percent, comparison, onBand = false, upHurts = fals
           helps === true && "ui-delta-good",
           helps === false && "ui-delta-bad",
         )}
+        role="img"
         aria-label={words}
       >
         <span aria-hidden="true">

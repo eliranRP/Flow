@@ -273,7 +273,6 @@ export function ProjectNextEditScreen({ add = false, sample }: { add?: boolean; 
             icon={<RepeatIcon />}
             label={summary.title}
             value={summary.sub}
-            name={`כל כמה זמן: ${PACE_WORDS[pace]}`}
             endTag={<span className="ui-fe-pace">{PACE_WORDS[pace]}</span>}
             buttonRef={paceRef}
             onClick={() => { setSheet("pace"); }}

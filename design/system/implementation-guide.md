@@ -78,7 +78,7 @@ In CSS, every colour is `--color-<name>`, for example `--color-text-secondary`.
 | `bad-tint` | #FCEDEC | #3A1E24 | Soft fill behind a destructive confirm button (`bad` text on it: 4.9:1 / 6.6:1) |
 | `text` | #1D1728 | #F1EDF8 | Main text and **all figures** |
 | `text-secondary` | #5B536E | #B1A8C4 | Labels, secondary lines, row icons |
-| `text-muted` | #6E6682 | #978EAB | Hints, dates, percentages, chevrons, placeholders |
+| `text-muted` | #6C6480 | #978EAB | Hints, dates, percentages, chevrons, placeholders |
 | `accent` | #6C2ED6 | #B894FF | + button, primary button fill, switch on, selected chip |
 | `accent-pressed` | #6631C9 | #A47FF0 | Pressed accent fills |
 | `accent-text` | #6C2ED6 | #C3A5FF | Links, accent icons, active tab, secondary button text |
@@ -89,17 +89,17 @@ In CSS, every colour is `--color-<name>`, for example `--color-text-secondary`.
 | `on-band-secondary` | #F0E8FF | #F0E8FF | Labels on the band |
 | `band-chip` / `band-pill` | #FFFFFF | #1E1929 | Period pill and change pill sitting on the band |
 | `good` | #1A8048 | #62CB8D | Positive change, only with ▲ |
-| `bad` | #D23B2F | #FF8A80 | Negative change or loss, only with ▼ or a minus sign |
+| `bad` | #BF3429 | #FF8A80 | Negative change or loss, only with ▼ or a minus sign |
 | `warning` | #8A5700 | #EDB866 | Warnings (for example "over budget") |
-| `error` | #D23B2F | #FF8A80 | Input error border and message |
+| `error` | #BF3429 | #FF8A80 | Input error border and message |
 | `disabled-bg` / `disabled-text` | #F1EEF6 / #8F889C | #2A2438 / #7A7290 | Disabled controls |
 | `scrim` | rgba(29,23,40,.45) | rgba(5,3,10,.62) | Backdrop behind sheets |
 | `toast-bg` / `toast-text` | #1D1728 / #F6F4FA | #F1EDF8 / #15111E | Toast (it inverts per mode) |
 | `seg-on` | #FFFFFF | #3B2F5E | Selected segment |
 | `band-past` | #5A2DB0 | #5A2DB0 | Band of a past month. New in [0181](../../docs/decisions/0181-redesign-foundation.md) |
 | `income` | #1A8048 | #62CB8D | Money in only, always with "+". Never with a minus, never on the band (0181) |
-| `signal` | #D23B2F | #FF8A80 | The one signal colour on a screen: a loss, a change that hurts, an invoice over 30 days. At most one per screen. New in 0181 |
-| `signal-soft` | #B9503F | #E8A598 | Soft signal fill or text beside `signal`. New in 0181 |
+| `signal` | #BF3429 | #FF8A80 | The one signal colour on a screen: a loss, a change that hurts, an invoice over 30 days. At most one per screen. New in 0181 |
+| `signal-soft` | #AB4A3A | #E8A598 | Soft signal fill or text beside `signal`. New in 0181 |
 | `pill-helps` | #4A4458 | #4A4458 | Band change pill when the change helps. New in 0181 |
 | `pill-hurts` | #C3302B | #C3302B | Band change pill when the change hurts. New in 0181 |
 

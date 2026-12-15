@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useBackLandsOn, useGoBack } from "./back";
+import { backLabel, useBackLandsOn, useGoBack } from "./back";
 import { IconButton } from "./icon-button";
 import { BackIcon } from "./icons";
 
@@ -124,7 +124,7 @@ export function CompactBar({ title, figure, figureFirst = false, label, backTo, 
       <button
         type="button"
         className="ui-back-labelled"
-        aria-label={`חזרה ל${label}`}
+        aria-label={backLabel(label)}
         onClick={() => { goBack(backTo); }}
       >
         <BackIcon />

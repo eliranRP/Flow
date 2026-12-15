@@ -206,7 +206,7 @@
   --skel-section-pad: 30px;
   --gsi-disabled: 38%;
   /* FLOW-364: Home's band and month drawer (the board's values with no token of their own). */
-  --band-track: rgba(255, 255, 255, 0.14);
+  --band-track: rgba(29, 23, 40, 0.16); /* a card on the band: the ink darkens it, so white is 6.9:1 and on-band-secondary 5.8:1 on it (WCAG AA; 14% white was 4.4:1) */
   --radius-band-row: 16px;
   --radius-month-cell: var(--radius-input); /* V3-Home: the drawer's cells are radius 12 (FLOW-1052) */
   --month-cell-border: 1.5px; /* V3-Home: the drawer's cells draw a 1.5px border (FLOW-1052) */

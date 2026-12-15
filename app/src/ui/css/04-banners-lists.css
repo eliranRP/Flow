@@ -175,7 +175,7 @@
   font-weight: var(--type-body-weight);
 }
 
-.ui-day[aria-selected="true"] b {
+.ui-day[aria-pressed="true"] b {
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
@@ -186,7 +186,7 @@
 }
 
 /* Picked and today: the filled circle wins, so the digit keeps its contrast. */
-.ui-day[aria-current="date"][aria-selected="true"] b {
+.ui-day[aria-current="date"][aria-pressed="true"] b {
   box-shadow: none;
   color: var(--color-on-accent);
 }

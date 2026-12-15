@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { balanceWarning, type BalanceCurrency } from "../reports";
 import type { NetRow, ViewGroup, ViewRow } from "../report-views";
 import { Amount } from "../ui/amount";
-import { BackButton, useGoBack } from "../ui/back";
+import { BackButton, backLabel, useGoBack } from "../ui/back";
 import { BandLoadFailed, BandOfflineLine } from "../ui/band-states";
 import { CompactBar } from "../ui/compact-bar";
 import { DockSlot, useDockedFilter } from "../ui/dock-filter";
@@ -136,7 +136,7 @@ export function amountText(amount: bigint, currency: string, signed = false): st
 
 function UndrillButton({ label, onBack }: { label: string; onBack: () => void }) {
   return (
-    <button type="button" className="ui-back-labelled ui-rep-undrill m-press" aria-label={`חזרה ל${label}`} onClick={onBack}>
+    <button type="button" className="ui-back-labelled ui-rep-undrill m-press" aria-label={backLabel(label)} onClick={onBack}>
       <BackIcon />
       <span className="ui-back-text" data-clip-ok="">{label}</span>
     </button>
@@ -370,8 +370,10 @@ function viewShare(group: ViewGroup, row: ViewRow): RowShare | undefined {
 }
 
 /** Category groups, each under a one-line sticky head with its total; a row opens its lines when `href` gives one. */
-export function ViewGroups({ id, groups, currency, href, bars = () => true }: {
+export function ViewGroups({ id, groups, currency, href, bars = () => true, alsoLabelledBy }: {
   id: string;
+  /** Another heading's id that joins each group's name, so two currencies' groups are told apart. */
+  alsoLabelledBy?: string;
   groups: readonly ViewGroup[];
   currency: string;
   href?: (row: ViewRow) => string | undefined;
@@ -381,7 +383,7 @@ export function ViewGroups({ id, groups, currency, href, bars = () => true }: {
   return (
     <>
       {groups.map((group) => (
-        <section key={group.key} className="ui-month ui-rep-v3-group" aria-labelledby={`${id}-${group.key}`}>
+        <section key={group.key} className="ui-month ui-rep-v3-group" aria-labelledby={alsoLabelledBy == null ? `${id}-${group.key}` : `${id}-${group.key} ${alsoLabelledBy}`}>
           <GroupHead id={`${id}-${group.key}`} title={group.title} summary={<bdi dir="ltr">{amountText(group.total, currency, group.tone === "income")}</bdi>} />
           <List>
             {group.rows.map((row) => {

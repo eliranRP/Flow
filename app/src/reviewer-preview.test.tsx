@@ -78,7 +78,7 @@ describe("reviewer sample saves", () => {
     if (!bolts) throw new Error("missing sample row");
     renderQueue(bolts, "ok");
     expect(screen.queryByText("חסר קטגוריה, הקישו לבחירה")).not.toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "קטגוריה: לא נבחר" }, { timeout: 2500 })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "קטגוריה: לא נבחר, חסר" }, { timeout: 2500 })).toBeEnabled();
     const approve = screen.getByRole("button", { name: "אישור" });
     expect(approve).toBeEnabled();
     fireEvent.click(approve);
@@ -90,7 +90,7 @@ describe("reviewer sample saves", () => {
     const bolts = reviewerQueue[1];
     if (!bolts) throw new Error("missing sample row");
     renderQueue(bolts, "ok");
-    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר" }, { timeout: 2500 }));
+    fireEvent.click(await screen.findByRole("button", { name: "קטגוריה: לא נבחר, חסר" }, { timeout: 2500 }));
     const where = new URL((await screen.findByTestId("where")).textContent, "https://flow.test");
     expect(where.pathname).toMatch(/\/change$/);
     expect(where.searchParams.get("item")).toBe(bolts.id);

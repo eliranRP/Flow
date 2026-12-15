@@ -133,7 +133,7 @@ export const Refinance: Story = {
     await expect(canvas.getByRole("list", { name: "החישוב" }).textContent).toMatch(/67,25[23]/);
     await expect(canvas.getByText("תשואה מ־03/11/2026 · הוקלד")).toBeInTheDocument();
     // FLOW-1150: the verdict colour is on the rate only; הסרה is a quiet link, and the lender's name is whole.
-    const remove = canvas.getByRole("button", { name: "הסרת ההצעה של Example Lending" });
+    const remove = canvas.getByRole("button", { name: "הסרה: ההצעה של Example Lending" });
     await expect(remove.className).toContain("ui-btn-quiet");
     await expect(remove.className).not.toContain("ui-btn-danger-link");
     const name = canvas.getByText("Example Lending");
@@ -301,7 +301,7 @@ export const RemoveQuoteUndo: Story = {
   render: () => <Report entry="/reports/member?mode=refi" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "הסרת ההצעה של Example Bank" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "הסרה: ההצעה של Example Bank" }));
     await waitFor(async () => { await expect(canvas.queryByText("Example Bank")).toBeNull(); });
     // ביטול on the toast saves the list from before.
     await userEvent.click(await body(canvasElement).findByRole("button", { name: "ביטול" }));

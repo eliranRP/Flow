@@ -204,7 +204,7 @@
   --glyph-row-chevron: 18px;      /* an attention card's and the forecast card's chevron and X (V3-Home, FLOW-1051) */
   --band-pill-track: rgba(255, 255, 255, 0.12); /* the band's month pill, both themes (V3-Home, FLOW-1051); 12% keeps its white name at 4.5:1 (FLOW-1180) */
   --band-progress-track: rgba(255, 255, 255, 0.2); /* the principal's progress on the band (V3-Loans, V3-Loan, FLOW-1055) */
-  --band-card: rgba(255, 255, 255, 0.14); /* the next payment's card on a loan's band (V3-Loan, FLOW-1055) */
+  --band-card: rgba(29, 23, 40, 0.16); /* the next payment's card on a loan's band (V3-Loan, FLOW-1055): ink, as --band-track, so its text reaches 4.5:1 */
   --size-seg-period: 190px;      /* the loan page's period switch beside שולם (V3-Loan, FLOW-1055) */
   --line-board: normal;           /* the v3 boards' leading: Rubik's own line (17px text on 20, 13 on 15), V3-Loan (FLOW-1055) */
   --tabbar-label-line: 15px;      /* the tab label's line: 1 + 8 + 36 + 4 + 15 = 64 (V3-Home, FLOW-1051) */
@@ -245,8 +245,8 @@
   --color-switch-off: #DAD3E6;  /* switch track, off (board: Settings switch off; FLOW-512) */
   --color-text: #1D1728;
   --color-text-secondary: #5B536E;
-  --color-text-muted: #6E6682; /* FLOW-980: 4.71:1 on the raised fill, 4.95:1 on the page, 5.4:1 on white; lighter than secondary text */
-  --color-placeholder: #6E6682; /* FLOW-976: a field's prompt, 4.71:1 on the raised fill, 5.4:1 on white; lighter than secondary text */
+  --color-text-muted: #6C6480; /* FLOW-980: 4.85:1 on the raised fill, 5.1:1 on the page, 5.6:1 on white, 4.6:1 on the tint (a11y rules, 2026-12-15); lighter than secondary text */
+  --color-placeholder: #6C6480; /* FLOW-976: a field's prompt, 4.85:1 on the raised fill, 5.6:1 on white; lighter than secondary text */
   --color-loan-interest: #3D3550; /* FLOW-962: a loan bar's interest part, ink, 11.5:1 on white; dark #D9D2E9 */
   --color-accent: #6C2ED6;
   --color-accent-text: #6C2ED6;
@@ -261,7 +261,7 @@
   --color-band-seg-on-text: #6C2ED6; /* its picked label: the light accent in both themes, 7.0:1 on the white pill */
   --color-good: #1A8048;
   --color-income: #1A8048;
-  --color-bad: #D23B2F;
+  --color-bad: #BF3429; /* 4.65:1 on the tint, 4.9:1 on the raised fill (was #D23B2F at 4.2:1) */
   --color-warning: #8A5700;
   --color-scrim: rgba(29,23,40,.45);
   --color-movie-from: #E9DDFF;
@@ -275,7 +275,7 @@
   --color-disabled-bg: #F1EEF6;
   --color-disabled-text: #8F889C;
   --color-btn-disabled-text: #8F879F;  /* disabled primary in a form: label on the --color-line fill (board) */
-  --color-error: #D23B2F;
+  --color-error: #BF3429;
   --color-skeleton: #F1EEF6;     /* skeleton blocks use the inner-box value (board, States light) */
   --color-skeleton-band: rgba(255, 255, 255, 0.16);
   --color-knob: #FFFFFF;
@@ -294,8 +294,8 @@
   --color-gsi-text: #1F1F1F;
   --color-gsi-press: rgb(31 31 31 / 12%);
   --color-gsi-disabled-text: rgb(31 31 31 / 38%);
-  --color-signal: #D23B2F;
-  --color-signal-soft: #B9503F;
+  --color-signal: #BF3429;
+  --color-signal-soft: #AB4A3A; /* 4.6:1 on the tint (was #B9503F at 4.05:1) */
   --color-band-past: #5A2DB0;
   --color-pill-helps: #4A4458;
   --color-pill-hurts: #C3302B;

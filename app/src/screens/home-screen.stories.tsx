@@ -475,7 +475,7 @@ export const HomeDrawerNextMonth: Story = {
   play: async ({ canvasElement }) => {
     const doc = within(canvasElement.ownerDocument.body);
     const dialog = await doc.findByRole("dialog", { name: "בחירת חודש" });
-    const next = within(dialog).getByRole("button", { name: "נובמבר, תחזית" });
+    const next = within(dialog).getByRole("button", { name: "נובמבר, צפי" });
     await expect(next).toHaveClass("ui-month-cell-forecast");
     await userEvent.click(next);
     await waitFor(() => expect(doc.queryByRole("dialog", { name: "בחירת חודש" })).toBeNull());
@@ -529,11 +529,11 @@ export const HomeDrawerNextYear: Story = {
     const doc = within(canvasElement.ownerDocument.body);
     const dialog = await doc.findByRole("dialog", { name: "בחירת חודש" });
     await expect(within(dialog).getByText("2027")).toBeInTheDocument();
-    await expect(within(dialog).getByRole("button", { name: "ינואר, תחזית" })).toHaveClass("ui-month-cell-forecast");
-    await expect(within(dialog).getByRole("button", { name: "מרץ, תחזית" })).toHaveAttribute("aria-current", "date");
+    await expect(within(dialog).getByRole("button", { name: "ינואר, צפי" })).toHaveClass("ui-month-cell-forecast");
+    await expect(within(dialog).getByRole("button", { name: "מרץ, צפי" })).toHaveAttribute("aria-current", "date");
     await expect(within(dialog).getByRole("button", { name: "נובמבר, עוד לא הגיע" })).toBeDisabled();
     await expect(within(dialog).getByRole("button", { name: "שנה הבאה" })).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(within(dialog).getByRole("button", { name: "יוני, תחזית" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "יוני, צפי" }));
     await waitFor(() => expect(doc.queryByRole("dialog", { name: "בחירת חודש" })).toBeNull());
     await waitFor(() => expect(within(canvasElement).getByText("תזרים צפוי · יוני")).toBeInTheDocument());
   },
@@ -605,7 +605,7 @@ export const HomeForecastPending: Story = {
     const before = attentionTop();
     window.dispatchEvent(new CustomEvent(FORECAST_EVENT, { detail: true }));
     const canvas = within(canvasElement);
-    await canvas.findByRole("link", { name: "תזרים צפוי לסוף החודש" });
+    await canvas.findByRole("link", { name: /^תזרים צפוי לסוף / });
     await expect(attentionTop()).toBe(before);
     // Back to the read on its way, the state this story shows.
     window.dispatchEvent(new CustomEvent(FORECAST_EVENT, { detail: false }));

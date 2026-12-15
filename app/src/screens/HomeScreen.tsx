@@ -584,7 +584,7 @@ export function CashHome({
                 failed={future?.phase === "failed"}
               />
             ) : forecast != null ? (
-              <Link to="/forecast" className="ui-home-forecast-link" aria-label="תזרים צפוי לסוף החודש">
+              <Link to="/forecast" className="ui-home-forecast-link">
                 <ForecastRow monthKey={monthKey} minor={forecast} currency={base} />
               </Link>
             ) : forecastPending ? (

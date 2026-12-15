@@ -67,7 +67,7 @@ describe("CompactBar", () => {
 
   it("names the labelled Back after its label, and keeps the icon Back without one", () => {
     const { rerender } = render(bar({ shown: true, label: "הגדרות" }));
-    expect(screen.getByRole("button", { name: "חזרה להגדרות" })).toHaveTextContent("הגדרות");
+    expect(screen.getByRole("button", { name: "חזרה ל־הגדרות" })).toHaveTextContent("הגדרות");
     rerender(bar({ shown: true }));
     expect(screen.getByRole("button", { name: "חזרה" })).toBeInTheDocument();
   });

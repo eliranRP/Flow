@@ -108,14 +108,14 @@ describe("light values from the Design guide's Light theme table", () => {
     "--color-tint-strong": "#D9CBF6",
     "--color-text": "#1D1728",
     "--color-text-secondary": "#5B536E",
-    "--color-text-muted": "#6E6682",
+    "--color-text-muted": "#6C6480",
     "--color-accent": "#6C2ED6",
     "--color-accent-text": "#6C2ED6",
     "--color-on-accent": "#F6F4FA",
     "--color-income": "#1A8048",
     "--color-good": "#1A8048",
-    "--color-signal": "#D23B2F",
-    "--color-signal-soft": "#B9503F",
+    "--color-signal": "#BF3429",
+    "--color-signal-soft": "#AB4A3A",
     "--color-toast-text": "#F6F4FA",
   };
 

@@ -98,11 +98,11 @@ function CategoryRow({
             const charge = late ? itemCharge(item) : null;
             return (
               <li key={item.key} className="ui-forecast-cat-kid-li">
-                <button type="button" className="ui-forecast-cat-kid" data-forecast-key={item.key} onClick={() => { onOpenItem(item); }} aria-label={`${item.name}, ${itemAmount(item)}`}>
+                <button type="button" className="ui-forecast-cat-kid" data-forecast-key={item.key} onClick={() => { onOpenItem(item); }} aria-label={`${item.name}, ${itemWhen(item, today)}, ${itemAmount(item)}`}>
                   <span className="ui-forecast-cat-kid-text">
-                    <span className="ui-forecast-cat-kid-name">{item.name}</span>
+                    <span className="ui-forecast-cat-kid-name">{item.name}</span>{" "}
                     <span className={cx("ui-forecast-cat-kid-when", late && "ui-forecast-late")}>{itemWhen(item, today)}</span>
-                  </span>
+                  </span>{" "}
                   <bdi dir="ltr" className="ui-forecast-cat-kid-amount">{itemAmount(item)}</bdi>
                 </button>
                 {charge == null ? null : (

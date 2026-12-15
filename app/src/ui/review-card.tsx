@@ -495,9 +495,9 @@ function ReviewPanelLine({
   const inner = (
     <>
       <span className="ui-review-field-main">
-        <span className="ui-review-field-label">{line.label}</span>
+        <span className="ui-review-field-label">{line.label}</span>{" "}
         <span className={missing ? "ui-review-field-value ui-review-field-missing" : "ui-review-field-value"}>{line.value}</span>
-      </span>
+      </span>{" "}
       {missing ? (
         // FLOW-960: a missing value is marked by an icon and a word, not only by its colour.
         <span className="ui-review-field-hint ui-review-field-hint-missing"><AlertIcon size={16} />חסר</span>
@@ -511,7 +511,7 @@ function ReviewPanelLine({
       type="button"
       className="ui-review-field ui-review-field-button ui-hit"
       ref={buttonRef}
-      aria-label={`${line.label}: ${line.value}${spoken == null ? "" : `, ${spoken}`}`}
+      aria-label={`${line.label}: ${line.value}${missing ? ", חסר" : spoken == null ? "" : `, ${spoken}`}`}
       onClick={line.onOpen}
     >
       {inner}

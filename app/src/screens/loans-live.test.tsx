@@ -142,7 +142,7 @@ describe("live Loans tab", () => {
     db.currency = "ILS";
     db.outlooks = [{ loan_id: "l1", next: { due_date: "2026-12-01", interest_minor: 16_000, escrow_minor: 0, principal_minor: 44_000, amount_minor: 60_000 }, ahead_minor: 720_000, late_on: "2026-11-01" }];
     renderWithProviders(<LoansScreen />, { route: "/loans", client: withCompanies("u1") });
-    const row = await screen.findByRole("button", { name: /^הלוואת גשר, / });
+    const row = await screen.findByRole("button", { name: /^הלוואת גשר / });
     expect(row).toBeInTheDocument();
     // The next payment is the answer's, and the band reads the same query.
     expect(await screen.findByText(/התשלום הבא · הלוואת גשר/)).toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("live Loans tab", () => {
     expect(await screen.findByText(LOANS_ERROR_TITLE)).toBeInTheDocument();
     db.outlooksFail = false;
     fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
-    expect(await screen.findByRole("button", { name: /^הלוואת גשר, / })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^הלוואת גשר / })).toBeInTheDocument();
     expect(db.outlookCalls).toHaveLength(2);
   });
 
@@ -166,8 +166,8 @@ describe("live Loans tab", () => {
     onlineManager.setOnline(false);
     try {
       renderWithProviders(<LoansScreen />, { route: "/loans", client });
-      expect(await screen.findByRole("button", { name: /^הלוואת גשר, / })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: /^הלוואת גשר / })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^הלוואת ציוד / })).toBeInTheDocument();
       expect(screen.queryByText(/אין הלוואות/)).not.toBeInTheDocument();
       expect(screen.queryByText(LOANS_ERROR_TITLE)).not.toBeInTheDocument();
       expect(screen.getByText(/אין חיבור/)).toBeInTheDocument();
@@ -193,14 +193,14 @@ describe("live Loans tab", () => {
     // Home's read, under its own key.
     await client.query(companyCurrencyQueryOptions("off"));
     renderWithProviders(<LoansScreen />, { route: "/loans", client });
-    expect(await screen.findByRole("button", { name: /^הלוואת גשר, / })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^הלוואת גשר / })).toBeInTheDocument();
     expect(db.rpc.filter((name) => name === "mcp_company_loan_currency")).toHaveLength(1);
   });
 
   it("lists the loans with the company the app holds, without waiting for get_dashboard", async () => {
     renderWithProviders(<LoansScreen />, { route: "/loans", client: withCompanies("u1") });
-    expect(await screen.findByRole("button", { name: /^הלוואת גשר, / })).toHaveTextContent("בית הברוש");
-    expect(screen.getByRole("button", { name: /^הלוואת ציוד, / })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^הלוואת גשר / })).toHaveTextContent("בית הברוש");
+    expect(screen.getByRole("button", { name: /^הלוואת ציוד / })).toBeInTheDocument();
   });
 
   it("goes to Settings when list_my_companies says there is no company", async () => {

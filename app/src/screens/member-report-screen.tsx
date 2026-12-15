@@ -527,7 +527,7 @@ function RateSection({ result, canEdit, onOpen, onSave, config, updated }: {
         {canEdit ? (
           <button type="button" className="ui-msr-rate-line ui-msr-date ui-hit m-press" aria-label={`תאריך ההצעות: ${date}. שינוי`}
             onClick={() => { onOpen("yields"); }}>
-            <span className="t-muted">תאריך ההצעות</span>
+            <span className="t-muted">תאריך ההצעות</span>{" "}
             <span className="ui-msr-date-value"><bdi dir="ltr" className="ui-num">{date}</bdi><ChevronIcon size={18} /></span>
           </button>
         ) : (
@@ -559,7 +559,7 @@ function RateSection({ result, canEdit, onOpen, onSave, config, updated }: {
               <span className="ui-msr-quote-end">
                 <bdi dir="ltr" className="ui-num" data-verdict={q.verdict ?? undefined}>{quoteRateText(q.rate_ppm)}</bdi>
                 {canEdit ? (
-                  <Button variant="link" quiet aria-label={`הסרת ההצעה של ${q.lender}`} onClick={() => { void remove(q.id, q.lender); }}>הסרה</Button>
+                  <Button variant="link" quiet aria-label={`הסרה: ההצעה של ${q.lender}`} onClick={() => { void remove(q.id, q.lender); }}>הסרה</Button>
                 ) : null}
               </span>
             )} />

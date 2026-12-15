@@ -26,7 +26,7 @@ test("step 3: checking, savings and the card start checked, treasury does not; t
 test("step 3 then the connected page: the synced accounts row says 4 מתוך 5", async ({ page }) => {
   await page.goto("/e2e/connections/mercury?state=pick");
   await page.getByRole("button", { name: "סנכרון 4 חשבונות" }).click();
-  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: 4 מתוך 5/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: .*, 4 מתוך 5/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "+ חיבור Mercury נוסף" })).toBeVisible();
 });
 
@@ -48,7 +48,7 @@ test("the synced accounts list: an unchecked account says what stays, a checked 
   await expect(page.getByText("נכנס מהיום, ואם תרצו גם 24 חודשים אחורה.")).toBeVisible();
   await expect(page.getByRole("button", { name: /מאיזה תאריך לייבא לחשבון החדש/ })).toContainText("מהיום");
   await page.getByRole("button", { name: "שמירה" }).click();
-  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: 3 מתוך 5/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: .*, 3 מתוך 5/ })).toBeVisible();
 });
 
 test("an account no one answered: the tinted card, and כן adds it to the synced accounts", async ({ page }) => {
@@ -56,7 +56,7 @@ test("an account no one answered: the tinted card, and כן adds it to the synce
   await expect(page.getByText(/ב־Mercury נפתח חשבון חדש/)).toBeVisible();
   await page.getByRole("button", { name: "כן, לסנכרן" }).click();
   await expect(page.getByText(/ב־Mercury נפתח חשבון חדש/)).toBeHidden();
-  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: 4 מתוך 6/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^חשבונות מסונכרנים: .*, 4 מתוך 6/ })).toBeVisible();
 });
 
 test("two connections open on their list; a row opens one with its way back", async ({ page }) => {

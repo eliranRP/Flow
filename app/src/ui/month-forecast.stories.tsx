@@ -38,7 +38,7 @@ export const Rental: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /^צפי נובמבר:/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה/ })).toBeInTheDocument();
     await expect(canvas.getByRole("img", { name: /וצפי נובמבר/ })).toBeInTheDocument();
   },
 };
@@ -53,7 +53,7 @@ export const Flip: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /^צפי נובמבר: צפוי להיכנס \$0, צפוי לצאת \$12,000, תזרים צפוי/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^נובמבר צפי פירוט ועריכה צפוי להיכנס \$0/ })).toBeInTheDocument();
     await expect(canvas.getByText("נכנס ויצא לפי חודש")).toBeInTheDocument();
   },
 };
@@ -130,7 +130,7 @@ export const MonthEnd: Story = {
     const canvas = within(canvasElement);
     // The sum: −$17,191 + $19,750 − $8,300 = −$5,741, in the signal colour as the screen's big figure.
     const net = canvasElement.querySelector(".ui-fc-net-strong");
-    await expect(net?.textContent).toBe("תזרים בסוף אוקטובר−$5,741");
+    await expect(net?.textContent).toBe("תזרים בסוף אוקטובר −$5,741");
     await expect(net?.classList.contains("ui-fc-neg")).toBe(true);
     await expect(canvas.getByRole("img", { name: /אוקטובר עד היום: נכנס \$24,878/ })).toBeInTheDocument();
     // October's two caps stand on its solid bars.

@@ -105,7 +105,7 @@ describe("TransfersScreen", () => {
     const card = await screen.findByRole("region", { name: /העברה אפשרית/ });
     const shown = formatAmountText(123_456n, "USD", { detail: true });
     expect(shown).toContain(".56");
-    expect(card.getAttribute("aria-label")).toBe(`העברה אפשרית: ${shown}`);
+    expect(card.getAttribute("aria-label")).toContain(`העברה אפשרית 1 מתוך 1: ${shown}, `);
   });
 
   it("an empty list says so", () => {

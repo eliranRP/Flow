@@ -42,7 +42,7 @@ describe("cashSummaryRows", () => {
       ["יצא", "out", "/cash/2026-10/out/ILS"],
       ["רווח החודש", "quiet", "/profit"],
     ]);
-    expect(rows[0]?.name).toBe("נכנס באוקטובר ₪18,000 – פירוט");
+    expect(rows[0]?.name).toBe("נכנס ₪18,000 באוקטובר – פירוט");
   });
 
   it("names an earlier month on its profit row, and keeps רווח החודש on the current month (FLOW-362)", () => {
@@ -70,7 +70,7 @@ describe("cashSummaryRows", () => {
     // רווח החודש and לא נספר ברווח add up to the month's figure.
     expect(rows[3]?.amounts).toEqual([{ currency: "ILS", minor: -240_000n }]);
     expect(rows[3]?.hint).toBe("שיפוץ והשבחה, השקעת בעלים");
-    expect(rows[3]?.name).toBe("לא נספר ברווח באוקטובר −₪2,400 – פירוט");
+    expect(rows[3]?.name).toBe("לא נספר ברווח, שיפוץ והשבחה, השקעת בעלים, −₪2,400 באוקטובר – פירוט");
   });
 
   it("names the two largest categories and says when there are more", () => {

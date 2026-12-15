@@ -166,9 +166,9 @@
   line-height: var(--type-btn-2-line);
 }
 
-/* A leg kept out of profit fades its name and amount; its muted meta keeps full strength (AA). */
-.ui-journal-row[data-kept-out] :is(.ui-journal-name, .ui-journal-amount) {
-  opacity: 0.6;
+/* A leg kept out of profit fades its name and amount to the muted grey, at AA contrast as its meta. */
+.ui-journal-row[data-kept-out] :is(.ui-journal-name, .ui-journal-amount, .ui-journal-amount .ui-num) {
+  color: var(--color-text-muted);
 }
 
 .ui-journal-foot {

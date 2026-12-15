@@ -333,7 +333,9 @@ describe("Toast", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "הצגה" }));
     const parts = [...screen.getByRole("status").querySelectorAll(".ui-hint-wrap-part")].map((part) => part.textContent);
-    expect(parts).toEqual(["צפייה בלבד", " · שינויים נעשים על ידי בעל העסק"]);
+    // Each part after the first opens with its dot; the space before it sits between the parts.
+    expect(parts).toEqual(["צפייה בלבד", "· שינויים נעשים על ידי בעל העסק"]);
+    expect(screen.getByRole("status").querySelector(".ui-hint-wrap-in")?.textContent).toBe("צפייה בלבד · שינויים נעשים על ידי בעל העסק");
   });
 
   it("keeps a confirmation above the tab bar while the sheet is open and after it closes", async () => {

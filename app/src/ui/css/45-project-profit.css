@@ -310,7 +310,7 @@
    its account type in muted, the amount faded, no share bar; its lines fade as a kept-out line does. */
 .ui-pcat-kept .ui-pcat-name > .ui-pcat-kept-name,
 .ui-pcat-kept .ui-pcat-top > .ui-num {
-  opacity: 0.6;
+  color: var(--color-text-muted); /* the fade, at AA contrast */
 }
 
 .ui-pcat-kept-type {

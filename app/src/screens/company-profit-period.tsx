@@ -94,7 +94,7 @@ function PeriodRow({ row, currency, onOpen, projectHref }: { row: YearRow; curre
 
 function rowsList(rows: readonly YearRow[], input: PeriodViewInput, className: string) {
   return (
-    <List layout="flat" className={className}>
+    <List layout="flat" role="list" className={className}>
       {rows.map((row) => <PeriodRow key={row.key} row={row} currency={input.currency} onOpen={input.onOpen} projectHref={input.projectHref} />)}
     </List>
   );

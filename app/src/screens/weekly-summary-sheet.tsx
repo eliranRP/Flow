@@ -176,7 +176,7 @@ function WeeklyChangePill({ minor, tone, currency }: { minor: bigint; tone: "hel
   const up = minor >= 0n;
   const text = formatAmountText(minor < 0n ? -minor : minor, currency);
   return (
-    <span className="ui-weekly-pill" data-tone={tone} aria-label={`${up ? "עלייה" : "ירידה"} של ${text} מול השבוע הקודם`}>
+    <span className="ui-weekly-pill" data-tone={tone} role="img" aria-label={`${up ? "עלייה" : "ירידה"} של ${text} מול השבוע הקודם`}>
       <span aria-hidden="true">
         {up ? "▲ " : "▼ "}
         <bdi dir="ltr">{text}</bdi>
