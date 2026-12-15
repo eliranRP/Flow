@@ -21,6 +21,7 @@ import {
   type NormalizeResult,
   type PaymentMethod,
   type ProviderMeta,
+  type TransferLeg,
 } from "../types.ts";
 
 const KNOWN_STATUSES = new Set(["sent", "pending", "cancelled", "failed", "reversed", "blocked"]);
@@ -37,6 +38,25 @@ function stringField(value: unknown): string | null {
 
 function skip(reason: MercurySkipReason): NormalizeResult {
   return { ok: false, skip: reason };
+}
+
+/**
+ * The posted leg of a skipped own-account transfer (FLOW-1440), or null when it has no account, is
+ * not USD, or has no usable amount or posted day. The ledger never sees it: only the bank
+ * reconciliation reads it.
+ */
+function transferLeg(raw: Record<string, unknown>, accountId: string | null): TransferLeg | null {
+  if (!accountId) return null;
+  const currency = settledCurrency(raw);
+  if (currency !== "USD" || typeof raw.amount !== "number") return null;
+  const signed = dollarsToCents(raw.amount);
+  const postedAt = stringField(raw.postedAt);
+  if (signed == null || signed === 0 || !postedAt) return null;
+  try {
+    return { account_id: accountId, amount_minor: signed, cash_date: jerusalemDate(postedAt), currency };
+  } catch {
+    return null;
+  }
 }
 
 /** Card spend whose account is missing from a non-empty own-account list. The sync must stop. */
@@ -173,9 +193,13 @@ export function normalizeMercury(raw: unknown, ctx: NormalizeContext): Normalize
   // imported from an account the owner unchecked stay (decision 0203).
   if (accountId && ctx.unsyncedAccountIds?.includes(accountId)) return skip("unsynced_account");
   if (counterpartyId && ctx.ownAccountIds.includes(counterpartyId)) {
-    if (kind === "treasuryTransfer") return skip("treasury_transfer");
-    if (kind === "internalTransfer") return skip("internal_transfer");
-    return skip("own_account_transfer");
+    const reason = kind === "treasuryTransfer"
+      ? "treasury_transfer"
+      : kind === "internalTransfer"
+      ? "internal_transfer"
+      : "own_account_transfer";
+    const leg = status === "pending" ? null : transferLeg(raw, accountId);
+    return leg ? { ok: false, skip: reason, leg } : skip(reason);
   }
   if (
     isCardAccountKind(kind) &&

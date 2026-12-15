@@ -554,7 +554,7 @@ Removes every posted entry and the schedule, and restores the payment and refund
 { "idempotency_key": "open-1", "date": "2026-02-28", "reason": "Example late bank fee for March" }
 ```
 
-Owner only. Moving the date back, or `null`, reopens closed months and needs `reason` (3 to 200 characters; a shorter or longer one is `validation`), kept in the audit trail; a reused `idempotency_key` with another reason is `conflict` ([FLOW-1383](../decisions/0272-audit-trail.md)); on a close it is optional. Refused without one: `a reason is required to reopen closed books`. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "reason" (only when given), "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
+Owner only. Moving the date back, or `null`, reopens closed months and needs `reason` (3 to 200 characters; a shorter or longer one is `validation`), kept in the audit trail; a reused `idempotency_key` with another reason is `conflict` ([FLOW-1383](../decisions/0272-audit-trail.md)); on a close it is optional. Refused without one: `a reason is required to reopen closed books`. `date` is `YYYY-MM-DD`, or `null` to open the books. A setting that would move a figure on or before the date is refused while it is set (`set_cash_basis`, `set_category_pnl`, `set_category_cash`, `set_category_account`, `set_overhead_project`, `set_category_rehab`: `the books are closed through YYYY-MM-DD: this setting changes them`, FLOW-1170, FLOW-863). Refused: `only the owner can close the books`, `the date is after today`, `post the due prepaid rows first`, `a due depreciation month is not posted yet: the daily job posts it at 00:47 UTC`, `approve the open review lines first` (a line the new date would close is still open in `list_review`; a `closed_month_change` item does not count). Output `data`: `{ "books_closed_through", "previous", "reason" (only when given), "undo_kind": "books_closed" }`; undo `books_closed` takes the company id and puts the previous date back while it reads as written.
 
 ### leave_held_change
 
@@ -567,6 +567,8 @@ Owner only. Moving the date back, or `null`, reopens closed months and needs `re
 ## Bank reconciliation · FLOW-1387
 
 Decision [0276](../decisions/0276-bank-reconciliation.md). A Mercury account's statement: `bank_account_id` is an account id from `list_bank_connections`. Writes need owner or editor and an `idempotency_key`; reads any member. A finished statement locks its cleared lines' money against a person (`the line is reconciled`); their category and project stay free, and a bank sync's later change shows in `changed_since`.
+
+Transfer legs (FLOW-1440, decision [0284](../decisions/0284-transfer-legs-reconcile.md)): a transfer between two of the company's synced accounts (an own-account or treasury transfer, a card autopay) is not in the books, but the bank statement shows it. Its posted leg on each account is a statement line with `transfer: true` and its id in `transaction_id`. It clears, unclears and undoes like a ledger line and never touches profit and loss. A leg the bank voids shows in `changed_since` with `removed: true`.
 
 ### start_reconciliation
 
@@ -598,7 +600,7 @@ Refused: `reconciliation not found`, `the reconciliation is finished`, `a line i
 { "bank_account_id": "<optional>" }
 ```
 
-`reconciliations[]` and `unreconciled_before_last[]` (lines on or before an account's last finished statement that no statement cleared).
+`reconciliations[]` and `unreconciled_before_last[]` (lines and transfer legs on or before an account's last finished statement that no statement cleared).
 
 ### get_reconciliation
 
@@ -606,7 +608,7 @@ Refused: `reconciliation not found`, `the reconciliation is finished`, `a line i
 { "reconciliation_id": "<id>" }
 ```
 
-The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`), by cash date, at most 2000, and `lines_truncated` (more were left out; the summary figures count every line). `not_found` for another company's or an unknown id.
+The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`; `transfer: true` on a transfer leg), by cash date, at most 2000, and `lines_truncated` (more were left out; the summary figures count every line). `not_found` for another company's or an unknown id.
 
 ## Accounting statements · FLOW-1386
 
@@ -670,7 +672,7 @@ From `get_balance_sheet`'s numbers: per currency `totals` (assets, liabilities, 
 
 ## Fixed assets and depreciation · FLOW-1385
 
-Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates itself by the US tax schedules (IRS Pub 946): `residential_rental` (27.5 years) and `nonresidential_real` (39 years), straight-line mid-month; `macrs_3`, `macrs_5`, `macrs_7` (200% declining balance) and `macrs_15` (150%), half-year; `straight_line` with `recovery_years` (1 to 50, whole or half years) and an optional `salvage_minor`. Each month is a journal entry dated the month's last day: the expense category (default `Depreciation`) on the asset's project, to Accumulated depreciation. A daily job posts each month when due; a write posts what is already due. The months add up to the depreciable basis (cost less land less salvage) to the cent. A posted month is locked (`the entry belongs to a depreciation schedule`); nothing posts, changes or goes on or before the books-closed date, and a close waits for the due months (`post the due depreciation first`). Writes need owner or editor and an `idempotency_key`; reads any member.
+Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates itself by the US tax schedules (IRS Pub 946): `residential_rental` (27.5 years) and `nonresidential_real` (39 years), straight-line mid-month; `macrs_3`, `macrs_5`, `macrs_7` (200% declining balance) and `macrs_15` (150%), half-year; `straight_line` with `recovery_years` (1 to 50, whole or half years) and an optional `salvage_minor`. Each month is a journal entry dated the month's last day: the expense category (default `Depreciation`) on the asset's project, to Accumulated depreciation. A daily job posts each month when due; a write posts what is already due. The months add up to the depreciable basis (cost less land less salvage) to the cent. A posted month is locked (`the entry belongs to a depreciation schedule`); nothing posts, changes or goes on or before the books-closed date, and a close waits for the due months (`a due depreciation month is not posted yet: the daily job posts it at 00:47 UTC`). Writes need owner or editor and an `idempotency_key`; reads any member.
 
 ### create_fixed_asset
 
@@ -678,7 +680,7 @@ Decision [0274](../decisions/0274-depreciation.md). A fixed asset depreciates it
 { "idempotency_key": "fa-1", "name": "Example Maple House building", "asset_class": "residential_rental", "placed_in_service": "2025-01-15", "cost_basis_minor": 30000000, "land_minor": 5000000, "project_id": "<property>", "prior_depreciation_minor": 871212, "prior_through": "2025-12-31" }
 ```
 
-Optional: `project_id`, `land_minor`, `salvage_minor` (straight_line only), `recovery_years` (straight_line only, required there), `expense_category_id` (an expense category counted in the P&L), `prior_depreciation_minor` with `prior_through` (both or neither: depreciation already booked through that day; those months post nothing), `currency` (default the company's base currency), `description`. `placed_in_service` is from 1950-01-01 (earlier is a validation error). Refused: `placed_in_service is after today`, `land and salvage must be below the cost basis`, `salvage is only for straight_line`, `prior_through is before placed_in_service`, `prior_through is before the first month of depreciation`, `prior depreciation is above the depreciable basis`, `project not found`, `the category must be an expense category counted in the P&L`, `the books are closed through YYYY-MM-DD`. Output `data`: the asset (below) and `undo_kind` `fixed_asset_create`.
+Optional: `project_id`, `land_minor`, `salvage_minor` (straight_line only), `recovery_years` (straight_line only, required there), `expense_category_id` (an expense category counted in the P&L), `prior_depreciation_minor` with `prior_through` (both or neither: depreciation already booked through that month; `prior_through` is kept as the month's last day, FLOW-1389; those months post nothing), `currency` (default the company's base currency), `description`. `placed_in_service` is from 1950-01-01 (earlier is a validation error). Refused: `placed_in_service is after today`, `land and salvage must be below the cost basis`, `salvage is only for straight_line`, `prior_through is before placed_in_service`, `prior_through is before the first month of depreciation`, `prior depreciation is above the depreciable basis`, `project not found`, `the category must be an expense category counted in the P&L`, `the books are closed through YYYY-MM-DD`. Output `data`: the asset (below) and `undo_kind` `fixed_asset_create`.
 
 The asset: `{ "asset_id", "name", "description", "project_id", "project_name", "asset_class", "method", "recovery_years", "placed_in_service", "currency", "cost_basis_minor", "land_minor", "salvage_minor", "depreciable_minor", "expense_category_id", "expense_category_name", "accum_account_id", "prior_depreciation_minor", "prior_through", "posted_minor", "planned_minor", "accumulated_minor", "net_book_value_minor", "months_posted", "next_date", "last_period", "status", "disposed_on", "disposal_kind", "disposal_proceeds_minor", "created_at", "unadopted_manual_minor" }`; `status` is `active`, `fully_depreciated` or `disposed`.
 

@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(12);
+select plan(15);
 
 do $users$
 begin
@@ -151,9 +151,45 @@ select ok(
 );
 
 select ok(
-  position($t$replace(decrypted_secret, '/sumit-sync', '/mercury-sync')$t$ in pg_get_functiondef('private.schedule_connector_jobs()'::regprocedure)) > 0,
-  'and falls back to the swapped sumit-sync URL until that secret is set'
+  position($t$private.function_url('mercury-sync')$t$ in pg_get_functiondef('private.schedule_connector_jobs()'::regprocedure)) > 0,
+  'and falls back to mercury-sync under the functions URL of flow_sync_url until that secret is set (FLOW-1391)'
 );
+
+-- FLOW-1391: the functions URL comes from flow_sync_url whatever function it names. Without Vault
+-- (a bare Postgres) a stand-in table holds the secret; the test rolls it back.
+create or replace function pg_temp.set_sync_url(p_url text)
+returns void
+language plpgsql
+as $$
+declare
+  sid uuid;
+begin
+  if to_regclass('vault.decrypted_secrets') is null then
+    create schema if not exists vault;
+    create table vault.decrypted_secrets (name text, decrypted_secret text);
+  end if;
+  if to_regproc('vault.create_secret') is null then
+    delete from vault.decrypted_secrets where name = 'flow_sync_url';
+    insert into vault.decrypted_secrets (name, decrypted_secret) values ('flow_sync_url', p_url);
+    return;
+  end if;
+  execute 'select id from vault.secrets where name = $1' into sid using 'flow_sync_url';
+  if sid is null then
+    perform vault.create_secret(p_url, 'flow_sync_url');
+  else
+    perform vault.update_secret(sid, p_url);
+  end if;
+end;
+$$;
+
+select pg_temp.set_sync_url('https://example.supabase.co/functions/v1/sumit-sync');
+select is(private.function_url('jev-tag'), 'https://example.supabase.co/functions/v1/jev-tag',
+  'function_url swaps the function flow_sync_url names');
+select pg_temp.set_sync_url('https://example.supabase.co/functions/v1/');
+select is(private.function_url('push-send'), 'https://example.supabase.co/functions/v1/push-send',
+  'or adds it to the bare functions URL');
+select pg_temp.set_sync_url('https://example.com/hook');
+select is(private.function_url('push-send'), null, 'and is null without a /functions/v1 path');
 
 select * from finish();
 rollback;

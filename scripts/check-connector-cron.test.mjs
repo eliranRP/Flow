@@ -10,10 +10,9 @@ const phase1 = new URL("../supabase/migrations/20260928140000_phase1_slice.sql",
 const dailySchedule = new URL("../supabase/migrations/20261003140000_sumit_daily_schedule.sql", import.meta.url);
 const drainUrl = new URL("../supabase/migrations/20261003160000_sumit_drain_url.sql", import.meta.url);
 const engine = new URL("../supabase/migrations/20261003210000_connector_engine.sql", import.meta.url);
-const totals = new URL("../supabase/migrations/20261004130000_mercury_ils_totals.sql", import.meta.url);
-const mercuryUrl = new URL("../supabase/migrations/20261013050000_mercury_sync_atomic.sql", import.meta.url);
 const mercuryConnections = new URL("../supabase/migrations/20261021060558_mercury_connections.sql", import.meta.url);
 const mercuryThrice = new URL("../supabase/migrations/20261025120000_mercury_refresh_three_times.sql", import.meta.url);
+const functionUrl = new URL("../supabase/migrations/20261213041528_flow_1389_review_leftovers.sql", import.meta.url);
 const pgtap = new URL("../supabase/tests/database/connector_daily_schedule.test.sql", import.meta.url);
 const checkSql = new URL("./check-connector-cron.sql", import.meta.url);
 
@@ -72,13 +71,12 @@ test("the connector daily and drain commands match across the migration, pgTAP, 
   const mercury = dollarCron(thrice);
   assert.match(daily, /where c\.provider <> 'mercury'/);
   assert.match(mercury, /where c\.provider = 'mercury'/);
-  // FLOW-509 patches the Mercury URL line in place: anchor ($a$) to replacement ($n$), second pair.
-  const patch = readFileSync(mercuryUrl, "utf8");
-  const anchor = dollarBlocks(patch, "$a$")[1];
-  const replacement = dollarBlocks(patch, "$n$")[1];
-  const original = dollarBlocks(readFileSync(totals, "utf8"))[1];
-  assert.equal(original.split(anchor).length, 2);
-  const drain = original.replace(anchor, replacement);
+  // FLOW-1391 schedules the jobs again: the daily and Mercury inserts as they were, and the drain
+  // posting Mercury's queue to flow_mercury_sync_url or private.function_url('mercury-sync').
+  const latest = dollarBlocks(readFileSync(functionUrl, "utf8"));
+  assert.equal(latest[0], daily);
+  assert.equal(latest[1], mercury);
+  const drain = latest[2];
   assert.match(daily, /insert into public\.connector_refresh_requests/);
   assert.equal(dollarCron(tap), daily);
   assert.equal(dollarBlocks(check)[0], daily);
@@ -91,7 +89,8 @@ test("the connector daily and drain commands match across the migration, pgTAP, 
   assert.match(check, /'\*\/5 \* \* \* \*'/);
   assert.match(check, /flow-connector-daily/);
   assert.match(check, /flow-connector-drain/);
-  assert.match(drain, /where name = 'flow_sync_url'/);
+  assert.match(drain, /private\.function_url\('mercury-sync'\)/);
+  assert.equal(drain.includes("sumit-sync"), false);
   assert.match(drain, /where name = 'cron_secret'/);
   assert.match(drain, /where m\.name = 'flow_mercury_sync_url'/);
   assert.match(drain, /last_error is distinct from 'auth'/);

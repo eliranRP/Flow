@@ -15,6 +15,8 @@ import type {
   ConnectorSession,
   FetchSinceResult,
   LineStatus,
+  NormalizeResult,
+  TransferLeg,
 } from "./types.ts";
 
 export interface StoredLine {
@@ -87,6 +89,8 @@ export interface PlanSyncInput {
 export interface PlannedSkip {
   externalId: string | null;
   reason: string;
+  /** A skipped transfer's posted leg, for the bank reconciliation (FLOW-1440). */
+  leg?: TransferLeg;
 }
 
 export interface PlannedSync {
@@ -120,6 +124,10 @@ export interface PlannedFailure {
   error: ClassifiedError;
   /** note_connector_failure code. The class when the provider did not name a narrower one. */
   code: string;
+}
+
+function plannedSkip(id: string | null, result: Extract<NormalizeResult, { ok: false }>): PlannedSkip {
+  return result.leg ? { externalId: id, reason: result.skip, leg: result.leg } : { externalId: id, reason: result.skip };
 }
 
 function rawId(raw: unknown): string | null {
@@ -211,7 +219,7 @@ export async function planConnectorSync(input: PlanSyncInput): Promise<PlannedSy
       lines.push(normalized.line);
       const { external_id: lineId, line_status: status, doc_date: docDate } = normalized.line;
       if (!fetched.complete && (status === "pending" || (windowStart != null && docDate < windowStart))) listedNow.add(lineId);
-    } else skips.push({ externalId: id, reason: normalized.skip });
+    } else skips.push(plannedSkip(id, normalized));
   }
 
   const removed = new Set(fetched.removedIds);
@@ -272,7 +280,7 @@ export async function planConnectorSync(input: PlanSyncInput): Promise<PlannedSy
       try {
         const normalized = input.port.normalize(confirmed.raw, ctx);
         if (normalized.ok) lines.push(normalized.line);
-        else skips.push({ externalId: id, reason: normalized.skip });
+        else skips.push(plannedSkip(id, normalized));
       } catch (error) {
         return failure(input.port, error);
       }

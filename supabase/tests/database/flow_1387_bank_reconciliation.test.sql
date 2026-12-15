@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(31);
+select plan(44);
 
 select tests.create_supabase_user('f1387_owner', 'owner1387@example.com');
 select tests.create_supabase_user('f1387_other', 'other1387@example.com');
@@ -40,6 +40,30 @@ end;
 $$;
 grant execute on function pg_temp.mcp(text) to authenticated, service_role;
 
+-- The same call as another user with their own write token (FLOW-1390: a viewer's write).
+create or replace function pg_temp.mcp_as(p_user text, p_sql text, p_token text default 'viewer')
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := tests.get_supabase_uid(p_user);
+  result jsonb;
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1', 'mcp_tid', pg_temp.id(p_token))::text, true);
+  execute p_sql into result;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  return result;
+end;
+$$;
+grant execute on function pg_temp.mcp_as(text, text, text) to authenticated, service_role;
+
 select tests.authenticate_as('f1387_owner');
 select public.create_company('Example Reconcile Co', true);
 reset role;
@@ -73,6 +97,11 @@ select is(
 insert into r1387 values ('s1', pg_temp.mcp('select public.mcp_start_reconciliation(''f1387-s2'', ''acct-1'', ''2026-03-31'', 350000, 100000)'));
 select is((select r ->> 'ok' from r1387 where label = 's1'), 'true', 'the March statement starts');
 insert into f1387 (label, id) select 'rec1', (r -> 'data' ->> 'reconciliation_id')::uuid from r1387 where label = 's1';
+select is(
+  pg_temp.mcp('select public.mcp_start_reconciliation(''f1387-s2'', ''acct-1'', ''2026-03-31'', 350000, 100000)') -> 'data' ->> 'reconciliation_id',
+  (select r -> 'data' ->> 'reconciliation_id' from r1387 where label = 's1'),
+  'the same idempotency key and arguments replay the start (FLOW-1390)'
+);
 select is(
   (select (r -> 'data' ->> 'cleared_count')::integer || ':' || (r -> 'data' ->> 'cleared_minor') || ':' || (r -> 'data' ->> 'difference_minor')
    from r1387 where label = 's1'),
@@ -224,6 +253,70 @@ select is(
   'and the audit trail says it was an undo'
 );
 
+-- FLOW-1390. A viewer writes nothing.
+insert into public.company_members (company_id, user_id, role) values (pg_temp.id('company'), tests.get_supabase_uid('f1387_other'), 'viewer');
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+values (tests.get_supabase_uid('f1387_other'), pg_temp.id('company'), 'hash-f1387-viewer-1', 'pepper-1', array['read','write'], now() + interval '90 days');
+insert into f1387 (label, id) select 'viewer', id from private.mcp_credentials where token_hash = 'hash-f1387-viewer-1';
+select is(
+  pg_temp.mcp_as('f1387_other', 'select public.mcp_start_reconciliation(''f1387-v1'', ''acct-2'', ''2026-03-31'', -10000, 0)') -> 'error' ->> 'code',
+  'forbidden',
+  'a viewer cannot start a reconciliation'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_clear_reconciliation_lines(%L, %L::uuid, array[%L::uuid], false)',
+    'f1387-v2', pg_temp.id('rec3'), pg_temp.id('m-april'))) -> 'error' ->> 'code',
+  'forbidden',
+  'nor clear a line'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1387-v3', pg_temp.id('rec3'), 'delete')) -> 'error' ->> 'code',
+  'forbidden',
+  'nor finish, reopen or delete one'
+);
+delete from private.mcp_credentials where token_hash = 'hash-f1387-viewer-1';
+delete from public.company_members where user_id = tests.get_supabase_uid('f1387_other');
+
+-- FLOW-1390. Undoing a delete is a conflict when another statement has cleared one of its lines since.
+insert into r1387 values ('a2', pg_temp.mcp('select public.mcp_start_reconciliation(''f1387-a2'', ''acct-2'', ''2026-03-31'', -10000, 0)'));
+insert into f1387 (label, id) select 'recA', (r -> 'data' ->> 'reconciliation_id')::uuid from r1387 where label = 'a2';
+select is(
+  (select (r -> 'data' ->> 'cleared_count')::integer from r1387 where label = 'a2'),
+  1,
+  'a statement of the other account clears its line'
+);
+select pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1387-a2-del', pg_temp.id('recA'), 'delete'));
+insert into r1387 values ('b2', pg_temp.mcp('select public.mcp_start_reconciliation(''f1387-b2'', ''acct-2'', ''2026-03-15'', -10000, 0)'));
+select is(
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1387-b2-fin',
+    (select (r -> 'data' ->> 'reconciliation_id')::uuid from r1387 where label = 'b2'), 'finish')) -> 'data' ->> 'status',
+  'finished',
+  'an earlier statement clears the same line and finishes'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1387-undo-a2', 'reconcile_delete', pg_temp.id('recA'))) -> 'error' ->> 'code',
+  'conflict',
+  'so the deleted statement does not come back with that line'
+);
+
+-- FLOW-1390. A line a late sync dates on or before the last finished statement is listed apart.
+insert into public.transactions (
+  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
+  vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, provider_meta
+)
+values (pg_temp.id('company'), 'expense', 'receipt', 'posted', -7000, -7000, 7000, 0, 'unknown',
+  date '2026-03-25', date '2026-03-25', 'USD', 'mercury', 'm-late', 'f1387:m-late', 'Example late line',
+  jsonb_build_object('account_id', 'acct-1'));
+select is(
+  pg_temp.mcp('select public.mcp_list_reconciliations(''acct-1'')') -> 'unreconciled_before_last' -> 0,
+  jsonb_build_object('bank_account_id', 'acct-1', 'lines', 1, 'amount_minor', -7000),
+  'list_reconciliations shows the late line under unreconciled_before_last'
+);
+select ok(
+  position('private.flow_today()' in pg_get_functiondef('public.mcp_start_reconciliation(text,text,date,bigint,bigint,boolean)'::regprocedure)) > 0,
+  'a start compares the statement date with the company''s local day'
+);
+
 -- 23-24. Reads and another company.
 select is(
   jsonb_array_length(pg_temp.mcp('select public.mcp_list_reconciliations(''acct-1'')') -> 'reconciliations'),
@@ -234,6 +327,32 @@ select tests.authenticate_as('f1387_other');
 select public.create_company('Example Bystander Co', true);
 select is(public.mcp_get_reconciliation(pg_temp.id('rec1')), null, 'another company reads none of it');
 reset role;
+-- FLOW-1390: that company's owner, with a write token of their own company, writes none of it.
+insert into private.mcp_credentials (user_id, company_id, token_hash, pepper_kid, scope, expires_at)
+select tests.get_supabase_uid('f1387_other'), c.id, 'hash-f1387-other-1', 'pepper-1', array['read','write'], now() + interval '90 days'
+from public.companies c where c.name = 'Example Bystander Co';
+insert into f1387 (label, id) select 'other', id from private.mcp_credentials where token_hash = 'hash-f1387-other-1';
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, %L)', 'f1387-o1', pg_temp.id('rec1'), 'reopen', 'Example'), 'other') -> 'error' ->> 'message',
+  'reconciliation not found',
+  'another company''s owner cannot reopen it'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', format('select public.mcp_clear_reconciliation_lines(%L, %L::uuid, array[%L::uuid], false)',
+    'f1387-o2', pg_temp.id('rec3'), pg_temp.id('m-april')), 'other') -> 'error' ->> 'message',
+  'reconciliation not found',
+  'nor clear its lines'
+);
+select is(
+  pg_temp.mcp_as('f1387_other', 'select public.mcp_start_reconciliation(''f1387-o3'', ''acct-1'', ''2026-05-31'', 0, 0)', 'other') -> 'error' ->> 'message',
+  'bank account not found',
+  'nor start one on its bank account'
+);
+select is(
+  (select status from public.bank_reconciliations where id = pg_temp.id('rec1')),
+  'finished',
+  'and the statement is as it was'
+);
 -- A finished statement does not stop its company from being deleted.
 select tests.authenticate_as('f1387_owner');
 select lives_ok($$ select public.delete_company((select id from pg_temp.f1387 where label = 'company'), 'Example Reconcile Co') $$,
