@@ -130,7 +130,7 @@ test("a loan's project is set, changed and cleared, and shows on the project", a
   await expect(page.getByRole("status").filter({ hasText: "ההלוואה נשמרה" })).toBeVisible();
   await expect.poll(storedProject).toBe(projectA);
   // FLOW-106 B: the row opens the loan's page, where the project sheet now lives.
-  const row = page.getByRole("button", { name: new RegExp(`^${lender}, .*פרויקט א`) });
+  const row = page.getByRole("button", { name: new RegExp(`^${lender} .*פרויקט א`) });
   await expect(row).toBeVisible();
 
   // FLOW-1044: a project with no lines yet shows the empty card in place of its link rows, so the
@@ -145,7 +145,7 @@ test("a loan's project is set, changed and cleared, and shows on the project", a
   await expect(page.getByRole("link", { name: new RegExp(lender) })).toBeVisible();
 
   await page.goto("/loans");
-  await page.getByRole("button", { name: new RegExp(`^${lender}, .*פרויקט א`) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${lender} .*פרויקט א`) }).click();
   await expect(page.getByRole("heading", { name: lender })).toBeVisible();
   // FLOW-139c: the project row is in the loan page's terms card (the פרטי הלוואה page is gone).
   await page.getByRole("button", { name: /^פרויקט פרויקט א/ }).click();

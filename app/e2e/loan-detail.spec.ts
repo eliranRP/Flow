@@ -19,14 +19,14 @@ function toast(page: Page, text: string | RegExp) {
 
 test("the list puts paid-off and closed loans under נסגרו, and a row opens its page", async ({ page }) => {
   await page.goto("/e2e/loans");
-  await expect(page.getByRole("button", { name: /^הלוואת גישור, / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^הלוואת גישור / })).toBeVisible();
   // FLOW-1410: a kind groups only at two loans or more. The bridge loan is the one ריבית בלבד loan, so it has no
   // group head and its hint says the kind.
   await expect(page.getByRole("heading", { name: "ריבית בלבד" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^הלוואת גישור .*ריבית בלבד.* \$210,000$/ })).toBeVisible();
   const closed = page.getByRole("radio", { name: /^נסגרו · 2/ });
   await expect(closed).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByRole("button", { name: /^שטר ישן, / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^שטר ישן / })).toHaveCount(0);
   await closed.click();
   await expect(closed).toHaveAttribute("aria-checked", "true");
   // Both closed loans are פריסה רגילה, so that kind has its head here.
@@ -36,7 +36,7 @@ test("the list puts paid-off and closed loans under נסגרו, and a row opens 
   await expect(page.getByRole("button", { name: /^הלוואת ציוד ישנה .*נסגרה 11\/2025.* \$0$/ })).toBeVisible();
 
   await page.getByRole("radio", { name: /^פעילות · / }).click();
-  await page.getByRole("button", { name: /^הלוואת גישור, / }).click();
+  await page.getByRole("button", { name: /^הלוואת גישור / }).click();
   await expect(page).toHaveURL(/\/e2e\/loans\/loan-bridge$/);
   await expect(page.getByRole("heading", { name: "הלוואת גישור" })).toBeVisible();
   // FLOW-1046: the band leads with the balance; the next payment, what was paid, the terms and the last payments follow.
@@ -60,7 +60,7 @@ test("the band opens the loans summary, its switch moves to this year, and a row
   await expect(page.getByText("החוב בהתחלה")).toBeVisible();
   await page.getByRole("radio", { name: /^20\d\d$/ }).click();
   await expect(page.getByText(/^החוב ב־01\/01\/20\d\d$/)).toBeVisible();
-  await page.getByRole("button", { name: /^משכנתא דוגמה, / }).click();
+  await page.getByRole("button", { name: /^משכנתא דוגמה / }).click();
   await expect(page).toHaveURL(/\/e2e\/loans\/loan-mortgage$/);
   await expect(page.getByRole("heading", { name: "משכנתא דוגמה" })).toBeVisible();
 });
@@ -100,17 +100,17 @@ test("סגירת ההלוואה takes why and a day from the last payment on, th
   await expect(toast(page, "הלוואת גישור נסגרה · מימון מחדש")).toBeVisible();
   await page.getByRole("button", { name: /^חזרה/ }).first().click();
   await expect(page).toHaveURL(/\/e2e\/loans$/);
-  await expect(page.getByRole("button", { name: /^הלוואת גישור, / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^הלוואת גישור / })).toHaveCount(0);
   // FLOW-1046: פעילות / נסגרו is a segment now, so נסגרו is a radio.
   await page.getByRole("radio", { name: /^נסגרו · 3/ }).click();
   // The closed row's line is when it closed, then its project.
-  await expect(page.getByRole("button", { name: /^הלוואת גישור, .*נסגרה 10\/2026 · בית דוגמה 9$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^הלוואת גישור .*נסגרה 10\/2026.*בית דוגמה 9/ })).toBeVisible();
 });
 
 test("הפרטים נכונים confirms the flagged payment, and the check card leaves the page and the list (FLOW-1423)", async ({ page }) => {
   await page.goto("/e2e/loans");
   await expect(page.getByText(/^שטר דוגמה · .*לבדיקה$/)).toBeVisible();
-  await page.getByRole("button", { name: /^שטר דוגמה, / }).click();
+  await page.getByRole("button", { name: /^שטר דוגמה / }).click();
   const card = page.getByRole("region", { name: "ממתין לבדיקה" });
   // The button comes once the dry run says the payment can be cleared (the owner's pick, 2026-12-04).
   await card.getByRole("button", { name: "הפרטים נכונים" }).click();
@@ -122,7 +122,7 @@ test("הפרטים נכונים confirms the flagged payment, and the check card
   await expect(card).toHaveCount(0);
   await page.getByRole("button", { name: /^חזרה/ }).first().click();
   await expect(page).toHaveURL(/\/e2e\/loans$/);
-  await expect(page.getByRole("button", { name: /^שטר דוגמה, / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^שטר דוגמה / })).toBeVisible();
   await expect(page.getByText(/^שטר דוגמה · .*לבדיקה$/)).toHaveCount(0);
 });
 
@@ -168,10 +168,10 @@ test("delete names the payments that go back, then ביטול restores the loan"
   await confirm.getByRole("button", { name: "מחיקת ההלוואה" }).click();
   await expect(page).toHaveURL(/\/e2e\/loans$/);
   await expect(toast(page, "משכנתא דוגמה נמחקה")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^משכנתא דוגמה, / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^משכנתא דוגמה / })).toHaveCount(0);
   await toast(page, "משכנתא דוגמה נמחקה").getByRole("button", { name: "ביטול" }).click();
   await expect(toast(page, "ההלוואה חזרה")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^משכנתא דוגמה, / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^משכנתא דוגמה / })).toBeVisible();
 });
 
 test("the kind sheet turns a mortgage interest-only with its months, and checks the range", async ({ page }) => {

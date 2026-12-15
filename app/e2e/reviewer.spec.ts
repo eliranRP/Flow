@@ -424,7 +424,7 @@ test("a split returns to one project and the project totals follow", async ({ pa
   const namal = page.getByRole("article", { name: "מחסן הנמל" });
   await expect(alon.getByText("₪533.44")).toBeVisible();
   // The editor opens on the saved split; with every part removed, the rest takes the whole line.
-  await expect(page.getByRole("button", { name: /^השאר, שינוע, בית הספר אלון/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^השאר, נשאר בשורה, בית הספר אלון, שינוע/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^הסרה: החלק / })).toHaveCount(5);
   // Clearing the split puts the whole line back on its own project.
   await page.getByRole("button", { name: "הסרת הפיצול" }).click();
