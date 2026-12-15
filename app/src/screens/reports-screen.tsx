@@ -265,8 +265,8 @@ export function PnlReportScreen({ sample }: { sample?: PnlSample } = {}) {
       <>
         {statement.currencies.map((row, index) => (
           <div key={row.currency} className="ui-rep-v3-currency">
-            {index > 0 ? <h2 className="t-section ui-rep-currency-title">{`ב־${row.currency}`}</h2> : null}
-            <ViewGroups id={`pnl-${row.currency}`} groups={statementGroups(row)} currency={row.currency} href={(item) => (item.category == null ? undefined : reportLinesPath(range, item.category.side, item.category, location.search, row.currency, null))} />
+            {index > 0 ? <h2 id={`pnl-${row.currency}-title`} className="t-section ui-rep-currency-title">{`ב־${row.currency}`}</h2> : null}
+            <ViewGroups id={`pnl-${row.currency}`} {...(index > 0 ? { alsoLabelledBy: `pnl-${row.currency}-title` } : {})} groups={statementGroups(row)} currency={row.currency} href={(item) => (item.category == null ? undefined : reportLinesPath(range, item.category.side, item.category, location.search, row.currency, null))} />
             {/* FLOW-1421: the band says the base currency's profit once; another currency's has no band, so it keeps its line. */}
             {index > 0 ? <ReportBottomLine label="רווח" amount={row.net_minor} currency={row.currency} /> : null}
             <KeptOut row={row} />

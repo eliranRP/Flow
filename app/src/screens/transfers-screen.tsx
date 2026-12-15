@@ -55,13 +55,18 @@ function TransferLeg({ side, income }: { side: TransferSide; income: boolean }) 
   );
 }
 
+/** The card's name: the amount, the day and the account it left, so two cards with one amount still differ. */
+function transferCardLabel(match: TransferMatch): string {
+  return `העברה אפשרית: ${formatAmountText(match.out.amount_minor, match.out.currency, { detail: true })}, ${formatDayMonth(match.out.doc_date)}, ${transferAccountName(match.out)}`;
+}
+
 /**
  * FLOW-1049 (V3-Transfers): one pair card. The money out and the money in as two rows, why Flow pairs them,
  * and the two answers side by side (none for a viewer). The question is the card's hidden heading.
  */
 export function TransferMatchCard({ match, readOnly, onAnswer }: { match: TransferMatch; readOnly: boolean; onAnswer: (same: boolean) => void }) {
   return (
-    <section className="ui-xfer-card" aria-label={`העברה אפשרית: ${formatAmountText(match.out.amount_minor, match.out.currency, { detail: true })}`}>
+    <section className="ui-xfer-card" aria-label={transferCardLabel(match)}>
       <h2 className="sr-only">זו העברה בין החשבונות שלכם?</h2>
       <ul className="ui-xfer-legs">
         <TransferLeg side={match.out} income={false} />

@@ -370,8 +370,10 @@ function viewShare(group: ViewGroup, row: ViewRow): RowShare | undefined {
 }
 
 /** Category groups, each under a one-line sticky head with its total; a row opens its lines when `href` gives one. */
-export function ViewGroups({ id, groups, currency, href, bars = () => true }: {
+export function ViewGroups({ id, groups, currency, href, bars = () => true, alsoLabelledBy }: {
   id: string;
+  /** Another heading's id that joins each group's name, so two currencies' groups are told apart. */
+  alsoLabelledBy?: string;
   groups: readonly ViewGroup[];
   currency: string;
   href?: (row: ViewRow) => string | undefined;
@@ -381,7 +383,7 @@ export function ViewGroups({ id, groups, currency, href, bars = () => true }: {
   return (
     <>
       {groups.map((group) => (
-        <section key={group.key} className="ui-month ui-rep-v3-group" aria-labelledby={`${id}-${group.key}`}>
+        <section key={group.key} className="ui-month ui-rep-v3-group" aria-labelledby={alsoLabelledBy == null ? `${id}-${group.key}` : `${id}-${group.key} ${alsoLabelledBy}`}>
           <GroupHead id={`${id}-${group.key}`} title={group.title} summary={<bdi dir="ltr">{amountText(group.total, currency, group.tone === "income")}</bdi>} />
           <List>
             {group.rows.map((row) => {

@@ -366,7 +366,7 @@ export function CompanyProfitScreen({ sample }: { sample?: CompanyProfitSample }
   let body: ReactNode;
   if (by === "project") {
     body = (
-      <List layout="flat" className="ui-cp-list">
+      <List layout="flat" role="list" className="ui-cp-list">
         {model.projects.map((row) => {
           const content = (
             <>
@@ -420,7 +420,7 @@ export function CompanyProfitScreen({ sample }: { sample?: CompanyProfitSample }
                 <span className="t-caption t-muted">{countWord(group.lines.length)}</span>
               )}
             </div>
-            <List layout="flat" className="ui-cp-list">
+            <List layout="flat" role="list" className="ui-cp-list">
               {group.lines.map((line) => lineRow(line, by === "amount" ? `${dayMonth(line.date)} · ${line.project ?? "בלי פרויקט"}` : [line.project ?? "בלי פרויקט", line.category].join(" · ")))}
             </List>
           </section>
@@ -459,7 +459,7 @@ export function CompanyProfitScreen({ sample }: { sample?: CompanyProfitSample }
     <>
       {/* The live region is on the page before the answer, so a screen reader announces the empty result. */}
       <div role="status" className="ui-cp-found-status">{found.data != null && hits.length === 0 ? <SearchEmptyState text={settled} withChips={false} onClear={() => { setTyped(""); }} /> : null}</div>
-      <List layout="flat" className="ui-cp-list">{hits.map(foundRow)}</List>
+      <List layout="flat" role="list" className="ui-cp-list">{hits.map(foundRow)}</List>
       {found.hasNextPage ? <Button variant="link" busy={found.isFetchingNextPage} onClick={() => { void found.fetchNextPage(); }}>עוד תנועות</Button> : null}
     </>
   );

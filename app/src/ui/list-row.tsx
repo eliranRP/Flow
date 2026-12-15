@@ -704,7 +704,7 @@ function RowAmount(props: Extract<ListRowProps, { variant: "project" | "transact
   );
 }
 
-export function List({ children, className, layout, busy }: { children: ReactNode; className?: string; layout?: ListLayout; /** FLOW-1219: the rows are still being read. */ busy?: boolean }) {
+export function List({ children, className, layout, busy, role }: { children: ReactNode; className?: string; layout?: ListLayout; /** FLOW-1219: the rows are still being read. */ busy?: boolean; /** "list" when the children are <li> rows. */ role?: "list" }) {
   const layoutClass = layout === "inset" ? "ui-list-inset" : false;
-  return <div className={cx("ui-project-list", layoutClass, className)} aria-busy={busy === true || undefined}>{children}</div>;
+  return <div className={cx("ui-project-list", layoutClass, className)} role={role} aria-busy={busy === true || undefined}>{children}</div>;
 }
