@@ -45,7 +45,7 @@ vi.mock("./lib/supabase", () => ({
         : name === "cash_month_lines" ? { lines: [], has_more: false }
         : name === "count_transfer_matches" ? 0
         : name === "count_utility_refunds" ? { not_refunded_count: 0, not_refunded_by_currency: [] }
-        : ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
+        : ["list_unpaid", "missing_bills", "recurring_changes", "recurring_amount_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
         : { read: name };
       const run = (): Promise<{ data: unknown; error: null }> => {
         if (name === "get_dashboard" && t.dashboard == null) return new Promise(() => undefined);
@@ -71,6 +71,7 @@ vi.mock("./load-read-schemas", () => ({
     unpaidRowSchema: { array: () => ({ parse: (data: unknown) => data }) },
     missingBillsSchema: { parse: (data: unknown) => data },
     recurringChangesSchema: { parse: (data: unknown) => data },
+    recurringAmountChangesSchema: { parse: (data: unknown) => data },
   }),
 }));
 
@@ -79,9 +80,9 @@ const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
   "list_my_companies",
   "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
-  "recurring_schedule", "cash_month_to_day",
+  "recurring_schedule", "cash_month_to_day", "recurring_amount_changes",
 ];
-const ATTENTION = ["missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "recurring_schedule", "cash_month_to_day"];
+const ATTENTION = ["missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "recurring_schedule", "cash_month_to_day", "recurring_amount_changes"];
 
 const keptRow = (key: readonly unknown[], data: unknown, extra: Partial<KeptRow> = {}): KeptRow =>
   ({ id: hashKey(key), owner: OWNER, version: KEPT_VERSION, at: Date.now(), size: 10, key: JSON.stringify(key), data, ...extra });

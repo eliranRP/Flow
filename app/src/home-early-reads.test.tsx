@@ -10,6 +10,7 @@ import { defaultPeriod } from "./period";
 import { BooksProvider, useDashboardQuery, useUnpaidQuery } from "./use-books";
 import { unpaidMayBeOpen } from "./unpaid";
 import { useMissingBillsQuery, useRecurringChangesQuery } from "./forecast";
+import { useAmountChangesQuery } from "./amount-changes";
 import { useJevBookingCountQuery } from "./jev-booking-count";
 import { useMonthForecastQuery } from "./month-forecast-query";
 import { useRecurringScheduleQuery } from "./recurring-schedule";
@@ -50,7 +51,7 @@ const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
   "list_my_companies",
   "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
-  "recurring_schedule", "cash_month_to_day",
+  "recurring_schedule", "cash_month_to_day", "recurring_amount_changes",
 ];
 
 vi.mock("./lib/supabase", () => ({
@@ -70,7 +71,7 @@ vi.mock("./lib/supabase", () => ({
         : name === "count_utility_refunds" ? { not_refunded_count: 0, not_refunded_by_currency: [] }
         : name === "list_my_companies" ? { active_id: COMPANY, role: db.role, companies: [] }
         : name === "get_dashboard" ? { read: name, ...(db.invoices ? { has_open_imported_invoices: true } : {}) }
-        : ["list_unpaid", "missing_bills", "recurring_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
+        : ["list_unpaid", "missing_bills", "recurring_changes", "recurring_amount_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
         : { read: name };
       const answer = Promise.resolve({ data, error: null });
       return name === "cash_months" && db.hold != null ? db.hold.then(() => answer) : answer;
@@ -90,6 +91,7 @@ vi.mock("./load-read-schemas", () => ({
     unpaidRowSchema: { array: () => ({ parse: (data: unknown) => data }) },
     missingBillsSchema: { parse: (data: unknown) => data },
     recurringChangesSchema: { parse: (data: unknown) => data },
+    recurringAmountChangesSchema: { parse: (data: unknown) => data },
   }),
 }));
 
@@ -150,6 +152,9 @@ describe("startHomeReads (FLOW-1115)", () => {
     expect(db.calls.map((call) => call.name)).toEqual(BOOT_ORDER);
     expect(queryClient.getQueryData(["dashboard", "cash-months", "off", CASH_MONTHS])).toMatchObject({ read: "cash_months" });
     expect(queryClient.getQueryData(["dashboard", "off", defaultPeriod()])).toEqual({ read: "get_dashboard" });
+    // FLOW-1441: the amount changes are sent once at boot under Home's key (a cold Home reads them on every month).
+    expect(db.calls.filter((call) => call.name === "recurring_amount_changes")).toEqual([{ name: "recurring_amount_changes", args: {} }]);
+    expect(queryClient.getQueryData(["recurring-amount-changes", "off"])).toEqual([]);
     const month = israelToday().slice(0, 7);
     expect(queryClient.getQueryData(["breakdown-lines", "cash", "off", month, "in", null, null, HOME_LINES_PAGE])).toBeDefined();
   });
@@ -185,12 +190,12 @@ describe("startHomeReads (FLOW-1115)", () => {
   it("reads neither the forecast, the lists nor the current-month attention reads at boot on another month (?month=)", async () => {
     startHomeReads(client(), { pathname: "/", search: "?month=2020-01" });
     await waitFor(() => {
-      expect(db.calls).toHaveLength(7);
+      expect(db.calls).toHaveLength(8);
     });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
-    // The reads Home sends whatever the month still start, behind the figures.
+    // The reads Home sends whatever the month still start, behind the figures (the amount changes too, last: FLOW-1441).
     expect(db.calls.map((call) => call.name)).toEqual([
-      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "recurring_amount_changes",
     ]);
   });
 
@@ -233,6 +238,7 @@ describe("startHomeReads (FLOW-1115)", () => {
     );
     const { result } = renderHook(() => ({
       changes: useRecurringChangesQuery(),
+      amounts: useAmountChangesQuery(),
       transfers: useTransferMatchCountQuery(),
       utilities: useUtilityRefundCountQuery(),
       jev: useJevBookingCountQuery(),
@@ -243,6 +249,7 @@ describe("startHomeReads (FLOW-1115)", () => {
     }), { wrapper });
     await waitFor(() => {
       expect(result.current.changes.data).toEqual([]);
+      expect(result.current.amounts.data).toEqual([]);
       expect(result.current.transfers.data).toBe(0);
       expect(result.current.utilities.data).toMatchObject({ notRefunded: 0 });
       expect(result.current.jev.data).toBe(0);
