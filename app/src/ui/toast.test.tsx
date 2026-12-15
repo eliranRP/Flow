@@ -731,7 +731,22 @@ describe("placeToast", () => {
   });
 
   it("reads a safe area that is still an env() token", () => {
-    document.documentElement.style.setProperty("--safe-top", "env(safe-area-inset-top, 0px)");
+    // jsdom 31 resolves env() to its fallback, so the unresolved token a browser can hand back is
+    // stubbed on the root's computed style.
+    const realStyle = window.getComputedStyle.bind(window);
+    const styleSpy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const real = realStyle(el, pseudo);
+      if (el !== document.documentElement) return real;
+      return new Proxy(real, {
+        get(target, key) {
+          if (key === "getPropertyValue") {
+            return (name: string) => (name === "--safe-top" ? "env(safe-area-inset-top, 0px)" : target.getPropertyValue(name));
+          }
+          const value: unknown = Reflect.get(target, key);
+          return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+    });
     const rect = Object.getOwnPropertyDescriptor(Element.prototype, "getBoundingClientRect");
     if (!rect?.value) throw new Error("getBoundingClientRect is missing");
     const original = rect.value as (this: Element) => DOMRect;
@@ -745,6 +760,7 @@ describe("placeToast", () => {
       expect(safeTopPx()).toBe(47);
     } finally {
       Object.defineProperty(Element.prototype, "getBoundingClientRect", rect);
+      styleSpy.mockRestore();
     }
   });
 
@@ -921,7 +937,8 @@ describe("placeToast", () => {
     close.getBoundingClientRect = () => box(622, 44);
     toast.getBoundingClientRect = () => box(46.5, 46.5);
     placeToast(host);
-    expect(host.style.top).toBe("486.3125px");
+    // jsdom 31 serializes an inline length to three decimals (486.313px), as browsers round too.
+    expect(Number.parseFloat(host.style.top)).toBeCloseTo(486.3125, 2);
     expect(surface.style.getPropertyValue("--toast-pad")).toBe("0px");
     sheet.remove();
     host.remove();
