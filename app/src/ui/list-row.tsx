@@ -563,7 +563,7 @@ function titleText(props: Common): ReactNode {
   return props.titleFull == null ? shown : <span aria-hidden="true">{shown}</span>;
 }
 
-function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "out" | "cost" | "moved-in"; inWord?: string; wholeCents?: boolean }) {
+function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "out" | "cost" | "moved-in"; inWord?: string; wholeCents?: boolean; spokenOut?: boolean }) {
   const abs = props.agorot < 0n ? -props.agorot : props.agorot;
   const cost = props.sign === "cost";
   if (props.sign === "moved-in") {
@@ -581,6 +581,8 @@ function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "
   return (
     <span className="t-body">
       {income ? <span className="sr-only">{props.inWord ?? "הכנסה"} </span> : null}
+      {/* A row named by its own text says an expense's word too, not only its minus. */}
+      {props.sign === "out" && props.spokenOut === true ? <span className="sr-only">הוצאה </span> : null}
       <Amount
         agorot={abs}
         currency={props.currency}
@@ -648,7 +650,7 @@ function StatementRow(props: StatementRowProps) {
         </span>
       </span>{" "}
       <span className="ui-statement-end">
-        <SignedAmount agorot={props.agorot} currency={props.currency} sign={props.sign} inWord={props.inWord} wholeCents={props.wholeCents} />
+        <SignedAmount agorot={props.agorot} currency={props.currency} sign={props.sign} inWord={props.inWord} wholeCents={props.wholeCents} spokenOut />
         {props.method != null ? " " : null}
         {props.method != null ? (
           <span className="ui-statement-method t-meta">
