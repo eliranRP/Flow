@@ -163,7 +163,7 @@ export function BusinessScreen({ sample }: { sample?: SettingsSample } = {}) {
             variant="button"
             title="מטבע"
             value={currencyHint}
-            label={`מטבע העסק: ${currencyHint}`}
+            label={`מטבע: ${currencyHint}`}
             icon={<CoinIcon />}
             chevron
             buttonRef={currencyRowRef}

@@ -136,7 +136,7 @@ describe("viewer write controls", () => {
         sample={{ name: "אלפא", email: "dana@example.com", loanCurrency: "USD" }}
       />,
     );
-    const row = screen.getByRole("button", { name: "מטבע העסק: $ דולר" });
+    const row = screen.getByRole("button", { name: "מטבע: $ דולר" });
     row.click();
     expect(await screen.findByRole("dialog", { name: "מטבע העסק" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "דולר · $" })).toHaveAttribute("aria-checked", "true");

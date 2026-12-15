@@ -88,7 +88,7 @@ export const Flat: Story = {
   args: { data: "flat" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: /^משכנתא אלון, / });
+    await canvas.findByRole("button", { name: /^משכנתא אלון / });
     await expect(canvas.queryByRole("heading", { name: "פריסה רגילה" })).toBeNull();
     await expect(canvas.getByRole("button", { name: /^הלוואת ציוד, .*ריבית בלבד/ })).toBeVisible();
   },
@@ -212,7 +212,7 @@ export const ListOfflineNewDay: Story = {
   args: { data: "kept", offline: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: /^משכנתא אלון, / });
+    await canvas.findByRole("button", { name: /^משכנתא אלון / });
     await expect(canvas.queryByText(/אין הלוואות/)).toBeNull();
     await expect(canvas.getByText(/אין חיבור/)).toBeVisible();
     await expect(canvas.queryByText(/בלי תשלום קבוע/)).toBeNull();

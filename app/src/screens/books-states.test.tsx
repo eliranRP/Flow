@@ -257,7 +257,7 @@ describe("rejected reads", () => {
     }
     stored = answers[2];
     renderAt("/settings/business");
-    expect(await screen.findByRole("button", { name: "מטבע העסק: $ דולר" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "מטבע: $ דולר" })).toBeInTheDocument();
   });
 
   it("does not hide open invoices when only that query fails", async () => {

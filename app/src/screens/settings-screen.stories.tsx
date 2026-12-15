@@ -217,7 +217,7 @@ export const BusinessCurrencySheet: Story = {
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "מטבע העסק: $ דולר" }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "מטבע: $ דולר" }));
     await storyBody(canvasElement).findByRole("dialog", { name: "מטבע העסק" });
   },
 };

@@ -130,7 +130,7 @@ export const MonthEnd: Story = {
     const canvas = within(canvasElement);
     // The sum: −$17,191 + $19,750 − $8,300 = −$5,741, in the signal colour as the screen's big figure.
     const net = canvasElement.querySelector(".ui-fc-net-strong");
-    await expect(net?.textContent).toBe("תזרים בסוף אוקטובר−$5,741");
+    await expect(net?.textContent).toBe("תזרים בסוף אוקטובר −$5,741");
     await expect(net?.classList.contains("ui-fc-neg")).toBe(true);
     await expect(canvas.getByRole("img", { name: /אוקטובר עד היום: נכנס \$24,878/ })).toBeInTheDocument();
     // October's two caps stand on its solid bars.

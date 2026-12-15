@@ -40,7 +40,7 @@ export const ProjectCash: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /^נכנס ב/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^נכנס / })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^השקעה והלוואות/ })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^רווח מתחילת הפרויקט/ })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "נותר לשלם" })).toBeInTheDocument();
