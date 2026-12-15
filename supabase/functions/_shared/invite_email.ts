@@ -64,6 +64,8 @@ export function resendRefused(status: number): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESEND_TIMEOUT_MS = 15_000;
+/** FLOW-877: the caller's own calls to the project's API. */
+const CALLER_RPC_TIMEOUT_MS = 15_000;
 const DEFAULT_FROM = "Flow <onboarding@resend.dev>";
 const DEFAULT_APP_URL = "https://flow-app-dx5.pages.dev";
 
@@ -111,7 +113,7 @@ async function callerFetch(deps: InviteEmailDeps, req: Request, name: string, bo
     method: "POST",
     headers,
     body: JSON.stringify(body),
-    ...internalCall(RESEND_TIMEOUT_MS),
+    ...internalCall(CALLER_RPC_TIMEOUT_MS),
   });
 }
 

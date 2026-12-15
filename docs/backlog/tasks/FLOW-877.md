@@ -1,7 +1,7 @@
 <a id="flow-877"></a>
 # FLOW-877 · Edge functions and the PR check: bounded internal calls, nosniff, exact test pins, the concurrency group
 - **Type:** SMALL CYCLE (edge functions + CI) · **Status:** in-progress (#1440) · **Source:** the weekly security scan, 2026-12-12.
-- **Files:** `supabase/functions/_shared/http.ts`, `jev_tag_rest.ts`, `jev_key.ts`, `jev_kick.ts`, `invite_email.ts`, `supabase/functions/flow-mcp/handler.ts`, their Deno tests (`_shared/internal_call_test.ts`, `invite_email_test.ts`, `flow-mcp/handler_outbound_test.ts`, `handler_tools_test.ts`), the `_shared` tests' `@std/assert` imports, `.github/workflows/pr.yml`, `scripts/ci-cd.test.mjs`, `scripts/edge-imports-locked.test.mjs`, a changelog fragment.
+- **Files:** `supabase/functions/_shared/http.ts`, `jev_tag_rest.ts`, `jev_key.ts`, `jev_kick.ts`, `invite_email.ts`, `push_send.ts`, `supabase/functions/flow-mcp/handler.ts`, `supabase/functions/mercury-connect/index.ts`, `supabase/functions/mercury-sync/index.ts`, their Deno tests (`_shared/internal_call_test.ts`, `invite_email_test.ts`, `flow-mcp/handler_outbound_test.ts`, `handler_tools_test.ts`), the `_shared` tests' `@std/assert` imports, `.github/workflows/pr.yml`, `scripts/ci-cd.test.mjs`, `scripts/edge-imports-locked.test.mjs`, a changelog fragment.
 
 - [x] Every call to SUPABASE_URL that carries the service key, the caller's token or the cron secret refuses a redirect and has a timeout.
 - [x] The functions' JSON answers and flow-mcp's JSON and event-stream answers say `x-content-type-options: nosniff`.

@@ -6,7 +6,7 @@ import { isLegacyRow, legacyPatch } from "../_shared/connectors/mercury/legacy.t
 import { type KeyReset, replaceKey } from "../_shared/connectors/mercury/replace_key.ts";
 import { chooseSlot, keptChoices, readConnectionScope, storedLabels } from "../_shared/connectors/mercury/scope.ts";
 import { decodeKek, sealApiKey } from "../_shared/envelope.ts";
-import { empty, json } from "../_shared/http.ts";
+import { boundedFetch, empty, json } from "../_shared/http.ts";
 import { parseImportFrom, saveImportFrom } from "../_shared/import-from.ts";
 import { companyHint, ownedCompany } from "../_shared/owner.ts";
 
@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
 
     const header = req.headers.get("Authorization") ?? "";
     const userClient = createClient(url, anon, {
-      global: { headers: { Authorization: header } },
+      // FLOW-877: no redirect, a bounded wait.
+      global: { headers: { Authorization: header }, fetch: boundedFetch(30_000) },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const user = await userClient.auth.getUser();
@@ -55,7 +56,10 @@ Deno.serve(async (req) => {
     const importFrom = parseImportFrom(body.importFrom);
     if (importFrom === false) return json({ error: "import date is invalid" }, 400);
 
-    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const admin = createClient(url, service, {
+      global: { fetch: boundedFetch(30_000) },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const companyId = await ownedCompany(admin, user.data.user.id, companyHint(req));
     if (!companyId) return json({ error: "no company" }, 400);
 

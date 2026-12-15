@@ -1,7 +1,7 @@
 // FLOW-877: the calls to SUPABASE_URL that carry the service key or the cron secret refuse a redirect and give up
 // after a timeout; the functions' JSON answers say nosniff. Invented ids only.
 import { assertEquals } from "jsr:@std/assert@1.0.19";
-import { internalCall, json } from "./http.ts";
+import { boundedFetch, internalCall, json } from "./http.ts";
 import { readJevApiKey } from "./jev_key.ts";
 import { kickJev } from "./jev_kick.ts";
 import { createTagJobStore } from "./jev_tag_rest.ts";
@@ -48,4 +48,18 @@ Deno.test("the tag job's store calls, with the service key, refuse a redirect an
   const store = createTagJobStore(fetch, "https://example.supabase.co", "service-example");
   await store.releaseLease("run-877");
   assertEquals(bounded(seen), [["error", true]]);
+});
+
+Deno.test("boundedFetch refuses a redirect, times out, and keeps a signal the caller passes", async () => {
+  const { seen, fetch } = spy(() => new Response("{}"));
+  const bounded = boundedFetch(1, fetch as typeof globalThis.fetch);
+  await bounded("https://example.supabase.co/rest/v1/rpc/example", { method: "POST" });
+  assertEquals(seen.map((call) => [call.init.method, call.init.redirect, call.init.signal instanceof AbortSignal]), [["POST", "error", true]]);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assertEquals(seen[0].init.signal?.aborted, true, "the timeout aborts");
+  const caller = new AbortController();
+  await boundedFetch(60_000, fetch as typeof globalThis.fetch)("https://example.supabase.co/rest/v1/x", { signal: caller.signal });
+  assertEquals(seen[1].init.signal?.aborted, false, "not before its timeout");
+  caller.abort();
+  assertEquals(seen[1].init.signal?.aborted, true, "the caller's own abort still aborts");
 });

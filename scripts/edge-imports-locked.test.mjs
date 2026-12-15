@@ -48,7 +48,7 @@ test("a _shared test imports a registry module at an exact version", () => {
   assert.ok(files.some((file) => file.endsWith("_test.ts")));
   for (const file of files) {
     const text = readFileSync(new URL(file, shared), "utf8");
-    for (const [, specifier] of text.matchAll(/from "((?:jsr|npm):[^"]+)"/g)) {
+    for (const [, specifier] of text.matchAll(/(?:from |import\()"((?:jsr|npm):[^"]+)"/g)) {
       assert.match(specifier, /@\d+\.\d+\.\d+(\/[^"]*)?$/, `_shared/${file}: ${specifier}`);
     }
   }

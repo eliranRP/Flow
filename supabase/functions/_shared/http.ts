@@ -30,6 +30,18 @@ export function internalCall(timeoutMs: number): { redirect: "error"; signal: Ab
   return { redirect: "error", signal: AbortSignal.timeout(timeoutMs) };
 }
 
+/**
+ * FLOW-877: `internalCall` for a client that calls fetch itself (supabase-js's `global.fetch`). A signal the client
+ * passes still aborts the call, beside the timeout.
+ */
+export function boundedFetch(timeoutMs: number, base: typeof fetch = fetch): typeof fetch {
+  return (input, init) => {
+    const bounded = internalCall(timeoutMs);
+    const signal = init?.signal ? AbortSignal.any([init.signal, bounded.signal]) : bounded.signal;
+    return base(input, { ...init, redirect: "error", signal });
+  };
+}
+
 export function empty(): Response {
   return new Response(null, { status: 204, headers: corsHeaders });
 }
