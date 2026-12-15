@@ -71,10 +71,13 @@ describe("Amount", () => {
       return original.call(this);
     };
     // The flex line around the figure is as narrow as the figure; the padded block is what counts.
+    // Its content box is 200: jsdom 31 resolves the padding tokens, so the padding is added on top.
     Object.defineProperty(Element.prototype, "clientWidth", {
       configurable: true,
       get(this: Element) {
-        return this.classList.contains("ui-line") ? 10 : 200;
+        if (this.classList.contains("ui-line")) return 10;
+        const style = getComputedStyle(this);
+        return 200 + (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.paddingInlineEnd) || 0);
       },
     });
     try {

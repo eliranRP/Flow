@@ -9,6 +9,7 @@ import { BooksProvider } from "../use-books";
 import { ChangeAssignment } from "./change-sheet";
 import { ReviewCard } from "./review-card";
 import { ToastProvider } from "./toast";
+import { tokenValue } from "./test-support";
 
 const longName = "א".repeat(30);
 
@@ -109,7 +110,7 @@ describe("supplier names", () => {
     expect(note?.querySelector(".ui-remember-supplier")?.textContent).toBe("חשמל לדוגמה");
     // The summary values read at the row-title role (body, FLOW-363 2d), like the transaction detail.
     for (const title of document.querySelectorAll(".ui-change-summary .ui-row-title")) {
-      expect(getComputedStyle(title).fontWeight).toBe("var(--type-body-weight)");
+      expect(getComputedStyle(title).fontWeight).toBe(tokenValue("--type-body-weight"));
     }
     expect(document.querySelectorAll(".ui-change-summary .ui-row-title").length).toBeGreaterThan(0);
   });

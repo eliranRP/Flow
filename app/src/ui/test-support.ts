@@ -1,6 +1,12 @@
 import { act } from "@testing-library/react";
 import { expect, vi } from "vitest";
 
+/** A design token's value on :root. jsdom 31 resolves var() in computed styles, so a test that
+ * checks an element uses a token compares the computed value with the token's own. */
+export function tokenValue(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 function pixels(raw: string): number {
   if (raw.startsWith("var(")) {
     const name = raw.slice(4, -1).trim();
