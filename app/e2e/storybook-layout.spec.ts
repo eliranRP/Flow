@@ -369,7 +369,7 @@ test("the primary action stays above the tab bar on a list card with a long supp
   await page.goto("/iframe.html?id=screens-routes--review-fold-stress&viewMode=story", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "חומרי בניין והובלות לדוגמה בע״מ" })).toBeVisible();
   await expect(page.getByText("14 מתוך 15")).toBeVisible();
-  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר, חסר" })).toBeVisible();
   await expect(page.getByRole("button", { name: "פרויקט: מפוצל · 2 פרויקטים" })).toBeVisible();
   // FLOW-365: אישור always reads אישור; with no category it is disabled, and its line says why.
   const approve = page.getByRole("button", { name: "אישור", exact: true });

@@ -105,7 +105,7 @@ test("the Mercury page returns to Connections on browser back and on its Back li
   await page.goto("/e2e/project");
   await page.goto("/settings/connections?preview=1");
   await page.getByRole("link", { name: /^Mercury/ }).click();
-  await page.getByRole("button", { name: "חזרה לחיבורים" }).click();
+  await page.getByRole("button", { name: "חזרה ל־חיבורים" }).click();
   await expect(page).toHaveURL(/\/settings\/connections\?preview=1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/e2e\/project$/);
@@ -120,7 +120,7 @@ test("the AI page returns to Connections on browser back and on its Back link", 
   await page.goto("/e2e/project");
   await page.goto("/settings/connections?preview=1");
   await page.getByRole("link", { name: /^חיבור ל־AI/ }).click();
-  await page.getByRole("button", { name: "חזרה לחיבורים" }).click();
+  await page.getByRole("button", { name: "חזרה ל־חיבורים" }).click();
   await expect(page).toHaveURL(/\/settings\/connections\?preview=1$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/e2e\/project$/);

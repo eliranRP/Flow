@@ -124,7 +124,7 @@ test.describe("on a touch screen (FLOW-325 §10)", () => {
     await page.goto("/e2e/split-category");
     await addPart(page, "חשמל", "פרויקט הרצליה");
     await addPart(page, "ביטוח", "פרויקט רעננה");
-    const removeElec = page.getByRole("button", { name: "הסרת החלק חשמל" });
+    const removeElec = page.getByRole("button", { name: "הסרה: החלק חשמל" });
     // 20px is under a flick, and a mostly vertical move belongs to the page scroll.
     await swipePart(page, "חשמל", 20);
     await swipePart(page, "חשמל", 12, 80);
@@ -132,7 +132,7 @@ test.describe("on a touch screen (FLOW-325 §10)", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await swipePart(page, "חשמל", 220);
     await expect(removeElec).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "הסרת החלק ביטוח" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "הסרה: החלק ביטוח" })).toBeVisible();
     // The drag opened no picker on the way.
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

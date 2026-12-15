@@ -19,7 +19,7 @@ test("split parts, units, the hold, and close", async ({ page }) => {
   await expect(page).toHaveURL(/\/e2e\/split-category$/);
   await expect(page.getByRole("button", { name: "ביטול השינוי" })).toBeVisible();
   await field.fill("40");
-  await page.getByRole("button", { name: /^הסרת החלק/ }).click();
+  await page.getByRole("button", { name: /^הסרה: החלק/ }).click();
   await expect(page.getByRole("textbox", { name: "אחוז, חומרי בניין" })).toHaveCount(0);
   await page.getByRole("button", { name: "חלק נוסף" }).click();
   await page.getByRole("button", { name: /, פרויקט, שינוי$/ }).last().click();

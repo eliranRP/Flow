@@ -111,7 +111,7 @@ test("תזרים צפוי: the title, the month's end once, the sum as a plain l
   await expect(sum.locator("a, button")).toHaveCount(0);
   // A row's page goes back to תזרים צפוי.
   await page.getByRole("button", { name: /^Northgate Co,/ }).click();
-  const back = page.getByRole("button", { name: "חזרה לתזרים צפוי" });
+  const back = page.getByRole("button", { name: "חזרה ל־תזרים צפוי" });
   await expect(back).toBeVisible();
   await back.click();
   await expect(page).toHaveURL(/\/e2e\/forecast\?preview=1&kind=board$/);

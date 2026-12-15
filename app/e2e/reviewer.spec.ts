@@ -122,10 +122,10 @@ test("the queue opens a shared split, blocks a missing category, and approves th
   // The skipped card leaves with its exit motion; wait for the missing-category card before acting on it.
   await expect(page.getByRole("heading", { name: "ברגי העמק בע״מ" })).toBeVisible();
   // 0091: a missing category is a "לא נבחר" row. FLOW-960: אישור stays enabled and says a tap opens the picker.
-  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר, חסר" })).toBeVisible();
   await expect(page.getByRole("button", { name: "אישור" })).toBeEnabled();
   await expect(page.getByText("חסר קטגוריה · אישור יפתח את הבחירה")).toBeVisible();
-  const held = page.getByRole("button", { name: "קטגוריה: לא נבחר" });
+  const held = page.getByRole("button", { name: "קטגוריה: לא נבחר, חסר" });
   await expect(held).toBeEnabled();
   await page.getByRole("link", { name: "שינוי" }).click();
   await expect(page).toHaveURL(/\/reviewer\/save\?save=ok&item=q-bolts$/);
@@ -181,7 +181,7 @@ test("the category page shows the materials line, and can be empty", async ({ pa
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/reviewer/category");
   await expect(page.getByRole("heading", { name: "מלט" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "חזרה לבית הספר אלון" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "חזרה ל־בית הספר אלון" })).toBeVisible();
   await expect(page.getByText("₪140")).toBeVisible();
   await expect(page.getByText("₪80")).toBeVisible();
   await expectNoOverflow(page);
@@ -425,7 +425,7 @@ test("a split returns to one project and the project totals follow", async ({ pa
   await expect(alon.getByText("₪533.44")).toBeVisible();
   // The editor opens on the saved split; with every part removed, the rest takes the whole line.
   await expect(page.getByRole("button", { name: /^השאר, שינוע, בית הספר אלון/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^הסרת החלק / })).toHaveCount(5);
+  await expect(page.getByRole("button", { name: /^הסרה: החלק / })).toHaveCount(5);
   // Clearing the split puts the whole line back on its own project.
   await page.getByRole("button", { name: "הסרת הפיצול" }).click();
   await page.getByRole("dialog", { name: "להסיר את הפיצול?" }).getByRole("button", { name: "הסרה" }).click();
@@ -471,7 +471,7 @@ test("a saved split category is not a suggestion and אישור is enabled", asy
   await expect(page.getByText("הצעה")).toHaveCount(0);
   // 0091: no category yet. FLOW-960: אישור stays enabled (a tap opens the picker); the category row is a button too.
   await expect(page.getByRole("button", { name: "אישור" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "קטגוריה: לא נבחר, חסר" })).toBeEnabled();
   await page.getByRole("link", { name: "שינוי" }).click();
   await expect(page).toHaveURL(/item=q-bolts/);
   await expect(page.getByRole("switch", { name: "לזכור לספק הזה" })).toHaveCount(0);
