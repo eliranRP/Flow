@@ -6,10 +6,10 @@ import type { PaceChoice } from "./ui/pace";
 
 /**
  * The keys a recurring, pace or alert write changes: the schedule, the payment's switch, the late
- * bills and changes, the party's history and Home's rows. Shared by the list, the charge page and
+ * bills and changes (the 20% ones and FLOW-1437's amount changes), the party's history and Home's rows. Shared by the list, the charge page and
  * the transaction page.
  */
-export const RECURRING_KEYS = ["recurring-schedule", "payment-recurring", "missing-bills", "recurring-changes", "party-charges", "home"];
+export const RECURRING_KEYS = ["recurring-schedule", "payment-recurring", "missing-bills", "recurring-changes", "recurring-amount-changes", "party-charges", "home"];
 
 /** FLOW-872: the end date a switch cleared, and when the switch wrote (the undo keeps an end date written after it). */
 export type ClearedEnd = { endsOn: string; at: string };

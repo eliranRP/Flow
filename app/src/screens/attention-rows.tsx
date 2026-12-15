@@ -1,4 +1,5 @@
 import { formatAmountText } from "@flow/shared";
+import type { AmountChangeView } from "../amount-changes";
 import { missingBillsTitle, type ChargeChangeView, type LateTarget } from "../forecast";
 import { chargeHref } from "../recurring-charge";
 import { countTag } from "../ui/attention-cards";
@@ -37,6 +38,7 @@ export function attentionRows({
   missingIncomeTarget,
   missingTo = "/missing-bills",
   changes = [],
+  amountChanges = [],
   search,
 }: {
   pending: number;
@@ -64,6 +66,8 @@ export function attentionRows({
   /** The קבועים screen; each row opens it at its section. */
   missingTo?: string;
   changes?: readonly ChargeChangeView[];
+  /** FLOW-1437: this month's amount changes the 20% rows above leave out (beyondBigChanges). */
+  amountChanges?: readonly AmountChangeView[];
   search: string;
 }): BannerRow[] {
   const rows: BannerRow[] = [];
@@ -155,6 +159,30 @@ export function attentionRows({
       title: <><bdi dir="ltr">{String(changes.length)}</bdi> חיובים קבועים השתנו</>,
       short: "חיובים קבועים השתנו",
       tag: String(changes.length),
+    });
+  }
+  // FLOW-1437: a recurring payment off its usual amount by more than 1% (less than the 20% above) opens סכומים
+  // שהשתנו, where the owner updates the usual amount or leaves it; one names its payee, two or more are counted.
+  const [oneAmount] = amountChanges;
+  if (amountChanges.length === 1 && oneAmount != null) {
+    rows.push({
+      id: "amount-changes",
+      to: `/recurring/amounts${search}`,
+      icon: oneAmount.up ? <TrendUpIcon size={24} stroke={1.9} /> : <TrendDownIcon size={24} stroke={1.9} />,
+      title: <>הסכום של <bdi className="ui-attn-name">{oneAmount.title}</bdi> השתנה</>,
+      wrapTitle: true,
+      short: "סכום קבוע השתנה",
+      tag: oneAmount.now,
+      hint: <><bdi dir="ltr">{oneAmount.now}</bdi> במקום <bdi dir="ltr">{oneAmount.usual}</bdi> · לעדכן?</>,
+    });
+  } else if (amountChanges.length > 1) {
+    rows.push({
+      id: "amount-changes",
+      to: `/recurring/amounts${search}`,
+      icon: amountChanges.every((change) => !change.up) ? <TrendDownIcon size={24} stroke={1.9} /> : <TrendUpIcon size={24} stroke={1.9} />,
+      title: <><bdi dir="ltr">{String(amountChanges.length)}</bdi> סכומים קבועים השתנו</>,
+      short: "סכומים קבועים השתנו",
+      tag: String(amountChanges.length),
     });
   }
   return rows;

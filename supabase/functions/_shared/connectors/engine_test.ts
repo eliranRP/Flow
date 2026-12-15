@@ -676,6 +676,11 @@ Deno.test("a transfer imported as money out to a new account is voided once that
     ["tx-arrive", "internal_transfer"],
   ]);
   assertEquals(after.removedIds, ["tx-fund"]);
+  // FLOW-1440: each posted leg goes with its skip, signed, on its own account.
+  assertEquals(after.skips.map((item) => item.leg), [
+    { account_id: "acct-chk", amount_minor: -50000, cash_date: "2026-10-02", currency: "USD" },
+    { account_id: "acct-new", amount_minor: 50000, cash_date: "2026-10-02", currency: "USD" },
+  ]);
 });
 
 Deno.test("a skipped transfer that was never stored voids nothing, and a failed lookup fails the run", async () => {

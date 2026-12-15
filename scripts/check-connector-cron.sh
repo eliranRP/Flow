@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read cron.job after migrations are applied. Does not create or remove a job.
 # Vault cron_secret decides whether flow-connector-drain should exist.
-# Vault flow_sync_url is the drain URL. It is required when the drain should exist.
+# Vault flow_sync_url is the drain URL: its part through /functions/v1 is the functions URL (FLOW-1391). It is required when the drain should exist.
 # Neither value is printed.
 set -euo pipefail
 

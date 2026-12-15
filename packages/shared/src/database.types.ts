@@ -124,6 +124,37 @@ isOneToOne: false
       referencedColumns: ["company_id","id"]
     }
                   ]
+                },"bank_reconciliation_transfers": {
+                  Row: {
+                    "amount_minor": number,"cash_date": string,"company_id": string,"leg_id": string,"reconciliation_id": string
+                  }
+                  Insert: {
+                    "amount_minor": number,"cash_date": string,"company_id": string,"leg_id": string,"reconciliation_id": string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"cash_date"?: string,"company_id"?: string,"leg_id"?: string,"reconciliation_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_reconciliation_transfers_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_reconciliation_transfers_leg_fkey"
+      columns: ["company_id","leg_id"]
+isOneToOne: true
+      referencedRelation: "bank_transfer_legs"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "bank_reconciliation_transfers_rec_fkey"
+      columns: ["company_id","reconciliation_id"]
+isOneToOne: false
+      referencedRelation: "bank_reconciliations"
+      referencedColumns: ["company_id","id"]
+    }
+                  ]
                 },"bank_reconciliations": {
                   Row: {
                     "bank_account_id": string,"company_id": string,"created_at": string,"created_by": string | null,"currency": string,"ending_balance_minor": number,"finished_at": string | null,"finished_by": string | null,"id": string,"opening_balance_minor": number,"statement_date": string,"status": string
@@ -137,6 +168,25 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "bank_reconciliations_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bank_transfer_legs": {
+                  Row: {
+                    "amount_minor": number,"bank_account_id": string,"cash_date": string,"company_id": string,"currency": string,"external_id": string,"id": string,"provider": Database["public"]['Enums']["connector_provider"],"reason": string,"removed_at": string | null,"updated_at": string
+                  }
+                  Insert: {
+                    "amount_minor": number,"bank_account_id": string,"cash_date": string,"company_id": string,"currency": string,"external_id": string,"id"?: string,"provider": Database["public"]['Enums']["connector_provider"],"reason": string,"removed_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"bank_account_id"?: string,"cash_date"?: string,"company_id"?: string,"currency"?: string,"external_id"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["connector_provider"],"reason"?: string,"removed_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_transfer_legs_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"

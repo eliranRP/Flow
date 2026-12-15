@@ -1,4 +1,4 @@
--- FLOW-876 (20261205120034_flow_876_loan_payment_hardening.sql): the undo of a set_loan_payment write waits for the
+-- FLOW-876 (20261213071114_flow_876_loan_payment_hardening.sql): the undo of a set_loan_payment write waits for the
 -- later writes on its loan and date; mcp_set_loan_payment checks the principal and interest the tool read under the
 -- loan's lock; Jev's loan fill checks the escrow part against the stored schedule; a loan takes at most 120 changes.
 -- The lock order of the app's writes is in flow_876_loan_payment_lock.test.sql. Invented names and figures,

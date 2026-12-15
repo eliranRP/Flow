@@ -71,7 +71,7 @@ The function does not read `jev_api_key` when no enabled company has a line to l
 
 ## Schedule
 
-`flow-jev-tag` runs every 5 minutes (migration `20261008130000_jev_after_sync.sql`). It posts to `jev-tag` with the `x-flow-cron` header only when `private.jev_has_work()` is true, so a quiet 5 minutes sends no request. The URL is the `flow_sync_url` Vault value with `/sumit-sync` replaced by `/jev-tag`. Without `pg_cron`, `pg_net`, `cron_secret` or `flow_sync_url` (or when `flow_sync_url` has no `/sumit-sync`), the schedule is skipped with a notice. After fixing that, in one transaction from the SQL editor: `begin; select set_config('request.jwt.claim.role', 'service_role', true); select private.schedule_jev_tag(); commit;`. Check it with `select jobname, schedule from cron.job where jobname = 'flow-jev-tag';`.
+`flow-jev-tag` runs every 5 minutes (migration `20261008130000_jev_after_sync.sql`). It posts to `jev-tag` with the `x-flow-cron` header only when `private.jev_has_work()` is true, so a quiet 5 minutes sends no request. The URL is `private.function_url('jev-tag')`: the `flow_sync_url` Vault value's part through `/functions/v1`, then `/jev-tag` (FLOW-1391). Without `pg_cron`, `pg_net`, `cron_secret` or `flow_sync_url` (or when `flow_sync_url` has no `/functions/v1` path), the schedule is skipped with a notice. After fixing that, in one transaction from the SQL editor: `begin; select set_config('request.jwt.claim.role', 'service_role', true); select private.schedule_jev_tag(); commit;`. Check it with `select jobname, schedule from cron.job where jobname = 'flow-jev-tag';`.
 
 ## Hand trigger
 
