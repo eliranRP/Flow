@@ -211,7 +211,7 @@ describe("business page name row (FLOW-512)", () => {
 
   it("opens the rename sheet from the business row for an owner", () => {
     wrap(<BusinessScreen sample={sample} />);
-    const row = screen.getByRole("button", { name: "שם העסק: אלפא" });
+    const row = screen.getByRole("button", { name: "שם: אלפא" });
     fireEvent.click(row);
     const sheet = screen.getByRole("dialog", { name: "שם העסק" });
     expect(within(sheet).getByLabelText("השם כפי שיופיע")).toHaveValue("אלפא");
@@ -220,7 +220,7 @@ describe("business page name row (FLOW-512)", () => {
   it("toasts instead of saving in a sample", async () => {
     const calls = mockRpc(() => ({ error: null }));
     wrap(<BusinessScreen sample={sample} />);
-    fireEvent.click(screen.getByRole("button", { name: "שם העסק: אלפא" }));
+    fireEvent.click(screen.getByRole("button", { name: "שם: אלפא" }));
     fireEvent.change(field(), { target: { value: "בטא" } });
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "שמירת השם" }));
@@ -242,7 +242,7 @@ describe("business page name row (FLOW-512)", () => {
         </ToastProvider>
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "שם העסק: אלפא" }));
+    fireEvent.click(screen.getByRole("button", { name: "שם: אלפא" }));
     expect(screen.getByRole("dialog", { name: "שם העסק" })).toBeInTheDocument();
     await waitFor(() => { expect(router.state.location.state).not.toBeNull(); });
     await act(async () => { await router.navigate(-1); });
@@ -258,7 +258,7 @@ describe("business page name row (FLOW-512)", () => {
       </ViewerPreview>,
     );
     expect(screen.getByText("אלפא")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "שם העסק: אלפא" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "שם: אלפא" })).not.toBeInTheDocument();
     expect(screen.getByText("אלפא").closest("button")).toBeNull();
   });
 

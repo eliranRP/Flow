@@ -187,7 +187,7 @@ export const BusinessRenameSheet: Story = {
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: `שם העסק: ${renameBusiness.name}` }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: `שם: ${renameBusiness.name}` }));
     await storyBody(canvasElement).findByRole("dialog", { name: "שם העסק" });
   },
 };

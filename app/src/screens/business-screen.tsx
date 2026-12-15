@@ -151,7 +151,7 @@ export function BusinessScreen({ sample }: { sample?: SettingsSample } = {}) {
             variant="button"
             title="שם"
             value={namedBusiness}
-            label={`שם העסק: ${namedBusiness}`}
+            label={`שם: ${namedBusiness}`}
             icon={<BuildingIcon />}
             chevron
             buttonRef={renameRowRef}

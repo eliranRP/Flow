@@ -156,7 +156,7 @@ describe("the Loans tab list and sheet", () => {
     );
     expect(await screen.findByText("משכנתא אלון")).toBeInTheDocument();
     // FLOW-106 B: the row opens the loan's page, which a viewer reads as static rows.
-    expect(screen.getByRole("button", { name: /^משכנתא אלון, / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^משכנתא אלון / })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "הלוואה חדשה" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "הלוואה חדשה" })).not.toBeInTheDocument();
   });
@@ -586,7 +586,7 @@ describe("FLOW-119 loan project", () => {
         </ToastProvider>
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /^הלוואת דוגמה, .*פרויקט א/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^הלוואת דוגמה .*פרויקט א/ }));
     await waitFor(() => { expect(router.state.location.pathname).toBe("/loans/l-1"); });
   });
 

@@ -58,10 +58,9 @@ function CheckedBill({ income }: { income: UtilityIncome }) {
  */
 function PaymentRow({ row, search }: { row: Extract<IncomeRow, { kind: "payment" }>; search: string }) {
   const date = refundDate(row.date);
-  const label = [row.title, date, row.hit, row.refunded, ...row.others, row.amount, "פתיחת התנועה"].filter((part): part is string => part != null).join(" · ");
   return (
     <li className="ui-uri-item">
-      <Link className="ui-uri-link" to={`/transactions/${row.transactionId}${search}`} aria-label={label}>
+      <Link className="ui-uri-link" to={`/transactions/${row.transactionId}${search}`}>
         <span className="ui-uri-text">
           <span className="ui-uri-title">{row.title}</span>{" "}
           <span className="ui-uri-meta">

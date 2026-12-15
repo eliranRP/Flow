@@ -5,7 +5,7 @@ import { Amount } from "./amount";
 import { cx } from "./cx";
 import { HintText } from "./hint-cut";
 import { MatchText } from "./match-text";
-import { statementRowLabel, textDir, type StatementDetail, type StatementMethod } from "./statement";
+import { textDir, type StatementDetail, type StatementMethod } from "./statement";
 import { BankIcon, ChevronIcon, DocumentIcon } from "./icons";
 import { Skeleton } from "./skeleton";
 import { JevTag, SuggestTag } from "./suggest-tag";
@@ -254,8 +254,6 @@ export type StatementRowProps = {
   inWord?: string;
   href: string;
   state?: unknown;
-  /** Replaces the built name (statementRowLabel). */
-  label?: string;
   /** Typed search text: its first match in the name is tinted (FLOW-323). */
   match?: string;
   /** Muted facts on line 2 after the suggestion, joined with " · " (Search: statuses only, FLOW-339 option C). FLOW-323. */
@@ -597,11 +595,11 @@ function SignedAmount(props: { agorot: bigint; currency?: string; sign: "in" | "
 
 function StatementRow(props: StatementRowProps) {
   const dir = textDir(props.title);
-  const label = props.label ?? statementRowLabel(props);
   const details = (props.details ?? []).filter((detail) => detail.text !== "");
   const line2 = (props.suggestion != null && props.suggestion !== "") || details.length > 0;
   return (
-    <Link to={props.href} state={props.state} className={cx("ui-row ui-hit ui-row-statement", props.setAside === true && "ui-row-set-aside")} aria-label={label}>
+    <Link to={props.href} state={props.state} className={cx("ui-row ui-hit ui-row-statement", props.setAside === true && "ui-row-set-aside")}>
+      {/* Named by its own text, whose parts can drop off a narrow line2 but stay in the name (axe label-content-name-mismatch). */}
       <span className="ui-row-main">
         <Avatar name={props.title} fallback={props.fallback} />
         <span className="ui-row-text">
@@ -621,6 +619,7 @@ function StatementRow(props: StatementRowProps) {
                   ) : null}
                   <span className="ui-hint-part ui-hint-part-keep">
                     {props.suggestionJev === true ? HINT_SEPARATOR : " "}
+                    <span className="sr-only">{props.suggestionJev === true ? "הצעת Jev: " : "הצעה: "}</span>
                     {props.suggestion}
                   </span>
                 </span>
@@ -654,7 +653,10 @@ function StatementRow(props: StatementRowProps) {
         {props.method != null ? (
           <span className="ui-statement-method t-meta">
             <span className="ui-statement-method-icon" aria-hidden="true">{props.method.icon}</span>
-            {props.method.ltr === true ? <bdi dir="ltr" className="ui-num">{props.method.text}</bdi> : <span>{props.method.text}</span>}
+            <span aria-hidden={props.method.spoken == null ? undefined : true}>
+              {props.method.ltr === true ? <bdi dir="ltr" className="ui-num">{props.method.text}</bdi> : props.method.text}
+            </span>
+            {props.method.spoken == null ? null : <span className="sr-only">{props.method.spoken}</span>}
           </span>
         ) : null}
       </span>

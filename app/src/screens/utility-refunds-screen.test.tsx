@@ -195,7 +195,7 @@ describe("opening a transaction (FLOW-1142)", () => {
     const card = screen.getAllByRole("region", { name: /החזר לתיקון: City Water/ })[0] as HTMLElement;
     const legs = within(card).getAllByRole("link");
     expect(legs.map((leg) => leg.getAttribute("href"))).toEqual(["/transactions/b-water-gefen", "/transactions/pay-zelle-a"]);
-    expect(href(/^Tenant B · /)).toBe("/transactions/pay-zelle-b");
+    expect(href(/^Tenant B /)).toBe("/transactions/pay-zelle-b");
   });
 
   it("a payment for several bills lists each bill as its own leg, each opening its transaction", async () => {
@@ -449,8 +449,8 @@ describe("the payment's project and split", () => {
   it("names the payment's project on its line, and its leg's name says what the leg shows", async () => {
     renderScreen(`/utility-refunds?project=${GEFEN}`);
     expect(await screen.findByText(hintText("דירת הגפן 3 · שכירות · 02/10/26 · 18 ימים אחרי"))).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Tenant A · דירת הגפן 3 · שכירות · 02/10/26 · 18 ימים אחרי · +$1,884.20 · פתיחת התנועה" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "City Water · חשמל ומים · 14/09/26 · −$84.20 · פתיחת התנועה" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Tenant A דירת הגפן 3 שכירות 02/10/26 18 ימים אחרי +$1,884.20" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "City Water חשמל ומים 14/09/26 −$84.20" })).toBeTruthy();
   });
 
   it("keeps בלי פרויקט for a payment on no project", async () => {

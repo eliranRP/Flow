@@ -18,7 +18,7 @@ import { billMeta, cardBillTitle, fixCopy, openMeta, paymentMeta, paymentParts, 
 function Leg({ title, meta, amount, to }: { title: string; meta: readonly string[]; amount: string; to: string }) {
   return (
     <li className="ui-urf-leg">
-      <Link className="ui-urf-leg-link" to={to} aria-label={[title, ...meta, amount, "פתיחת התנועה"].join(" · ")}>
+      <Link className="ui-urf-leg-link" to={to}>
         <span className="ui-urf-leg-text">
           <span className="ui-urf-leg-title" data-clip-ok="">{title}</span>{" "}
           <span className="ui-urf-leg-meta"><HintParts parts={meta} /></span>

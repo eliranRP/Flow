@@ -436,7 +436,9 @@ describe("ListRow statement (FLOW-305)", () => {
     // No suggestion and no details: no second line, no method unless one is passed.
     expect(link.querySelector(".ui-statement-line")).toBeNull();
     expect(link.querySelector(".ui-statement-method")).toBeNull();
-    expect(link).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, −₪1,200.50 הוצאה");
+    // Named by its own text, so the name holds every word it shows (axe label-content-name-mismatch).
+    expect(link).not.toHaveAttribute("aria-label");
+    expect(link).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*−₪1,200.50$/);
   });
 
   it("leads line 2 with the suggestion and hides the ✦ mark", () => {
@@ -445,7 +447,7 @@ describe("ListRow statement (FLOW-305)", () => {
     expect(line?.firstElementChild).toHaveClass("ui-statement-suggest");
     expect(line?.querySelector(".ui-statement-suggest")).toHaveAttribute("data-clip-ok");
     expect(line?.querySelector(".ui-statement-spark")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("link")).toHaveAttribute("aria-label", "חשמל לדוגמה בע״מ, וילה לדוגמה · חומרים (הצעה), −₪1,200.50 הוצאה");
+    expect(screen.getByRole("link")).toHaveAccessibleName(/^חשמל לדוגמה בע״מ .*הצעה: ?וילה לדוגמה · חומרים .*−₪1,200.50$/);
   });
 
   it("draws the details as whole parts, each carrying its separator, so one that does not fit drops whole (FLOW-339 C6-6)", () => {
@@ -465,8 +467,8 @@ describe("ListRow statement (FLOW-305)", () => {
     renderRow({ method: { icon: null, text: "••4242", spoken: "כרטיס שמסתיים ב־4242", ltr: true } });
     const method = screen.getByRole("link").querySelector(".ui-statement-method");
     expect(method?.querySelector("bdi")).toHaveAttribute("dir", "ltr");
-    expect(method?.textContent).toBe("••4242");
-    expect(screen.getByRole("link").getAttribute("aria-label")).toContain("כרטיס שמסתיים ב־4242");
+    expect(method?.querySelector("bdi")?.closest("[aria-hidden='true']")?.textContent).toBe("••4242");
+    expect(screen.getByRole("link")).toHaveAccessibleName(/כרטיס שמסתיים ב־4242$/);
   });
 
   it("shows income green with a plus and the hidden word", () => {

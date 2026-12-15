@@ -66,7 +66,7 @@ export const RenameTooShort: Story = {
     </StoryRoute>
   ),
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: `שם העסק: ${renameBusiness.name}` }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: `שם: ${renameBusiness.name}` }));
     const sheet = await bodyOf(canvasElement).findByRole("dialog", { name: "שם העסק" });
     const field = within(sheet).getByLabelText("השם כפי שיופיע");
     await userEvent.clear(field);

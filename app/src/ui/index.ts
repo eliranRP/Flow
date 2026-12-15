@@ -20,7 +20,6 @@ export { IconButton } from "./icon-button";
 export { List, ListRow } from "./list-row";
 export type { ListRowProps, StatementRowProps } from "./list-row";
 export { Avatar } from "./avatar";
-export { statementRowLabel } from "./statement";
 export type { StatementMethod } from "./statement";
 export { DelayedSkeleton, ListSkeleton, Skeleton } from "./skeleton";
 export { SyncStrip } from "./sync-strip";

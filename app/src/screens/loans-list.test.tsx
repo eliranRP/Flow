@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../test-render";
 import { describe, expect, it } from "vitest";
 import { groupLoansByKind, splitLoanGroups, type LoanListRow } from "./loan-list";
-import { LoansList, loanRowHint, loansAttention } from "./loans-list";
+import { LoansList, loanRowHintParts, loansAttention } from "./loans-list";
 import type { LoansHostCtx } from "./loans-host";
 
 // FLOW-1046: the Loans list's groups by kind, its row lines and its דורש טיפול cards. Invented loans.
@@ -51,7 +51,12 @@ describe("splitLoanGroups (FLOW-1410)", () => {
   });
 });
 
-describe("loanRowHint", () => {
+/** The row's line under its name, its parts joined as the row shows them. */
+function loanRowHint(...args: Parameters<typeof loanRowHintParts>): string {
+  return loanRowHintParts(...args).map((part) => part.text).join(" · ");
+}
+
+describe("loanRowHintParts", () => {
   it("says the next payment and the project, ממתין לבדיקה first when payments wait", () => {
     expect(loanRowHint(row("a", "א", { projectName: "דירת הגפן", next: { dueDate: "2026-11-20", amountMinor: 524_000n } }))).toBe("הבא 20/11 · $5,240 · דירת הגפן");
     expect(loanRowHint(row("a", "א", { flaggedParts: 2, kind: "demand" }))).toBe("ממתין לבדיקה · בלי תשלום קבוע · בלי פרויקט");
@@ -127,7 +132,7 @@ describe("a row's hint (FLOW-1338)", () => {
     const rows = [row("a", "משכנתא", { projectName: "פרויקט גפן", outlooksUnknown: true })];
     const { container, rerender } = renderWithProviders(<LoansList ctx={ctx(rows)} />, { route: "/loans" });
     expect(container.textContent).not.toContain("בלי תשלום קבוע");
-    expect(screen.getByRole("button", { name: /^משכנתא, / }).getAttribute("aria-label")).not.toContain("בלי תשלום קבוע");
+    expect(screen.getByRole("button", { name: /^משכנתא / })).not.toHaveAccessibleName(/בלי תשלום קבוע/);
     rerender(<LoansList ctx={ctx([row("a", "משכנתא", { projectName: "פרויקט גפן" })])} />);
     expect(container.textContent).toContain("בלי תשלום קבוע");
   });
