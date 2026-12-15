@@ -44,7 +44,7 @@ const answer = (extra: object): Answer => ({ data: { base_currency: "ILS", proje
 function renderMenu(props: { groupId?: string | null; projectFetching?: boolean } = { groupId: null }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30 * 60_000 }, mutations: { retry: false } } });
   // The Projects list's row, as it holds it: it has neither of the menu's figures (FLOW-1204).
-  client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [row as never], unassigned: { count: 0, cash: [] } } as never);
+  client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [row as never], unassigned: { count: 0, cash: [] } });
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>
@@ -149,7 +149,7 @@ describe("the menu's delete row and waiting-lines warning wait for the project's
 /** The page with the menu closed: the list's seed is there, and the menu's read has not been asked for yet. */
 function renderClosedMenu() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30 * 60_000 }, mutations: { retry: false } } });
-  client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [row as never], unassigned: { count: 0, cash: [] } } as never);
+  client.setQueryData<ProjectsCashMonth>(["projects-cash", undefined, undefined], { base_currency: "ILS", projects: [row as never], unassigned: { count: 0, cash: [] } });
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>

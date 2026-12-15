@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { runWithClaim } from "./cron_claim.ts";
 
 type Run = { ok: boolean; lines?: number; skipped?: boolean };

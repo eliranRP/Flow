@@ -1,6 +1,6 @@
 // FLOW-1168: a push claim no device took is given back; a test claim with no device is not spent;
 // an endpoint that is not a push service's is never deleted as gone.
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { machineProblems } from "../../../packages/shared/src/machine.ts";
 import { PushClaims, pushClaim } from "./push_claim.ts";
 import { handlePushSend } from "./push_send.ts";

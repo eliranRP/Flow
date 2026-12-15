@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { expectTarget } from "./test-support";
+import { expectTarget, tokenValue } from "./test-support";
 import { Toggle } from "./toggle";
 
 describe("Toggle", () => {
@@ -43,7 +43,7 @@ describe("Toggle", () => {
     const label = screen.getByText("לזכור לספק הזה");
     expect(label).toHaveClass("ui-switch-label");
     const style = getComputedStyle(label);
-    expect(style.fontWeight).toBe("var(--type-meta-weight)");
-    expect(style.fontSize).toBe("var(--type-btn-size)");
+    expect(style.fontWeight).toBe(tokenValue("--type-meta-weight"));
+    expect(style.fontSize).toBe(tokenValue("--type-btn-size"));
   });
 });

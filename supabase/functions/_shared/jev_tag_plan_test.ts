@@ -1,5 +1,5 @@
 // Jev tagging tests: questions, state, planning (thresholds, owned fields) and the PostgREST store reads and writes.
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { JEV_MODEL } from "./jev.ts";
 import {
   JEV_HISTORY_PER_SUPPLIER,

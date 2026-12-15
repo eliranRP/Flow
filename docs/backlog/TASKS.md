@@ -326,6 +326,10 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1429"></a>[FLOW-1429](tasks/FLOW-1429.md) | Company profit keeps the capped answer's rows past 5,000 lines | SMALL (perf, app) |
 | <a id="flow-1430"></a>[FLOW-1430](tasks/FLOW-1430.md) | A recurring switch and its undo are one call, and the answer fills the cache | SMALL to MEDIUM (perf, DB and app) |
 | <a id="flow-1432"></a>[FLOW-1432](tasks/FLOW-1432.md) | The boot's kept-flag look-up reads only the dashboard rows, once | SMALL (perf, app) |
+| <a id="flow-1442"></a>[FLOW-1442](tasks/FLOW-1442.md) | Home's two recurring-change lists come from one read | MEDIUM (perf, DB and app) |
+| <a id="flow-1443"></a>[FLOW-1443](tasks/FLOW-1443.md) | The forecasts and recurring reads got up to about 50 ms slower after FLOW-1435, FLOW-1436 and FLOW-1439 | MEDIUM (perf, DB; investigate first) |
+| <a id="flow-1444"></a>[FLOW-1444](tasks/FLOW-1444.md) | A loan write refetches the recurring reads only when it changes them; an escrow answer is one call | SMALL (perf, app) |
+| <a id="flow-1445"></a>[FLOW-1445](tasks/FLOW-1445.md) | Room under the Home entry's 248 KB limit | SMALL to MEDIUM (perf, app; investigate first) |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
@@ -829,6 +833,8 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-873"></a>[FLOW-873](tasks/FLOW-873.md) | list_fixed_assets, verify_audit_trail and changed_since: bound their cost | SMALL CYCLE (MCP + DB, perf) |
 | <a id="flow-872"></a>[FLOW-872](tasks/FLOW-872.md) | Recurring undo: a repeated yes keeps the first one's time, and the app's undo of a switch is one call | SMALL CYCLE (DB + app) |
 | <a id="flow-875"></a>[FLOW-875](tasks/FLOW-875.md) | set_line_recurring's answer leaves out written_at | BUG (MCP + DB, red main) |
+| <a id="flow-877"></a>[FLOW-877](tasks/FLOW-877.md) | Edge functions and the PR check: bounded internal calls, nosniff, exact test pins, the concurrency group | SMALL CYCLE (edge functions + CI) |
+| <a id="flow-881"></a>[FLOW-881](tasks/FLOW-881.md) | The MCP idempotency lock takes a namespace of its own | SMALL CYCLE (DB) |
 | <a id="flow-876"></a>[FLOW-876](tasks/FLOW-876.md) | Loan payment changes: one lock order, undo order, the payment check under the lock, caps | SMALL CYCLE (MCP + DB) |
 | <a id="flow-878"></a>[FLOW-878](tasks/FLOW-878.md) | mercury-connect and mercury-sync on the app's supabase-js | SMALL CYCLE (edge functions) |
 | <a id="flow-879"></a>[FLOW-879](tasks/FLOW-879.md) | Security lane bookkeeping: the merged security tasks marked done | SMALL CYCLE (docs) |

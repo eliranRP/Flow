@@ -2,6 +2,7 @@
 // Vault holds the secret. This module calls the service-role RPC and does not
 // read an env var. A missing key fails closed. The RPC name is the only identifier here.
 
+import { internalCall } from "./http.ts";
 import { JevError, type FetchLike } from "./jev.ts";
 
 export type JevKeySource = {
@@ -26,6 +27,7 @@ export async function readJevApiKey(source: JevKeySource): Promise<string> {
         accept: "application/json",
       },
       body: "{}",
+      ...internalCall(10_000),
     });
   } catch {
     throw new JevError("missing_key");
