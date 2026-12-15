@@ -115,11 +115,14 @@ Deno.test("the body escapes the names it shows", () => {
 
 // FLOW-1168: a send Resend answered with an error gives its claim back; one that may have gone out does not.
 function releaseRun(resend: number | "throw", claimed: unknown = { id: INVITE, email_sends: 2 }) {
-  const calls: { url: string; auth: string | null; body: unknown }[] = [];
+  const calls: Call[] = [];
   const fake = ((input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     const headers = new Headers(init?.headers);
-    calls.push({ url, auth: headers.get("authorization"), body: init?.body ? JSON.parse(String(init.body)) : null });
+    calls.push({
+      url, auth: headers.get("authorization"), body: init?.body ? JSON.parse(String(init.body)) : null,
+      redirect: init?.redirect, timed: init?.signal instanceof AbortSignal,
+    });
     if (url.endsWith("/rpc/claim_invite_email")) return Promise.resolve(Response.json(claimed));
     if (url.endsWith("/rpc/release_invite_email")) return Promise.resolve(Response.json(true));
     if (url.endsWith("/rpc/list_team")) return Promise.resolve(Response.json(team(true)));
@@ -131,7 +134,7 @@ function releaseRun(resend: number | "throw", claimed: unknown = { id: INVITE, e
   return { calls, run: () => handleInviteEmail(request({ invite_id: INVITE }), { fetch: fake, env: withKey }) };
 }
 
-type Call = { url: string; auth: string | null; body: unknown };
+type Call = { url: string; auth: string | null; body: unknown; redirect?: RequestRedirect; timed: boolean };
 const released = (calls: Call[]) => calls.filter((call) => call.url.endsWith("/rpc/release_invite_email"));
 
 Deno.test("a send Resend refused gives its claim back, with the service key", async () => {
@@ -139,6 +142,15 @@ Deno.test("a send Resend refused gives its claim back, with the service key", as
   const res = await run();
   assertEquals([res.status, await res.json()], [502, { error: "send_failed", status: 422 }]);
   assertEquals(released(calls).map((call) => [call.auth, call.body]), [["Bearer service-test", { p_invite_id: INVITE, p_send: 2 }]]);
+});
+
+Deno.test("FLOW-877: every call to SUPABASE_URL, the caller's and the release, refuses a redirect and has a timeout", async () => {
+  const { calls, run } = releaseRun(422);
+  await run();
+  const internal = calls.filter((call) => call.url.startsWith(env("SUPABASE_URL").replace(/\/+$/, "")));
+  assertEquals(internal.some((call) => call.url.endsWith("/rpc/claim_invite_email")), true);
+  assertEquals(released(internal).length, 1);
+  assertEquals(internal.filter((call) => call.redirect !== "error" || !call.timed).map((call) => call.url), []);
 });
 
 Deno.test("a send that timed out keeps its claim: it may have gone out", async () => {

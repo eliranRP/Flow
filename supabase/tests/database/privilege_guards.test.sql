@@ -224,7 +224,7 @@ insert into pg_allowed (sig) values
     -- FLOW-1423: the MCP's confirm_loan_review.
     ('mcp_confirm_loan_split_review(text,uuid)'),
     -- FLOW-1435: the MCP's set_loan_payment.
-    ('mcp_set_loan_payment(text,uuid,date,bigint,text)'),
+    ('mcp_set_loan_payment(text,uuid,date,bigint,text,bigint)'),
     ('mcp_set_land_account(text,uuid)'),
     ('mcp_set_member_report(text,jsonb)'),
     ('mcp_refresh_treasury_yields(text)'),

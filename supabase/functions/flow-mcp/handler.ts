@@ -4,7 +4,7 @@
 // The signed pass uses the credential row. The signing key has no user identity.
 
 import { edgeWaitUntil } from "../_shared/edge_defer.ts";
-import { corsHeadersFor } from "../_shared/http.ts";
+import { corsHeadersFor, internalCall } from "../_shared/http.ts";
 import { companyHint } from "../_shared/owner.ts";
 import { SERVER_INSTRUCTIONS } from "./tools_guide_data.ts";
 import { callTool, isWriteTool, READ_TOOL_NAMES, scopeAllows, type ToolDefer, toolsFor } from "./tools.ts";
@@ -75,6 +75,7 @@ function methodNotAllowed(req: Request, route: Route): Response {
 function jsonResponse(req: Request, body: unknown, status: number, extra?: HeadersInit): Response {
   const headers = new Headers(extra);
   headers.set("content-type", "application/json");
+  headers.set("x-content-type-options", "nosniff");
   headers.set("x-flow-cf-connecting-ip", cfState(req));
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -84,6 +85,7 @@ function sseResponse(req: Request, messages: unknown[]): Response {
   const headers = new Headers();
   headers.set("content-type", "text/event-stream");
   headers.set("cache-control", "no-store");
+  headers.set("x-content-type-options", "nosniff");
   headers.set("x-flow-cf-connecting-ip", cfState(req));
   const text = messages.map((message) => `event: message\ndata: ${JSON.stringify(message)}\n\n`).join("");
   return new Response(text, { status: 200, headers });
@@ -219,6 +221,9 @@ function mintSecret(): string {
   return `flow_mcp_${base64url(bytes)}`;
 }
 
+/** FLOW-877: a PostgREST call, with the service key or the caller's token. */
+const RPC_TIMEOUT_MS = 60_000;
+
 async function rpc(deps: Deps, name: string, body: Record<string, unknown>): Promise<{ status: number; json: unknown }> {
   const url = deps.env("SUPABASE_URL") ?? "";
   const key = secretKey(deps);
@@ -230,6 +235,7 @@ async function rpc(deps: Deps, name: string, body: Record<string, unknown>): Pro
       "content-type": "application/json",
     },
     body: JSON.stringify(body),
+    ...internalCall(RPC_TIMEOUT_MS),
   });
   const text = await response.text();
   let json: unknown = null;
@@ -260,7 +266,7 @@ async function invokeFunction(
         "content-type": "application/json",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(120_000),
+      ...internalCall(120_000),
     });
     const text = await response.text();
     let json: unknown = null;
@@ -289,6 +295,7 @@ async function userRpc(deps: Deps, jwt: string, name: string, body: Record<strin
       ...(company == null ? {} : { "x-flow-company": company }),
     },
     body: JSON.stringify(body),
+    ...internalCall(RPC_TIMEOUT_MS),
   });
   const text = await response.text();
   let json: unknown = null;
@@ -351,6 +358,7 @@ async function getUserId(deps: Deps, jwt: string): Promise<string | null> {
   const response = await deps.fetch(`${url}/auth/v1/user`, {
     method: "GET",
     headers: { apikey: key, authorization: `Bearer ${jwt}` },
+    ...internalCall(10_000),
   });
   if (!response.ok) return null;
   let body: unknown;

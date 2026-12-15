@@ -489,6 +489,7 @@ Deno.test("initialize stamps the tool list, and a stale session hears list_chang
   const notified = await post(call, { "mcp-session-id": stale, accept: stream });
   assertEquals(notified.status, 200, "stream status");
   assertEquals(notified.headers.get("content-type"), "text/event-stream", "a stale session gets a stream");
+  assertEquals(notified.headers.get("x-content-type-options"), "nosniff", "the stream is not sniffed (FLOW-877)");
   const events = (await notified.text()).split("\n\n").filter((part) => part.length > 0);
   assertEquals(events.length, 2, "notification then reply");
   assertEquals(JSON.parse(events[0].replace("event: message\ndata: ", "")), {
@@ -525,7 +526,7 @@ Deno.test("sync_bank POSTs mercury-sync with the signed JWT and publishable apik
   jwk.alg = "ES256";
   const token = `flow_mcp_${"s".repeat(43)}`;
   const hash = await hmacSecret(token, new TextEncoder().encode(pepperSecret));
-  const calls: { url: string; authorization: string; apikey: string; body: Record<string, unknown> | null }[] = [];
+  const calls: { url: string; authorization: string; apikey: string; body: Record<string, unknown> | null; bounded: boolean }[] = [];
   const localEnv: Record<string, string> = { ...env, FLOW_MCP_SIGNING_KEY: JSON.stringify(jwk) };
   const localDeps = {
     env: (name: string) => localEnv[name],
@@ -537,6 +538,7 @@ Deno.test("sync_bank POSTs mercury-sync with the signed JWT and publishable apik
         authorization: headers.get("authorization") ?? "",
         apikey: headers.get("apikey") ?? "",
         body,
+        bounded: init?.redirect === "error" && init.signal instanceof AbortSignal,
       });
       if (input.includes("/lookup_mcp_credential")) {
         return Promise.resolve(new Response(JSON.stringify({
@@ -591,6 +593,8 @@ Deno.test("sync_bank POSTs mercury-sync with the signed JWT and publishable apik
   const mercury = calls.find((call) => call.url.endsWith("/functions/v1/mercury-sync"));
   if (!mercury) throw new Error("mercury-sync not called");
   assertEquals(mercury.apikey, "publishable-key", "publishable apikey");
+  // FLOW-877: the call to the function, and every rpc, refuses a redirect and has a timeout.
+  assertEquals(calls.filter((call) => !call.bounded).map((call) => call.url), [], "bounded calls");
   const begin = calls.find((call) => call.url.endsWith("/mcp_sync_bank_begin"));
   if (!begin) throw new Error("mcp_sync_bank_begin not called");
   assertEquals(mercury.authorization.split(".").length, 3, "signed jwt");

@@ -99,9 +99,9 @@ select ok(not has_table_privilege('authenticated', 'public.loan_payment_changes'
   and not has_table_privilege('authenticated', 'public.loan_payment_changes', 'update')
   and not has_table_privilege('authenticated', 'public.loan_payment_changes', 'delete'),
   'a client writes the changes only through the functions');
-select ok(has_function_privilege('authenticated', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text)', 'execute')
-  and not has_function_privilege('anon', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text)', 'execute')
-  and not has_function_privilege('service_role', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text)', 'execute'),
+select ok(has_function_privilege('authenticated', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text,bigint)', 'execute')
+  and not has_function_privilege('anon', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text,bigint)', 'execute')
+  and not has_function_privilege('service_role', 'public.mcp_set_loan_payment(text,uuid,date,bigint,text,bigint)', 'execute'),
   'authenticated calls the MCP write; anon and the service role do not');
 
 -- 2. The write and its replay.

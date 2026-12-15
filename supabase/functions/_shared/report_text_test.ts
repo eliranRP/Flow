@@ -1,5 +1,5 @@
 // FLOW-162: the report PDF's right-to-left layout. Invented text only.
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { bidiRuns, visualSegments } from "./report_text.ts";
 
 const visual = (text: string) => visualSegments(text).map((segment) => segment.text).join("");

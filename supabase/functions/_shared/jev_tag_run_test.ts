@@ -1,5 +1,5 @@
 // Jev tagging tests: tagWork and the HTTP handler (auth, rate limit, cap, time budget, attempts).
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { JEV_MODEL, JEV_TIMEOUT_MS, JevError, callJev, type JevCall, type JevTimer } from "./jev.ts";
 import {
   JEV_TAG_ATTEMPTS,
