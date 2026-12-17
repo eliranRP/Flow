@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { amountChangeView } from "../amount-changes";
+import { TrendDownIcon, TrendUpIcon } from "../ui/icons";
 import { SAMPLE_AMOUNT_CHANGES } from "../amount-changes-sample";
 import { cashMonthKey } from "../cash";
 import { sampleCashMonths } from "../dev/cash-sample";
@@ -110,6 +111,17 @@ describe("Home's attention cards (FLOW-321, FLOW-1036)", () => {
     expect([one?.id, one?.to, one?.tag]).toEqual(["amount-changes", "/recurring/amounts?preview=1", "₪2,236"]);
     const both = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: views, search: "" });
     expect(both.map((card) => [card.id, card.to, card.tag])).toEqual([["amount-changes", "/recurring/amounts", "2"]]);
+    // Any rise draws the up arrow; a card that only fell draws the down one.
+    const water = SAMPLE_AMOUNT_CHANGES[1];
+    const roseView = views[0];
+    if (water == null || roseView == null) throw new Error("sample");
+    const down = amountChangeView({ ...water, difference_minor: -900n });
+    const [fell] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: [down], search: "" });
+    expect(fell?.icon).toMatchObject({ type: TrendDownIcon });
+    const [rose] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: [down, roseView], search: "" });
+    expect(rose?.icon).toMatchObject({ type: TrendUpIcon });
+    const [onlyDown] = attentionRows({ pending: 0, unpaidCount: 0, unpaidGross: 0n, changes: [], amountChanges: [down, { ...down, id: "t-other" }], search: "" });
+    expect(onlyDown?.icon).toMatchObject({ type: TrendDownIcon });
   });
 
   it("keeps the preview search on both cards", () => {

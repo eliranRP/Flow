@@ -73,4 +73,54 @@ describe("amount changes (FLOW-1437)", () => {
   it("leaves out the payments Home's 20% rows already show", () => {
     expect(beyondBigChanges(SAMPLE_AMOUNT_CHANGES, [{ transaction_id: "t-harbor-12" }]).map((row) => row.transaction_id)).toEqual(["t-bayside-12"]);
   });
+
+  it("words a drop with a minus, and does not explain a part it does not know", () => {
+    expect(amountChangeView({ ...water, difference_minor: -900n })).toMatchObject({ difference: "−₪9", up: false, explained: null });
+    expect(amountChangeView({ ...mortgage, changed_part: "interest" }).explained).toBe("ההפרש נראה כמו ריבית");
+    const unknown = amountChangeView({ ...mortgage, changed_part: "late_fee" });
+    expect(unknown).toMatchObject({ explained: null, up: true });
+    expect(unknown.update).toMatchObject({ kind: "usual", lineId: "t-harbor-12" });
+  });
+
+  it("writes a negative escrow part as a positive amount, and keeps the usual amount when that part is missing", () => {
+    const negative = {
+      ...mortgage,
+      components: mortgage.components.map((part) => (part.part === "escrow" ? { ...part, amount_minor: -81_226n } : part)),
+    };
+    expect(amountUpdate(negative)).toMatchObject({ kind: "escrow", escrowMinor: 81_226n, effectiveDate: "2026-12-01" });
+    const missing = { ...mortgage, components: mortgage.components.filter((part) => part.part !== "escrow") };
+    expect(amountUpdate(missing)).toEqual({ kind: "usual", lineId: "t-harbor-12", projectId: "p-elm", minor: 223_577 });
+  });
+
+  it("writes back an escrow change that had no note, without sending a note", async () => {
+    const owner = { id: "chg-own", effective_date: "2026-12-01", escrow_minor: 70_000, note: null };
+    const { client, rpc } = fakeClient({ save_loan_payment_change: "chg-own" }, owner);
+    const undo = await runAmountUpdate(client, amountUpdate(mortgage));
+    expect(undo).toEqual({
+      kind: "escrow",
+      loanId: "l-elm",
+      changeId: "chg-own",
+      before: { effectiveDate: "2026-12-01", escrowMinor: 70_000, note: null },
+    });
+    await undoAmountUpdate(client, undo);
+    expect(rpc).toHaveBeenLastCalledWith("save_loan_payment_change", {
+      p_loan_id: "l-elm",
+      p_effective_date: "2026-12-01",
+      p_escrow_minor: 70_000,
+      p_change_id: "chg-own",
+    });
+  });
+
+  it("clears the owner's usual amount on ביטול when there was none before", async () => {
+    const { client, rpc } = fakeClient({ set_payment_amount: { prior_amount: null } });
+    const undo = await runAmountUpdate(client, amountUpdate(water));
+    expect(undo).toEqual({ kind: "usual", lineId: "t-bayside-12", projectId: null, before: null });
+    await undoAmountUpdate(client, undo);
+    expect(rpc).toHaveBeenLastCalledWith("set_payment_amount", { p_id: "t-bayside-12", p_amount_minor: null });
+  });
+
+  it("refuses an escrow write that does not return the change id", async () => {
+    const { client } = fakeClient({ save_loan_payment_change: { id: "chg-1" } });
+    await expect(runAmountUpdate(client, amountUpdate(mortgage))).rejects.toThrow("refused");
+  });
 });

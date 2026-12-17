@@ -957,3 +957,38 @@ Deno.test("FLOW-1440: a skipped transfer carries its posted leg; a pending or no
   // A voided transfer is a void, not a leg.
   assertEquals(normalizeMercury({ ...posted, status: "cancelled" }, ctx()), { ok: false, skip: "void_status" });
 });
+
+Deno.test("FLOW-1440: an internal or treasury transfer carries a posted leg; one with no usable day or amount does not", () => {
+  const [from, to] = ownAccountIds();
+  if (from == null || to == null) throw new Error("accounts");
+  const posted = {
+    id: "tx-sweep",
+    status: "sent",
+    kind: "internalTransfer",
+    accountId: from,
+    counterpartyId: to,
+    counterpartyName: "Example Treasury",
+    amount: -250.4,
+    createdAt: "2026-05-03T22:30:00Z",
+    postedAt: "2026-05-03T22:30:00Z",
+  };
+  const leg = { account_id: from, amount_minor: -25040, cash_date: "2026-05-04", currency: "USD" };
+  assertEquals(normalizeMercury(posted, ctx()), { ok: false, skip: "internal_transfer", leg });
+  assertEquals(normalizeMercury({ ...posted, id: "tx-treasury", kind: "treasuryTransfer" }, ctx()), {
+    ok: false,
+    skip: "treasury_transfer",
+    leg,
+  });
+  // Sent, but the bank has not given a posted day, an account, or a usable amount: nothing is reconciled.
+  for (const broken of [
+    { postedAt: null },
+    { accountId: null },
+    { amount: 0 },
+    { amount: -250.405 },
+    { postedAt: "not-a-date" },
+  ]) {
+    assertEquals(normalizeMercury({ ...posted, ...broken }, ctx()), { ok: false, skip: "internal_transfer" });
+  }
+  // Pending keeps no leg even when a posted day is already filled in.
+  assertEquals(normalizeMercury({ ...posted, status: "pending" }, ctx()), { ok: false, skip: "internal_transfer" });
+});

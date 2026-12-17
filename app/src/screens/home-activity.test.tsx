@@ -107,6 +107,17 @@ describe("the month's activity groups (FLOW-1036)", () => {
     expect(parts[0]?.amount_minor).toBe(80_000n);
   });
 
+  it("subtracts a credit part from the bank line and keeps that row where the first part was", () => {
+    const [base, between] = LINES;
+    if (base == null || between == null) throw new Error("sample");
+    const interest = { ...base, transaction_id: "t-mortgage", part: "interest", supplier_name: "Harbor Servicing", amount_minor: 80_000n };
+    const credit = { ...base, transaction_id: "t-mortgage", part: "escrow", amount_minor: -5_000n };
+    const merged = mergeLoanParts([interest, between, credit]);
+    expect(merged.map((line) => line.transaction_id)).toEqual(["t-mortgage", between.transaction_id]);
+    expect(merged[0]).toMatchObject({ amount_minor: 75_000n, part: null, supplier_name: "Harbor Servicing" });
+    expect(interest.amount_minor).toBe(80_000n);
+  });
+
   it("hides חד-פעמי while the server does not say which lines are recurring (BUILD-PLAN §5)", () => {
     expect(onceActivity(homeActivityLines(MONTH, { flag: false }), "")).toBeNull();
     expect(groupsFor("all", homeActivityLines(MONTH, { flag: false })).map((group) => group.id)).toEqual(["left", "paid"]);

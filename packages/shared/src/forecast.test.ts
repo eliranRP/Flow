@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectedMonthsSchema, missingBillsSchema, paymentRecurringSchema, recurringChangesSchema, recurringThisMonthSchema } from "./forecast";
+import { expectedMonthsSchema, missingBillsSchema, paymentRecurringSchema, recurringAmountChangesSchema, recurringChangesSchema, recurringThisMonthSchema } from "./forecast";
 
 describe("missingBillsSchema", () => {
   it("reads the RPC rows as bigint minor units", () => {
@@ -143,5 +143,68 @@ describe("FLOW-415 recurring reads (decision 0172)", () => {
     });
     expect(set.typical_amount_minor).toBe(-185_000n);
     expect(set.prior_override).toBeNull();
+  });
+});
+
+describe("recurring amount changes (FLOW-1437)", () => {
+  const loanPayment = {
+    direction: "expense",
+    party_id: "s-harbor",
+    party_name: "Harbor Servicing",
+    currency: "ILS",
+    project_id: "p-elm",
+    project_name: "Elm House",
+    transaction_id: "t-harbor",
+    doc_date: "2026-12-08",
+    amount_minor: "-223577",
+    typical_amount_minor: -198_807,
+    difference_minor: 24_770,
+    change_percent: 12,
+    suggested_usual_minor: "223577",
+    loan_id: "l-elm",
+    loan_name: "Elm mortgage",
+    changed_part: "escrow",
+    components: [
+      { part: "escrow", amount_minor: "-81226", previous_minor: null, scheduled_minor: 56_456 },
+    ],
+  };
+
+  it("reads signed amounts as bigint, and a missing component list as none", () => {
+    expect(recurringAmountChangesSchema.parse(null)).toEqual([]);
+    const [loan, water] = recurringAmountChangesSchema.parse([
+      loanPayment,
+      {
+        direction: "expense",
+        party_id: "s-water",
+        party_name: "Bayside Water",
+        currency: "ILS",
+        project_id: null,
+        project_name: null,
+        transaction_id: "t-water",
+        doc_date: "2026-12-03",
+        amount_minor: -15_900,
+        typical_amount_minor: -15_000,
+        difference_minor: 900,
+        change_percent: 6,
+        suggested_usual_minor: 15_900,
+        loan_id: null,
+        loan_name: null,
+        changed_part: null,
+        components: null,
+      },
+    ]);
+    expect(loan?.amount_minor).toBe(-223_577n);
+    expect(loan?.suggested_usual_minor).toBe(223_577n);
+    expect(loan?.components).toEqual([
+      { part: "escrow", amount_minor: -81_226n, previous_minor: null, scheduled_minor: 56_456n },
+    ]);
+    expect(water?.components).toEqual([]);
+    expect(water?.loan_id).toBeNull();
+  });
+
+  it("refuses a fractional difference, a bad currency, and a row with no payment id", () => {
+    expect(() => recurringAmountChangesSchema.parse([{ ...loanPayment, difference_minor: 24.5 }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...loanPayment, currency: "ils" }])).toThrow();
+    expect(() => recurringAmountChangesSchema.parse([{ ...loanPayment, transaction_id: undefined }])).toThrow();
   });
 });
