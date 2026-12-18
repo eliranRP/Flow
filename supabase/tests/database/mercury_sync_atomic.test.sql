@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(15);
+select plan(18);
 
 do $users$
 begin
@@ -190,6 +190,15 @@ select is(private.function_url('push-send'), 'https://example.supabase.co/functi
   'or adds it to the bare functions URL');
 select pg_temp.set_sync_url('https://example.com/hook');
 select is(private.function_url('push-send'), null, 'and is null without a /functions/v1 path');
+select pg_temp.set_sync_url('  https://example.supabase.co/functions/v1/sumit-sync  ');
+select is(private.function_url('mercury-sync'), 'https://example.supabase.co/functions/v1/mercury-sync',
+  'function_url trims the secret and still swaps the function');
+select pg_temp.set_sync_url('https://example.supabase.co/functions/v1/sumit-sync?apikey=example');
+select is(private.function_url('mercury-sync'), 'https://example.supabase.co/functions/v1/mercury-sync',
+  'a query string on the vault URL is not copied onto the job URL');
+select pg_temp.set_sync_url('https://example.supabase.co/functions/v1/sumit-sync');
+select is(private.function_url('Mercury/../sync'), null,
+  'a function name that is not a single path segment is refused');
 
 select * from finish();
 rollback;

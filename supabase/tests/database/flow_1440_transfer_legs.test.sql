@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(20);
+select plan(30);
 
 select tests.create_supabase_user('f1440_owner', 'owner1440@example.com');
 select tests.create_supabase_user('f1440_other', 'other1440@example.com');
@@ -113,6 +113,16 @@ select is(
 );
 select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -50000, '2026-03-10')));
 select is(pg_temp.legs(), 2, 'the same leg again is the same row');
+select lives_ok(
+  $$select pg_temp.run('[]'::jsonb, jsonb_build_array(
+    jsonb_build_object('external_id', 'x-zero', 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', 'acct-1', 'amount_minor', 0, 'cash_date', '2026-03-10', 'currency', 'USD')),
+    jsonb_build_object('external_id', 'x-case', 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', 'acct-1', 'amount_minor', -100, 'cash_date', '2026-03-10', 'currency', 'usd'))
+  ))$$,
+  'a zero amount or a lowercase currency does not abort the sync'
+);
+select is(pg_temp.legs('g.external_id in (''x-zero'', ''x-case'')'), 0, 'and neither leg is stored');
 
 -- 5-8. A statement clears the account's ledger line and its leg.
 insert into r1440 values ('s1',
@@ -165,6 +175,30 @@ select is(
   'the statement with the leg cleared finishes'
 );
 
+-- A later sync can correct a cleared leg. The statement keeps what it cleared and lists the difference.
+select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -40000, '2026-03-11')));
+select is(
+  (select g.amount_minor::text || ':' || g.cash_date from public.bank_transfer_legs g
+   where g.company_id = pg_temp.id('company') and g.external_id = 'x-out'),
+  '-40000:2026-03-11',
+  'a later sync replaces the cleared leg''s amount and day'
+);
+select is(
+  (select c ->> 'transfer' || ':' || (c ->> 'removed') || ':' || (c ->> 'amount_minor') || ':' || (c ->> 'cash_date')
+     || ':' || (c ->> 'cleared_amount_minor') || ':' || (c ->> 'cleared_cash_date')
+   from jsonb_array_elements(
+     pg_temp.mcp(format('select public.mcp_get_reconciliation(%L::uuid)', pg_temp.id('rec1'))) -> 'changed_since') c),
+  'true:false:-40000:2026-03-11:-50000:2026-03-10',
+  'the statement shows the corrected leg against what it cleared'
+);
+select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -50000, '2026-03-10')));
+select is(
+  (select count(*)::integer from jsonb_array_elements(
+     pg_temp.mcp(format('select public.mcp_get_reconciliation(%L::uuid)', pg_temp.id('rec1'))) -> 'changed_since') c),
+  0,
+  'the original amount and day again drop the leg out of changed_since'
+);
+
 -- 12-13. A late leg before the finished statement is reported; it is not on the statement.
 select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-late', 'acct-1', -7000, '2026-03-15')));
 select is(
@@ -188,6 +222,15 @@ select is(
   'true:true',
   'the statement shows the removed leg under changed_since'
 );
+select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -50000, '2026-03-10')));
+select is(pg_temp.legs('g.external_id = ''x-out'' and g.removed_at is null'), 1,
+  'a voided leg comes back when the transfer is posted again');
+select is(
+  (select count(*)::integer from jsonb_array_elements(
+     pg_temp.mcp(format('select public.mcp_get_reconciliation(%L::uuid)', pg_temp.id('rec1'))) -> 'changed_since') c),
+  0,
+  'and the statement no longer lists it as removed'
+);
 
 -- 16. The same id imported as a ledger line (its other account no longer synced): the line counts.
 select pg_temp.run(jsonb_build_array(jsonb_build_object(
@@ -198,6 +241,46 @@ select pg_temp.run(jsonb_build_array(jsonb_build_object(
   '[]'::jsonb);
 select is(pg_temp.legs('g.external_id = ''x-in'' and g.removed_at is not null'), 1,
   'a leg imported as a ledger line is removed, so it is not counted twice');
+
+-- Undoing a delete is a conflict when another statement has cleared the leg since. The statement
+-- holds only the leg, so this is the leg check and not the same check on a ledger line.
+insert into public.transactions (
+  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
+  vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, provider_meta
+)
+values (pg_temp.id('company'), 'income', 'receipt', 'posted', 8000, 8000, 8000, 0, 'unknown',
+  '2026-03-05', '2026-03-05', 'USD', 'mercury', 'm-acct3', 'f1440:m-acct3', 'Example acct-3 receipt',
+  '{"account_id": "acct-3"}');
+select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-only', 'acct-3', -8000, '2026-03-10')));
+insert into r1440 values ('c1',
+  pg_temp.mcp('select public.mcp_start_reconciliation(''f1440-c1'', ''acct-3'', ''2026-03-31'', 0, 0)'));
+insert into f1440 (label, id) select 'recC', (r -> 'data' ->> 'reconciliation_id')::uuid from r1440 where label = 'c1';
+insert into f1440 (label, id) select 'm-acct3', t.id from public.transactions t
+where t.company_id = pg_temp.id('company') and t.external_id = 'm-acct3';
+insert into r1440 values ('c1-line',
+  pg_temp.mcp(format('select public.mcp_clear_reconciliation_lines(%L, %L::uuid, array[%L::uuid], false)',
+    'f1440-c1-line', pg_temp.id('recC'), pg_temp.id('m-acct3'))));
+select is(
+  (select count(*)::integer from public.bank_reconciliation_lines l where l.reconciliation_id = pg_temp.id('recC')),
+  0,
+  'the statement keeps only the leg'
+);
+insert into r1440 values ('c1-del',
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)',
+    'f1440-c1-del', pg_temp.id('recC'), 'delete')));
+insert into r1440 values ('c2',
+  pg_temp.mcp('select public.mcp_start_reconciliation(''f1440-c2'', ''acct-3'', ''2026-03-15'', 0, 0)'));
+select is(
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1440-c2-fin',
+    (select (r -> 'data' ->> 'reconciliation_id')::uuid from r1440 where label = 'c2'), 'finish')) -> 'data' ->> 'status',
+  'finished',
+  'an earlier statement clears the same leg and finishes'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_undo(%L, %L, %L::uuid)', 'f1440-undo-c1', 'reconcile_delete', pg_temp.id('recC'))) -> 'error' ->> 'code',
+  'conflict',
+  'so the deleted statement does not come back with that leg'
+);
 
 -- 17-20. Only the sync writes a leg; another company sees none.
 select tests.authenticate_as('f1440_other');
