@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(20);
+select plan(25);
 
 select tests.create_supabase_user('f1440_owner', 'owner1440@example.com');
 select tests.create_supabase_user('f1440_other', 'other1440@example.com');
@@ -113,6 +113,33 @@ select is(
 );
 select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -50000, '2026-03-10')));
 select is(pg_temp.legs(), 2, 'the same leg again is the same row');
+select lives_ok(
+  $$select pg_temp.run('[]'::jsonb, jsonb_build_array(
+    jsonb_build_object('external_id', 'x-nodate', 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', 'acct-1', 'amount_minor', -100, 'currency', 'USD')),
+    jsonb_build_object('external_id', 'x-noacct', 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', '', 'amount_minor', -100, 'cash_date', '2026-03-10', 'currency', 'USD')),
+    jsonb_build_object('external_id', repeat('x', 129), 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', 'acct-1', 'amount_minor', -100, 'cash_date', '2026-03-10', 'currency', 'USD'))
+  ))$$,
+  'a leg with no day, no account, or an id past 128 characters does not abort the sync'
+);
+select is(pg_temp.legs('g.external_id in (''x-nodate'', ''x-noacct'') or char_length(g.external_id) > 128'), 0,
+  'and none of those legs is stored');
+select lives_ok(
+  $$select pg_temp.run('[]'::jsonb, jsonb_build_array(
+    jsonb_build_object('external_id', 'x-out', 'reason', 'own_account_transfer',
+      'leg', jsonb_build_object('account_id', 'acct-1', 'amount_minor', -100, 'currency', 'USD'))
+  ))$$,
+  'a later skip whose leg has no day does not abort the sync'
+);
+select is(
+  (select g.amount_minor::text || ':' || g.cash_date from public.bank_transfer_legs g
+   where g.company_id = pg_temp.id('company') and g.external_id = 'x-out'),
+  '-50000:2026-03-10',
+  'and the stored leg keeps the amount and day it already had'
+);
+select is(pg_temp.legs(), 2, 'the two posted legs are still the only ones');
 
 -- 5-8. A statement clears the account's ledger line and its leg.
 insert into r1440 values ('s1',

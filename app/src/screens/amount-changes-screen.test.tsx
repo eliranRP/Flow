@@ -6,18 +6,20 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_AMOUNT_CHANGES } from "../amount-changes-sample";
 import { ToastProvider } from "../ui/toast";
+import { RolePreview, ViewerPreview } from "../use-is-viewer";
 import { AmountChangesScreen } from "./amount-changes-screen";
 
 function withQuery(node: ReactNode) {
   return <QueryClientProvider client={new QueryClient()}><ToastProvider>{node}</ToastProvider></QueryClientProvider>;
 }
 
-function renderWith(sample: readonly RecurringAmountChange[]) {
-  return render(withQuery(
+function renderWith(sample: readonly RecurringAmountChange[], wrap?: (node: ReactNode) => ReactNode) {
+  const screenNode = (
     <MemoryRouter initialEntries={["/recurring/amounts"]}>
       <AmountChangesScreen sample={sample} />
-    </MemoryRouter>,
-  ));
+    </MemoryRouter>
+  );
+  return render(withQuery(wrap == null ? screenNode : wrap(screenNode)));
 }
 
 describe("סכומים שהשתנו (FLOW-1437)", () => {
@@ -47,5 +49,21 @@ describe("סכומים שהשתנו (FLOW-1437)", () => {
   it("says so when nothing changed", () => {
     renderWith([]);
     expect(screen.getByText("אין שינויים")).toBeTruthy();
+  });
+
+  it("lets a viewer read each changed payment and hides every answer", () => {
+    renderWith(SAMPLE_AMOUNT_CHANGES, (node) => <ViewerPreview>{node}</ViewerPreview>);
+    expect(screen.getByText("Harbor Servicing · Elm House")).toBeTruthy();
+    expect(screen.getByText("Bayside Water")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: /^תשובה:/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "עדכון מהחודש" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "חד-פעמי" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "התעלמות" })).toBeNull();
+  });
+
+  it("still offers the three answers to an editor", () => {
+    renderWith(SAMPLE_AMOUNT_CHANGES, (node) => <RolePreview role="editor">{node}</RolePreview>);
+    expect(screen.getByRole("group", { name: "תשובה: Bayside Water" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "עדכון מהחודש" })).toHaveLength(2);
   });
 });

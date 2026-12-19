@@ -5,12 +5,13 @@
 
 begin;
 
-select plan(35);
+select plan(39);
 
 do $users$
 begin
   perform tests.create_supabase_user('f1435_owner', 'f1435-owner@example.com');
   perform tests.create_supabase_user('f1435_other', 'f1435-other@example.com');
+  perform tests.create_supabase_user('f1435_viewer', 'f1435-viewer@example.com');
 end
 $users$;
 
@@ -208,6 +209,22 @@ select throws_ok(format('select public.delete_loan_payment_change(%L)', pg_temp.
 reset role;
 select is((select escrow_minor from public.loan_payment_changes where id = pg_temp.id('kept')), 85000::bigint,
   'A''s change is as A left it');
+
+-- A viewer reads the company and cannot write a payment change (FLOW-1435, FLOW-876).
+update public.companies set is_demo = true where id = pg_temp.id('co');
+insert into public.company_viewers (user_id, company_id)
+values (tests.get_supabase_uid('f1435_viewer'), pg_temp.id('co'));
+select pg_temp.as_user('f1435_viewer');
+select throws_ok(format('select public.save_loan_payment_change(%L, ''2026-12-01'', 1000)', pg_temp.id('loan')),
+  '42501', 'forbidden', 'a viewer cannot add a payment change');
+select throws_ok(format('select public.save_loan_payment_change(%L, ''2026-11-01'', 1000, null, %L)',
+  pg_temp.id('loan'), pg_temp.id('kept')),
+  '42501', 'forbidden', 'or change one by its id');
+select throws_ok(format('select public.delete_loan_payment_change(%L)', pg_temp.id('kept')),
+  '42501', 'forbidden', 'or remove one');
+reset role;
+select is((select escrow_minor from public.loan_payment_changes where id = pg_temp.id('kept')), 85000::bigint,
+  'and the viewer''s refusals leave the change as it was');
 
 -- 8. B's MCP token: A's write id is not found, A's loan is not found, B's own loan works.
 select public.store_mcp_credential(tests.get_supabase_uid('f1435_other'), 'hash-f1435-write-0002',

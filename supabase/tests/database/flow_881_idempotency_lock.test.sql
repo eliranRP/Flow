@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(4);
+select plan(9);
 
 create or replace function pg_temp.advisory()
 returns table (classid oid, objid oid, objsubid smallint)
@@ -30,6 +30,44 @@ select is(
 select is(
   (select count(*)::integer from pg_temp.advisory() a where a.objsubid = 1),
   0, 'and no single-key lock, the key space the other purposes use');
+
+-- The namespaced lock still serializes one token and key: a stored answer replays, a different
+-- request hash is a conflict, and another token with the same key proceeds on its own.
+select tests.create_supabase_user('f881_owner', 'f881-owner@example.com');
+select tests.fixture_company('f881_owner', 'Example Idempotency Co');
+select public.store_mcp_credential(tests.get_supabase_uid('f881_owner'), 'hash-f881-write-0001',
+  array['read','write'], now() + interval '90 days', 'pepper-1');
+select public.store_mcp_credential(tests.get_supabase_uid('f881_owner'), 'hash-f881-write-0002',
+  array['read','write'], now() + interval '90 days', 'pepper-1');
+
+create temp table f881 (label text primary key, id uuid);
+insert into f881 (label, id)
+select 't1', id from private.mcp_credentials where token_hash = 'hash-f881-write-0001';
+insert into f881 (label, id)
+select 't2', id from private.mcp_credentials where token_hash = 'hash-f881-write-0002';
+
+select is(
+  private.mcp_idempotency_lookup((select id from f881 where label = 't1'), 'example-key-881', 'hash-a')->>'state',
+  'proceed', 'the owner''s token proceeds on a new key');
+select private.mcp_idempotency_store((select id from f881 where label = 't1'), 'example-key-881', 'hash-a',
+  '{"ok":true}'::jsonb);
+select is(
+  private.mcp_idempotency_lookup((select id from f881 where label = 't1'), 'example-key-881', 'hash-a'),
+  '{"state":"replay","response":{"ok":true}}'::jsonb,
+  'the same key and hash replay the stored answer');
+select is(
+  private.mcp_idempotency_lookup((select id from f881 where label = 't1'), 'example-key-881', 'hash-b')->>'state',
+  'conflict', 'the same key with another hash is a conflict');
+select is(
+  private.mcp_idempotency_lookup((select id from f881 where label = 't2'), 'example-key-881', 'hash-a')->>'state',
+  'proceed', 'another token with the same key proceeds on its own');
+select ok(
+  exists (
+    select 1 from pg_temp.advisory() a
+    where a.objsubid = 2 and a.classid = 881
+      and a.objid = (hashtext((select id from f881 where label = 't2')::text || ':example-key-881')::bigint & 4294967295)
+  ),
+  'the later lookup still holds a namespaced lock for that token and key');
 
 select * from finish();
 
