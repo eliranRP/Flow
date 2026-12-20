@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(24);
+select plan(27);
 
 do $users$
 begin
@@ -218,6 +218,27 @@ select is(
   pg_temp.id('loan')::text,
   'and the loan'
 );
+
+-- 3b. חד-פעמי / התעלמות: dismiss_recurring_alert('change', transaction_id) hides the row.
+select tests.authenticate_as('li_owner');
+select is(
+  public.dismiss_recurring_alert('change', pg_temp.id('ng_12')::text) ->> 'dismissed',
+  'true',
+  'the owner sets the amount change aside'
+);
+select is(
+  (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
+  0,
+  'a dismissed amount change leaves the list'
+);
+select public.undismiss_recurring_alert('change', pg_temp.id('ng_12')::text);
+select is(
+  (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
+  1,
+  'undismiss brings the amount change back'
+);
+select tests.clear_authentication();
+reset role;
 
 -- 4. The owner's usual amount at the new payment: no change is left.
 select private.write_recurring_override(pg_temp.id('co'), 'expense', pg_temp.id('northgate'), 'ILS',

@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(44);
+select plan(45);
 
 select tests.create_supabase_user('f1387_owner', 'owner1387@example.com');
 select tests.create_supabase_user('f1387_other', 'other1387@example.com');
@@ -315,6 +315,14 @@ select is(
 select ok(
   position('private.flow_today()' in pg_get_functiondef('public.mcp_start_reconciliation(text,text,date,bigint,bigint,boolean)'::regprocedure)) > 0,
   'a start compares the statement date with the company''s local day'
+);
+select is(
+  pg_temp.mcp(format(
+    'select public.mcp_start_reconciliation(%L, %L, %L::date, 0, 0)',
+    'f1387-future', 'acct-2', (private.flow_today() + 1)::text
+  )) -> 'error' ->> 'message',
+  'the statement date is after today',
+  'a statement dated after the company''s local day is refused'
 );
 
 -- 23-24. Reads and another company.
