@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(20);
+select plan(23);
 
 select tests.create_supabase_user('f1440_owner', 'owner1440@example.com');
 select tests.create_supabase_user('f1440_other', 'other1440@example.com');
@@ -82,13 +82,16 @@ select public.store_mcp_credential(
 );
 insert into f1440 (label, id) select 'write', id from private.mcp_credentials where token_hash = 'hash-f1440-write-1';
 
--- One ledger line on acct-1: March rent.
+-- March rent on acct-1, and a deposit on acct-2 so the receiving account can start a statement.
 insert into public.transactions (
   company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
   vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, provider_meta
 )
-values (pg_temp.id('company'), 'income', 'receipt', 'posted', 300000, 300000, 300000, 0, 'unknown',
-  '2026-03-05', '2026-03-05', 'USD', 'mercury', 'm-rent', 'f1440:m-rent', 'Example rent', '{"account_id": "acct-1"}');
+values
+  (pg_temp.id('company'), 'income', 'receipt', 'posted', 300000, 300000, 300000, 0, 'unknown',
+    '2026-03-05', '2026-03-05', 'USD', 'mercury', 'm-rent', 'f1440:m-rent', 'Example rent', '{"account_id": "acct-1"}'),
+  (pg_temp.id('company'), 'income', 'receipt', 'posted', 10000, 10000, 10000, 0, 'unknown',
+    '2026-03-08', '2026-03-08', 'USD', 'mercury', 'm-acct2', 'f1440:m-acct2', 'Example deposit', '{"account_id": "acct-2"}');
 
 -- 1-4. The sync keeps the posted legs, and nothing else.
 select pg_temp.run('[]'::jsonb, jsonb_build_array(
@@ -113,6 +116,29 @@ select is(
 );
 select pg_temp.run('[]'::jsonb, jsonb_build_array(pg_temp.sk('x-out', 'acct-1', -50000, '2026-03-10')));
 select is(pg_temp.legs(), 2, 'the same leg again is the same row');
+
+-- The receiving account's statement counts the inbound leg beside its ledger line.
+insert into r1440 values ('s2',
+  pg_temp.mcp('select public.mcp_start_reconciliation(''f1440-s2'', ''acct-2'', ''2026-03-31'', 60000, 0)'));
+insert into f1440 (label, id) select 'rec2', (r -> 'data' ->> 'reconciliation_id')::uuid from r1440 where label = 's2';
+select is(
+  (select (r -> 'data' ->> 'cleared_count') || ':' || (r -> 'data' ->> 'cleared_minor') || ':' || (r -> 'data' ->> 'difference_minor')
+   from r1440 where label = 's2'),
+  '2:60000:0',
+  'the deposit and the transfer in clear, and the receiving statement balances'
+);
+select is(
+  (select l ->> 'transfer' from jsonb_array_elements(
+     pg_temp.mcp(format('select public.mcp_get_reconciliation(%L::uuid)', pg_temp.id('rec2'))) -> 'lines') l
+   where (l ->> 'amount_minor')::bigint = 50000),
+  'true',
+  'the inbound leg is listed as a transfer'
+);
+select is(
+  pg_temp.mcp(format('select public.mcp_set_reconciliation(%L, %L::uuid, %L, null)', 'f1440-d2', pg_temp.id('rec2'), 'delete')) -> 'data' ->> 'deleted',
+  'true',
+  'the receiving draft is deleted so later steps stay on the outbound statement'
+);
 
 -- 5-8. A statement clears the account's ledger line and its leg.
 insert into r1440 values ('s1',

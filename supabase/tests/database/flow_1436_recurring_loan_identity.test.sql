@@ -5,11 +5,12 @@
 
 begin;
 
-select plan(24);
+select plan(30);
 
 do $users$
 begin
   perform tests.create_supabase_user('li_owner', 'li-owner@example.com');
+  perform tests.create_supabase_user('li_editor', 'li-editor@example.com');
   perform tests.create_supabase_user('li_outsider', 'li-outsider@example.com');
   perform tests.create_supabase_user('li_nobody', 'li-nobody@example.com');
 end
@@ -27,6 +28,8 @@ grant execute on function pg_temp.id(text) to authenticated, service_role;
 insert into li (label, id) values
   ('co', tests.fixture_company('li_owner', 'Example Loan Identity LLC')),
   ('other_co', tests.fixture_company('li_outsider', 'Example Outside LLC'));
+insert into public.company_members (company_id, user_id, role)
+values (pg_temp.id('co'), tests.get_supabase_uid('li_editor'), 'editor');
 insert into li (label, id) values
   ('elm', tests.fixture_project(pg_temp.id('co'), 'Elm House')),
   ('birch', tests.fixture_project(pg_temp.id('co'), 'Birch Yard')),
@@ -218,6 +221,43 @@ select is(
   pg_temp.id('loan')::text,
   'and the loan'
 );
+
+-- Dismissals are per user: hiding a change for the owner leaves it on the editor's list.
+select tests.authenticate_as('li_owner');
+select is(
+  public.dismiss_recurring_alert('change', pg_temp.id('ng_12')::text) ->> 'dismissed',
+  'true',
+  'the owner sets the amount change aside'
+);
+select is(
+  (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
+  0,
+  'a dismissed amount change leaves the owner''s list'
+);
+select tests.authenticate_as('li_editor');
+select is(
+  (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
+  1,
+  'the editor still sees the same amount change'
+);
+select is(
+  (select public.recurring_amount_changes('2026-12-09') -> 0 ->> 'transaction_id'),
+  pg_temp.id('ng_12')::text,
+  'and it is the December loan payment'
+);
+select tests.authenticate_as('li_owner');
+select is(
+  public.undismiss_recurring_alert('change', pg_temp.id('ng_12')::text) ->> 'dismissed',
+  'false',
+  'the owner restores the amount change'
+);
+select is(
+  (select jsonb_array_length(public.recurring_amount_changes('2026-12-09'))),
+  1,
+  'undismiss brings the amount change back for the owner'
+);
+select tests.clear_authentication();
+reset role;
 
 -- 4. The owner's usual amount at the new payment: no change is left.
 select private.write_recurring_override(pg_temp.id('co'), 'expense', pg_temp.id('northgate'), 'ILS',

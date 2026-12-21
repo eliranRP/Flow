@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(122);
+select plan(124);
 
 do $users$
 begin
@@ -427,6 +427,28 @@ insert into res values ('pnl_guard', to_jsonb(pg_temp.pnl_all()));
 select is(pg_temp.try('a', format('select public.delete_transaction(%L::uuid)',
   (select entry_id from public.prepaid_rows where schedule_id = pg_temp.id('s_past') and seq = 1))),
   'the entry belongs to a prepaid schedule', 'delete_transaction refuses a posted month''s entry');
+-- FLOW-1389. A person cannot rename a posted prepaid month another way either.
+insert into res (label, r)
+select 'prepaid_desc', to_jsonb(t.description)
+from public.transactions t
+join public.prepaid_rows r on r.entry_id = t.id
+where r.schedule_id = pg_temp.id('s_past') and r.seq = 1;
+select set_config('request.jwt.claim.sub', tests.get_supabase_uid('pp_owner')::text, true),
+  set_config('request.jwt.claims', json_build_object('sub', tests.get_supabase_uid('pp_owner'), 'role', 'authenticated')::text, true);
+select throws_ok(
+  format('update public.transactions set description = %L where id = %L', 'Example renamed prepaid month',
+    (select entry_id from public.prepaid_rows where schedule_id = pg_temp.id('s_past') and seq = 1)),
+  'P0001', 'the entry belongs to a prepaid schedule',
+  'and a person cannot rename a posted prepaid month'
+);
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+select is(
+  (select t.description from public.transactions t
+   join public.prepaid_rows r on r.entry_id = t.id
+   where r.schedule_id = pg_temp.id('s_past') and r.seq = 1),
+  (select r from res where label = 'prepaid_desc') #>> '{}',
+  'the posted month keeps its description'
+);
 select is(pg_temp.try('a', format('select public.delete_transaction(%L::uuid)', pg_temp.id('l_past'))),
   'the line is in a prepaid schedule', 'and the payment line');
 select is(pg_temp.try('a', format('select public.delete_transaction(%L::uuid)', pg_temp.id('r_guard'))),
