@@ -60,9 +60,9 @@ select is(pg_temp.payment('bill1')->>'project_name', 'Example Maple House', 'the
 select is(pg_temp.payment('bill1')->'parts', '[]'::jsonb, 'an unsplit payment has no parts');
 select is(pg_temp.payment('bill2')->'parts', jsonb_build_array(
     jsonb_build_object('category_id', pg_temp.upid('power'), 'category_name', 'חשמל ומים',
-      'project_id', pg_temp.upid('maple'), 'project_name', 'Example Maple House', 'amount_minor', 2000),
+      'project_id', pg_temp.upid('maple'), 'project_name', 'Example Maple House', 'amount_minor', 2000, 'memo', null),
     jsonb_build_object('category_id', pg_temp.upid('other_income'), 'category_name', 'Example other income',
-      'project_id', pg_temp.upid('maple'), 'project_name', 'Example Maple House', 'amount_minor', 4000)),
+      'project_id', pg_temp.upid('maple'), 'project_name', 'Example Maple House', 'amount_minor', 4000, 'memo', null)),
   'a split payment lists its two parts with their amounts, in part order');
 
 select * from finish();

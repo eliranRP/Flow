@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Route, Routes } from "react-router-dom";
 import { expect, userEvent, within } from "storybook/test";
 import { ProjectUtilityIncomeScreen } from "./project-utility-income-screen";
-import { GEFEN, storyUtilityClient, useOfflineOnceRead, utilityIncomeSample, utilityTypesSample } from "./utility-refunds-sample";
+import { GEFEN, storyUtilityClient, useOfflineOnceRead, utilityIncomeRefundPartSample, utilityIncomeSample, utilityTypesSample } from "./utility-refunds-sample";
 import { expectNoOrphanDots } from "../ui/hint-parts.stories-support";
 import { StoryRoute } from "../ui/story-route";
 import { ExampleBar } from "../ui/screen-stories-support";
@@ -57,6 +57,17 @@ export const ProjectUtilityIncomeRefunded: Story = {
   render: () => {
     const income = utilityIncomeSample();
     return <IncomeStory income={{ ...income, bill: { ...income.bill, state: "refunded", payment_transaction_id: "pay-rent-10" } }} />;
+  },
+};
+
+/** FLOW-1446: refunded by one of two parts in "החזר חשמל": the row names that part's amount and memo, not their sum. */
+export const ProjectUtilityIncomeRefundPart: Story = {
+  name: "ProjectUtilityIncome, refunded by a part",
+  render: () => <IncomeStory income={utilityIncomeRefundPartSample()} />,
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("חשמל $188.90")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("electric 9/11-10/9")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("החזר חשמל $105")).toBeInTheDocument();
   },
 };
 

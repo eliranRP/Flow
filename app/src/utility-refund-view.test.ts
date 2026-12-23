@@ -12,7 +12,7 @@ import {
   typeHistory,
   typePattern,
 } from "./utility-refund-view";
-import { utilityIncomeSample, utilityRefundsSample, utilityTypesSample } from "./screens/utility-refunds-sample";
+import { utilityIncomeRefundPartSample, utilityIncomeSample, utilityRefundsSample, utilityTypesSample } from "./screens/utility-refunds-sample";
 
 // FLOW-1159: the bill views' pure helpers, on the invented sample (as of 2026-11-09).
 const types = utilityTypesSample();
@@ -131,6 +131,17 @@ describe("incomeRows", () => {
   it("marks the bill's own refund", () => {
     const rows = incomeRows(income, { ...income.bill, payment_transaction_id: "pay-rent-11" });
     expect(rows.filter((row) => row.kind === "payment" && row.refund).map((row) => row.key)).toEqual(["pay-rent-11"]);
+  });
+
+  it("FLOW-1446: names the one part that refunded the bill, with its memo, in the bill's refund category", () => {
+    const [november] = incomeRows(utilityIncomeRefundPartSample());
+    expect(november).toMatchObject({
+      hit: "חשמל $188.90", hitMissing: false, memo: "electric 9/11-10/9", refunded: "החזיר את 06/10/26",
+      others: ["שכירות $1,750", "החזר חשמל $105"], refund: true,
+    });
+    // Around a bill it did not refund, both parts are of the type and add up.
+    const other = utilityIncomeRefundPartSample();
+    expect(incomeRows(other, { ...other.bill, payment_transaction_id: null })[0]).toMatchObject({ hit: "חשמל $293.90", memo: null, others: ["שכירות $1,750"] });
   });
 
   it("reads the server's JSON", () => {
