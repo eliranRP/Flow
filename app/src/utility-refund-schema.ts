@@ -106,7 +106,15 @@ const incomeLineSchema = z.object({
   project_id: text,
   category_id: text,
   category_name: text,
-  parts: z.array(z.object({ category_id: text, category_name: text, amount_minor: minorSchema })).optional().default([]),
+  /** FLOW-1446: the line's category takes the bill's refunds (its own, "החזר …" of it, or the general one). */
+  refund_category: z.boolean().optional().default(false),
+  parts: z.array(z.object({
+    category_id: text,
+    category_name: text,
+    refund_category: z.boolean().optional().default(false),
+    amount_minor: minorSchema,
+    memo: text,
+  })).optional().default([]),
   refunded_bills: z.array(z.object({
     bill_transaction_id: z.string(),
     doc_date: z.string(),

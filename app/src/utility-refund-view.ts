@@ -312,6 +312,8 @@ export type IncomeRow =
     hit: string;
     /** No part is the bill's type: the hit reads in the signal colour. */
     hitMissing: boolean;
+    /** The memo of the one part the hit names ("water october"); null when it has none or the hit sums several. */
+    memo: string | null;
     /** "החזיר את 04/09/26, 06/10/26": the bills of the type it paid back; null when none. */
     refunded: string | null;
     /** The other parts, one HintParts part each: ["שכירות $1,750.00", "מים $122.80"]; empty when there are none. */
@@ -326,6 +328,8 @@ export type IncomeRow =
  * FLOW-1159 (V3-J-Income): the payments around a bill, newest first, with a marker row at the bill's date ("החשבון ·
  * 04/10"; a payment on the bill's day sits above it). Each payment names the part of the bill's type (a line not
  * split, filed to the bill's category, counts whole) and the bills of that type it refunded, then its other parts.
+ * FLOW-1446: a part in the bill's refund category ("החזר חשמל") is of its type too, and on the bill's own refund the
+ * part of exactly its amount is the one named.
  */
 export function incomeRows(income: UtilityIncome, bill: UtilityIncomeBill = income.bill): IncomeRow[] {
   const type = typeName(bill);
@@ -333,9 +337,12 @@ export function incomeRows(income: UtilityIncome, bill: UtilityIncomeBill = inco
   const payments: IncomeRow[] = income.lines.map((line) => {
     const parts = line.parts.length > 0
       ? line.parts
-      : [{ category_id: line.category_id, category_name: line.category_name, amount_minor: line.amount_minor }];
-    const own = parts.filter((part) => part.category_id === bill.category_id);
-    const rest = parts.filter((part) => part.category_id !== bill.category_id);
+      : [{ category_id: line.category_id, category_name: line.category_name, refund_category: line.refund_category, amount_minor: line.amount_minor, memo: null }];
+    const refund = line.transaction_id === bill.payment_transaction_id;
+    const ofType = parts.filter((part) => part.category_id === bill.category_id || part.refund_category);
+    const exact = refund ? ofType.find((part) => part.amount_minor === bill.amount_minor) : undefined;
+    const own = exact == null ? ofType : [exact];
+    const rest = parts.filter((part) => !own.includes(part));
     const refunded = line.refunded_bills.filter((item) => item.category_id === bill.category_id);
     return {
       kind: "payment",
@@ -345,12 +352,13 @@ export function incomeRows(income: UtilityIncome, bill: UtilityIncomeBill = inco
       title: line.party ?? line.description ?? "תשלום",
       hit: own.length === 0 ? `בלי ${type}` : `${type} ${money(own.reduce((sum, part) => sum + part.amount_minor, 0n), line.currency)}`,
       hitMissing: own.length === 0,
+      memo: own.length === 1 ? own[0]?.memo ?? null : null,
       refunded: refunded.length === 0 ? null : `החזיר את ${refunded.map((item) => refundDate(item.doc_date)).join(", ")}`,
       others: line.parts.length === 0
         ? own.length === 0 ? [typeName(line)] : []
         : rest.map((part) => `${typeName(part)} ${money(part.amount_minor, line.currency)}`),
       amount: formatAmountText(line.amount_minor, line.currency, { detail: true, direction: "income", plus: true }),
-      refund: line.transaction_id === bill.payment_transaction_id,
+      refund,
     };
   });
   const marker: IncomeRow = { kind: "bill", key: `bill:${bill.bill_transaction_id}`, date: bill.doc_date, label: `החשבון · ${refundDate(bill.doc_date)}` };

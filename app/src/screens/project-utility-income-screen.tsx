@@ -54,7 +54,7 @@ function CheckedBill({ income }: { income: UtilityIncome }) {
 
 /**
  * A payment (FLOW-1174: the row rule): the payer as the title, its amount, and one HintParts line: the date, the part
- * that is the bill's type and the bills it paid back. Its other parts, when it has any, are a second line.
+ * that is the bill's type with its memo, and the bills it paid back. Its other parts, when it has any, are a second line.
  */
 function PaymentRow({ row, search }: { row: Extract<IncomeRow, { kind: "payment" }>; search: string }) {
   const date = refundDate(row.date);
@@ -68,6 +68,7 @@ function PaymentRow({ row, search }: { row: Extract<IncomeRow, { kind: "payment"
               parts={[
                 date,
                 <span key="hit" className="ui-uri-hit" data-missing={row.hitMissing || undefined}>{row.hit}</span>,
+                ...(row.memo == null ? [] : [<bdi key="memo">{row.memo}</bdi>]),
                 ...(row.refunded == null ? [] : [<span key="refunded" className="ui-uri-hit">{row.refunded}</span>]),
               ]}
             />

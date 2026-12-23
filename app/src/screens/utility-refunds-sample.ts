@@ -196,11 +196,11 @@ export function utilityTypesSample(): UtilityBill[] {
  * split, and an August payment filed to חשמל whole.
  */
 export function utilityIncomeSample(): UtilityIncome {
-  const part = (category: string, name: string, minor: bigint) => ({ category_id: category, category_name: name, amount_minor: minor });
+  const part = (category: string, name: string, minor: bigint) => ({ category_id: category, category_name: name, refund_category: category === "c-power", amount_minor: minor, memo: null as string | null });
   const refunded = (id: string, date: string, minor: bigint, category: string, name: string) => ({ bill_transaction_id: id, doc_date: date, amount_minor: minor, category_id: category, category_name: name });
   const line = (id: string, date: string, minor: bigint, party: string | null, category: [string, string]) => ({
     transaction_id: id, doc_date: date, amount_minor: minor, currency: "USD", party, description: party == null ? "Zelle" : null, project_id: GEFEN,
-    category_id: category[0], category_name: category[1], parts: [] as ReturnType<typeof part>[], refunded_bills: [] as ReturnType<typeof refunded>[],
+    category_id: category[0], category_name: category[1], refund_category: category[0] === "c-power", parts: [] as ReturnType<typeof part>[], refunded_bills: [] as ReturnType<typeof refunded>[],
   });
   const rent: [string, string] = ["c-שכירות", "שכירות"];
   return {
@@ -228,5 +228,22 @@ export function utilityIncomeSample(): UtilityIncome {
       line("pay-rent-09", "2026-09-10", 175_000n, "Rent Pay", rent),
       line("pay-power-08", "2026-08-12", 9_500n, null, ["c-power", "חשמל"]),
     ],
+  };
+}
+
+/** FLOW-1446: the bill came back as one of two "החזר חשמל" parts of November's rent, each with its own memo. */
+export function utilityIncomeRefundPartSample(): UtilityIncome {
+  const income = utilityIncomeSample();
+  const back = (minor: bigint, memo: string) => ({ category_id: "c-power-back", category_name: "החזר חשמל", refund_category: true, amount_minor: minor, memo });
+  const bill = { ...income.bill, state: "refunded" as const, payment_transaction_id: "pay-rent-11" };
+  return {
+    ...income,
+    bill,
+    lines: income.lines.map((line) => line.transaction_id !== "pay-rent-11" ? line : {
+      ...line,
+      amount_minor: 175_000n + 18_890n + 10_500n,
+      parts: [...line.parts.filter((part) => part.category_id === "c-שכירות"), back(18_890n, "electric 9/11-10/9"), back(10_500n, "electric 10/10-11/10")],
+      refunded_bills: [{ bill_transaction_id: bill.bill_transaction_id, doc_date: bill.doc_date, amount_minor: bill.amount_minor, category_id: bill.category_id, category_name: bill.category_name }],
+    }),
   };
 }
