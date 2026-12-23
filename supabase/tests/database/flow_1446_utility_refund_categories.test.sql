@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(21);
+select plan(23);
 
 select tests.create_supabase_user('uc_owner', 'uc-owner@example.com');
 
@@ -27,6 +27,8 @@ insert into uc (label, id) values
   ('house', tests.fixture_project(pg_temp.ucid('co'), 'Example Hazel House')),
   ('oak', tests.fixture_project(pg_temp.ucid('co'), 'Example Oak House')),
   ('elm', tests.fixture_project(pg_temp.ucid('co'), 'Example Elm House')),
+  ('fir', tests.fixture_project(pg_temp.ucid('co'), 'Example Fir House')),
+  ('yew', tests.fixture_project(pg_temp.ucid('co'), 'Example Yew House')),
   ('ash', tests.fixture_project(pg_temp.ucid('co'), 'Example Ash House'));
 update public.categories set parent_id = pg_temp.ucid('bills') where id in (pg_temp.ucid('water'), pg_temp.ucid('power'));
 update public.categories set parent_id = pg_temp.ucid('general')
@@ -57,6 +59,14 @@ insert into uc_lines values
   ('ea', 'expense', 'water', 'elm', '2026-11-01', 15300),
   ('eb', 'expense', 'water', 'elm', '2026-11-05', 10600),
   ('erent', 'income', 'rent', 'elm', '2026-11-08', 125900),
+  -- Fir: two bills of one amount, two parts of it in the own and the general category; the owner matched one.
+  ('fa', 'expense', 'water', 'fir', '2026-10-01', 9900),
+  ('fb', 'expense', 'water', 'fir', '2026-10-03', 9900),
+  ('frent', 'income', 'rent', 'fir', '2026-10-08', 119800),
+  -- Yew: a water and a power bill of one amount, each with its own part; the owner matched the power bill.
+  ('yw', 'expense', 'water', 'yew', '2026-10-01', 5500),
+  ('ye', 'expense', 'power', 'yew', '2026-10-02', 5500),
+  ('yrent', 'income', 'rent', 'yew', '2026-10-08', 111000),
   -- Ash: a bill split into power and a deposit counts its power part only.
   ('as', 'expense', 'power', 'ash', '2026-10-01', 36500),
   ('aspay', 'income', 'power_back', 'ash', '2026-10-05', 6500),
@@ -76,11 +86,17 @@ select tests.line_split(pg_temp.ucid('rent1'), jsonb_build_array(pg_temp.part('r
   pg_temp.part('water_back', 15000, 'water october'), pg_temp.part('water_back', 10500), pg_temp.part('power_back', 8700)));
 select tests.line_split(pg_temp.ucid('erent'), jsonb_build_array(pg_temp.part('rent', 100000),
   pg_temp.part('water_back', 15300), pg_temp.part('water_back', 10600)));
+select tests.line_split(pg_temp.ucid('frent'), jsonb_build_array(pg_temp.part('rent', 100000),
+  pg_temp.part('general', 9900), pg_temp.part('water_back', 9900)));
+select tests.line_split(pg_temp.ucid('yrent'), jsonb_build_array(pg_temp.part('rent', 100000),
+  pg_temp.part('water_back', 5500), pg_temp.part('power_back', 5500)));
 select tests.line_split(pg_temp.ucid('as'), jsonb_build_array(pg_temp.part('power', 6500), pg_temp.part('deposit', 30000)));
 select tests.line_split(pg_temp.ucid('ad'), jsonb_build_array(pg_temp.part('deposit', 20000), pg_temp.part('deposit', 10000, 'second')));
 
 select tests.authenticate_as('uc_owner');
 select public.answer_utility_refund(pg_temp.ucid('ea'), 'matched', pg_temp.ucid('erent'), '2026-12-24');
+select public.answer_utility_refund(pg_temp.ucid('fa'), 'matched', pg_temp.ucid('frent'), '2026-12-24');
+select public.answer_utility_refund(pg_temp.ucid('ye'), 'matched', pg_temp.ucid('yrent'), '2026-12-24');
 reset role;
 
 -- The private rows, read as the test's owner role (members reach them only through the public reads).
@@ -100,6 +116,8 @@ select is(pg_temp.got('ox'), 'not_refunded:-:-', 'another utility''s refund cate
 select is(pg_temp.got('on'), 'not_refunded:-:-', 'a bill nothing pays is not refunded');
 select is(pg_temp.got('ea'), 'refunded:owner:erent', 'the bill the owner matched stays the owner''s');
 select is(pg_temp.got('eb'), 'refunded:auto:erent', 'the sibling part is still whole and refunds the next bill');
+select is(pg_temp.got('fb'), 'refunded:auto:frent', 'a matched bill takes one part, not a same-amount part in each category');
+select is(pg_temp.got('yw'), 'refunded:auto:yrent', 'nor another utility''s part of the same amount');
 select is(pg_temp.got('as'), 'refunded:auto:aspay', 'a split bill is refunded by its utility part''s amount');
 select is((select amount from uc_rows where bill_id = pg_temp.ucid('as')), 6500::bigint, 'and counts only that part');
 select is((select count(*) from uc_rows where bill_id = pg_temp.ucid('ad')), 0::bigint,

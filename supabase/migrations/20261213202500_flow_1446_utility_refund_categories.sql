@@ -149,31 +149,56 @@ $a$, $n$    om as materialized (
     rc as materialized (
       select * from private.utility_refund_categories(p_company)
     ),
-    -- The parts of the lines the owner matched. A part of exactly a matched bill's amount is that bill's
-    -- (taken), so a sibling part of the same category is not reduced by it.
+    -- A part of exactly the amount of a bill the owner matched to its line is that bill's, one part for one bill:
+    -- a part in the bill's own refund categories first, then a general one. A sibling part stays whole.
+    -- op: the parts that could be a matched bill's, per bill category, numbered.
     op as materialized (
-      select sp.transaction_id, sp.ordinal, sp.category_id, sp.amount_minor,
-        row_number() over (partition by sp.transaction_id, sp.category_id, sp.amount_minor order by sp.ordinal) as rn
+      select sp.transaction_id, sp.ordinal, sp.amount_minor, m.category_id as bill_category_id, m.bills,
+        row_number() over (partition by sp.transaction_id, m.category_id, sp.amount_minor order by sp.ordinal) as rn
+      from (select om.pay_id, om.category_id, om.amount, count(*) as bills from om group by 1, 2, 3) m
+      join private.split_parts sp on sp.transaction_id = m.pay_id and sp.company_id = p_company and not sp.draft
+        and sp.amount_minor = m.amount
+      join rc on rc.bill_category_id = m.category_id and rc.category_id = sp.category_id and not rc.general
+    ),
+    -- The matched bills no own part covers, and the general parts that can cover them.
+    og as materialized (
+      select om.*, row_number() over (partition by om.pay_id, om.amount order by om.category_id, om.rn) as grn
+      from om
+      where om.rn > (
+        select count(*) from op
+        where op.transaction_id = om.pay_id and op.bill_category_id = om.category_id and op.amount_minor = om.amount
+      )
+    ),
+    gp as materialized (
+      select sp.transaction_id, sp.ordinal, sp.amount_minor,
+        row_number() over (partition by sp.transaction_id, sp.amount_minor order by sp.ordinal) as rn
       from private.split_parts sp
-      where sp.company_id = p_company and not sp.draft and sp.transaction_id in (select om.pay_id from om)
+      where sp.company_id = p_company and not sp.draft and sp.transaction_id in (select og.pay_id from og)
+        and sp.category_id in (select rc.category_id from rc where rc.general)
+    ),
+    taken_parts as materialized (
+      select op.transaction_id, op.ordinal from op where op.rn <= op.bills
+      union
+      select gp.transaction_id, gp.ordinal from gp
+      join og on og.pay_id = gp.transaction_id and og.amount = gp.amount_minor and og.grn = gp.rn
+    ),
+    -- The matched bills no single part is: what they take is spread over their categories' parts, as before.
+    loose as materialized (
+      select og.pay_id, og.category_id, og.amount from og
+      where not exists (
+        select 1 from gp where gp.transaction_id = og.pay_id and gp.amount_minor = og.amount and gp.rn = og.grn
+      )
     ),
 $n$);
   def := pg_temp.patched(fn, def, $a$          sp.amount_minor - coalesce((
             select sum(m.amount) from om m where m.pay_id = p.id and m.category_id = sp.category_id
           ), 0)
 $a$, $n$          case when exists (
-            select 1 from op o
-            join om m on m.pay_id = o.transaction_id and m.amount = o.amount_minor and m.rn = o.rn
-            join rc on rc.bill_category_id = m.category_id and rc.category_id = o.category_id
-            where o.transaction_id = p.id and o.ordinal = sp.ordinal
+            select 1 from taken_parts x where x.transaction_id = p.id and x.ordinal = sp.ordinal
           ) then 0 else sp.amount_minor - coalesce((
-            select sum(m.amount) from om m
+            select sum(m.amount) from loose m
             join rc on rc.bill_category_id = m.category_id and rc.category_id = sp.category_id
-            where m.pay_id = p.id and not exists (
-              select 1 from op o
-              join rc r2 on r2.bill_category_id = m.category_id and r2.category_id = o.category_id
-              where o.transaction_id = p.id and o.amount_minor = m.amount and o.rn = m.rn
-            )
+            where m.pay_id = p.id
           ), 0) end
 $n$);
   def := pg_temp.patched(fn, def, $a$    from subs s
