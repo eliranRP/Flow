@@ -144,9 +144,37 @@ describe("incomeRows", () => {
     expect(incomeRows(other, { ...other.bill, payment_transaction_id: null })[0]).toMatchObject({ hit: "חשמל $293.90", memo: null, others: ["שכירות $1,750"] });
   });
 
+  it("FLOW-1446: an unsplit line in the bill's refund category is of its type", () => {
+    const refund = {
+      ...income.lines[3]!,
+      category_id: "c-power-back",
+      category_name: "החזר חשמל",
+      refund_category: true,
+    };
+    const rows = incomeRows({ ...income, lines: [...income.lines.slice(0, 3), refund] }, income.bill);
+    expect(rows.find((row) => row.kind === "payment" && row.key === "pay-power-08")).toMatchObject({
+      hit: "חשמל $95", hitMissing: false, others: [], memo: null,
+    });
+  });
+
   it("reads the server's JSON", () => {
     const json: unknown = JSON.parse(JSON.stringify(income, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value)));
     expect(utilityIncomeSchema.parse(json)).toEqual(income);
+  });
+
+  it("FLOW-1446: a missing refund_category defaults to false, and a null memo parses", () => {
+    const json = JSON.parse(JSON.stringify(income, (_, value: unknown) => (typeof value === "bigint" ? value.toString() : value))) as {
+      lines: Array<{ refund_category?: boolean; parts: Array<{ refund_category?: boolean; memo?: string | null }> }>;
+    };
+    delete json.lines[0]?.refund_category;
+    if (json.lines[0]?.parts[0] != null) {
+      delete json.lines[0].parts[0].refund_category;
+      json.lines[0].parts[0].memo = null;
+    }
+    const parsed = utilityIncomeSchema.parse(json);
+    expect(parsed.lines[0]?.refund_category).toBe(false);
+    expect(parsed.lines[0]?.parts[0]?.refund_category).toBe(false);
+    expect(parsed.lines[0]?.parts[0]?.memo).toBeNull();
   });
 });
 
