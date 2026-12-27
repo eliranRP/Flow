@@ -209,7 +209,7 @@ insert into public.transactions (
   vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, project_id
 ) values (
   pg_temp.id('company'), 'income', 'receipt', 'posted', 900000, 900000, 900000, 0, 'unknown',
-  current_date, current_date, 'ILS', 'mercury', 'today-1', 'f1396:today-1', 'Example rent today', pg_temp.id('maple'));
+  current_date, current_date, 'USD', 'mercury', 'today-1', 'f1396:today-1', 'Example rent today', pg_temp.id('maple'));
 select is(pg_temp.header_names(current_date), pg_temp.dashboard_names(current_date),
   'and in the dashboard''s order on a day with a line');
 
