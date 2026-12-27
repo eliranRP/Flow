@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { namesIn, pgtapSpecs } from "./pgtap-specs.mjs";
+import { callGraph, namesIn, pgtapSpecs, withCallers } from "./pgtap-specs.mjs";
 
 const T = "supabase/tests/database";
 
@@ -60,5 +60,59 @@ test("pgtapSpecs runs a catalog-wide file with any migration change, and not for
   ]);
   const migration = () => "create table public.gadgets (id int);";
   assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, migration), [`${T}/all_fks.test.sql`]);
+  assert.deepEqual(pgtapSpecs(["app/src/x.ts"], tests, () => null), []);
+});
+
+const OLD = "supabase/migrations/1_old.sql";
+const NEW = "supabase/migrations/2_new.sql";
+const migrations = [
+  [OLD, "create function private.leaf_charges() returns int language sql as $$ select 1 $$;\n" +
+    "create function public.mid_read() returns int language sql as $$ select private.leaf_charges() $$;\n" +
+    "create function public.top_rpc() returns int language sql as $$ select public.mid_read() $$;\n" +
+    "create function public.dropped_caller() returns int language sql as $$ select private.leaf_charges() $$;"],
+  // The latest definition wins: dropped_caller no longer calls leaf_charges.
+  ["supabase/migrations/1b.sql", "create or replace function public.dropped_caller() returns int language sql as $$ select 2 $$;"],
+  [NEW, "create or replace function private.leaf_charges() returns int language sql as $$ select 3 $$;"],
+];
+
+test("callGraph: the latest definition wins, and an in-place patch adds the calls in its text", () => {
+  const graph = callGraph([
+    ...migrations,
+    ["supabase/migrations/3_patch.sql", "select pg_temp.swap(pg_get_functiondef('public.patched(int)'::regprocedure), 'a', 'select private.leaf_charges()');"],
+  ]);
+  assert.deepEqual([...graph.get("leaf_charges")].sort(), ["mid_read", "patched"]);
+  assert.deepEqual([...graph.get("mid_read")], ["top_rpc"]);
+});
+
+test("withCallers walks callers up to the depth, and skips a hub named by many tests", () => {
+  const graph = callGraph(migrations);
+  assert.deepEqual([...withCallers(new Set(["leaf_charges"]), graph)].sort(), ["leaf_charges", "mid_read", "top_rpc"]);
+  const crowd = new Map(Array.from({ length: 70 }, (_, i) => [`t${i}`, "select mid_read();"]));
+  assert.deepEqual([...withCallers(new Set(["leaf_charges"]), graph, crowd)], ["leaf_charges"]);
+});
+
+test("pgtapSpecs runs a test that names only a caller of a changed function (FLOW-1443's recurring_charges)", () => {
+  const tests = new Map([
+    [`${T}/via_caller.test.sql`, "select top_rpc();"],
+    [`${T}/unrelated.test.sql`, "select other();"],
+  ]);
+  const read = (path) => migrations.find(([name]) => name === path)?.[1] ?? null;
+  assert.deepEqual(pgtapSpecs([NEW], tests, read, migrations), [`${T}/via_caller.test.sql`]);
+  // Without the call graph, only the direct names are reached, as before.
+  assert.deepEqual(pgtapSpecs([NEW], tests, read), []);
+});
+
+test("pgtapSpecs runs an all-functions test for any migration that creates or replaces a function (FLOW-1468's mcp_get_fixed_asset)", () => {
+  const tests = new Map([
+    [`${T}/sweep.test.sql`, "-- pgtap: all-functions\nselect plan(1);"],
+    [`${T}/other.test.sql`, "select 1;"],
+  ]);
+  const fn = () => "create or replace function public.mcp_get_fixed_asset(uuid) returns jsonb language sql as $$ select null::jsonb $$;";
+  assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, fn), [`${T}/sweep.test.sql`]);
+  const patch = () => "select pg_get_functiondef('public.mcp_get_fixed_asset(uuid)'::regprocedure);";
+  assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, patch), [`${T}/sweep.test.sql`]);
+  // A table-only migration does not run it, and nor does a change outside the database.
+  const table = () => "create table public.gadgets (id int);";
+  assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, table), []);
   assert.deepEqual(pgtapSpecs(["app/src/x.ts"], tests, () => null), []);
 });

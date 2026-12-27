@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- FLOW-130: a lock timeout in an MCP write returns unavailable / retry like a deadlock and is
 -- not stored under the idempotency key, so a retry with the same key runs again. In a batch
 -- the timed-out row reads code unavailable.

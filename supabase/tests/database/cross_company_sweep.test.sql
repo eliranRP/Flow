@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- Cross-company sweep (FLOW-929). Calls every function in public that authenticated can execute,
 -- read from the catalog, as another company's owner (B) with company A's ids as arguments, and
 -- proves that nothing of A's comes back (in a result or an error), nothing of A's changes, nothing of
