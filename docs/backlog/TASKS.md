@@ -329,7 +329,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1442"></a>[FLOW-1442](tasks/FLOW-1442.md) | Home's two recurring-change lists come from one read | MEDIUM (perf, DB and app) |
 | <a id="flow-1443"></a>[FLOW-1443](tasks/FLOW-1443.md) | The forecasts and recurring reads got up to about 50 ms slower after FLOW-1435, FLOW-1436 and FLOW-1439 | MEDIUM (perf, DB; investigate first) |
 | <a id="flow-1444"></a>[FLOW-1444](tasks/FLOW-1444.md) | A loan write refetches the recurring reads only when it changes them; an escrow answer is one call | SMALL (perf, app) |
-| <a id="flow-1445"></a>[FLOW-1445](tasks/FLOW-1445.md) | Room under the Home entry's 248 KB limit | SMALL to MEDIUM (perf, app; investigate first) |
+| <a id="flow-1445"></a>[FLOW-1445](tasks/FLOW-1445.md) | Room under the Home entry's bundle limit (250 KB since #1464) | SMALL to MEDIUM (perf, app; investigate first) |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
