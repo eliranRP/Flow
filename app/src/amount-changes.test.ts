@@ -106,4 +106,14 @@ describe("amount changes: the escrow answer's requests (FLOW-1447)", () => {
     const { client } = fakeClient({ answer_loan_escrow_change: null });
     await expect(runAmountUpdate(client, amountUpdate(mortgage))).rejects.toThrow("refused");
   });
+
+  it("refuses an answer whose change id is not a string", async () => {
+    const { client } = fakeClient({ answer_loan_escrow_change: { change_id: 12, before: null } });
+    await expect(runAmountUpdate(client, amountUpdate(mortgage))).rejects.toThrow("refused");
+  });
+
+  it("refuses an answer the write itself refused", async () => {
+    const rpc = vi.fn(() => Promise.resolve({ data: null, error: new Error("forbidden") }));
+    await expect(runAmountUpdate({ rpc } as unknown as RpcClient, amountUpdate(mortgage))).rejects.toThrow("forbidden");
+  });
 });

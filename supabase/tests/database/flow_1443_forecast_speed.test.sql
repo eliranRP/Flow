@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(12);
+select plan(17);
 
 do $users$
 begin
@@ -132,6 +132,29 @@ select is(pg_temp.next_payment('pine_a', '2026-11-20'), '60000/200000',
   'a loan with no change carries its own escrow');
 select ok(public.company_forecast(array['2026-12'], 'totals', '2026-11-20') is not null, 'the company forecast reads');
 select ok(public.project_forecast(pg_temp.id('elm'), '2026-12', '2026-11-20') is not null, 'the project forecast reads');
+-- FLOW-1443 reads the escrow ahead once per loan. The December change must still reach both forecasts,
+-- and a change dated after the next due date must not.
+select is(
+  (select r ->> 'minor'
+   from jsonb_array_elements(public.company_forecast(array['2026-12'], 'rows', '2026-11-20') -> 'months' -> 0 -> 'parts') p,
+        jsonb_array_elements(p -> 'rows') r
+   where p ->> 'project_id' = pg_temp.id('elm')::text and r ->> 'kind' = 'loan' and r ->> 'name' = 'מסים וביטוח'),
+  '-84000', 'December''s company forecast carries the new escrow once');
+select is(
+  (select r ->> 'minor'
+   from jsonb_array_elements(public.company_forecast(array['2026-11'], 'rows', '2026-10-20') -> 'months' -> 0 -> 'parts') p,
+        jsonb_array_elements(p -> 'rows') r
+   where p ->> 'project_id' = pg_temp.id('elm')::text and r ->> 'kind' = 'loan' and r ->> 'name' = 'מסים וביטוח'),
+  '-60000', 'November''s company forecast keeps the escrow in force then');
+select is(
+  (select r ->> 'minor'
+   from jsonb_array_elements(public.project_forecast(pg_temp.id('elm'), '2026-12', '2026-11-20') -> 'rows') r
+   where r ->> 'kind' = 'loan' and r ->> 'name' = 'מסים וביטוח'),
+  '-84000', 'December''s project forecast carries the same new escrow');
+select ok(public.save_loan_payment_change(pg_temp.id('oak_loan'), '2027-01-01', 84000, 'Later letter') is not null,
+  'Oak dates a change from January');
+select is(pg_temp.next_payment('oak_loan', '2026-11-20'), '60000/200000',
+  'a change after the next due date leaves that payment''s escrow as it was');
 select tests.clear_authentication();
 reset role;
 select is(pg_temp.charge('maple', '2026-12-09'), 'true/-224000', 'December: the charge expects the new payment');

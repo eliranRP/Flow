@@ -22,13 +22,17 @@ describe("loan writes and the recurring reads (FLOW-1444)", () => {
     expect(patchReadsRecurring({ paymentMinor: 250_000n })).toBe(true);
     expect(patchReadsRecurring({ paymentMinor: null })).toBe(true);
     expect(patchReadsRecurring({ escrowMinor: 81_226n })).toBe(true);
+    expect(patchReadsRecurring({ escrowMinor: 0n })).toBe(true);
+    expect(patchReadsRecurring({ projectId: "p-elm", escrowMinor: 81_226n })).toBe(true);
   });
 
-  it("does not refetch them for a write that changes only a project, a category or the closing paid amount", () => {
+  it("does not refetch them for a write that changes only a project, a category, a close date or the closing paid amount", () => {
     expect(patchReadsRecurring({ projectId: "p-elm" })).toBe(false);
     expect(patchReadsRecurring({ projectId: null })).toBe(false);
     expect(patchReadsRecurring({ categoryIds: { interest: "cat-interest" } })).toBe(false);
     expect(patchReadsRecurring({ refinancedIntoId: "loan-2" })).toBe(false);
+    expect(patchReadsRecurring({ closedOn: "2026-09-30" })).toBe(false);
+    expect(patchReadsRecurring({ closedOn: null })).toBe(false);
     expect(patchReadsRecurring({})).toBe(false);
   });
 
@@ -40,7 +44,7 @@ describe("loan writes and the recurring reads (FLOW-1444)", () => {
       for (const column of columns) expect(SCHEDULE_AND_STATUS_COLUMNS).toContain(column);
     }
     const others = [
-      { projectId: "p" }, { categoryIds: { interest: "c" } }, { refinancedIntoId: "l" },
+      { projectId: "p" }, { categoryIds: { interest: "c" } }, { refinancedIntoId: "l" }, { closedOn: "2026-09-30" },
     ] as const;
     for (const patch of others) {
       for (const column of Object.keys(patchColumns(patch))) expect(SCHEDULE_AND_STATUS_COLUMNS).not.toContain(column);
