@@ -605,10 +605,10 @@ Refused: `reconciliation not found`, `the reconciliation is finished`, `a line i
 ### get_reconciliation
 
 ```json
-{ "reconciliation_id": "<id>" }
+{ "reconciliation_id": "<id>", "limit": 2000, "offset": 0, "uncleared_only": false }
 ```
 
-The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`; `transfer: true` on a transfer leg), by cash date, at most 2000, and `lines_truncated` (more were left out; the summary figures count every line). `not_found` for another company's or an unknown id.
+The reconciliation with `lines[]` (`transaction_id`, `cash_date`, `amount_minor`, `description`, `cleared`; `transfer: true` on a transfer leg), by cash date, at most `limit` (1 to 2000, default 2000), and `lines_truncated` (more follow; the summary figures count every line). FLOW-1396: `offset` pages on (the next page starts at `offset` plus the lines got), and `uncleared_only: true` leaves out the lines already cleared on this statement. All three are optional; without them the answer is the one given before. `not_found` for another company's or an unknown id.
 
 ## Accounting statements · FLOW-1386
 
@@ -719,10 +719,10 @@ Output `data`: `{ "assets" }`.
 ### get_fixed_asset
 
 ```json
-{ "asset_id": "<asset>" }
+{ "asset_id": "<asset>", "rows": "all" }
 ```
 
-The asset with `rows` (`seq`, `period` YYYY-MM, `due_date`, `amount_minor`, `kind` `depreciation` or `prior`, `state` `posted`, `planned` or `prior`, `entry_id`) and `disposal` (null until disposed). `not_found` for another company's or an unknown id.
+The asset with `rows` (`seq`, `period` YYYY-MM, `due_date`, `amount_minor`, `kind` `depreciation` or `prior`, `state` `posted`, `planned` or `prior`, `entry_id`) and `disposal` (null until disposed). FLOW-1396: `rows` is optional: `all` (default, every month), `planned` (only the months not posted yet) or `none` (no `rows`). `not_found` for another company's or an unknown id.
 
 ## Audit trail · FLOW-1383
 
@@ -741,10 +741,10 @@ Every filter is optional. `from` and `to` are the day of the change (UTC), inclu
 ### get_record_history
 
 ```json
-{ "transaction_id": "<line id>", "limit": 200 }
+{ "transaction_id": "<line id>", "limit": 200, "newest_first": false, "offset": 0 }
 ```
 
-The line and every row that points at it (split and loan parts, its journal entry, files, notes, invoice links, transfer matches, review rows), oldest first. `limit` 1 to 1000. Output `data`: `{ "transaction_id", "entries", "truncated" }`. `not_found` for another company's line or an id with no history.
+The line and every row that points at it (split and loan parts, its journal entry, files, notes, invoice links, transfer matches, review rows), oldest first. `limit` 1 to 1000. FLOW-1396: `newest_first: true` answers the newest entries first, and `offset` pages on, so the newest changes of a long history are reachable; both are optional. Output `data`: `{ "transaction_id", "entries", "truncated" }`. `not_found` for another company's line or an id with no history.
 
 ### verify_audit_trail
 

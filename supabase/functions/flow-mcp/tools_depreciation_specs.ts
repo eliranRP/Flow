@@ -30,8 +30,8 @@ export const DEPRECIATION_READ_SPECS = [
   ),
   spec(
     "get_fixed_asset",
-    `One fixed asset with its schedule (FLOW-1385; any member reads it). ${ASSET} Also rows[] (seq, period YYYY-MM, due_date, amount_minor, kind depreciation or prior, state posted, planned or prior, entry_id: the journal entry of a posted month) and disposal (null, or disposed_on, kind, proceeds_minor, depreciation_taken_minor, adjusted_basis_minor, gain_minor (null without proceeds; negative is a loss), recapture_kind (unrecaptured_section_1250 for real property, section_1245 otherwise) and recapture_minor: the part of the gain that is depreciation taken). Refused: asset not found (another company's or an unknown id).`,
-    { asset_id: { type: "string" } },
+    `One fixed asset with its schedule (FLOW-1385; any member reads it). An asset as in list_fixed_assets. Also rows[] (seq, period YYYY-MM, due_date, amount_minor, kind depreciation or prior, state posted, planned or prior, entry_id: the journal entry of a posted month), every month by default (rows planned: only the months not posted yet; rows none: no rows[]) and disposal (null, or disposed_on, kind, proceeds_minor, depreciation_taken_minor, adjusted_basis_minor, gain_minor (null without proceeds; negative is a loss), recapture_kind (unrecaptured_section_1250 for real property, section_1245 otherwise) and recapture_minor: the part of the gain that is depreciation taken). Refused: asset not found (another company's or an unknown id).`,
+    { asset_id: { type: "string" }, rows: { type: ["string", "null"], enum: ["all", "planned", "none", null] } },
     false,
   ),
 ];
@@ -60,7 +60,7 @@ export const DEPRECIATION_WRITE_SPECS = [
   ),
   spec(
     "update_fixed_asset",
-    `Change a fixed asset (FLOW-1385; owner or editor). changes holds only what changes: name, description, project_id, cost_basis_minor, land_minor, salvage_minor, recovery_years, expense_category_id, prior_depreciation_minor, prior_through, and, while no month is posted, asset_class and placed_in_service. The months already posted stay as they were posted (their project and category too); the rest of the depreciable basis is spread again over the months not posted. ${RULES} Refused: asset not found; the asset is disposed; depreciation is already posted (asset_class or placed_in_service after a month posted: delete the asset and create it again); depreciation is already posted through prior_through; depreciation already posted is above the new basis; every month is posted: add the change as its own asset; create_fixed_asset's refusals. Returns the asset and undo_kind fixed_asset_update; undo is kind fixed_asset_update with the asset id and puts it back while it reads as written.`,
+    `Change a fixed asset (FLOW-1385; owner or editor). changes holds only what changes: name, description, project_id, cost_basis_minor, land_minor, salvage_minor, recovery_years, expense_category_id, prior_depreciation_minor, prior_through, and, while no month is posted, asset_class and placed_in_service. The months already posted stay as they were posted (their project and category too); the rest of the depreciable basis is spread again over the months not posted. Rules as in create_fixed_asset. Refused: asset not found; the asset is disposed; depreciation is already posted (asset_class or placed_in_service after a month posted: delete the asset and create it again); depreciation is already posted through prior_through; depreciation already posted is above the new basis; every month is posted: add the change as its own asset; create_fixed_asset's refusals. Returns the asset and undo_kind fixed_asset_update; undo is kind fixed_asset_update with the asset id and puts it back while it reads as written.`,
     { idempotency_key: { type: "string" }, asset_id: { type: "string" }, changes: { type: "object" } },
     true,
   ),

@@ -49,3 +49,16 @@ Deno.test("get_reconciliation: null is not_found", async () => {
   assertEquals(errorOf(await callTool("get_reconciliation", { reconciliation_id: REC }, ["read"], rpc))?.code, "not_found");
   assertEquals(okOf(await callTool("list_reconciliations", { bank_account_id: "acct-1" }, ["read"], rpc)), false);
 });
+
+Deno.test("FLOW-1396: get_reconciliation sends its paging arguments only when given, and refuses bad ones", async () => {
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: { reconciliation_id: REC, lines: [], lines_truncated: false } }));
+  assertEquals(okOf(await callTool("get_reconciliation", { reconciliation_id: REC.toUpperCase() }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_get_reconciliation", body: { p_reconciliation_id: REC } });
+  assertEquals(okOf(await callTool("get_reconciliation", { reconciliation_id: REC, limit: 100, offset: 200, uncleared_only: true }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_get_reconciliation", body: { p_reconciliation_id: REC, p_limit: 100, p_offset: 200, p_uncleared_only: true } });
+  const before = calls.length;
+  for (const bad of [{ limit: 0 }, { limit: 2001 }, { offset: -1 }, { uncleared_only: "yes" }, { unknown: 1 }]) {
+    assertEquals(errorOf(await callTool("get_reconciliation", { reconciliation_id: REC, ...bad }, ["read"], rpc))?.code, "validation", JSON.stringify(bad));
+  }
+  assertEquals(calls.length, before);
+});

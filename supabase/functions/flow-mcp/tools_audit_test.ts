@@ -109,3 +109,16 @@ Deno.test("set_books_closed_through passes the reason of a reopen", async () => 
   assertEquals(okOf(await callTool("set_books_closed_through", { idempotency_key: "bc-s", date: null, reason: "no" }, ["write"], rpc)), false);
   assertEquals(calls.length, before);
 });
+
+Deno.test("FLOW-1396: get_record_history reaches the newest entries; newest_first and offset go only when given", async () => {
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: { transaction_id: ENTRY_ID, entries: [], truncated: false } }));
+  assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_record_history", body: { p_transaction_id: ENTRY_ID, p_limit: 200 } });
+  assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID, limit: 20, newest_first: true, offset: 20 }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_record_history", body: { p_transaction_id: ENTRY_ID, p_limit: 20, p_newest_first: true, p_offset: 20 } });
+  const before = calls.length;
+  for (const bad of [{ newest_first: "yes" }, { offset: -1 }]) {
+    assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID, ...bad }, ["read"], rpc)), false, JSON.stringify(bad));
+  }
+  assertEquals(calls.length, before);
+});

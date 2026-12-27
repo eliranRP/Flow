@@ -140,6 +140,36 @@ function change(current: number, previous: number) {
   };
 }
 
+type Settled<R> = { v: R } | { e: unknown };
+const settle = <R,>(read: Promise<R>): Promise<Settled<R>> => read.then((v) => ({ v }), (e: unknown) => ({ e }));
+const refused = (r: unknown) => isObject(r) && "structuredContent" in r;
+/** The answer of a settled read, as a sequential await gives it: its error is thrown. */
+function got<R>(x: Settled<R>): R {
+  if ("e" in x) throw x.e;
+  return x.v;
+}
+
+/**
+ * FLOW-1396: runs fn over the items at most 4 at a time, started in item order. Once a read is a refusal or
+ * throws, nothing more is started. Each read is settled, so the caller walks the items in order exactly as a
+ * sequential loop would: the first refusal answers, or the first error is thrown.
+ */
+async function inOrder4<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<(Settled<R> | undefined)[]> {
+  const out: (Settled<R> | undefined)[] = new Array(items.length).fill(undefined);
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const i = next++;
+      const x = await settle(fn(items[i]));
+      out[i] = x;
+      if ("e" in x || refused(x.v)) failed = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+  return out;
+}
+
 async function pnlOf(rpc: ToolRpc, from: string, to: string, project: string | null, basis: string | null) {
   const result = await rpc("get_pnl_statement", { p_from: from, p_to: to, p_project_id: project, p_by_project: false, p_basis: basis });
   if (result.status >= 400) return fail("refused", READ_REFUSED);
@@ -154,9 +184,13 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
   if (args.compare === "months") {
     const months = monthsOf(args.from, args.to);
     if (months.length > 24) return fail("validation", "months: at most 24 months");
+    // FLOW-1396: the months are read together (all start at once, in month order); the first month that fails answers.
+    const bodies = await inOrder4(months, (m) => pnlOf(rpc, m.from, m.to, project, basis));
     const columns: { month: string; from: string; to: string; statements: Statement[] }[] = [];
-    for (const m of months) {
-      const body = await pnlOf(rpc, m.from, m.to, project, basis);
+    for (const [i, m] of months.entries()) {
+      const settled = bodies[i];
+      if (settled === undefined) break; // never started: an earlier month failed first
+      const body = got(settled);
       if ("structuredContent" in body) return body as ToolResult;
       columns.push({ month: m.month, from: m.from, to: m.to, statements: statementsOf(body) });
     }
@@ -192,9 +226,14 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
   const previous = args.compare === "previous_year"
     ? { from: addYears(args.from, -1), to: addYears(args.to, -1) }
     : { from: addDays(args.from, -(length + 1)), to: addDays(args.from, -1) };
-  const currentBody = await pnlOf(rpc, args.from, args.to, project, basis);
+  const [currentRead, previousRead] = await Promise.all([
+    settle(pnlOf(rpc, args.from, args.to, project, basis)),
+    settle(pnlOf(rpc, previous.from, previous.to, project, basis)),
+  ]);
+  // As the sequential reads were: the current period answers first, the previous one only after it passed.
+  const currentBody = got(currentRead);
   if ("structuredContent" in currentBody) return currentBody as ToolResult;
-  const previousBody = await pnlOf(rpc, previous.from, previous.to, project, basis);
+  const previousBody = got(previousRead);
   if ("structuredContent" in previousBody) return previousBody as ToolResult;
   const now = statementsOf(currentBody);
   const before = statementsOf(previousBody);
@@ -259,8 +298,7 @@ async function balanceSheetComparison(args: z.infer<typeof schemas.get_balance_s
     if (result.status >= 400) return null;
     return isObject(result.json) && Array.isArray(result.json.currencies) ? result.json : null;
   };
-  const a = await read(args.as_of);
-  const b = await read(args.compare_as_of);
+  const [a, b] = await Promise.all([read(args.as_of), read(args.compare_as_of)]);
   if (a === "not_found" || b === "not_found") return fail("not_found", "project not found");
   if (a == null || b == null) return fail("refused", READ_REFUSED);
   const now = balancesOf(a);
