@@ -260,6 +260,8 @@ insert into pg_allowed (sig) values
     -- calls it. It reads the caller's readable company (private.readable_company_id), like recurring_changes below.
     ('recurring_amount_changes(date)'),
     ('recurring_changes(date)'),
+    -- FLOW-1442: Home's recurring_changes and recurring_amount_changes in one answer; the caller's readable company, like both.
+    ('recurring_changes_both(date)'),
     ('recurring_party_line(text,uuid,text,date,uuid)'),
     ('recurring_schedule(date)'),
     ('recurring_this_month(date)'),

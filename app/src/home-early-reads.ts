@@ -1,8 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { amountChangesQueryOptions } from "./amount-changes";
 import { CASH_MONTHS } from "./cash";
-import { missingBillsQueryOptions, recurringChangesQueryOptions } from "./forecast";
+import { missingBillsQueryOptions } from "./forecast";
 import { homeMonthKey } from "./home-month";
+import { homeRecurringQueryOptions } from "./home-recurring-reads";
 import { jevBookingsQueryOptions } from "./jev-booking-count";
 import { keptOpenInvoices } from "./kept-reads";
 import { getSupabase } from "./lib/supabase";
@@ -55,6 +55,8 @@ import { utilityRefundCountQueryOptions } from "./utility-refund-count";
  * FLOW-1441: Home reads the amount changes on a cold start on every month (FLOW-1437), so the boot starts them, last, behind every other boot
  * read (each of those fills a part of Home, so none goes out later than before), instead of at Home's mount; the same key as Home's, so it is
  * one request.
+ * FLOW-1442: the amount changes and the 20% changes are one read now (`recurring_changes_both`, home-recurring-reads.ts), sent where
+ * `recurring_changes` was, so the amount changes go out earlier than under FLOW-1441 and nothing goes out later.
  */
 export function startHomeReads(client: QueryClient, location: { pathname: string; search: string }): void {
   if (location.pathname !== "/" || new URLSearchParams(location.search).has("preview")) return;
@@ -100,7 +102,11 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       : dashboard.then((answer) => (unpaidMayBeOpen(answer) ? client.query(unpaidQueryOptions("off", true)) : undefined)))));
     // The late row waits for month_forecast's answer, not for this one (forecast-skip.ts), so it still draws once (FLOW-1254, FLOW-1259).
     if (isCurrent) start(client.query(missingBillsQueryOptions("off")));
-    start(client.query(recurringChangesQueryOptions("off")));
+    // FLOW-1442: the 20% changes and the amount changes are one read, at this place (recurring_changes' own); the two keys are Home's, so each is
+    // filled from its half of the answer and Home's hooks pick them up, one request for both.
+    const recurring = homeRecurringQueryOptions("off");
+    start(client.query(recurring.changes));
+    start(client.query(recurring.amountChanges));
     start(client.query(transferMatchCountQueryOptions("off")));
     start(client.query(utilityRefundCountQueryOptions("off")));
     start(client.query(jevBookingsQueryOptions("off", true)));
@@ -108,7 +114,5 @@ export function startHomeReads(client: QueryClient, location: { pathname: string
       start(client.query(recurringScheduleQueryOptions()));
       start(client.query(cashToDayQueryOptions("off", shiftMonthKey(current, -1), Number(today.slice(8, 10)))));
     }
-    // FLOW-1441: last, so no read Home's first view or rows wait on goes out later than before.
-    start(client.query(amountChangesQueryOptions("off")));
   }, () => undefined);
 }

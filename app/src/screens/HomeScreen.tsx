@@ -37,8 +37,9 @@ import { useHoldOwnerSettings } from "../use-is-viewer";
 import { CompanySwitcher } from "./company-switcher";
 import { useDashboardQuery, useUnpaidQuery } from "../use-books";
 import { useKeptOpenInvoices } from "../kept-reads";
-import { amountChangeView, beyondBigChanges, useAmountChangesQuery } from "../amount-changes";
-import { chargeChangeViews, lateCounts, lateItemName, lateTarget, useRecurringChangesQuery } from "../forecast";
+import { amountChangeView, beyondBigChanges } from "../amount-changes";
+import { chargeChangeViews, lateCounts, lateItemName, lateTarget } from "../forecast";
+import { useHomeRecurringQueries } from "../home-recurring-reads";
 import { attentionRows } from "./attention-rows";
 import { useTransferMatchCountQuery } from "../transfer-match-count";
 import { useUtilityRefundCountQuery } from "../utility-refund-count";
@@ -160,9 +161,9 @@ export function HomeScreen({ example }: { example?: ReactNode } = {}) {
   const unpaidWanted = dashboard.data == null ? keptFlag === true : unpaidMayBeOpen(dashboard.data);
   const unpaid = useUnpaidQuery(unpaidWanted);
   // FLOW-415: recurring charges 20% or more off their usual amount. A failed read hides the rows.
-  const changes = useRecurringChangesQuery();
   // FLOW-1437: the smaller amount changes (more than 1%), the payments the 20% rows leave out. A failed read hides the row.
-  const amountChanges = useAmountChangesQuery();
+  // FLOW-1442: both lists come from one read (the same keys as the Recurring and amount-changes screens').
+  const { changes, amountChanges } = useHomeRecurringQueries();
   // FLOW-941: suggested transfers between two Mercury connections, a count. A failed read hides the row.
   const transfers = useTransferMatchCountQuery();
   // FLOW-1135: the utility bills the tenant did not pay back, a count and a total. A failed read hides the row.

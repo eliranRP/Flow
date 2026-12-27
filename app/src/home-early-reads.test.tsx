@@ -45,13 +45,14 @@ vi.mock("./auth", () => ({ useAuth: () => ({ status: "authed", session: { user: 
 
 /**
  * Every read the boot starts on a cold current month, in the order it must send them (FLOW-1364, FLOW-1367: the company list is the sixth).
+ * FLOW-1442: recurring_changes and recurring_amount_changes (FLOW-1441: last) are one read, recurring_changes_both, at recurring_changes' place.
  * FLOW-1392: list_unpaid is not one of them for a company whose dashboard carries no has_open_imported_invoices (see the tests for the flag on).
  */
 const BOOT_ORDER = [
   "cash_months", "get_dashboard", "month_forecast", "cash_month_lines", "cash_month_lines",
   "list_my_companies",
-  "missing_bills", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
-  "recurring_schedule", "cash_month_to_day", "recurring_amount_changes",
+  "missing_bills", "recurring_changes_both", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
+  "recurring_schedule", "cash_month_to_day",
 ];
 
 vi.mock("./lib/supabase", () => ({
@@ -71,6 +72,7 @@ vi.mock("./lib/supabase", () => ({
         : name === "count_utility_refunds" ? { not_refunded_count: 0, not_refunded_by_currency: [] }
         : name === "list_my_companies" ? { active_id: COMPANY, role: db.role, companies: [] }
         : name === "get_dashboard" ? { read: name, ...(db.invoices ? { has_open_imported_invoices: true } : {}) }
+        : name === "recurring_changes_both" ? { changes: [], amount_changes: [] }
         : ["list_unpaid", "missing_bills", "recurring_changes", "recurring_amount_changes", "list_jev_bookings", "recurring_schedule"].includes(name) ? []
         : { read: name };
       const answer = Promise.resolve({ data, error: null });
@@ -152,8 +154,10 @@ describe("startHomeReads (FLOW-1115)", () => {
     expect(db.calls.map((call) => call.name)).toEqual(BOOT_ORDER);
     expect(queryClient.getQueryData(["dashboard", "cash-months", "off", CASH_MONTHS])).toMatchObject({ read: "cash_months" });
     expect(queryClient.getQueryData(["dashboard", "off", defaultPeriod()])).toEqual({ read: "get_dashboard" });
-    // FLOW-1441: the amount changes are sent once at boot under Home's key (a cold Home reads them on every month).
-    expect(db.calls.filter((call) => call.name === "recurring_amount_changes")).toEqual([{ name: "recurring_amount_changes", args: {} }]);
+    // FLOW-1442: the 20% changes and the amount changes (a cold Home reads both on every month) are one request at boot, each key filled from its half.
+    expect(db.calls.filter((call) => call.name === "recurring_changes_both")).toEqual([{ name: "recurring_changes_both", args: {} }]);
+    expect(db.calls.some((call) => call.name === "recurring_changes" || call.name === "recurring_amount_changes")).toBe(false);
+    expect(queryClient.getQueryData(["recurring-changes", "off"])).toEqual([]);
     expect(queryClient.getQueryData(["recurring-amount-changes", "off"])).toEqual([]);
     const month = israelToday().slice(0, 7);
     expect(queryClient.getQueryData(["breakdown-lines", "cash", "off", month, "in", null, null, HOME_LINES_PAGE])).toBeDefined();
@@ -190,12 +194,12 @@ describe("startHomeReads (FLOW-1115)", () => {
   it("reads neither the forecast, the lists nor the current-month attention reads at boot on another month (?month=)", async () => {
     startHomeReads(client(), { pathname: "/", search: "?month=2020-01" });
     await waitFor(() => {
-      expect(db.calls).toHaveLength(8);
+      expect(db.calls).toHaveLength(7);
     });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
-    // The reads Home sends whatever the month still start, behind the figures (the amount changes too, last: FLOW-1441).
+    // The reads Home sends whatever the month still start, behind the figures (the two recurring lists as one read: FLOW-1442).
     expect(db.calls.map((call) => call.name)).toEqual([
-      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings", "recurring_amount_changes",
+      "cash_months", "get_dashboard", "list_my_companies", "recurring_changes_both", "count_transfer_matches", "count_utility_refunds", "list_jev_bookings",
     ]);
   });
 
@@ -346,7 +350,7 @@ describe("startHomeReads (FLOW-1115)", () => {
     const companies = names.indexOf("list_my_companies");
     expect(companies).toBe(5);
     for (const early of ["cash_months", "get_dashboard", "month_forecast", "cash_month_lines"]) expect(names.lastIndexOf(early)).toBeLessThan(companies);
-    for (const late of ["missing_bills", "recurring_changes", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
+    for (const late of ["missing_bills", "recurring_changes_both", "list_jev_bookings", "cash_month_to_day"]) expect(names.indexOf(late)).toBeGreaterThan(companies);
   });
 
   it("a phone that knows no company for the user starts the full boot set, in the same order as with a company (FLOW-1376)", async () => {

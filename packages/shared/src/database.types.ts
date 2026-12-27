@@ -2856,6 +2856,9 @@ isOneToOne: false
 "recurring_changes":
 { Args: { "p_today"?: string }; Returns: Json
                            },
+"recurring_changes_both":
+{ Args: { "p_today"?: string }; Returns: Json
+                           },
 "recurring_party_line":
 { Args: { "p_currency": string,"p_direction": string,"p_party_id": string,"p_project_id"?: string,"p_today"?: string }; Returns: string
                            },
