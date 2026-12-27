@@ -101,7 +101,7 @@ from rb_lines l
 where l.interest is not null;
 
 -- Each read's answer and the one read's answer, as the owner, kept in a table to compare.
-create temp table rb_answers (step text primary key, changes jsonb, amount jsonb, both jsonb);
+create temp table rb_answers (step text primary key, changes jsonb, amount jsonb, whole jsonb);
 grant all on rb_answers to authenticated, anon;
 
 select tests.authenticate_as('rb_owner');
@@ -115,17 +115,17 @@ select tests.clear_authentication();
 reset role;
 
 select is(
-  (select both->'changes' from rb_answers where step = 'plain'),
+  (select whole->'changes' from rb_answers where step = 'plain'),
   (select changes from rb_answers where step = 'plain'),
   'the changes half is recurring_changes'' answer'
 );
 select is(
-  (select both->'amount_changes' from rb_answers where step = 'plain'),
+  (select whole->'amount_changes' from rb_answers where step = 'plain'),
   (select amount from rb_answers where step = 'plain'),
   'the amount_changes half is recurring_amount_changes'' answer'
 );
 select is(
-  (select array_agg(k order by k) from rb_answers, jsonb_object_keys(both) k where step = 'plain'),
+  (select array_agg(k order by k) from rb_answers, jsonb_object_keys(whole) k where step = 'plain'),
   array['amount_changes', 'changes'],
   'the answer has the two lists and nothing else'
 );
@@ -141,7 +141,7 @@ select is(
   'recurring_amount_changes lists those and the loan payment and the gas bill'
 );
 select is(
-  (select e.x->>'changed_part' from rb_answers, jsonb_array_elements(both->'amount_changes') e(x)
+  (select e.x->>'changed_part' from rb_answers, jsonb_array_elements(whole->'amount_changes') e(x)
    where step = 'plain' and e.x->>'party_id' = pg_temp.id('northgate')::text),
   'escrow',
   'the loan payment carries its parts in the amount_changes half'
@@ -160,12 +160,12 @@ select tests.clear_authentication();
 reset role;
 
 select is(
-  (select both from rb_answers where step = 'dismissed'),
+  (select whole from rb_answers where step = 'dismissed'),
   (select jsonb_build_object('changes', changes, 'amount_changes', amount) from rb_answers where step = 'dismissed'),
   'after a dismissal the one answer is still the two reads'' answers'
 );
 select is(
-  (select jsonb_array_length(both->'changes') + jsonb_array_length(both->'amount_changes') from rb_answers where step = 'dismissed'),
+  (select jsonb_array_length(whole->'changes') + jsonb_array_length(whole->'amount_changes') from rb_answers where step = 'dismissed'),
   6,
   'and the dismissed alert is in neither half'
 );
