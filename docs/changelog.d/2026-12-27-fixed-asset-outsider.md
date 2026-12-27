@@ -1,0 +1,1 @@
+The accounting assistant's get_fixed_asset looks up the asset before it checks the new rows value, so another company's caller gets the same empty answer as before FLOW-1396 (main's cross-company sweep was red after #1468).

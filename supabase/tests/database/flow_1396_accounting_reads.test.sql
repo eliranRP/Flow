@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(30);
+select plan(32);
 
 select tests.create_supabase_user('f1396_owner', 'owner1396@example.com');
 
@@ -176,6 +176,10 @@ select is(jsonb_array_length(pg_temp.mcp(format('select public.mcp_get_fixed_ass
   (select count(*)::integer from jsonb_array_elements(pg_temp.mcp(format('select public.mcp_get_fixed_asset(%L::uuid)', pg_temp.id('tool'))) -> 'rows') r
    where r ->> 'state' = 'planned'),
   'and nothing else');
+select is(pg_temp.mcp(format('select public.mcp_get_fixed_asset(%L::uuid, %L)', gen_random_uuid(), 'Sweep text')), null::jsonb,
+  'an asset that is not the caller''s answers null before the rows value is checked (cross_company_sweep)');
+select throws_ok(format('select pg_temp.mcp(%L)', format('select public.mcp_get_fixed_asset(%L::uuid, %L)', pg_temp.id('van'), 'Sweep text')),
+  'P0001', 'validation', 'an unknown rows value on the caller''s own asset is refused');
 
 -- 25. The general ledger takes a page of up to 5001 lines.
 select is(
