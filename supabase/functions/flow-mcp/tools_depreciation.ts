@@ -21,7 +21,7 @@ export const ASSET_CLASSES = [
 /** Merged into LEDGER_ALLOWED (tools_ledger.ts): the argument allow-list of each depreciation tool. */
 export const DEPRECIATION_ALLOWED: Record<string, Set<string>> = {
   list_fixed_assets: new Set(["status", "project_id"]),
-  get_fixed_asset: new Set(["asset_id"]),
+  get_fixed_asset: new Set(["asset_id", "rows"]),
   create_fixed_asset: new Set([
     "idempotency_key",
     "name",
@@ -99,7 +99,7 @@ const listSchema = z.object({
   status: z.enum(["active", "fully_depreciated", "disposed"]).nullish(),
   project_id: ID.nullish(),
 }).strict();
-const getSchema = z.object({ asset_id: ID }).strict();
+const getSchema = z.object({ asset_id: ID, rows: z.enum(["all", "planned", "none"]).nullish() }).strict();
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -125,10 +125,13 @@ export async function depreciationRead(
   }
   const p = getSchema.safeParse(args);
   if (!p.success) return problem(p.error);
-  const result = await rpc("mcp_get_fixed_asset", { p_asset_id: p.data.asset_id });
+  // FLOW-1396: rows goes to the database only when given.
+  const body: Record<string, unknown> = { p_asset_id: p.data.asset_id };
+  if (p.data.rows != null) body.p_rows = p.data.rows;
+  const result = await rpc("mcp_get_fixed_asset", body);
   if (result.status >= 400) return fail("refused", READ_REFUSED);
   if (result.json == null) return fail("not_found", "asset not found");
-  if (!isObject(result.json) || !Array.isArray(result.json.rows)) return fail("refused", READ_REFUSED);
+  if (!isObject(result.json) || (p.data.rows !== "none" && !Array.isArray(result.json.rows))) return fail("refused", READ_REFUSED);
   return ok(result.json);
 }
 

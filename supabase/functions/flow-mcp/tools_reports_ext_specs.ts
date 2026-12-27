@@ -21,7 +21,7 @@ export const REPORT_EXT_SPECS = [
   ),
   spec(
     "get_general_ledger",
-    `The general ledger (FLOW-1386; any member reads it) for from..to (YYYY-MM-DD, both required). Without account_id: every account with activity or a balance, per currency: opening_minor (balance before from), debit_minor, credit_minor, closing_minor and lines (count); balances are debit positive, credit negative. With account_id (any account: bank, income, expense, asset, liability, equity): account, opening[] per currency, and lines[] oldest first (date, transaction_id, description, reference, project_id, project_name, currency, debit_minor, credit_minor, balance_minor: the running balance), paged by limit (1 to 500, default 100) and offset, with has_more. Filters: project_id, currency. Refused: account not found. ${RULE}`,
+    `The general ledger (FLOW-1386; any member reads it) for from..to (YYYY-MM-DD, both required). Without account_id: every account with activity or a balance, per currency: opening_minor (balance before from), debit_minor, credit_minor, closing_minor and lines (count); balances are debit positive, credit negative. With account_id (any account: bank, income, expense, asset, liability, equity): account, opening[] per currency, and lines[] oldest first (date, transaction_id, description, reference, project_id, project_name, currency, debit_minor, credit_minor, balance_minor: the running balance), paged by limit (1 to 500, default 100) and offset, with has_more. Filters: project_id, currency. Refused: account not found. Rule as in get_trial_balance.`,
     {
       from: { type: "string" },
       to: { type: "string" },
@@ -34,7 +34,7 @@ export const REPORT_EXT_SPECS = [
   ),
   spec(
     "get_journal",
-    `The journal (FLOW-1386; any member reads it): every line in from..to with its legs, oldest first. entries[] (transaction_id, date, currency, description, source, kind journal_entry, bank or other, reference, legs[] (account_id, account_name, account_type, project_id, debit_minor, credit_minor; debits first), balanced), has_more, limit (1 to 200, default 50) and offset. project_id keeps the lines with a leg on that project, with all their legs. ${RULE}`,
+    `The journal (FLOW-1386; any member reads it): every line in from..to with its legs, oldest first. entries[] (transaction_id, date, currency, description, source, kind journal_entry, bank or other, reference, legs[] (account_id, account_name, account_type, project_id, debit_minor, credit_minor; debits first), balanced), has_more, limit (1 to 200, default 50) and offset. project_id keeps the lines with a leg on that project, with all their legs. Rule as in get_trial_balance.`,
     {
       from: { type: "string" },
       to: { type: "string" },
@@ -45,7 +45,7 @@ export const REPORT_EXT_SPECS = [
   ),
   spec(
     "get_cash_flow_statement",
-    `The cash flow statement, indirect method (FLOW-1386; any member reads it), for from..to: per currency, net_income_minor, depreciation_minor (added back), operating (total_minor: net income, depreciation and the operating changes; changes[]: escrow, security deposits, prepaid, transfers in transit, suspense and other system accounts), investing (Property and other asset accounts) and financing (Loan principal, Owner capital, other liabilities and equity), each change as its cash effect (an increase in an asset is negative), net_change_minor, cash_opening_minor, cash_change_minor and cash_closing_minor (the bank accounts), and reconciles (net_change equals the bank's change). ${RULE}`,
+    `The cash flow statement, indirect method (FLOW-1386; any member reads it), for from..to: per currency, net_income_minor, depreciation_minor (added back), operating (total_minor: net income, depreciation and the operating changes; changes[]: escrow, security deposits, prepaid, transfers in transit, suspense and other system accounts), investing (Property and other asset accounts) and financing (Loan principal, Owner capital, other liabilities and equity), each change as its cash effect (an increase in an asset is negative), net_change_minor, cash_opening_minor, cash_change_minor and cash_closing_minor (the bank accounts), and reconciles (net_change equals the bank's change). Rule as in get_trial_balance.`,
     { from: { type: "string" }, to: { type: "string" }, project_id: { type: ["string", "null"] } },
   ),
   spec(

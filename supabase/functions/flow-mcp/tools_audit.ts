@@ -18,7 +18,7 @@ export const AUDIT_WRITES = ["reverse_journal_entry"] as const;
 /** Merged into LEDGER_ALLOWED (tools_ledger.ts): the argument allow-list of each audit tool. */
 export const AUDIT_ALLOWED: Record<string, Set<string>> = {
   get_audit_log: new Set(["entity", "entity_id", "actor_kind", "action", "from", "to", "limit", "offset"]),
-  get_record_history: new Set(["transaction_id", "limit"]),
+  get_record_history: new Set(["transaction_id", "limit", "newest_first", "offset"]),
   verify_audit_trail: new Set([]),
   get_changes_after_close: new Set(["limit", "offset"]),
   reverse_journal_entry: new Set(["idempotency_key", "journal_entry_id", "date", "reason"]),
@@ -41,6 +41,8 @@ const logSchema = z.object({
 const historySchema = z.object({
   transaction_id: ID,
   limit: z.number().int().min(1).max(1000).nullish(),
+  newest_first: z.boolean().nullish(),
+  offset: z.number().int().min(0).max(1_000_000).nullish(),
 }).strict();
 
 const pageSchema = z.object({
@@ -84,7 +86,11 @@ export async function auditRead(
   if (name === "get_record_history") {
     const p = historySchema.safeParse(args);
     if (!p.success) return fail("validation", "validation");
-    const result = await rpc("mcp_record_history", { p_transaction_id: p.data.transaction_id, p_limit: p.data.limit ?? 200 });
+    // FLOW-1396: newest_first and offset go to the database only when given.
+    const body: Record<string, unknown> = { p_transaction_id: p.data.transaction_id, p_limit: p.data.limit ?? 200 };
+    if (p.data.newest_first != null) body.p_newest_first = p.data.newest_first;
+    if (p.data.offset != null) body.p_offset = p.data.offset;
+    const result = await rpc("mcp_record_history", body);
     if (result.status >= 400) return fail("refused", READ_REFUSED);
     if (result.json == null) return fail("not_found", "transaction not found");
     if (!isObject(result.json) || !Array.isArray(result.json.entries)) return fail("refused", READ_REFUSED);

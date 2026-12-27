@@ -33,10 +33,12 @@ export const AUDIT_READ_SPECS = [
   ),
   spec(
     "get_record_history",
-    `One line's whole history (FLOW-1383; the owner or an editor reads it), oldest first: transaction_id, entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. transaction_id is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200). Refused: transaction not found (another company's line, or an id with no history). ${ENTRY}`,
+    `One line's whole history (FLOW-1383; the owner or an editor reads it), oldest first (newest_first true: newest first): transaction_id, entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. transaction_id is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200); a longer history is reached with newest_first true (its newest entries first) and offset (default 0, to page on). Refused: transaction not found (another company's line, or an id with no history). Each entry as in get_audit_log.`,
     {
       transaction_id: { type: "string" },
       limit: { type: ["integer", "null"] },
+      newest_first: { type: ["boolean", "null"] },
+      offset: { type: ["integer", "null"] },
     },
     false,
   ),
@@ -48,7 +50,7 @@ export const AUDIT_READ_SPECS = [
   ),
   spec(
     "get_changes_after_close",
-    `What changed after the books were closed (FLOW-1383; the owner or an editor reads it), newest first: books_closed_through (YYYY-MM-DD or null), entries[], has_more, limit and offset. It lists every write that touched a row dated on or before the books-closed date at the time (closed_period true; usually a bank sync's change that was held for review), and every move of the books-closed date (entity companies, books_closed_through in old_values and new_values, with the reason given for a reopen). limit 1 to 200 (default 50), offset to page. ${ENTRY}`,
+    `What changed after the books were closed (FLOW-1383; the owner or an editor reads it), newest first: books_closed_through (YYYY-MM-DD or null), entries[], has_more, limit and offset. It lists every write that touched a row dated on or before the books-closed date at the time (closed_period true; usually a bank sync's change that was held for review), and every move of the books-closed date (entity companies, books_closed_through in old_values and new_values, with the reason given for a reopen). limit 1 to 200 (default 50), offset to page. Each entry as in get_audit_log.`,
     {
       limit: { type: ["integer", "null"] },
       offset: { type: ["integer", "null"] },
