@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(29);
+select plan(30);
 
 select tests.create_supabase_user('f1396_owner', 'owner1396@example.com');
 
@@ -204,12 +204,10 @@ select is(jsonb_array_length(pg_temp.header_names(date '2020-01-01')),
   (select count(*)::integer from public.projects where company_id = pg_temp.id('company')), 'the header lists every project');
 select is(pg_temp.header_names(date '2020-01-01'), pg_temp.dashboard_names(date '2020-01-01'),
   'in the dashboard''s order on a day with no line (Birch before Maple)');
-insert into public.transactions (
-  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
-  vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, project_id
-) values (
-  pg_temp.id('company'), 'income', 'receipt', 'posted', 900000, 900000, 900000, 0, 'unknown',
-  current_date, current_date, 'USD', 'mercury', 'today-1', 'f1396:today-1', 'Example rent today', pg_temp.id('maple'));
+-- Income in the base currency (ILS) on Maple today puts Maple first in the dashboard, against the name order.
+select tests.fixture_line(pg_temp.id('company'), 'f1396:today-1', 900000, 'income', pg_temp.id('maple'),
+  tests.fixture_category(pg_temp.id('company'), 'Example Rent', 'income'), current_date, 'ILS');
+select is(pg_temp.header_names(current_date)->>0, 'Example Maple Ave', 'a project with income today comes first');
 select is(pg_temp.header_names(current_date), pg_temp.dashboard_names(current_date),
   'and in the dashboard''s order on a day with a line');
 

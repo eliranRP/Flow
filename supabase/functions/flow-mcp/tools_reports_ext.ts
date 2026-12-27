@@ -140,19 +140,30 @@ function change(current: number, previous: number) {
   };
 }
 
+type Settled<R> = { v: R } | { e: unknown };
+const settle = <R,>(read: Promise<R>): Promise<Settled<R>> => read.then((v) => ({ v }), (e: unknown) => ({ e }));
+const refused = (r: unknown) => isObject(r) && "structuredContent" in r;
+/** The answer of a settled read, as a sequential await gives it: its error is thrown. */
+function got<R>(x: Settled<R>): R {
+  if ("e" in x) throw x.e;
+  return x.v;
+}
+
 /**
- * FLOW-1396: runs fn over the items at most 4 at a time, started in item order. Once an answer is a refusal
- * (structuredContent) nothing more is started; the caller answers with the first refusal in item order.
+ * FLOW-1396: runs fn over the items at most 4 at a time, started in item order. Once a read is a refusal or
+ * throws, nothing more is started. Each read is settled, so the caller walks the items in order exactly as a
+ * sequential loop would: the first refusal answers, or the first error is thrown.
  */
-async function inOrder4<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<(R | undefined)[]> {
-  const out: (R | undefined)[] = new Array(items.length).fill(undefined);
+async function inOrder4<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<(Settled<R> | undefined)[]> {
+  const out: (Settled<R> | undefined)[] = new Array(items.length).fill(undefined);
   let next = 0;
   let failed = false;
   const worker = async () => {
     while (!failed && next < items.length) {
       const i = next++;
-      out[i] = await fn(items[i]);
-      if (isObject(out[i]) && "structuredContent" in (out[i] as object)) failed = true;
+      const x = await settle(fn(items[i]));
+      out[i] = x;
+      if ("e" in x || refused(x.v)) failed = true;
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
@@ -177,8 +188,9 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
     const bodies = await inOrder4(months, (m) => pnlOf(rpc, m.from, m.to, project, basis));
     const columns: { month: string; from: string; to: string; statements: Statement[] }[] = [];
     for (const [i, m] of months.entries()) {
-      const body = bodies[i];
-      if (body === undefined) break; // never started: an earlier month failed first
+      const settled = bodies[i];
+      if (settled === undefined) break; // never started: an earlier month failed first
+      const body = got(settled);
       if ("structuredContent" in body) return body as ToolResult;
       columns.push({ month: m.month, from: m.from, to: m.to, statements: statementsOf(body) });
     }
@@ -214,11 +226,14 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
   const previous = args.compare === "previous_year"
     ? { from: addYears(args.from, -1), to: addYears(args.to, -1) }
     : { from: addDays(args.from, -(length + 1)), to: addDays(args.from, -1) };
-  const [currentBody, previousBody] = await Promise.all([
-    pnlOf(rpc, args.from, args.to, project, basis),
-    pnlOf(rpc, previous.from, previous.to, project, basis),
+  const [currentRead, previousRead] = await Promise.all([
+    settle(pnlOf(rpc, args.from, args.to, project, basis)),
+    settle(pnlOf(rpc, previous.from, previous.to, project, basis)),
   ]);
+  // As the sequential reads were: the current period answers first, the previous one only after it passed.
+  const currentBody = got(currentRead);
   if ("structuredContent" in currentBody) return currentBody as ToolResult;
+  const previousBody = got(previousRead);
   if ("structuredContent" in previousBody) return previousBody as ToolResult;
   const now = statementsOf(currentBody);
   const before = statementsOf(previousBody);

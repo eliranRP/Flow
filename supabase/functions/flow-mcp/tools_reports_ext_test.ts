@@ -183,7 +183,7 @@ Deno.test("FLOW-1396: at most 4 month reads are in flight, in month order, and t
   assertEquals(started.slice(0, 4), ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"]);
   assertEquals(most <= 4, true);
   // Nothing was started after the failures were seen: the later months are not read.
-  assertEquals(started.length < 12, true);
+  assertEquals(started.length <= 5, true);
   const ok = await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-12-31", compare: "months" }, ["read"], async (_n, b) => {
     inFlight++;
     most = Math.max(most, inFlight);
@@ -202,4 +202,26 @@ Deno.test("FLOW-1396: previous_period and the balance sheet comparison answer wi
   assertEquals(errorOf(await callTool("get_balance_sheet_comparison", { as_of: "2026-03-31", compare_as_of: "2026-02-28" }, ["read"], sheetRpc))?.code, "not_found");
   const { rpc: otherRpc } = rpcOf((_n, body) => (body.p_as_of === "2026-03-31" ? { status: 500, json: null } : { status: 404, json: null }));
   assertEquals(errorOf(await callTool("get_balance_sheet_comparison", { as_of: "2026-03-31", compare_as_of: "2026-02-28" }, ["read"], otherRpc))?.code, "not_found");
+});
+
+Deno.test("FLOW-1396: a read that throws after an earlier read was refused does not replace the refusal", async () => {
+  const months = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "months" }, ["read"], (_n, body) => {
+    if (body.p_from === "2026-01-01") return Promise.resolve({ status: 500, json: null });
+    return Promise.reject(new Error("network"));
+  });
+  assertEquals(errorOf(months)?.code, "refused");
+  const previous = await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-03-31", compare: "previous_period" }, ["read"], (_n, body) => {
+    if (body.p_from === "2026-03-01") return Promise.resolve({ status: 500, json: null });
+    return Promise.reject(new Error("network"));
+  });
+  assertEquals(errorOf(previous)?.code, "refused");
+  // With nothing refused earlier, the error is thrown, as a sequential read would.
+  let thrown = "";
+  try {
+    await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "months" }, ["read"], (_n, body) =>
+      body.p_from === "2026-02-01" ? Promise.reject(new Error("network")) : Promise.resolve({ status: 200, json: pnl(1, 0, 0) }));
+  } catch (e) {
+    thrown = (e as Error).message;
+  }
+  assertEquals(thrown, "network");
 });
