@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- FLOW-507 / FLOW-315. A demo viewer reads the review queue, the skipped list, a transaction and
 -- its bank details, the categories and search; the audit log stays the owner's and the editors' (FLOW-868). A guard fails
 -- when a later redefinition scopes a viewer-facing read to the owner again.

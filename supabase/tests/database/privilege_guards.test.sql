@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- Client-role privilege guards (decision 0193). Every public table has RLS; no client role holds
 -- TRUNCATE, TRIGGER or REFERENCES; anon executes nothing in public; role postgres's default
 -- privileges in public grant nothing to authenticated or anon; and every SECURITY DEFINER function

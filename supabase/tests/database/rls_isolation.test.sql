@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- Owner isolation, anon denial, and same-company foreign keys.
 -- Helpers come from supabase/tests/helpers.sql, loaded on `supabase db start`.
 

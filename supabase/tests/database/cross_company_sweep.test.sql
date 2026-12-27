@@ -1,3 +1,4 @@
+-- pgtap: all-functions
 -- Cross-company sweep (FLOW-929). Calls every function in public that authenticated can execute,
 -- read from the catalog, as another company's owner (B) with company A's ids as arguments, and
 -- proves that nothing of A's comes back (in a result or an error), nothing of A's changes, nothing of
@@ -7,8 +8,7 @@
 -- B's old flow-mcp token for A. A viewer pass proves a viewer changes none of A's rows. A new function
 -- is swept with no edit here. Every call runs in its own subtransaction that is always rolled back;
 -- A's rows are fingerprinted inside it, before the rollback, so a write is named per function.
--- Allowlists and how to read a failure: CONTRIBUTING, Database privileges. Invented names and figures
--- only.
+-- Allowlists and how to read a failure: CONTRIBUTING, Database privileges. Invented names and figures only.
 
 begin;
 
