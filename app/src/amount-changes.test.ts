@@ -74,3 +74,17 @@ describe("amount changes (FLOW-1437)", () => {
     expect(beyondBigChanges(SAMPLE_AMOUNT_CHANGES, [{ transaction_id: "t-harbor-12" }]).map((row) => row.transaction_id)).toEqual(["t-bayside-12"]);
   });
 });
+
+describe("amount changes: the escrow answer's requests (FLOW-1444)", () => {
+  it("reads the existing change, then writes it: two requests, with the same result as before", async () => {
+    const rpc = vi.fn((name: string) => Promise.resolve({ data: name === "save_loan_payment_change" ? "chg-1" : null, error: null }));
+    const query = { select: () => query, eq: () => query, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
+    const from = vi.fn(() => query);
+    const client = { rpc, from } as unknown as RpcClient;
+    const undo = await runAmountUpdate(client, amountUpdate(mortgage));
+    // The list does not carry the existing change's id and no RPC returns it with the write, so the read stays.
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-1", before: null });
+  });
+});

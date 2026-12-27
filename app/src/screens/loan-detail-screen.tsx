@@ -63,7 +63,7 @@ import {
   type MemoryLoanStore,
 } from "./loan-detail-store";
 import { showsLoanBalance, useLoanList } from "./loan-list";
-import { RECURRING_KEYS } from "../pace-write";
+import { patchReadsRecurring, refreshLoanReads } from "../loan-write-refresh";
 import { LOAN_WRITE_KEYS } from "./loan-match-api";
 import { LoanProjectPicker, NO_PROJECT, type LoanProjectSource } from "./loan-project-picker";
 import { loanOutlook, paymentsLeft, scheduleRowsOf } from "./loan-outlook";
@@ -279,8 +279,13 @@ function LoanDetailReady({
   }
 
   // FLOW-1439: a loan's terms and escrow set its recurring charge's expected amount, so the recurring reads follow.
-  async function refresh(keys: readonly string[] = ["loans", "project", "dashboard", "categories", ...RECURRING_KEYS]) {
+  // FLOW-1444: only a write that changes what they read (refreshLoanReads) refetches them.
+  async function refresh(keys?: readonly string[], recurring = true) {
     if (!liveKeys) return;
+    if (keys == null) {
+      await refreshLoanReads(client, recurring);
+      return;
+    }
     await Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })));
   }
 
@@ -296,6 +301,8 @@ function LoanDetailReady({
     place?: LoanRefusalPlace;
     /** A refusal the open sheet shows on its own line (FLOW-466); null sends it to a toast. */
     inSheet?: (error: Error) => string | null;
+    /** FLOW-1444: the write changes what the recurring reads use (default: yes). */
+    recurring?: boolean;
   }): Promise<string | null> {
     writesInFlight.current += 1;
     try {
@@ -319,7 +326,8 @@ function LoanDetailReady({
     } finally {
       writesInFlight.current -= 1;
     }
-    await refresh();
+    const recurring = options.recurring ?? true;
+    await refresh(undefined, recurring);
     const undo = options.undo;
     toast.show({
       message: options.success,
@@ -330,7 +338,7 @@ function LoanDetailReady({
           void (async () => {
             try {
               await undo();
-              await refresh();
+              await refresh(undefined, recurring);
               toast.show({ message: options.undone ?? "השינוי בוטל", place: LOAN_TOAST.place });
             } catch (raw) {
               const failure = loanFailure(raw instanceof Error ? raw : new Error("failed"), ctx);
@@ -350,6 +358,7 @@ function LoanDetailReady({
       place,
       undone,
       undo: () => writes.update(loan.id, back),
+      recurring: patchReadsRecurring(patch),
     });
   }
 
@@ -633,6 +642,8 @@ function LoanDetailReady({
                 return save(async () => { prior = (await writes.setClosingPaid(loan.id, minor)).prior; }, {
                   success: closingPaidToast(minor, loan),
                   undone: "הסכום הקודם חזר",
+                  // FLOW-1444: the closing paid amount is no recurring read's input.
+                  recurring: false,
                   inSheet: (error) => closingPaidRefusal(error, loan),
                   undo: async () => { await writes.setClosingPaid(loan.id, prior); },
                 });
