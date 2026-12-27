@@ -13,6 +13,7 @@ type LedgerKind = typeof LEDGER_EXPORT_KINDS[number];
 
 /** At most this many ledger lines (or journal entries) in one file. */
 const MAX_LINES = 5000;
+const tooLong = `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`;
 
 const DAY = z.string().refine(isCalendarDate, "a date, YYYY-MM-DD");
 const ID = z.string().regex(UUID).transform((id) => id.toLowerCase());
@@ -121,7 +122,7 @@ async function pages(rpc: ToolRpc, name: string, body: Record<string, unknown>, 
     const got = list(page[key]);
     out.push(...got);
     count += got.reduce((sum, item) => sum + rows(item), 0);
-    if (count > MAX_LINES) throw new Refusal(fail("validation", `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`));
+    if (count > MAX_LINES) throw new Refusal(fail("validation", tooLong));
     if (page.has_more !== true || got.length === 0) break;
   }
   return { first: first ?? {}, items: out };
@@ -139,7 +140,10 @@ async function generalLedger(rpc: ToolRpc, a: Args) {
     );
     return { title: "כרטסת חשבונות", key: "general_ledger", fileKind: "כרטסת", report: "pnl" as const, when, fileWhen: `${a.from}_${a.to}`, grids, empty: "אין תנועות בתקופה הזאת." };
   }
-  const { first, items } = await pages(rpc, "mcp_general_ledger", { ...base, p_account_id: a.account_id }, "lines", 500);
+  // FLOW-1396: one read of the account's lines, one more than a file holds, so too long a period is refused after one read.
+  const first = await read(rpc, "mcp_general_ledger", { ...base, p_account_id: a.account_id, p_limit: MAX_LINES + 1, p_offset: 0 });
+  const items = list(first.lines);
+  if (items.length > MAX_LINES) throw new Refusal(fail("validation", tooLong));
   const account = isObject(first.account) ? text(first.account.name) : "";
   const opening = list(first.opening);
   // A currency with an opening balance and no line in the period still gets its grid.
@@ -233,7 +237,7 @@ export async function buildLedgerExport(args: Record<string, unknown>, rpc: Tool
   try {
     const clock = israelParts(now);
     const today = `${clock.year}-${clock.month}-${clock.day}`;
-    const named = await rpc("get_dashboard", { p_from: today, p_to: today, p_basis: null });
+    const named = await rpc("mcp_company_header", {});
     if (named.status >= 400) throw new Refusal(fail("refused", READ_REFUSED));
     const company = isObject(named.json) && typeof named.json.name === "string" ? named.json.name : "Flow";
     let scope = "כל הפרויקטים";

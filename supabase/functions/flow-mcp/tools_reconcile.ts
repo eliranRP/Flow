@@ -9,7 +9,7 @@ export const RECONCILE_WRITES = ["start_reconciliation", "clear_reconciliation_l
 
 export const RECONCILE_ALLOWED: Record<string, Set<string>> = {
   list_reconciliations: new Set(["bank_account_id"]),
-  get_reconciliation: new Set(["reconciliation_id"]),
+  get_reconciliation: new Set(["reconciliation_id", "limit", "offset", "uncleared_only"]),
   start_reconciliation: new Set(["idempotency_key", "bank_account_id", "statement_date", "ending_balance_minor", "opening_balance_minor", "clear_all"]),
   clear_reconciliation_lines: new Set(["idempotency_key", "reconciliation_id", "transaction_ids", "cleared"]),
   set_reconciliation: new Set(["idempotency_key", "reconciliation_id", "action", "reason"]),
@@ -20,6 +20,12 @@ const ID = z.string().regex(UUID).transform((id) => id.toLowerCase());
 const ACCOUNT = z.string().min(1).max(200);
 const SIGNED = z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 
+const getSchema = z.object({
+  reconciliation_id: ID,
+  limit: z.number().int().min(1).max(2000).nullish(),
+  offset: z.number().int().min(0).max(1_000_000).nullish(),
+  uncleared_only: z.boolean().nullish(),
+}).strict();
 const startSchema = z.object({
   idempotency_key: KEY,
   bank_account_id: ACCOUNT,
@@ -63,9 +69,14 @@ export async function reconcileRead(
     if (result.status >= 400 || !isObject(result.json) || !Array.isArray(result.json.reconciliations)) return fail("refused", READ_REFUSED);
     return ok(result.json);
   }
-  const p = z.object({ reconciliation_id: ID }).strict().safeParse(args);
+  const p = getSchema.safeParse(args);
   if (!p.success) return problem(p.error);
-  const result = await rpc("mcp_get_reconciliation", { p_reconciliation_id: p.data.reconciliation_id });
+  // FLOW-1396: the paging arguments go to the database only when given, so a plain call is the call it always was.
+  const body: Record<string, unknown> = { p_reconciliation_id: p.data.reconciliation_id };
+  if (p.data.limit != null) body.p_limit = p.data.limit;
+  if (p.data.offset != null) body.p_offset = p.data.offset;
+  if (p.data.uncleared_only != null) body.p_uncleared_only = p.data.uncleared_only;
+  const result = await rpc("mcp_get_reconciliation", body);
   if (result.status >= 400) return fail("refused", READ_REFUSED);
   if (result.json == null) return fail("not_found", "reconciliation not found");
   if (!isObject(result.json) || !Array.isArray(result.json.lines)) return fail("refused", READ_REFUSED);

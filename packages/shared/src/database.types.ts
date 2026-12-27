@@ -2384,6 +2384,9 @@ isOneToOne: false
 "mcp_clear_reconciliation_lines":
 { Args: { "p_cleared": boolean,"p_idempotency_key": string,"p_reconciliation_id": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
+"mcp_company_header":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -2462,13 +2465,13 @@ isOneToOne: false
 { Args: { "p_account_id"?: string,"p_currency"?: string,"p_from": string,"p_limit"?: number,"p_offset"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
 "mcp_get_fixed_asset":
-{ Args: { "p_asset_id": string }; Returns: Json
+{ Args: { "p_asset_id": string,"p_rows"?: string }; Returns: Json
                            },
 "mcp_get_prepaid_schedule":
 { Args: { "p_schedule_id": string }; Returns: Json
                            },
 "mcp_get_reconciliation":
-{ Args: { "p_reconciliation_id": string }; Returns: Json
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_reconciliation_id": string,"p_uncleared_only"?: boolean }; Returns: Json
                            },
 "mcp_hide_category":
 { Args: { "p_category_id": string,"p_idempotency_key": string }; Returns: Json
@@ -2525,7 +2528,7 @@ isOneToOne: false
 { Args: { "p_category_id": string,"p_charge_project_id": string,"p_currency": string,"p_direction": string,"p_idempotency_key": string,"p_party_id": string,"p_project_id": string }; Returns: Json
                            },
 "mcp_record_history":
-{ Args: { "p_limit"?: number,"p_transaction_id": string }; Returns: Json
+{ Args: { "p_limit"?: number,"p_newest_first"?: boolean,"p_offset"?: number,"p_transaction_id": string }; Returns: Json
                            },
 "mcp_refile_utility_refund":
 { Args: { "p_bill_transaction_id": string,"p_idempotency_key": string,"p_payment_transaction_id": string }; Returns: Json

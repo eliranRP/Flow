@@ -154,9 +154,11 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
   if (args.compare === "months") {
     const months = monthsOf(args.from, args.to);
     if (months.length > 24) return fail("validation", "months: at most 24 months");
+    // FLOW-1396: the months are read together (all start at once, in month order); the first month that fails answers.
+    const bodies = await Promise.all(months.map((m) => pnlOf(rpc, m.from, m.to, project, basis)));
     const columns: { month: string; from: string; to: string; statements: Statement[] }[] = [];
-    for (const m of months) {
-      const body = await pnlOf(rpc, m.from, m.to, project, basis);
+    for (const [i, m] of months.entries()) {
+      const body = bodies[i];
       if ("structuredContent" in body) return body as ToolResult;
       columns.push({ month: m.month, from: m.from, to: m.to, statements: statementsOf(body) });
     }
@@ -192,9 +194,11 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
   const previous = args.compare === "previous_year"
     ? { from: addYears(args.from, -1), to: addYears(args.to, -1) }
     : { from: addDays(args.from, -(length + 1)), to: addDays(args.from, -1) };
-  const currentBody = await pnlOf(rpc, args.from, args.to, project, basis);
+  const [currentBody, previousBody] = await Promise.all([
+    pnlOf(rpc, args.from, args.to, project, basis),
+    pnlOf(rpc, previous.from, previous.to, project, basis),
+  ]);
   if ("structuredContent" in currentBody) return currentBody as ToolResult;
-  const previousBody = await pnlOf(rpc, previous.from, previous.to, project, basis);
   if ("structuredContent" in previousBody) return previousBody as ToolResult;
   const now = statementsOf(currentBody);
   const before = statementsOf(previousBody);
@@ -259,8 +263,7 @@ async function balanceSheetComparison(args: z.infer<typeof schemas.get_balance_s
     if (result.status >= 400) return null;
     return isObject(result.json) && Array.isArray(result.json.currencies) ? result.json : null;
   };
-  const a = await read(args.as_of);
-  const b = await read(args.compare_as_of);
+  const [a, b] = await Promise.all([read(args.as_of), read(args.compare_as_of)]);
   if (a === "not_found" || b === "not_found") return fail("not_found", "project not found");
   if (a == null || b == null) return fail("refused", READ_REFUSED);
   const now = balancesOf(a);

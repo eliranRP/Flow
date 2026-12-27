@@ -27,8 +27,13 @@ export const RECONCILE_READ_SPECS = [
   ),
   spec(
     "get_reconciliation",
-    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared; transfer true on a transfer leg), by cash date, at most 2000; lines_truncated says whether more were left out (the summary figures count them all). ${REC} Another company's or an unknown id is not_found.`,
-    { reconciliation_id: { type: "string" } },
+    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared; transfer true on a transfer leg), by cash date, at most limit (1 to 2000, default 2000); lines_truncated says whether more follow (the summary figures count them all). offset (default 0) skips that many lines, so the next page starts at offset plus the lines got; uncleared_only true leaves out the lines already cleared on this statement, so a first statement's long list shrinks as it is cleared. A reconciliation as in list_reconciliations. Another company's or an unknown id is not_found.`,
+    {
+      reconciliation_id: { type: "string" },
+      limit: { type: ["integer", "null"] },
+      offset: { type: ["integer", "null"] },
+      uncleared_only: { type: ["boolean", "null"] },
+    },
     false,
   ),
 ];
@@ -49,7 +54,7 @@ export const RECONCILE_WRITE_SPECS = [
   ),
   spec(
     "clear_reconciliation_lines",
-    `Clear (cleared true) or unclear (false) lines on an open reconciliation (owner or editor): transaction_ids (1 to 500, from get_reconciliation's lines). ${RULES} Refused: reconciliation not found; the reconciliation is finished; a line is not on this account's statement. Returns the reconciliation (with the new difference_minor) and undo_kind reconcile_clear; undo is kind reconcile_clear with the reconciliation id.`,
+    `Clear (cleared true) or unclear (false) lines on an open reconciliation (owner or editor): transaction_ids (1 to 500, from get_reconciliation's lines). Rules as in start_reconciliation. Refused: reconciliation not found; the reconciliation is finished; a line is not on this account's statement. Returns the reconciliation (with the new difference_minor) and undo_kind reconcile_clear; undo is kind reconcile_clear with the reconciliation id.`,
     {
       idempotency_key: { type: "string" },
       reconciliation_id: { type: "string" },
@@ -60,7 +65,7 @@ export const RECONCILE_WRITE_SPECS = [
   ),
   spec(
     "set_reconciliation",
-    `Finish, reopen or delete a reconciliation (owner or editor). action finish: only when difference_minor is 0 (the reconciliation does not balance), and it locks the cleared lines. reopen: the account's latest finished statement only (reopen the later reconciliation first), with reason (3 to 200 characters, kept in the audit trail); the lines unlock. delete: an open statement only, its cleared marks go. ${RULES} Refused: reconciliation not found; the reconciliation is finished; the reconciliation is open. Returns the reconciliation (or deleted) and undo_kind reconcile_finish, reconcile_reopen or reconcile_delete; undo with that kind and the reconciliation id puts it back while it reads as written.`,
+    `Finish, reopen or delete a reconciliation (owner or editor). action finish: only when difference_minor is 0 (the reconciliation does not balance), and it locks the cleared lines. reopen: the account's latest finished statement only (reopen the later reconciliation first), with reason (3 to 200 characters, kept in the audit trail); the lines unlock. delete: an open statement only, its cleared marks go. Rules as in start_reconciliation. Refused: reconciliation not found; the reconciliation is finished; the reconciliation is open. Returns the reconciliation (or deleted) and undo_kind reconcile_finish, reconcile_reopen or reconcile_delete; undo with that kind and the reconciliation id puts it back while it reads as written.`,
     {
       idempotency_key: { type: "string" },
       reconciliation_id: { type: "string" },

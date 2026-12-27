@@ -146,3 +146,19 @@ Deno.test("get_pnl_comparison passes basis and project to both reads", async () 
   await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "previous_year", basis: "invoiced", project_id: PROJ }, ["read"], rpc);
   assertEquals(calls.map((c) => [c.body.p_basis, c.body.p_project_id]), [["invoiced", PROJ], ["invoiced", PROJ]]);
 });
+
+Deno.test("FLOW-1396: the comparisons start all their reads together, in order, and the first failure answers", async () => {
+  const started: string[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const slow = (name: string, body: Record<string, unknown>) => {
+    started.push(`${name}:${String(body.p_from ?? body.p_as_of)}`);
+    return gate.then(() => (body.p_from === "2026-02-01" ? { status: 500, json: null } : { status: 200, json: pnl(100, 0, 0) }));
+  };
+  const months = callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "months" }, ["read"], (name, body) => slow(name, body));
+  // Every month is asked for before any answer is given.
+  await Promise.resolve();
+  assertEquals(started, ["get_pnl_statement:2026-01-01", "get_pnl_statement:2026-02-01", "get_pnl_statement:2026-03-01"]);
+  release();
+  assertEquals(errorOf(await months)?.code, "refused");
+});

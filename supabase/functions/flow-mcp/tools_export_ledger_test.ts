@@ -14,7 +14,7 @@ type Json = { reports: { report: string; title: string; period: string; projects
 const jsonOf = (r: ToolResult) => (r.structuredContent.ok ? r.structuredContent.data : null) as Json;
 
 const ANSWERS: Record<string, unknown> = {
-  get_dashboard: { name: "Example Ledger Co", projects: [{ id: PROJECT, name: "Example Oak House" }] },
+  mcp_company_header: { name: "Example Ledger Co", projects: [{ id: PROJECT, name: "Example Oak House" }] },
   mcp_trial_balance: {
     as_of: "2026-06-30",
     year_start: "2026-01-01",
@@ -154,44 +154,49 @@ Deno.test("bad arguments are refused before any read", async () => {
 Deno.test("another company's project is not_found; a refused read is refused", async () => {
   const { rpc: call } = rpc();
   assertEquals(errorOf(await exportReport({ kind: "trial_balance", project_id: "99999999-9999-4999-8999-999999999999" }, call, NOW))?.code, "not_found");
-  const { rpc: failing } = rpcOf((name) => (name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 500, json: null }));
+  const { rpc: failing } = rpcOf((name) => (name === "mcp_company_header" ? { status: 200, json: ANSWERS.mcp_company_header } : { status: 500, json: null }));
   assertEquals(errorOf(await exportReport({ kind: "trial_balance" }, failing, NOW))?.code, "refused");
 });
 
-Deno.test("the ledger and the journal are read page by page, from the rows already read", async () => {
+Deno.test("the ledger is one read of the account (FLOW-1396); the journal is read page by page", async () => {
   const line = (i: number) => ({ date: "2026-02-03", description: `Example line ${String(i)}`, currency: "USD", debit_minor: 100, credit_minor: 0, balance_minor: 100 * (i + 1) });
   const { calls, rpc: call } = rpcOf((name, body) => {
-    if (name === "get_dashboard") return { status: 200, json: ANSWERS.get_dashboard };
+    if (name === "mcp_company_header") return { status: 200, json: ANSWERS.mcp_company_header };
     const offset = Number(body.p_offset);
     if (name === "mcp_journal") {
       const entries = offset === 0 ? [(ANSWERS.mcp_journal as { entries: unknown[] }).entries[0]] : [(ANSWERS.mcp_journal as { entries: unknown[] }).entries[0]];
       return { status: 200, json: { entries, has_more: offset === 0 } };
     }
-    const lines = offset === 0 ? [line(0), line(1)] : [line(2)];
-    return { status: 200, json: { account: { name: "Bank/Clearing" }, opening: [], lines, has_more: offset === 0 } };
+    return { status: 200, json: { account: { name: "Bank/Clearing" }, opening: [], lines: [line(0), line(1), line(2)], has_more: false } };
   });
   const gl = jsonOf(await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW)).reports[0];
   assertEquals(gl.grids[0].rows.length, 4);
-  assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").map((c) => c.body.p_offset), [0, 2]);
+  // One read, asking for one line more than a file holds; the file's own lines are the three it got.
+  assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").map((c) => [c.body.p_limit, c.body.p_offset]), [[5001, 0]]);
   const journal = jsonOf(await exportReport({ kind: "journal", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW)).reports[0];
   assertEquals(journal.grids[0].rows.length, 4);
   assertEquals(calls.filter((c) => c.name === "mcp_journal").map((c) => c.body.p_offset), [0, 1]);
 });
 
-Deno.test("more than 5000 lines is refused; an empty page ends the loop", async () => {
-  const many = Array.from({ length: 500 }, () => ({ date: "2026-02-03", currency: "USD", debit_minor: 1, credit_minor: 0, balance_minor: 1 }));
-  const { rpc: call } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [], lines: many, has_more: true } });
-  const result = await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW);
+Deno.test("more than 5000 lines is refused after one read; 5000 are written; an empty page ends the journal loop", async () => {
+  const lines = (n: number) => Array.from({ length: n }, () => ({ date: "2026-02-03", currency: "USD", debit_minor: 1, credit_minor: 0, balance_minor: 1 }));
+  const ledger = (n: number) => rpcOf((name) => name === "mcp_company_header" ? { status: 200, json: ANSWERS.mcp_company_header } : { status: 200, json: { account: { name: "Bank" }, opening: [], lines: lines(n), has_more: n > 5000 } });
+  const over = ledger(5001);
+  const result = await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, over.rpc, NOW);
   assertEquals(errorOf(result)?.code, "validation");
-  const { calls, rpc: empty } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [], lines: [], has_more: true } });
-  assert((await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, empty, NOW)).structuredContent.ok);
-  assertEquals(calls.filter((c) => c.name === "mcp_general_ledger").length, 1);
+  assertEquals(over.calls.filter((c) => c.name === "mcp_general_ledger").length, 1);
+  const exact = ledger(5000);
+  assert((await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, exact.rpc, NOW)).structuredContent.ok);
+  assertEquals(exact.calls.filter((c) => c.name === "mcp_general_ledger").length, 1);
+  const { calls, rpc: empty } = rpcOf((name) => name === "mcp_company_header" ? { status: 200, json: ANSWERS.mcp_company_header } : { status: 200, json: { entries: [], has_more: true } });
+  assert((await exportReport({ kind: "journal", format: "json", from: "2026-01-01", to: "2026-06-30" }, empty, NOW)).structuredContent.ok);
+  assertEquals(calls.filter((c) => c.name === "mcp_journal").length, 1);
 });
 
 Deno.test("FLOW-870: the journal's 5000-line limit counts each entry's legs", async () => {
   const legs = Array.from({ length: 30 }, (_, i) => ({ account_name: `Example account ${String(i)}`, debit_minor: 1, credit_minor: 0 }));
   const entries = Array.from({ length: 200 }, () => ({ date: "2026-02-03", description: "Example split", currency: "USD", legs }));
-  const { calls, rpc: call } = rpcOf((name) => name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { entries, has_more: true } });
+  const { calls, rpc: call } = rpcOf((name) => name === "mcp_company_header" ? { status: 200, json: ANSWERS.mcp_company_header } : { status: 200, json: { entries, has_more: true } });
   const result = await exportReport({ kind: "journal", format: "json", from: "2026-01-01", to: "2026-06-30" }, call, NOW);
   assertEquals(errorOf(result)?.code, "validation");
   // 200 entries of 30 legs are 6200 rows: the first page is already past the limit.
@@ -199,10 +204,10 @@ Deno.test("FLOW-870: the journal's 5000-line limit counts each entry's legs", as
 });
 
 Deno.test("one account: an unknown account is not_found; a currency with only an opening balance keeps its grid", async () => {
-  const { rpc: none } = rpcOf((name) => ({ status: 200, json: name === "get_dashboard" ? ANSWERS.get_dashboard : null }));
+  const { rpc: none } = rpcOf((name) => ({ status: 200, json: name === "mcp_company_header" ? ANSWERS.mcp_company_header : null }));
   assertEquals(errorOf(await exportReport({ kind: "general_ledger", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, none, NOW))?.code, "not_found");
   const { rpc: call } = rpcOf((name) =>
-    name === "get_dashboard" ? { status: 200, json: ANSWERS.get_dashboard } : { status: 200, json: { account: { name: "Bank" }, opening: [{ currency: "EUR", balance_minor: 700 }], lines: [], has_more: false } }
+    name === "mcp_company_header" ? { status: 200, json: ANSWERS.mcp_company_header } : { status: 200, json: { account: { name: "Bank" }, opening: [{ currency: "EUR", balance_minor: 700 }], lines: [], has_more: false } }
   );
   const report = jsonOf(await exportReport({ kind: "general_ledger", format: "json", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW)).reports[0];
   assertEquals(report.grids.map((g) => [g.currency, g.rows[0].amounts_minor]), [["EUR", [null, null, 700]]]);

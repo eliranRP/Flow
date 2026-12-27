@@ -148,8 +148,8 @@ export async function buildReport(request: ReportRequest, rpc: ToolRpc, now: Dat
 async function build(request: ReportRequest, rpc: ToolRpc, now: Date): Promise<BuiltReport> {
   const clock = israelParts(now);
   const today = `${clock.year}-${clock.month}-${clock.day}`;
-  // The company's name for the header and its projects; get_dashboard names the company this read is on.
-  const named = await rpc("get_dashboard", { p_from: today, p_to: today, p_basis: null });
+  // The company's name for the header and its projects (FLOW-1396: mcp_company_header, not the whole dashboard).
+  const named = await rpc("mcp_company_header", {});
   // The project list is the guard for project_ids: when it cannot be read, nothing is read (fail closed).
   if (named.status >= 400) throw new Refusal(fail("refused", READ_REFUSED));
   const company = isObject(named.json) && typeof named.json.name === "string" ? named.json.name : "Flow";

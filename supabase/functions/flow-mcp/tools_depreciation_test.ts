@@ -111,3 +111,16 @@ Deno.test("get_fixed_asset: null is not_found; list_fixed_assets filters", async
   assertEquals(calls.at(-1), { name: "mcp_list_fixed_assets", body: { p_status: "disposed", p_project_id: PROJECT } });
   assertEquals(okOf(await callTool("list_fixed_assets", { status: "sold" }, ["read"], rpc)), false);
 });
+
+Deno.test("FLOW-1396: get_fixed_asset's rows option goes only when given; none needs no rows[]", async () => {
+  let answer: unknown = { asset_id: ASSET, rows: [] };
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: answer }));
+  assertEquals(okOf(await callTool("get_fixed_asset", { asset_id: ASSET }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_get_fixed_asset", body: { p_asset_id: ASSET } });
+  assertEquals(okOf(await callTool("get_fixed_asset", { asset_id: ASSET, rows: "planned" }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_get_fixed_asset", body: { p_asset_id: ASSET, p_rows: "planned" } });
+  answer = { asset_id: ASSET };
+  assertEquals(okOf(await callTool("get_fixed_asset", { asset_id: ASSET, rows: "none" }, ["read"], rpc)), true);
+  assertEquals(okOf(await callTool("get_fixed_asset", { asset_id: ASSET, rows: "all" }, ["read"], rpc)), false);
+  assertEquals(okOf(await callTool("get_fixed_asset", { asset_id: ASSET, rows: "some" }, ["read"], rpc)), false);
+});

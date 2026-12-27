@@ -17,7 +17,7 @@ const NOW = new Date("2026-10-31T07:15:00Z");
 function reads(name: string) {
   if (name === "get_pnl_statement") return { status: 200, json: SAMPLE_STATEMENT_BODY };
   if (name === "mcp_balance_sheet") return { status: 200, json: SAMPLE_BALANCE_BODY };
-  if (name === "get_dashboard") return { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [{ id: PROJECT, name: "Maple Ave" }] } };
+  if (name === "mcp_company_header") return { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [{ id: PROJECT, name: "Maple Ave" }] } };
   if (name === "bump_report_rate") return { status: 200, json: { allowed: true, retry_after_seconds: 0 } };
   return { status: 404, json: null };
 }
@@ -32,7 +32,7 @@ Deno.test("export_report reads the P&L and makes a PDF, named for its dates, car
   const { calls, rpc } = rpcOf(reads);
   const result = await exportReport({ from: "2026-01-01", to: "2026-10-31" }, rpc, NOW);
   assertEquals(result.isError, false);
-  assertEquals(calls.map((call) => call.name), ["get_dashboard", "get_pnl_statement"]);
+  assertEquals(calls.map((call) => call.name), ["mcp_company_header", "get_pnl_statement"]);
   assertEquals(calls[1]?.body, { p_from: "2026-01-01", p_to: "2026-10-31", p_project_id: null, p_by_project: false, p_basis: null });
   const file = result.files?.[0];
   assertEquals(file?.mimeType, "application/pdf");
@@ -265,7 +265,7 @@ Deno.test("export_report through the MCP counts against the same file limit, bef
 const P2 = "b0000000-0000-4000-8000-0000000000e2";
 const projectsBody = { ...SAMPLE_STATEMENT_BODY, projects: SAMPLE_STATEMENT_BODY.projects.map((project, index) => (index === 0 ? { ...project, project_id: PROJECT } : index === 1 ? { ...project, project_id: P2 } : project)) };
 function listed(name: string) {
-  if (name === "get_dashboard") return { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [{ id: PROJECT, name: "Maple Ave" }, { id: P2, name: "Riverside Commons" }] } };
+  if (name === "mcp_company_header") return { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [{ id: PROJECT, name: "Maple Ave" }, { id: P2, name: "Riverside Commons" }] } };
   if (name === "get_pnl_statement") return { status: 200, json: projectsBody };
   return reads(name);
 }
@@ -328,22 +328,22 @@ Deno.test("export_report with two projects picked: the balance sheet reads each 
 });
 
 Deno.test("export_report: a project id refused when the company lists no projects at all (FLOW-995)", async () => {
-  const none = rpcOf((name) => (name === "get_dashboard" ? { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [] } } : reads(name)));
+  const none = rpcOf((name) => (name === "mcp_company_header" ? { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: [] } } : reads(name)));
   assertEquals(codeOf(await callTool("export_report", { project_id: PROJECT }, ["read"], none.rpc)), "not_found");
-  assertEquals(none.calls.map((call) => call.name), ["get_dashboard"]);
+  assertEquals(none.calls.map((call) => call.name), ["mcp_company_header"]);
 });
 
 Deno.test("export_report: a project list that cannot be read refuses before any read", async () => {
-  const down = rpcOf((name) => (name === "get_dashboard" ? { status: 500, json: null } : reads(name)));
+  const down = rpcOf((name) => (name === "mcp_company_header" ? { status: 500, json: null } : reads(name)));
   assertEquals(codeOf(await callTool("export_report", { project_id: PROJECT }, ["read"], down.rpc)), "refused");
-  assertEquals(down.calls.map((call) => call.name), ["get_dashboard"]);
+  assertEquals(down.calls.map((call) => call.name), ["mcp_company_header"]);
 });
 
 Deno.test("export_report stops at 120 reads for one file before it reads more", async () => {
   const three = ["b0000000-0000-4000-8000-0000000000e1", "b0000000-0000-4000-8000-0000000000e2", "b0000000-0000-4000-8000-0000000000e3"];
-  const { calls, rpc } = rpcOf((name) => (name === "get_dashboard" ? { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: three.map((id, index) => ({ id, name: `Project ${String(index)}` })) } } : reads(name)));
+  const { calls, rpc } = rpcOf((name) => (name === "mcp_company_header" ? { status: 200, json: { name: "נכסי הדוגמה בע״מ", projects: three.map((id, index) => ({ id, name: `Project ${String(index)}` })) } } : reads(name)));
   // 36 months of the P&L (one read each) and 3 projects' balance sheets at 36 month-ends: 144 reads, over the 120.
   const result = await exportReport({ kind: "both", columns: "month", from: "2024-01-01", to: "2026-12-31", project_ids: three, format: "json" }, rpc, NOW);
   assertEquals(result.structuredContent.ok, false);
-  assertEquals(calls.filter((call) => call.name !== "get_dashboard").length, 120);
+  assertEquals(calls.filter((call) => call.name !== "mcp_company_header").length, 120);
 });

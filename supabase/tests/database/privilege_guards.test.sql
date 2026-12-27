@@ -190,7 +190,7 @@ insert into pg_allowed (sig) values
     ('mcp_set_books_closed_through(text,date,text)'),
     -- FLOW-1383: the audit trail reads and the reversal.
     ('mcp_audit_log(text,uuid,text,text,date,date,integer,integer)'),
-    ('mcp_record_history(uuid,integer)'),
+    ('mcp_record_history(uuid,integer,boolean,integer)'),
     ('mcp_verify_audit_trail()'),
     ('mcp_changes_after_close(integer,integer)'),
     ('mcp_reverse_journal_entry(text,uuid,date,text)'),
@@ -200,7 +200,7 @@ insert into pg_allowed (sig) values
     ('mcp_dispose_fixed_asset(text,uuid,date,text,bigint)'),
     ('mcp_delete_fixed_asset(text,uuid)'),
     ('mcp_list_fixed_assets(text,uuid)'),
-    ('mcp_get_fixed_asset(uuid)'),
+    ('mcp_get_fixed_asset(uuid,text)'),
     -- FLOW-1386: the extended reports.
     ('mcp_trial_balance(date,date,uuid)'),
     ('mcp_general_ledger(date,date,uuid,uuid,text,integer,integer)'),
@@ -212,7 +212,9 @@ insert into pg_allowed (sig) values
     ('mcp_clear_reconciliation_lines(text,uuid,uuid[],boolean)'),
     ('mcp_set_reconciliation(text,uuid,text,text)'),
     ('mcp_list_reconciliations(text)'),
-    ('mcp_get_reconciliation(uuid)'),
+    ('mcp_get_reconciliation(uuid,integer,integer,boolean)'),
+    -- FLOW-1396: the company's name and projects for a report file.
+    ('mcp_company_header()'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),
