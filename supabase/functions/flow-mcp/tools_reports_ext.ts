@@ -140,6 +140,25 @@ function change(current: number, previous: number) {
   };
 }
 
+/**
+ * FLOW-1396: runs fn over the items at most 4 at a time, started in item order. Once an answer is a refusal
+ * (structuredContent) nothing more is started; the caller answers with the first refusal in item order.
+ */
+async function inOrder4<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<(R | undefined)[]> {
+  const out: (R | undefined)[] = new Array(items.length).fill(undefined);
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+      if (isObject(out[i]) && "structuredContent" in (out[i] as object)) failed = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+  return out;
+}
+
 async function pnlOf(rpc: ToolRpc, from: string, to: string, project: string | null, basis: string | null) {
   const result = await rpc("get_pnl_statement", { p_from: from, p_to: to, p_project_id: project, p_by_project: false, p_basis: basis });
   if (result.status >= 400) return fail("refused", READ_REFUSED);
@@ -155,10 +174,11 @@ async function pnlComparison(args: z.infer<typeof schemas.get_pnl_comparison>, r
     const months = monthsOf(args.from, args.to);
     if (months.length > 24) return fail("validation", "months: at most 24 months");
     // FLOW-1396: the months are read together (all start at once, in month order); the first month that fails answers.
-    const bodies = await Promise.all(months.map((m) => pnlOf(rpc, m.from, m.to, project, basis)));
+    const bodies = await inOrder4(months, (m) => pnlOf(rpc, m.from, m.to, project, basis));
     const columns: { month: string; from: string; to: string; statements: Statement[] }[] = [];
     for (const [i, m] of months.entries()) {
       const body = bodies[i];
+      if (body === undefined) break; // never started: an earlier month failed first
       if ("structuredContent" in body) return body as ToolResult;
       columns.push({ month: m.month, from: m.from, to: m.to, statements: statementsOf(body) });
     }

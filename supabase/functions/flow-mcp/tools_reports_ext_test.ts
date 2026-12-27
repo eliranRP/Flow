@@ -162,3 +162,44 @@ Deno.test("FLOW-1396: the comparisons start all their reads together, in order, 
   release();
   assertEquals(errorOf(await months)?.code, "refused");
 });
+
+Deno.test("FLOW-1396: at most 4 month reads are in flight, in month order, and the first failure in month order answers", async () => {
+  let inFlight = 0;
+  let most = 0;
+  const started: string[] = [];
+  const call = async (name: string, body: Record<string, unknown>) => {
+    started.push(String(body.p_from));
+    inFlight++;
+    most = Math.max(most, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    inFlight--;
+    // January is unknown (not_found); February is refused. January answers, whichever ends first.
+    if (body.p_from === "2026-01-01") return { status: 200, json: null };
+    if (body.p_from === "2026-02-01") return { status: 500, json: null };
+    return { status: 200, json: pnl(100, 0, 0) };
+  };
+  const r = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-12-31", compare: "months" }, ["read"], call);
+  assertEquals(errorOf(r)?.code, "not_found");
+  assertEquals(started.slice(0, 4), ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"]);
+  assertEquals(most <= 4, true);
+  // Nothing was started after the failures were seen: the later months are not read.
+  assertEquals(started.length < 12, true);
+  const ok = await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-12-31", compare: "months" }, ["read"], async (_n, b) => {
+    inFlight++;
+    most = Math.max(most, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    inFlight--;
+    return { status: 200, json: pnl(b.p_from === "2026-05-01" ? 7 : 1, 0, 0) };
+  });
+  assertEquals(((dataOf(ok).currencies as Record<string, unknown>[])[0].income_minor as number[]).length, 10);
+  assertEquals(most <= 4, true);
+});
+
+Deno.test("FLOW-1396: previous_period and the balance sheet comparison answer with the first failure in the old order", async () => {
+  const { rpc: pnlRpc } = rpcOf((_n, body) => (body.p_from === "2026-03-01" ? { status: 200, json: null } : { status: 500, json: null }));
+  assertEquals(errorOf(await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-03-31", compare: "previous_period" }, ["read"], pnlRpc))?.code, "not_found");
+  const { rpc: sheetRpc } = rpcOf((_n, body) => (body.p_as_of === "2026-03-31" ? { status: 404, json: null } : { status: 500, json: null }));
+  assertEquals(errorOf(await callTool("get_balance_sheet_comparison", { as_of: "2026-03-31", compare_as_of: "2026-02-28" }, ["read"], sheetRpc))?.code, "not_found");
+  const { rpc: otherRpc } = rpcOf((_n, body) => (body.p_as_of === "2026-03-31" ? { status: 500, json: null } : { status: 404, json: null }));
+  assertEquals(errorOf(await callTool("get_balance_sheet_comparison", { as_of: "2026-03-31", compare_as_of: "2026-02-28" }, ["read"], otherRpc))?.code, "not_found");
+});

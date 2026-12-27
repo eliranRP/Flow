@@ -12,7 +12,7 @@
 --    assets that are kept pay for one.
 -- 5. public.mcp_get_fixed_asset(id, rows): rows all (default, every month), planned (the months not posted
 --    yet) or none.
--- 6. public.mcp_company_header(): the company's name and its projects (id, name), which export_report read
+-- 6. public.mcp_company_header(date): the company's name and its projects (id, name), which export_report read
 --    from the whole get_dashboard answer.
 -- This file is one transaction.
 
@@ -154,6 +154,7 @@ begin
   if pg_temp.anchor_count(def, anchor) <> 1 then
     raise exception 'mcp_general_ledger is not the expected definition';
   end if;
+  -- Only the ledger export asks for 5001 (the tool's own limit stays 500); the rows stay company-scoped.
   execute replace(def, anchor, 'lim integer := least(greatest(coalesce(p_limit, 100), 1), 5001);');
 end
 $gl$;
@@ -234,21 +235,40 @@ grant execute on function public.mcp_get_fixed_asset(uuid, text) to authenticate
 -- ---------------------------------------------------------------------------
 -- 6. The company header for a report file.
 -- ---------------------------------------------------------------------------
-create function public.mcp_company_header()
+-- The projects come in the order get_dashboard gives them (company_pnl: base-currency activity in the window
+-- today..today, largest first, then name), which export_report uses as the balance sheet's column order. A day
+-- with no line dated on it has no activity, so the order is the name; on a day with a line the order is the
+-- dashboard's own (its project list is every project of the company).
+create function public.mcp_company_header(p_today date default current_date)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('name', c.name, 'projects', coalesce((
-    select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name))
-    from public.projects p where p.company_id = c.id), '[]'::jsonb))
-  from public.companies c
-  where c.id = (select private.readable_company_id());
+declare
+  cid uuid := private.readable_company_id();
+  busy boolean;
+begin
+  if cid is null then
+    return null;
+  end if;
+  busy := exists (
+    select 1 from public.transactions t
+    where t.company_id = cid and (t.doc_date = p_today or t.cash_date = p_today));
+  return jsonb_build_object(
+    'name', (select c.name from public.companies c where c.id = cid),
+    'projects', coalesce(case when busy then (
+      select jsonb_agg(jsonb_build_object('id', e.p ->> 'id', 'name', e.p ->> 'name') order by e.i)
+      from jsonb_array_elements(public.get_dashboard(p_today, p_today, null) -> 'projects') with ordinality e(p, i)
+    ) else (
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.name)
+      from public.projects p where p.company_id = cid
+    ) end, '[]'::jsonb));
+end;
 $$;
-revoke all on function public.mcp_company_header() from public, anon, authenticated, service_role;
-grant execute on function public.mcp_company_header() to authenticated;
+revoke all on function public.mcp_company_header(date) from public, anon, authenticated, service_role;
+grant execute on function public.mcp_company_header(date) to authenticated;
 
 -- The helper is session-wide: a later migration in the same session can make its own.
 drop function pg_temp.anchor_count(text, text);

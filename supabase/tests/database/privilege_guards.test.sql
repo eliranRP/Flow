@@ -214,7 +214,7 @@ insert into pg_allowed (sig) values
     ('mcp_list_reconciliations(text)'),
     ('mcp_get_reconciliation(uuid,integer,integer,boolean)'),
     -- FLOW-1396: the company's name and projects for a report file.
-    ('mcp_company_header()'),
+    ('mcp_company_header(date)'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),

@@ -7,7 +7,7 @@
 
 begin;
 
-select plan(26);
+select plan(29);
 
 select tests.create_supabase_user('f1396_owner', 'owner1396@example.com');
 
@@ -62,7 +62,10 @@ grant execute on function pg_temp.assets(text, text) to authenticated, service_r
 
 select tests.authenticate_as('f1396_owner');
 select public.create_company('Example Reads Co', true);
+select public.upsert_project(null, 'Example Maple Ave', null, null, null);
+select public.upsert_project(null, 'Example Birch St', null, null, null);
 reset role;
+insert into f1396 (label, id) select 'maple', id from public.projects where name = 'Example Maple Ave';
 insert into f1396 (label, id) select 'company', id from public.companies where name = 'Example Reads Co';
 select public.store_mcp_credential(
   tests.get_supabase_uid('f1396_owner'), 'hash-f1396-write-1', array['read','write'], now() + interval '90 days', 'pepper-1'
@@ -182,6 +185,33 @@ select is(
 
 -- 26. The company header.
 select is(pg_temp.mcp('select public.mcp_company_header()') ->> 'name', 'Example Reads Co', 'the company header names the company');
+
+-- 27-29. Its projects are all of them, in the dashboard's order: by name on a day with no line, and as the
+-- dashboard has them on a day with one.
+create or replace function pg_temp.header_names(p_day date)
+returns jsonb language sql set search_path = '' as $$
+  select coalesce(jsonb_agg(p ->> 'name'), '[]'::jsonb)
+  from jsonb_array_elements(pg_temp.mcp(format('select public.mcp_company_header(%L::date)', p_day)) -> 'projects') p;
+$$;
+grant execute on function pg_temp.header_names(date) to authenticated, service_role;
+create or replace function pg_temp.dashboard_names(p_day date)
+returns jsonb language sql set search_path = '' as $$
+  select coalesce(jsonb_agg(p ->> 'name'), '[]'::jsonb)
+  from jsonb_array_elements(pg_temp.mcp(format('select public.get_dashboard(%L::date, %L::date, null)', p_day, p_day)) -> 'projects') p;
+$$;
+grant execute on function pg_temp.dashboard_names(date) to authenticated, service_role;
+select is(jsonb_array_length(pg_temp.header_names(date '2020-01-01')),
+  (select count(*)::integer from public.projects where company_id = pg_temp.id('company')), 'the header lists every project');
+select is(pg_temp.header_names(date '2020-01-01'), pg_temp.dashboard_names(date '2020-01-01'),
+  'in the dashboard''s order on a day with no line (Birch before Maple)');
+insert into public.transactions (
+  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
+  vat_status, doc_date, cash_date, currency, source, external_id, idempotency_key, description, project_id
+) values (
+  pg_temp.id('company'), 'income', 'receipt', 'posted', 900000, 900000, 900000, 0, 'unknown',
+  current_date, current_date, 'ILS', 'mercury', 'today-1', 'f1396:today-1', 'Example rent today', pg_temp.id('maple'));
+select is(pg_temp.header_names(current_date), pg_temp.dashboard_names(current_date),
+  'and in the dashboard''s order on a day with a line');
 
 select * from finish();
 

@@ -2385,7 +2385,7 @@ isOneToOne: false
 { Args: { "p_cleared": boolean,"p_idempotency_key": string,"p_reconciliation_id": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
 "mcp_company_header":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "p_today"?: string }; Returns: Json
                            },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string

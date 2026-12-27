@@ -237,7 +237,7 @@ export async function buildLedgerExport(args: Record<string, unknown>, rpc: Tool
   try {
     const clock = israelParts(now);
     const today = `${clock.year}-${clock.month}-${clock.day}`;
-    const named = await rpc("mcp_company_header", {});
+    const named = await rpc("mcp_company_header", { p_today: today });
     if (named.status >= 400) throw new Refusal(fail("refused", READ_REFUSED));
     const company = isObject(named.json) && typeof named.json.name === "string" ? named.json.name : "Flow";
     let scope = "כל הפרויקטים";
