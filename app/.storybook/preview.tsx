@@ -28,6 +28,16 @@ const withFlow: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+  // FLOW-1448: the window's scroll is shared by every story in a run. A story that scrolls it (the docked
+  // filter's smooth scrollBy, the scrolled stories) can leave a scroll in flight into the next one, and the band
+  // fades its figures with the scroll (--band-fade), so axe then read them half faded (contrast 1.07). Each story
+  // starts and ends at the top, with an instant scroll that also cancels one in flight.
+  beforeEach: () => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return () => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+  },
   decorators: [withFlow],
   initialGlobals: {
     theme: "light",
