@@ -108,31 +108,30 @@ export type AmountUndo =
   | { kind: "escrow"; loanId: string; changeId: string; before: { effectiveDate: string; escrowMinor: number; note: string | null } | null }
   | { kind: "usual"; lineId: string; projectId: string | null; before: number | null };
 
+/** What answer_loan_escrow_change returns (FLOW-1447): the change's id, and the change it replaced on the date. */
+type EscrowAnswer = {
+  change_id: string;
+  before: { effective_date: string; escrow_minor: number; note: string | null } | null;
+};
+
 /** עדכון מהחודש. Returns what ביטול writes back. */
 export async function runAmountUpdate(client: RpcClient, update: AmountUpdate): Promise<AmountUndo> {
   if (update.kind === "escrow") {
     // One escrow change per loan and date (FLOW-1435): the owner's own change on the month's 1st is changed, not
-    // replaced, and ביטול writes it back.
-    const existing = await client
-      .from("loan_payment_changes")
-      .select("id, effective_date, escrow_minor, note")
-      .eq("loan_id", update.loanId)
-      .eq("effective_date", update.effectiveDate)
-      .maybeSingle();
-    assertNoError(existing);
-    const prior = existing.data;
-    const result = await client.rpc("save_loan_payment_change", {
+    // replaced, and ביטול writes it back. The RPC finds that change under the loan's lock (FLOW-1447): one request.
+    const result = await client.rpc("answer_loan_escrow_change", {
       p_loan_id: update.loanId,
       p_effective_date: update.effectiveDate,
       // The generated Args type the bigint as number.
       p_escrow_minor: Number(update.escrowMinor),
       p_note: "עדכון מהחודש (שינוי בסכום הקבוע)",
-      ...(prior == null ? {} : { p_change_id: prior.id }),
     });
     assertNoError(result);
-    if (typeof result.data !== "string") throw new Error("refused");
+    const answer = result.data as EscrowAnswer | null;
+    if (answer == null || typeof answer.change_id !== "string") throw new Error("refused");
+    const prior = answer.before;
     const before = prior == null ? null : { effectiveDate: prior.effective_date, escrowMinor: prior.escrow_minor, note: prior.note };
-    return { kind: "escrow", loanId: update.loanId, changeId: result.data, before };
+    return { kind: "escrow", loanId: update.loanId, changeId: answer.change_id, before };
   }
   const before = await runUsualAmount(client, { lineId: update.lineId, projectId: update.projectId, next: update.minor });
   return { kind: "usual", lineId: update.lineId, projectId: update.projectId, before };

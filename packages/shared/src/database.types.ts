@@ -1940,6 +1940,9 @@ isOneToOne: false
 "add_transaction_note":
 { Args: { "p_body": string,"p_transaction_id": string }; Returns: string
                            },
+"answer_loan_escrow_change":
+{ Args: { "p_effective_date": string,"p_escrow_minor": number,"p_loan_id": string,"p_note"?: string }; Returns: Json
+                           },
 "answer_push_prompt":
 { Args: { "p_yes": boolean }; Returns: Json
                            },
