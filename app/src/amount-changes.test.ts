@@ -6,15 +6,10 @@ import type { RpcClient } from "./recurring-actions";
 const [mortgage, water] = SAMPLE_AMOUNT_CHANGES;
 if (mortgage == null || water == null) throw new Error("sample");
 
-/** An RPC client whose reads answer `existing` (the escrow change already on the date, if any). */
-function fakeClient(answers: Record<string, unknown>, existing: unknown = null) {
+/** An RPC client whose calls answer from `answers`, by the RPC's name. */
+function fakeClient(answers: Record<string, unknown>) {
   const rpc = vi.fn((name: string, _args?: unknown) => Promise.resolve({ data: answers[name] ?? null, error: null }));
-  const query = {
-    select: () => query,
-    eq: vi.fn(() => query),
-    maybeSingle: () => Promise.resolve({ data: existing, error: null }),
-  };
-  return { client: { rpc, from: () => query } as unknown as RpcClient, rpc };
+  return { client: { rpc } as unknown as RpcClient, rpc };
 }
 
 describe("amount changes (FLOW-1437)", () => {
@@ -39,9 +34,9 @@ describe("amount changes (FLOW-1437)", () => {
   });
 
   it("adds the escrow change and ביטול deletes it", async () => {
-    const { client, rpc } = fakeClient({ save_loan_payment_change: "chg-1", delete_loan_payment_change: "chg-1" });
+    const { client, rpc } = fakeClient({ answer_loan_escrow_change: { change_id: "chg-1", before: null }, delete_loan_payment_change: "chg-1" });
     const undo = await runAmountUpdate(client, amountUpdate(mortgage));
-    expect(rpc).toHaveBeenCalledWith("save_loan_payment_change", expect.objectContaining({ p_loan_id: "l-elm", p_effective_date: "2026-12-01", p_escrow_minor: 81_226 }));
+    expect(rpc).toHaveBeenCalledWith("answer_loan_escrow_change", expect.objectContaining({ p_loan_id: "l-elm", p_effective_date: "2026-12-01", p_escrow_minor: 81_226 }));
     expect(rpc.mock.calls[0]?.[1]).not.toHaveProperty("p_change_id");
     expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-1", before: null });
     await undoAmountUpdate(client, undo);
@@ -49,10 +44,11 @@ describe("amount changes (FLOW-1437)", () => {
   });
 
   it("changes the owner's escrow change already on the month's 1st, and ביטול writes it back", async () => {
-    const owner = { id: "chg-own", effective_date: "2026-12-01", escrow_minor: 70_000, note: "Servicer letter" };
-    const { client, rpc } = fakeClient({ save_loan_payment_change: "chg-own" }, owner);
+    const owner = { change_id: "chg-own", before: { effective_date: "2026-12-01", escrow_minor: 70_000, note: "Servicer letter" } };
+    const { client, rpc } = fakeClient({ answer_loan_escrow_change: owner, save_loan_payment_change: "chg-own" });
     const undo = await runAmountUpdate(client, amountUpdate(mortgage));
-    expect(rpc).toHaveBeenCalledWith("save_loan_payment_change", expect.objectContaining({ p_change_id: "chg-own", p_escrow_minor: 81_226 }));
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("answer_loan_escrow_change", expect.objectContaining({ p_loan_id: "l-elm", p_escrow_minor: 81_226 }));
     expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-own", before: { effectiveDate: "2026-12-01", escrowMinor: 70_000, note: "Servicer letter" } });
     await undoAmountUpdate(client, undo);
     expect(rpc).toHaveBeenLastCalledWith("save_loan_payment_change", {
@@ -75,16 +71,39 @@ describe("amount changes (FLOW-1437)", () => {
   });
 });
 
-describe("amount changes: the escrow answer's requests (FLOW-1444)", () => {
-  it("reads the existing change, then writes it: two requests, with the same result as before", async () => {
-    const rpc = vi.fn((name: string) => Promise.resolve({ data: name === "save_loan_payment_change" ? "chg-1" : null, error: null }));
-    const query = { select: () => query, eq: () => query, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
-    const from = vi.fn(() => query);
+describe("amount changes: the escrow answer's requests (FLOW-1447)", () => {
+  it("answers an escrow change in one request, with the same result as the read and the write it replaces", async () => {
+    // FLOW-1444 read the change first (loan_payment_changes), then wrote it: two requests. The RPC finds the change
+    // under the loan's lock and returns it with the write, so the answer is this one call and no read.
+    const rpc = vi.fn((name: string) =>
+      Promise.resolve({ data: name === "answer_loan_escrow_change" ? { change_id: "chg-1", before: null } : null, error: null }));
+    const from = vi.fn();
     const client = { rpc, from } as unknown as RpcClient;
     const undo = await runAmountUpdate(client, amountUpdate(mortgage));
-    // The list does not carry the existing change's id and no RPC returns it with the write, so the read stays.
-    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).not.toHaveBeenCalled();
     expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("answer_loan_escrow_change", {
+      p_loan_id: "l-elm",
+      p_effective_date: "2026-12-01",
+      p_escrow_minor: 81_226,
+      p_note: "עדכון מהחודש (שינוי בסכום הקבוע)",
+    });
     expect(undo).toEqual({ kind: "escrow", loanId: "l-elm", changeId: "chg-1", before: null });
+  });
+
+  it("returns the change it replaced, as the read did, for ביטול", async () => {
+    const replaced = { change_id: "chg-own", before: { effective_date: "2026-12-01", escrow_minor: 70_000, note: null } };
+    const { client } = fakeClient({ answer_loan_escrow_change: replaced });
+    expect(await runAmountUpdate(client, amountUpdate(mortgage))).toEqual({
+      kind: "escrow",
+      loanId: "l-elm",
+      changeId: "chg-own",
+      before: { effectiveDate: "2026-12-01", escrowMinor: 70_000, note: null },
+    });
+  });
+
+  it("refuses an answer with no change id, as before", async () => {
+    const { client } = fakeClient({ answer_loan_escrow_change: null });
+    await expect(runAmountUpdate(client, amountUpdate(mortgage))).rejects.toThrow("refused");
   });
 });

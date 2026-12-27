@@ -348,6 +348,8 @@ insert into pg_allowed (sig) values
     -- FLOW-1435: the loan page's escrow changes.
     ('save_loan_payment_change(uuid,date,bigint,text,uuid)'),
     ('delete_loan_payment_change(uuid)'),
+    -- FLOW-1447: the escrow answer in one call.
+    ('answer_loan_escrow_change(uuid,date,bigint,text)'),
     ('save_setup_state(uuid,jsonb)'),
     ('update_loan(uuid,jsonb)');
 
