@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { callGraph, namesIn, pgtapSpecs, withCallers } from "./pgtap-specs.mjs";
+import { CALLER_DEPTH, HUB_TESTS, callGraph, namesIn, pgtapSpecs, withCallers } from "./pgtap-specs.mjs";
 
 const T = "supabase/tests/database";
 
@@ -115,4 +115,73 @@ test("pgtapSpecs runs an all-functions test for any migration that creates or re
   const table = () => "create table public.gadgets (id int);";
   assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, table), []);
   assert.deepEqual(pgtapSpecs(["app/src/x.ts"], tests, () => null), []);
+});
+
+test("callGraph reads a tagged dollar-quoted body, as the live migrations write them", () => {
+  const graph = callGraph([
+    ["supabase/migrations/1.sql",
+      "create function private.leaf() returns int language sql as $function$ select 1 $function$;\n" +
+      "create function public.caller() returns int language sql as $function$ select private.leaf() $function$;"],
+  ]);
+  assert.deepEqual([...graph.get("leaf")], ["caller"]);
+});
+
+test("callGraph ignores a call that appears only in a comment", () => {
+  const graph = callGraph([
+    ["supabase/migrations/1.sql",
+      "create function private.leaf() returns int language sql as $$ select 1 $$;\n" +
+      "create function public.caller() returns int language sql as $$ -- select private.leaf()\n select 1 $$;"],
+  ]);
+  assert.equal(graph.get("leaf"), undefined);
+});
+
+test("withCallers follows a caller CALLER_DEPTH hops away, and not one hop further", () => {
+  const chain = [
+    ["supabase/migrations/1.sql",
+      "create function private.hop_zero() returns int language sql as $$ select 1 $$;\n" +
+      "create function private.hop_one() returns int language sql as $$ select private.hop_zero() $$;\n" +
+      "create function private.hop_two() returns int language sql as $$ select private.hop_one() $$;\n" +
+      "create function private.hop_three() returns int language sql as $$ select private.hop_two() $$;\n" +
+      "create function private.hop_four() returns int language sql as $$ select private.hop_three() $$;\n" +
+      "create function private.hop_five() returns int language sql as $$ select private.hop_four() $$;"],
+  ];
+  const graph = callGraph(chain);
+  assert.equal(CALLER_DEPTH, 4);
+  assert.deepEqual([...withCallers(new Set(["hop_zero"]), graph)].sort(),
+    ["hop_four", "hop_one", "hop_three", "hop_two", "hop_zero"]);
+  const tests = new Map([
+    [`${T}/four.test.sql`, "select hop_four();"],
+    [`${T}/five.test.sql`, "select hop_five();"],
+  ]);
+  assert.deepEqual(
+    pgtapSpecs(["supabase/migrations/1.sql"], tests, () => "create or replace function private.hop_zero() returns int language sql as $$ select 2 $$;", chain),
+    [`${T}/four.test.sql`],
+  );
+});
+
+test("withCallers follows a hub named by HUB_TESTS files, and skips one named by one more", () => {
+  const graph = callGraph([
+    ["supabase/migrations/1.sql",
+      "create function private.leaf() returns int language sql as $$ select 1 $$;\n" +
+      "create function public.hub() returns int language sql as $$ select private.leaf() $$;"],
+  ]);
+  assert.equal(HUB_TESTS, 60);
+  const named = (count) => new Map(Array.from({ length: count }, (_, i) => [`t${i}`, "select hub();"]));
+  assert.deepEqual([...withCallers(new Set(["leaf"]), graph, named(HUB_TESTS))].sort(), ["hub", "leaf"]);
+  assert.deepEqual([...withCallers(new Set(["leaf"]), graph, named(HUB_TESTS + 1))], ["leaf"]);
+});
+
+test("pgtapSpecs runs an all-functions test when a migration drops or alters a function", () => {
+  const tests = new Map([
+    [`${T}/sweep.test.sql`, "-- pgtap: all-functions\nselect plan(1);"],
+    [`${T}/other.test.sql`, "select 1;"],
+  ]);
+  assert.deepEqual(
+    pgtapSpecs(["supabase/migrations/1_x.sql"], tests, () => "drop function if exists public.mcp_get_fixed_asset(uuid);"),
+    [`${T}/sweep.test.sql`],
+  );
+  assert.deepEqual(
+    pgtapSpecs(["supabase/migrations/1_x.sql"], tests, () => "alter function public.mcp_get_fixed_asset(uuid) stable;"),
+    [`${T}/sweep.test.sql`],
+  );
 });
