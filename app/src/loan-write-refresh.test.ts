@@ -22,6 +22,10 @@ describe("loan writes and the recurring reads (FLOW-1444)", () => {
     expect(patchReadsRecurring({ paymentMinor: 250_000n })).toBe(true);
     expect(patchReadsRecurring({ paymentMinor: null })).toBe(true);
     expect(patchReadsRecurring({ escrowMinor: 81_226n })).toBe(true);
+    expect(patchReadsRecurring({ kind: "interest_only" })).toBe(true);
+    expect(patchReadsRecurring({ termMonths: null })).toBe(true);
+    expect(patchReadsRecurring({ interestOnlyMonths: null })).toBe(true);
+    expect(patchReadsRecurring({ amortizationMonths: null })).toBe(true);
   });
 
   it("does not refetch them for a write that changes only a project, a category or the closing paid amount", () => {

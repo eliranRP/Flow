@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(12);
+select plan(14);
 
 do $users$
 begin
@@ -132,6 +132,15 @@ select is(pg_temp.next_payment('pine_a', '2026-11-20'), '60000/200000',
   'a loan with no change carries its own escrow');
 select ok(public.company_forecast(array['2026-12'], 'totals', '2026-11-20') is not null, 'the company forecast reads');
 select ok(public.project_forecast(pg_temp.id('elm'), '2026-12', '2026-11-20') is not null, 'the project forecast reads');
+-- FLOW-1443 still has to carry the escrow in force. November is before the December change.
+select is(
+  (select r ->> 'minor'
+   from jsonb_array_elements(public.project_forecast(pg_temp.id('elm'), '2026-11', '2026-10-20') -> 'rows') r
+   where r ->> 'kind' = 'loan' and r ->> 'name' = 'מסים וביטוח'),
+  '-60000', 'November''s project forecast keeps the escrow in force then');
+select is(pg_temp.next_payment('elm_loan', null),
+  pg_temp.next_payment('elm_loan', (now() at time zone 'Asia/Jerusalem')::date),
+  'loan_outlooks with no day uses today in Israel');
 select tests.clear_authentication();
 reset role;
 select is(pg_temp.charge('maple', '2026-12-09'), 'true/-224000', 'December: the charge expects the new payment');

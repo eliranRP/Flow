@@ -116,8 +116,10 @@ Deno.test("FLOW-1396: get_record_history reaches the newest entries; newest_firs
   assertEquals(calls.at(-1), { name: "mcp_record_history", body: { p_transaction_id: ENTRY_ID, p_limit: 200 } });
   assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID, limit: 20, newest_first: true, offset: 20 }, ["read"], rpc)), true);
   assertEquals(calls.at(-1), { name: "mcp_record_history", body: { p_transaction_id: ENTRY_ID, p_limit: 20, p_newest_first: true, p_offset: 20 } });
+  assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID, limit: 1000, offset: 0 }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1), { name: "mcp_record_history", body: { p_transaction_id: ENTRY_ID, p_limit: 1000, p_offset: 0 } });
   const before = calls.length;
-  for (const bad of [{ newest_first: "yes" }, { offset: -1 }]) {
+  for (const bad of [{ newest_first: "yes" }, { offset: -1 }, { limit: 1001 }]) {
     assertEquals(okOf(await callTool("get_record_history", { transaction_id: ENTRY_ID, ...bad }, ["read"], rpc)), false, JSON.stringify(bad));
   }
   assertEquals(calls.length, before);

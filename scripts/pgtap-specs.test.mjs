@@ -51,6 +51,8 @@ test("pgtapSpecs runs every file for a migration that names nothing, or a helper
   const all = [`${T}/a.test.sql`, `${T}/b.test.sql`];
   assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, () => "update public.rows set a = 1;"), all);
   assert.deepEqual(pgtapSpecs(["supabase/tests/helpers.sql"], tests, () => null), all);
+  assert.deepEqual(pgtapSpecs(["supabase/seed.sql"], tests, () => null), all);
+  assert.deepEqual(pgtapSpecs(["supabase/config.toml"], tests, () => null), all);
 });
 
 test("pgtapSpecs runs a catalog-wide file with any migration change, and not for a change elsewhere", () => {
@@ -100,6 +102,29 @@ test("pgtapSpecs runs a test that names only a caller of a changed function (FLO
   assert.deepEqual(pgtapSpecs([NEW], tests, read, migrations), [`${T}/via_caller.test.sql`]);
   // Without the call graph, only the direct names are reached, as before.
   assert.deepEqual(pgtapSpecs([NEW], tests, read), []);
+});
+
+test("withCallers still follows a changed function that is itself a hub", () => {
+  const graph = callGraph([
+    ["supabase/migrations/1.sql",
+      "create function private.leaf() returns int language sql as $$ select 1 $$;\n" +
+      "create function public.hub() returns int language sql as $$ select private.leaf() $$;"],
+  ]);
+  const crowd = new Map(Array.from({ length: 70 }, (_, i) => [`t${i}`, "select hub();"]));
+  assert.deepEqual([...withCallers(new Set(["hub"]), graph, crowd)].sort(), ["hub"]);
+  const tests = new Map([
+    [`${T}/hub.test.sql`, "select hub();"],
+    [`${T}/other.test.sql`, "select other();"],
+  ]);
+  assert.deepEqual(
+    pgtapSpecs(["supabase/migrations/2.sql"], tests, () => "create or replace function public.hub() returns int language sql as $$ select 2 $$;", [
+      ["supabase/migrations/1.sql",
+        "create function private.leaf() returns int language sql as $$ select 1 $$;\n" +
+        "create function public.hub() returns int language sql as $$ select private.leaf() $$;"],
+      ["supabase/migrations/2.sql", "create or replace function public.hub() returns int language sql as $$ select 2 $$;"],
+    ]),
+    [`${T}/hub.test.sql`],
+  );
 });
 
 test("pgtapSpecs runs an all-functions test for any migration that creates or replaces a function (FLOW-1468's mcp_get_fixed_asset)", () => {
