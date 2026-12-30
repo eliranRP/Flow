@@ -1,0 +1,1 @@
+Tests now pin the accounting-read totals a paged reconciliation must keep, a company header on a day dated only by doc_date, December forecast totals after an escrow change, utility refunds paid across months or by a three-bill sum in a החזר category, and P&L month columns that stay in order when later months finish first.

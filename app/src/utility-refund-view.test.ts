@@ -133,6 +133,21 @@ describe("incomeRows", () => {
     expect(rows.filter((row) => row.kind === "payment" && row.refund).map((row) => row.key)).toEqual(["pay-rent-11"]);
   });
 
+  it("FLOW-1446: a general refund-category part of a split rent is of the bill's type", () => {
+    const income = utilityIncomeSample();
+    const line = {
+      ...income.lines[0]!,
+      parts: [
+        { category_id: "c-שכירות", category_name: "שכירות", refund_category: false, amount_minor: 175_000n, memo: null },
+        { category_id: "c-general", category_name: "החזרי הוצאות משוכרים", refund_category: true, amount_minor: 18_890n, memo: null },
+      ],
+    };
+    const rows = incomeRows({ ...income, lines: [line, ...income.lines.slice(1)] }, income.bill);
+    expect(rows.find((row) => row.kind === "payment" && row.key === "pay-rent-11")).toMatchObject({
+      hit: "חשמל $188.90", hitMissing: false, others: ["שכירות $1,750"],
+    });
+  });
+
   it("FLOW-1446: names the one part that refunded the bill, with its memo, in the bill's refund category", () => {
     const [november] = incomeRows(utilityIncomeRefundPartSample());
     expect(november).toMatchObject({

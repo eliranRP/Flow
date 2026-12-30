@@ -5,7 +5,7 @@
 
 begin;
 
-select plan(12);
+select plan(14);
 
 do $users$
 begin
@@ -132,6 +132,13 @@ select is(pg_temp.next_payment('pine_a', '2026-11-20'), '60000/200000',
   'a loan with no change carries its own escrow');
 select ok(public.company_forecast(array['2026-12'], 'totals', '2026-11-20') is not null, 'the company forecast reads');
 select ok(public.project_forecast(pg_temp.id('elm'), '2026-12', '2026-11-20') is not null, 'the project forecast reads');
+-- FLOW-1443 still has to put the escrow ahead into the totals Home reads, and keep it once the change is in force.
+select is(
+  public.company_forecast(array['2026-12'], 'totals', '2026-11-20') -> 'months' -> 0 ->> 'expense_minor',
+  public.company_forecast(array['2026-12'], 'rows', '2026-11-20') -> 'months' -> 0 ->> 'expense_minor',
+  'December totals carry the same expense as the rows month after the escrow change');
+select is(pg_temp.next_payment('elm_loan', '2026-12-09'), '84000/224000',
+  'once the December change is in force, the next payment still carries it');
 select tests.clear_authentication();
 reset role;
 select is(pg_temp.charge('maple', '2026-12-09'), 'true/-224000', 'December: the charge expects the new payment');

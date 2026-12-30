@@ -195,6 +195,18 @@ Deno.test("FLOW-1396: at most 4 month reads are in flight, in month order, and t
   assertEquals(most <= 4, true);
 });
 
+Deno.test("FLOW-1396: month columns stay in month order when later months finish first", async () => {
+  const delay: Record<string, number> = { "2026-01-01": 30, "2026-02-01": 5, "2026-03-01": 15 };
+  const income: Record<string, number> = { "2026-01-01": 100, "2026-02-01": 500, "2026-03-01": 900 };
+  const r = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "months" }, ["read"], async (_n, body) => {
+    await new Promise((resolve) => setTimeout(resolve, delay[String(body.p_from)] ?? 0));
+    return { status: 200, json: pnl(income[String(body.p_from)] ?? 0, 0, 0) };
+  });
+  const data = dataOf(r);
+  assertEquals((data.months as { month: string }[]).map((m) => m.month), ["2026-01", "2026-02", "2026-03"]);
+  assertEquals((data.currencies as Record<string, unknown>[])[0].income_minor, [100, 500, 900]);
+});
+
 Deno.test("FLOW-1396: previous_period and the balance sheet comparison answer with the first failure in the old order", async () => {
   const { rpc: pnlRpc } = rpcOf((_n, body) => (body.p_from === "2026-03-01" ? { status: 200, json: null } : { status: 500, json: null }));
   assertEquals(errorOf(await callTool("get_pnl_comparison", { from: "2026-03-01", to: "2026-03-31", compare: "previous_period" }, ["read"], pnlRpc))?.code, "not_found");
