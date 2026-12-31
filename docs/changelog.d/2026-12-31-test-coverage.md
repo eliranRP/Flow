@@ -1,0 +1,1 @@
+The general ledger now has checks that a page can hold more than the old 500 lines, that the default page is still 100, and that the MCP tool still refuses 501. A disposed asset read with no months still returns its disposal, another company's line history stays empty, and a loan charge follows the loan of its latest month. Nothing in the app changes.

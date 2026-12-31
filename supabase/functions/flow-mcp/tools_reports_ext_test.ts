@@ -60,6 +60,17 @@ Deno.test("get_general_ledger: an unknown account is not_found", async () => {
   assertEquals(errorOf(r)?.code, "not_found");
 });
 
+Deno.test("FLOW-1396: get_general_ledger still defaults to 100, accepts 500, and refuses 501", async () => {
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: { accounts: [], lines: [], has_more: false, limit: 100, offset: 0 } }));
+  assertEquals(okOf(await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30" }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1)?.body.p_limit, 100);
+  assertEquals(okOf(await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30", limit: 500 }, ["read"], rpc)), true);
+  assertEquals(calls.at(-1)?.body.p_limit, 500);
+  const before = calls.length;
+  assertEquals(errorOf(await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30", limit: 501 }, ["read"], rpc))?.code, "validation");
+  assertEquals(calls.length, before);
+});
+
 Deno.test("get_pnl_comparison: previous_year reads the same dates a year earlier and gives each change", async () => {
   const { calls, rpc } = rpcOf((_name, body) => ({ status: 200, json: body.p_from === "2026-01-01" ? pnl(300000, 100000, 40000) : pnl(200000, 120000, 70000) }));
   const r = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "previous_year" }, ["read"], rpc);
