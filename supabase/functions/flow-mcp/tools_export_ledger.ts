@@ -244,6 +244,7 @@ export async function buildLedgerExport(args: Record<string, unknown>, rpc: Tool
     const file: ReportFile = {
       company,
       createdAt: `${clock.day}/${clock.month}/${clock.year} ${clock.hour}:${clock.minute}`,
+      madeAt: now,
       parts: [{ kind: "grid", by: "total", scope, basis: null, ...part }],
     };
     return { built: await renderFile(file, parsed.data.format), format: parsed.data.format };

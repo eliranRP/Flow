@@ -165,7 +165,7 @@ async function build(request: ReportRequest, rpc: ToolRpc, now: Date): Promise<B
   const asOf = request.asOf ?? (request.kind === "both" ? request.to : null) ?? today;
   if (request.kind !== "balance") parts.push(await pnlPart(request, reads, picked, gridFormat));
   if (request.kind !== "pnl") parts.push(await balancePart(request, reads, picked, allProjects, asOf, gridFormat));
-  const file: ReportFile = { company, createdAt: `${clock.day}/${clock.month}/${clock.year} ${clock.hour}:${clock.minute}`, parts };
+  const file: ReportFile = { company, createdAt: `${clock.day}/${clock.month}/${clock.year} ${clock.hour}:${clock.minute}`, madeAt: now, parts };
   return await renderFile(file, request.format);
 }
 
