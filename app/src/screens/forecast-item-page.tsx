@@ -183,7 +183,6 @@ export function ForecastItemPage({
   const [pace, setPace] = useState(item.pace);
   const [removeOpen, setRemoveOpen] = useState(false);
   const whenRow = useRef<HTMLButtonElement>(null);
-  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, "") });
   const amountRef = useRef<HTMLInputElement>(null);
   const amountErrorId = useId();
   const removeButton = useRef<HTMLButtonElement>(null);
@@ -221,6 +220,7 @@ export function ForecastItemPage({
   const monthEndChoice = item.expected_on != null && item.expected_on > weekEndDay(today) ? item.expected_on : monthEnd;
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
+  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(`${income ? "+" : "−"}${symbol}`, "") });
   const badComma = hasBadComma(amount);
   const amountText = entry.waiting ?? (badComma ? amount : groupThousands(amount));
   const shownAmount = amountText === "" ? "" : `${income ? "+" : "−"}${symbol}${amountText}`;

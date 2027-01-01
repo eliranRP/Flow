@@ -66,6 +66,8 @@ async function takeOutComma(input: Locator) {
   await input.press("Backspace");
 }
 
+const takeCaret = (input: Locator, position: number) => input.evaluate((el: HTMLInputElement, at) => { el.setSelectionRange(at, at); }, position);
+
 const caret = (input: Locator) => input.evaluate((el: HTMLInputElement) => el.value.length - (el.selectionStart ?? 0));
 
 for (const field of FIELDS) {
@@ -313,3 +315,60 @@ for (const form of NARROW) {
     });
   });
 }
+
+// The paid-at-closing sheet, which Enter or שמירה would save and close.
+async function closingPaid(page: Page) {
+  await page.goto("/e2e/loans/loan-bridge?reset=1");
+  const row = page.getByRole("button", { name: /^סכום ששולם בסגירה/ });
+  await row.click();
+  return { row, input: page.getByRole("textbox", { name: "סכום" }), save: page.getByRole("button", { name: "שמירה" }) };
+}
+
+const waits = async (page: Page, input: Locator, save: Locator, text: string) => {
+  await expect(input).toHaveValue(text);
+  await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  await save.click();
+  await expect(input).toBeVisible();
+};
+
+test("a stored 30,000 corrected by pasting 300,00 is not taken back, and a point lands in its place", async ({ page }) => {
+  const { row, input, save } = await closingPaid(page);
+  await input.pressSequentially("30000");
+  await save.click();
+  await expect(input).toBeHidden();
+  await row.click();
+  await expect(input).toHaveValue("30,000");
+  await paste(page, input, "300,00");
+  await takeOutComma(input);
+  await waits(page, input, save, "30000");
+  await input.focus();
+  await takeCaret(input, 3);
+  await input.press(".");
+  await expect(input).toHaveValue("300.00");
+  await save.click();
+  await expect(input).toBeHidden();
+});
+
+for (const key of ["a", "Space", "/", "ץ"]) {
+  test(`a ${key} after the comma is gone, or over it, takes nothing`, async ({ page }) => {
+    const { input, save } = await closingPaid(page);
+    const type = () => (key.length > 1 ? input.press(key) : input.pressSequentially(key));
+    await paste(page, input, "300,00");
+    await takeOutComma(input);
+    await type();
+    await waits(page, input, save, `300${key === "Space" ? " " : key}00`);
+    await paste(page, input, "300,00");
+    await takeCaret(input, 4);
+    await input.press("Shift+ArrowLeft");
+    await type();
+    await waits(page, input, save, `300${key === "Space" ? " " : key}00`);
+  });
+}
+
+test("both commas of 1,23,456 taken out one at a time take nothing", async ({ page }) => {
+  const { input, save } = await closingPaid(page);
+  await paste(page, input, "1,23,456");
+  await takeOutComma(input);
+  await takeOutComma(input);
+  await waits(page, input, save, "123456");
+});

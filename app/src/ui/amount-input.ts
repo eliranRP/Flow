@@ -1,4 +1,4 @@
-import { hasBadComma } from "@flow/shared";
+import { hasBadComma, ungroupAmount } from "@flow/shared";
 import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } from "react";
 
 /** FLOW-1453: what a field says for a comma that is not a thousands separator ("300,00"). */
@@ -16,21 +16,14 @@ export const AMOUNT_NOT_SAVED = "השינוי לא נשמר.";
 const MARKS = /[,\u066b]/g;
 const NOT_AMOUNT = /[^\d.,\u066b]/g;
 
+/** What a text says once its commas and anything else that is no digit or point are gone. A last point adds nothing. */
+function signature(text: string): string {
+  return text.replace(/[^\d.]/g, "").replace(/\.+$/, "");
+}
+
 /** "1,", "1,50", "1,500,": more digits can still make it thousands, so nothing is said while it is typed. */
 function canStillGroup(text: string): boolean {
   return /^-?[1-9]\d{0,2}(,\d{3})*,\d{0,2}$/.test(text);
-}
-
-/**
- * An amount field writes its own thousands commas, so they are dropped and written again on each edit. A comma the
- * person put in that is not a thousands separator must not be dropped with them (FLOW-1453): this returns the text to
- * keep as typed, and null when the field can format it as usual. `previous` is what the field held, `inserted` what
- * this edit added.
- */
-export function heldAmount(previous: string, next: string, inserted: string): string | null {
-  if (inserted.search(MARKS) < 0 && !hasBadComma(previous)) return null;
-  const typed = next.replace(NOT_AMOUNT, "");
-  return hasBadComma(typed) ? typed : null;
 }
 
 /**
@@ -83,29 +76,40 @@ type AmountEntry = {
   /** The field's own formatting of what the input holds. Null for a field that keeps the text as it is. */
   format: ((next: string) => string) | null;
   keepMinus?: boolean;
+  /** For an input whose text carries a sign and a currency mark: the amount's own text in it. */
+  unwrap?: (text: string) => string;
 };
 
 /**
  * FLOW-1453: the comma rules of an amount input.
- * - A refused comma stays as typed. While the text can still become thousands ("1,50") nothing is said; the message
- *   comes once the person moves on. The parent holds the refused text, so nothing saves meanwhile.
- * - Taking a refused comma out would join the digits on both sides ("300,00" to 30,000). The input shows what is left,
- *   with the caret where it was, but the parent keeps the refused text and the field says the amount is not taken yet.
- *   Only another edit hands a value up: no blur, key, tap or timer does, so no save can store the joined digits.
- *   Undo and redo do not count as that edit, and taking out a stray comma that leaves the last accepted amount does.
+ * - A refused comma stays as typed, and the parent holds the refused text, so nothing saves meanwhile. While the text
+ *   can still become thousands ("1,50") nothing is said; the message comes once the person moves on.
+ * - One rule keeps digits from being joined ("300,00" to 30,000): a refused text is remembered by its digits and points,
+ *   and while the field still says the same, it is not taken, however it got there. The input shows the text as it is,
+ *   caret and all, and the field says so. A different digit or point is judged on its own; so is the whole text
+ *   replaced by a paste. Undo and redo never take a refused one. A new value from the parent starts afresh.
  */
-export function useAmountEntry({ value, onValueChange, format, keepMinus = false }: AmountEntry) {
+export function useAmountEntry({ value, onValueChange, format, keepMinus = false, unwrap = (text) => text }: AmountEntry) {
   const pasted = useRef<string | null>(null);
   const element = useRef<HTMLInputElement | null>(null);
-  /** The last value with no refused comma. */
-  const accepted = useRef("");
-  /** Joined digits that were never taken, each with the refused text they came from, so undo and redo cannot take them. */
-  const untaken = useRef(new Map<string, string>());
+  /** Each signature refused since the value was loaded, with the refused text the parent holds for it. */
+  const refused = useRef(new Map<string, string>());
+  /** The signature not taken now: the last one refused, until a different amount is taken. */
+  const remembered = useRef<string | null>(null);
+  const handed = useRef<string | null>(null);
+  const seen = useRef<string | null>(null);
+  if (value !== seen.current) {
+    // Not from this field: the value was loaded or reset. A refused text it arrives with is refused here too.
+    if (value !== handed.current) {
+      refused.current = new Map(hasBadComma(value) ? [[signature(value), value]] : []);
+      remembered.current = hasBadComma(value) ? signature(value) : null;
+    }
+    seen.current = value;
+  }
   const [typing, setTyping] = useState<string | null>(null);
-  const [joined, setJoined] = useState<{ from: string; text: string } | null>(null);
-  const waiting = joined?.from === value ? joined.text : null;
+  const [kept, setKept] = useState<{ from: string; text: string } | null>(null);
+  const waiting = kept?.from === value ? kept.text : null;
   const bad = hasBadComma(value);
-  if (!bad) accepted.current = value;
   const quiet = waiting == null && bad && typing === value;
   const message = waiting != null ? AMOUNT_JOINED_ERROR : bad && !quiet ? AMOUNT_COMMA_ERROR : null;
 
@@ -116,7 +120,7 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
   }, [quiet, value]);
 
   return {
-    /** The text to show instead of the parent's while a joined amount waits for another edit. */
+    /** The text to show instead of the parent's while it is not taken. */
     waiting,
     /** What to say under the field now; null for nothing. */
     message,
@@ -130,40 +134,51 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
     /** `shown` is what the input showed before this edit. */
     onChange: (event: ChangeEvent<HTMLInputElement>, shown: string) => {
       element.current = event.currentTarget;
-      const next = event.target.value;
+      const next = unwrap(event.target.value);
       const { inputType = "", data } = event.nativeEvent as Partial<InputEvent>;
       const paste = pasted.current;
       pasted.current = null;
       const marks = (text: string) => text.match(MARKS)?.length ?? 0;
+      const deletion = inputType.startsWith("delete");
       const composing = inputType === "insertCompositionText";
-      // Undo and redo report no text: like a deletion, they may only take marks away.
-      const history = inputType.startsWith("history");
       // A composing keyboard reports the whole word, the field's own commas included: its marks are counted instead.
-      const deletion = inputType.startsWith("delete") || ((composing || history) && marks(next) < marks(shown));
       const inserted = deletion ? "" : composing ? (marks(next) > marks(shown) ? "," : "") : data ?? paste ?? next;
-      const typed = paste == null && (inputType === "insertText" || composing || deletion);
+      // A formatted field writes its own commas. They are the person's once one is put in, or while a refused text shows.
+      // A text that waits reads as a good amount, so its commas count as the field's again.
+      const theirs = (bad && waiting == null) || marks(inserted) > 0;
       const minus = keepMinus && next.trim().startsWith("-") ? "-" : "";
-      const held = format == null ? null : heldAmount(waiting ?? value, next, inserted);
-      const left = `${minus}${next.replace(NOT_AMOUNT, "")}`;
-      const before = (waiting ?? value).replace(/[^\d.,\u066b-]/g, "");
-      // A comma went and digits on both sides of it are now one number. Nothing is joined when the text is cut off at
-      // the comma, when only a leading comma goes, or when what is left is the amount that was accepted before.
-      const joins = deletion && waiting == null && hasBadComma(value) && !hasBadComma(left) && marks(left) < marks(before)
-        && !before.startsWith(left) && before.replace(/^[,\u066b]+/, "") !== left
-        && (format == null ? next : format(next)) !== accepted.current;
-      if (joins) untaken.current.set(left, value);
-      // Undo or redo can also land on joined digits from a later, accepted text.
-      const from = joins ? value : history ? untaken.current.get(left) : undefined;
-      if (from != null) {
-        setTyping(null);
-        setJoined({ from, text: format == null ? next : left });
-        if (from !== value) onValueChange(from);
+      const clean = format == null ? next : `${minus}${next.replace(NOT_AMOUNT, "")}`;
+      // The signature is of what the field would take: its formatting can drop a third decimal or a leading zero.
+      const digits = signature(format == null ? next : format(next));
+      const hand = (text: string, keep: string | null = null) => {
+        setKept(keep == null ? null : { from: text, text: keep });
+        const typed = paste == null && (deletion || composing || inputType === "insertText");
+        setTyping(keep == null && typed && message !== AMOUNT_COMMA_ERROR && hasBadComma(text) && canStillGroup(text) ? text : null);
+        handed.current = text;
+        if (keep == null || text !== value) onValueChange(text);
+      };
+      if (hasBadComma(clean) && (theirs || format == null)) {
+        if (theirs && digits !== "") {
+          remembered.current = digits;
+          refused.current.set(digits, clean);
+        }
+        hand(clean);
         return;
       }
-      const text = held != null ? `${minus}${held}` : format == null ? next : format(next);
-      setJoined(null);
-      setTyping(typed && message !== AMOUNT_COMMA_ERROR && hasBadComma(text) && canStillGroup(text) ? text : null);
-      onValueChange(text);
+      // The whole text pasted or keyed anew is the person's own retype; a keyboard's rewrite of it is not.
+      const retyped = (inputType === "insertText" && data?.length === 1 && data === next)
+        || ((inputType === "insertFromPaste" || inputType === "insertFromDrop") && (paste ?? data) === next);
+      const history = inputType.startsWith("history");
+      const held = !retyped && (digits === remembered.current || history) ? refused.current.get(digits) : undefined;
+      if (held != null) {
+        remembered.current = digits;
+        hand(held, next);
+        return;
+      }
+      const taken = format == null ? next : format(next);
+      // Only a different amount forgets it: an emptied field or a text that reads as no amount does not.
+      if (!history && /^\d+(\.\d+)?$/.test(ungroupAmount(taken) ?? "")) remembered.current = null;
+      hand(taken);
     },
   };
 }

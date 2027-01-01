@@ -273,26 +273,131 @@ describe.each(FIELDS)("%s with undo and redo", (_name, field) => {
   });
 });
 
-describe("a stray comma taken back out", () => {
+describe("the digits of a refused text", () => {
   const input = () => screen.getByRole("textbox", { name: "סכום" });
+  const refused = () => {
+    expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_JOINED_ERROR);
+    expect(parseAmountMinor(screen.getByTestId("held").textContent)).toBeNull();
+  };
+  function Held({ start = "" }: { start?: string }) {
+    const [value, setValue] = useState(start);
+    return (
+      <>
+        <MoneyField label="סכום" value={value} onValueChange={setValue} />
+        <output data-testid="held">{value}</output>
+      </>
+    );
+  }
+  const select = (from: number, to: number) => ({ initialSelectionStart: from, initialSelectionEnd: to });
 
-  it.each([["in the middle", 3], ["at the end", 5]] as const)("typed %s of 1,500, leaves it accepted", async (_where, at) => {
-    render(<Money start="1500" />);
-    await userEvent.type(input(), ",", { initialSelectionStart: at, initialSelectionEnd: at });
-    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: at + 1, initialSelectionEnd: at + 1 });
-    expect(input()).toHaveValue("1,500");
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(input()).not.toHaveAttribute("aria-invalid");
+  it("are not taken when a stored 30,000 is corrected by pasting 300,00, and a point then lands in its place", async () => {
+    render(<Held start="30000" />);
+    await userEvent.click(input());
+    (input() as HTMLInputElement).select();
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), "{Backspace}", select(4, 4));
+    expect(input()).toHaveValue("30000");
+    refused();
+    expect((input() as HTMLInputElement).selectionStart).toBe(3);
+    await userEvent.type(input(), ".", select(3, 3));
+    expect(input()).toHaveValue("300.00");
+    expect(screen.getByTestId("held")).toHaveTextContent("300.00");
   });
 
-  it("left at the front of a raw amount, is taken at once: nothing was joined", () => {
+  it.each(["a", " ", "/", "-", "ץ"])("are not taken by %j typed after the comma is gone, or over it", async (key) => {
+    render(<Held />);
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), key, select(3, 4));
+    refused();
+    expect(input()).toHaveValue(`300${key}00`);
+    await userEvent.type(input(), "{Backspace}", select(4, 4));
+    refused();
+    expect(input()).toHaveValue("30000");
+  });
+
+  it("are not taken when two commas come out one at a time", async () => {
+    render(<Held />);
+    await userEvent.click(input());
+    await userEvent.paste("1,23,456");
+    await userEvent.type(input(), "{Backspace}", select(2, 2));
+    await userEvent.type(input(), "{Backspace}", select(4, 4));
+    expect(input()).toHaveValue("123456");
+    refused();
+  });
+
+  it("need one more edit after a stray comma is put into a good amount and taken out", async () => {
+    render(<Held start="1500" />);
+    await userEvent.type(input(), ",", select(3, 3));
+    await userEvent.type(input(), "{Backspace}", select(4, 4));
+    expect(input()).toHaveValue("1,500");
+    refused();
+    await userEvent.type(input(), "{Backspace}", select(5, 5));
+    expect(input()).toHaveValue("150");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("are taken when the whole text is pasted again", async () => {
+    render(<Held />);
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    (input() as HTMLInputElement).select();
+    await userEvent.paste("30,000");
+    expect(screen.getByTestId("held")).toHaveTextContent("30000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("are not taken when a keyboard rewrites the whole text without the comma", async () => {
+    render(<Held />);
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    fireEvent.input(input(), { target: { value: "30000" }, inputType: "insertReplacementText", data: "30000" });
+    refused();
+  });
+
+  it("stay refused when the field is drawn again with the refused text", async () => {
+    render(<Held start="300,00" />);
+    await userEvent.type(input(), "{Backspace}", select(4, 4));
+    refused();
+  });
+
+  it("are forgotten when the value is set from outside", async () => {
+    function Reset() {
+      const [value, setValue] = useState("");
+      return (
+        <>
+          <MoneyField label="סכום" value={value} onValueChange={setValue} />
+          <button type="button" onClick={() => { setValue("5"); }}>איפוס</button>
+        </>
+      );
+    }
+    render(<Reset />);
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.click(screen.getByRole("button", { name: "איפוס" }));
+    await userEvent.type(input(), "0000", select(1, 1));
+    expect(input()).toHaveValue("50,000");
+    await userEvent.type(input(), "{Backspace}", select(6, 6));
+    await userEvent.clear(input());
+    await userEvent.type(input(), "30000");
+    expect(input()).toHaveValue("30,000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("are taken at once from the front of a raw amount, which joins nothing", () => {
     render(<Raw />);
     fireEvent.input(input(), { target: { value: "12,500" }, inputType: "insertFromPaste", data: "12,500" });
     fireEvent.input(input(), { target: { value: ",500" }, inputType: "deleteContentForward" });
     fireEvent.input(input(), { target: { value: "500" }, inputType: "deleteContentForward" });
-    expect(input()).toHaveValue("500");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("held")).toHaveTextContent("500");
+  });
+
+  it('refuses ",50" with its comma taken out', () => {
+    render(<Raw />);
+    fireEvent.input(input(), { target: { value: ",50" }, inputType: "insertFromPaste", data: ",50" });
+    fireEvent.input(input(), { target: { value: "50" }, inputType: "deleteContentBackward" });
+    refused();
   });
 });
 

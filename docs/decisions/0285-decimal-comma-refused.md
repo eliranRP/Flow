@@ -12,7 +12,7 @@ Every place that read an amount removed commas first, so `300,00` was stored as 
 1. A comma separates thousands and nothing else: a first group of one to three digits not starting with 0, then groups of exactly three. Anything else is refused, and the person or assistant is asked for a decimal point. No amount is guessed, and a comma is never read as a decimal point.
 2. In the assistant's tools, spaces between real thousands groups (`1 234.50`) are read as before; other inner spaces are refused.
 3. In the app, a typed or pasted comma that is not a thousands separator stays in the field, with the message `כתבו נקודה עשרונית במקום פסיק.`, and nothing is saved until it is fixed. While the text being typed can still become thousands (`1,`, `1,50`) the message waits for a blur or a save attempt. The Arabic decimal mark (U+066B) is refused the same way.
-4. Taking a refused comma out does not join the digits: the field shows what is left, with the caret where it was, says `הסכום לא נקלט. הוסיפו נקודה או הקלידו שוב.`, and nothing is saved until another edit (a point, or any other change to the digits). No blur, key, tap or timer takes the amount, and neither does undo or redo. On a percent the message drops the word הסכום. Taking out a stray comma that leaves the amount accepted before it, or only a leading comma, is taken at once. Deleting the comma together with everything after it joins nothing, so `300,00` cut back to `300` is taken at once. The add form's amount does the same.
+4. A refused text's digits are not taken while the field still says the same. The field remembers the text by its digits and points (`300,00` is `30000`), and while it reads the same it is not taken, however it got there: the comma taken out, a letter or a space typed, the comma replaced by a letter, one of several commas taken out, undo or redo. The text and caret stay as they are, the field says `הסכום לא נקלט. הוסיפו נקודה או הקלידו שוב.` (on a percent without the word הסכום), and no blur, key, tap or timer changes that. A different digit or point is judged on its own. So is the whole text pasted again (`30,000` over it), but not a keyboard's rewrite of it. A value set from outside (loaded, reset, reopened) starts afresh; a refused text it arrives with is remembered. The add form's amount does the same.
 
 ## Alternatives rejected
 
@@ -22,7 +22,8 @@ Every place that read an amount removed commas first, so `300,00` was stored as 
 
 ## Consequences
 
-- A person who did mean the joined digits (30,000 from `300,00`) edits them once, for example by deleting and typing the last digit.
-
+- A person who did mean the joined digits (30,000 from `300,00`) makes one more edit: a digit deleted and typed again, or the amount pasted over the whole text.
+- Cutting `300,00` back to `300` is taken at once, since its digits changed; so is `12,500` cut from the front down to `500`, whose commas the person did not put in. `,50` with its comma taken out is not taken.
+- A stray comma typed into `1,500` and removed needs one more edit; the message says what to do.
 - A phone whose decimal keypad offers only a comma (a region that writes decimals with one) can enter whole amounts, but no decimal from that keypad.
 - Percent fields are not amounts and are unchanged.
