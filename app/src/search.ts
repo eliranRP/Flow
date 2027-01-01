@@ -1,4 +1,4 @@
-import { formatAmountText, type SearchPage, type SearchRow } from "@flow/shared";
+import { formatAmountText, hasBadComma, type SearchPage, type SearchRow } from "@flow/shared";
 import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { loadReadSchemas } from "./load-read-schemas";
@@ -116,7 +116,10 @@ export function hasChipFilters(filters: SearchFilters): boolean {
  * ignored. Null when the text is not a plain amount (an invoice number, a date).
  */
 export function searchAmountRange(text: string): { min: bigint; max: bigint } | null {
-  const cleaned = text.replace(/[\s,]/g, "").replace(/^[$₪-]+/, "");
+  const body = text.replace(/\s/g, "").replace(/^[$₪-]+/, "");
+  // FLOW-1453: "300,00" may mean 300.00, so it is searched as text only, never as 30000.
+  if (hasBadComma(body)) return null;
+  const cleaned = body.replace(/,/g, "");
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
   if (match == null) return null;
   const base = BigInt(match[1] ?? "0") * 100n;

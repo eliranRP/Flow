@@ -1,4 +1,4 @@
-import { parseDecimalHalfEven, type LoanScheduleRow } from "@flow/shared";
+import { parseDecimalHalfEven, ungroupAmount, type LoanScheduleRow } from "@flow/shared";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { formatDisplay } from "../ui/date-math";
@@ -16,8 +16,8 @@ type From = "today" | "date";
 
 /** The escrow field: cents, 0 or more. Null when it is not an amount. */
 export function escrowMinorOfInput(text: string): bigint | null {
-  const trimmed = text.trim().replace(/[\s,]/g, "");
-  if (trimmed === "" || trimmed.startsWith("-")) return null;
+  const trimmed = ungroupAmount(text);
+  if (trimmed === null || trimmed === "" || trimmed.startsWith("-")) return null;
   try {
     return parseDecimalHalfEven(trimmed, 2);
   } catch {

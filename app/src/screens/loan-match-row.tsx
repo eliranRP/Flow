@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { allocateLoanSplitWithFees, type LoanSplitPart, type TransactionLoanSplit } from "@flow/shared";
-import { parseShekelInput } from "@flow/shared";
+import { hasBadComma, parseShekelInput } from "@flow/shared";
 import { AlertIcon, BankIcon } from "../ui/icons";
 import { IconRow } from "../ui/icon-row";
 import { LoanPartsSheet, loanPartsCount, loanPaymentTitle, type LoanPartField } from "../ui/loan-parts-sheet";
@@ -256,6 +256,7 @@ export function LoanCategoryRow({
   const storedSum = storedData?.parts.reduce((sum, part) => sum + part.amountMinor, 0n) ?? null;
   const amountChange = storedData != null && storedSum != null ? storedData.lineMinor - storedSum : 0n;
   const note = reviewWaits ? (amountChange !== 0n ? loanAmountChangedHint(amountChange, shownCurrency) : LOAN_BUSY_HINT) : undefined;
+  const commaHeld = fields.some((field) => hasBadComma(field.value));
   const canSave = problem == null && storedData != null && !save.isPending && !unmatch.isPending;
   const editLoan = loaded.data?.loans.find((item) => item.id === editing.loan_id);
   // A flagged split keeps its own correction (עדכון החלוקה), not the editor.
@@ -301,7 +302,7 @@ export function LoanCategoryRow({
         }}
         prefix={shownCurrency === "USD" ? "$" : "₪"}
         total={showMoney(canEdit ? staticTotal : totalMinor, shownCurrency)}
-        problem={canEdit ? staticProblem : problem}
+        problem={canEdit ? staticProblem : commaHeld ? undefined : problem}
         note={note}
         loading={stored.isLoading}
         saving={save.isPending}

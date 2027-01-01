@@ -89,7 +89,8 @@ describe("ForecastItemPage (MonthForecastEdit)", () => {
     renderForecast(board());
     openNorthgate();
     const input = screen.getByRole("textbox", { name: "סכום צפוי" });
-    fireEvent.change(input, { target: { value: "+$13,0000" } });
+    // A typed digit, as the browser reports it: the commas already there are the field's own (FLOW-1453).
+    fireEvent.input(input, { target: { value: "+$13,0000" }, inputType: "insertText", data: "0" });
     expect(input).toHaveValue("+$130,000");
     // Digits only, grouped by thousands; a fraction keeps its digits.
     fireEvent.change(input, { target: { value: "+$1234567.5x" } });
@@ -586,5 +587,21 @@ describe("ForecastItemPage, כל כמה זמן (FLOW-1010)", () => {
     await screen.findByRole("button", { name: /^מתי צפוי/ });
     expect(screen.queryByRole("link", { name: /^כל כמה זמן/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^כל כמה זמן/ })).toBeNull();
+  });
+});
+
+describe("a decimal comma on the forecast item page (FLOW-1453)", () => {
+  it("keeps the text, asks for a point and saves nothing until it is fixed", () => {
+    rpc.mockClear();
+    renderForecast(board());
+    openNorthgate();
+    const input = screen.getByRole("textbox", { name: "סכום צפוי" });
+    fireEvent.change(input, { target: { value: "300,00" } });
+    expect(input).toHaveValue("+$300,00");
+    expect(input).toHaveAccessibleDescription("כתבו נקודה עשרונית במקום פסיק.");
+    fireEvent.click(screen.getByRole("button", { name: "שמירת השינוי בצפי" }));
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "סכום צפוי" })).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalledWith("set_forecast_item", expect.anything());
   });
 });

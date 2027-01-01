@@ -1,15 +1,18 @@
 import {
   buildLoanSchedule,
   contractualPaymentMinor,
+  hasBadComma,
   LOAN_TERM_MONTHS_MAX,
   LoanScheduleError,
   parseDecimalHalfEven,
   regularPaymentMinor,
+  ungroupAmount,
   type LoanBalloon,
   type LoanFinalAdjustment,
   type LoanKind,
   type LoanSchedule,
 } from "@flow/shared";
+import { AMOUNT_COMMA_ERROR } from "../ui/amount-input";
 import { israelToday } from "../ui/date-math";
 
 export type LoanCurrency = "ILS" | "USD";
@@ -129,7 +132,9 @@ function minorOf(text: string): bigint | null {
   const trimmed = text.trim();
   if (trimmed === "") return null;
   try {
-    const minor = parseDecimalHalfEven(trimmed.replace(/[\s,]/g, ""), 2);
+    const plain = ungroupAmount(trimmed);
+    if (plain === null) return null;
+    const minor = parseDecimalHalfEven(plain, 2);
     if (minor < 0n || minor > SAFE_MINOR) return null;
     return minor;
   } catch {
@@ -308,14 +313,15 @@ export function loanPreview(draft: LoanDraft): LoanPreview {
   }
 }
 
-type AmountState = "empty" | "minus" | "zero" | "large" | bigint;
+type AmountState = "empty" | "minus" | "zero" | "large" | "comma" | bigint;
 
 function amountState(text: string): AmountState {
   const trimmed = text.trim();
+  if (hasBadComma(trimmed)) return "comma";
   if (trimmed === "" || trimmed.endsWith(".")) return trimmed.startsWith("-") ? "minus" : "empty";
   if (trimmed.startsWith("-")) return "minus";
   try {
-    const minor = parseDecimalHalfEven(trimmed.replace(/[\s,]/g, ""), 2);
+    const minor = parseDecimalHalfEven(ungroupAmount(trimmed) ?? "", 2);
     if (minor < 0n) return "minus";
     if (minor === 0n) return "zero";
     if (minor > SAFE_MINOR) return "large";
@@ -375,6 +381,7 @@ export function loanFieldErrors(draft: LoanDraft, preview: LoanPreview): LoanFie
   if (principal === "minus") errors.principal = MINUS;
   else if (principal === "zero") errors.principal = "הסכום צריך להיות גדול מ־0.";
   else if (principal === "large") errors.principal = TOO_LARGE;
+  else if (principal === "comma") errors.principal = AMOUNT_COMMA_ERROR;
 
   const rate = draft.rate.trim();
   if (rate === "") errors.rate = "כתבו את הריבית השנתית.";
@@ -400,10 +407,12 @@ export function loanFieldErrors(draft: LoanDraft, preview: LoanPreview): LoanFie
   const escrow = amountState(escrowText);
   if (escrow === "minus") errors.escrow = MINUS;
   else if (escrow === "large") errors.escrow = TOO_LARGE;
+  else if (escrow === "comma") errors.escrow = AMOUNT_COMMA_ERROR;
 
   const payment = draft.payment == null || draft.payment === "" ? "empty" : amountState(draft.payment);
   if (payment === "minus") errors.payment = MINUS;
   else if (payment === "large") errors.payment = TOO_LARGE;
+  else if (payment === "comma") errors.payment = AMOUNT_COMMA_ERROR;
 
   const escrowCoversPayment = typeof escrow === "bigint" && typeof payment === "bigint" && escrow >= payment;
   if (errors.escrow == null && (escrowCoversPayment || (preview.status === "error" && preview.code === "escrow"))) {

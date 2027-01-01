@@ -212,21 +212,12 @@ Deno.test("FLOW-1452: set_loan_payment keeps an escrow or note that is not what 
   assertEquals(blank.stored, without(blank.data, "loan_id", "effective_date", "escrow_minor"));
 });
 
-Deno.test("FLOW-1452: set_loan_payment keeps an escrow that may have been read otherwise than written", async () => {
+Deno.test("FLOW-1452: set_loan_payment keeps an escrow written with spaces between its thousands", async () => {
   // A row is due on or after 2026-05-01 and none after 2060-05-01, where the answer has no other amount to show it.
   for (const [date, due] of [["2026-05-01", true], ["2060-05-01", false]] as const) {
-    for (
-      const [sent, stored] of [
-        ["300,00", 3_000_000],
-        ["12,5", 12_500],
-        ["1 234.50", 123_450],
-        ["0,500", 50_000],
-      ] as const
-    ) {
-      const kept = await setPayment({ escrow: sent }, null, stored, date);
-      assertEquals(kept.stored, without(kept.data, "loan_id", "effective_date", "note"), `${sent} ${date}`);
-      assertEquals(kept.payment_minor != null, due);
-    }
+    const kept = await setPayment({ escrow: "1 234.50" }, null, 123_450, date);
+    assertEquals(kept.stored, without(kept.data, "loan_id", "effective_date", "note"), date);
+    assertEquals(kept.payment_minor != null, due);
     for (const [sent, stored] of [["1,234.50", 123_450], [" 300.50 ", 30_050]] as const) {
       const echo = await setPayment({ escrow: sent }, null, stored, date);
       assertEquals(echo.stored, without(echo.data, "loan_id", "effective_date", "escrow_minor", "note"), `${sent} ${date}`);

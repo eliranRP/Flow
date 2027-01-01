@@ -26,6 +26,7 @@ import {
   type RestDraft,
 } from "../line-split";
 import { PartMemo } from "./line-split-memo";
+import { UnderField } from "./line-split-under-field";
 import { refreshSplitAfterWrite } from "./line-split-refresh";
 import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, lineSplitCopy, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
@@ -603,53 +604,56 @@ export function LineSplitEditor({
                       <ChevronDown />
                     </button>
                   </div>
-                  <div className={fieldFlagged ? "ui-lsplit-field ui-lsplit-field-flagged" : "ui-lsplit-field"}>
-                    {part.unit === "percent" ? (
-                      <PercentField
-                        hideLabel
-                        id={`lsplit-pct-${part.key}`}
-                        label={`אחוז, ${name}`}
-                        value={part.value}
-                        decimals={2}
+                  <UnderField>{(slot) => (
+                    <div className={fieldFlagged ? "ui-lsplit-field ui-lsplit-field-flagged" : "ui-lsplit-field"}>
+                      {part.unit === "percent" ? (
+                        <PercentField
+                          hideLabel
+                          id={`lsplit-pct-${part.key}`}
+                          label={`אחוז, ${name}`}
+                          value={part.value}
+                          decimals={2}
+                          disabled={busy || blocked}
+                          error={fieldError}
+                          describedBy={problem != null ? messageId : undefined}
+                          enterKeyHint={index === parts.length - 1 ? "done" : "next"}
+                          onValueChange={(value) => {
+                            update(part.key, { value });
+                          }}
+                        />
+                      ) : (
+                        <MoneyField
+                          hideLabel
+                          id={`flow-lsplit-amt-${part.key}`}
+                          label={`סכום, ${name}`}
+                          prefix=""
+                          messageSlot={slot}
+                          value={part.value}
+                          disabled={busy || blocked}
+                          describedBy={problem != null ? messageId : undefined}
+                          enterKeyHint={index === parts.length - 1 ? "done" : "next"}
+                          onValueChange={(value) => {
+                            update(part.key, { value });
+                          }}
+                        />
+                      )}
+                      {grossUp ? <span className="ui-lsplit-unit" aria-hidden="true">{currency === "USD" ? "$" : "₪"}</span> : <SplitUnitToggle
+                        name={name}
+                        unit={part.unit}
+                        amountLabel={currency === "USD" ? "$" : "₪"}
                         disabled={busy || blocked}
-                        error={fieldError}
-                        describedBy={problem != null ? messageId : undefined}
-                        enterKeyHint={index === parts.length - 1 ? "done" : "next"}
-                        onValueChange={(value) => {
-                          update(part.key, { value });
+                        onChange={(unit) => {
+                          if (unit === part.unit) return;
+                          // Keep the same money: the resolved cents become the amount (the percent of
+                          // the line, rounded, before a preview), or the share the percent.
+                          const value = unit === "amount"
+                            ? (cents != null ? amountText(cents) : percent != null ? amountText(percentMinorOf(percent, lineMinor)) : "")
+                            : (amount != null ? percentText(shareOfLine(amount, lineMinor)) : "");
+                          update(part.key, { unit, value });
                         }}
-                      />
-                    ) : (
-                      <MoneyField
-                        hideLabel
-                        id={`flow-lsplit-amt-${part.key}`}
-                        label={`סכום, ${name}`}
-                        prefix=""
-                        value={part.value}
-                        disabled={busy || blocked}
-                        describedBy={problem != null ? messageId : undefined}
-                        enterKeyHint={index === parts.length - 1 ? "done" : "next"}
-                        onValueChange={(value) => {
-                          update(part.key, { value });
-                        }}
-                      />
-                    )}
-                    {grossUp ? <span className="ui-lsplit-unit" aria-hidden="true">{currency === "USD" ? "$" : "₪"}</span> : <SplitUnitToggle
-                      name={name}
-                      unit={part.unit}
-                      amountLabel={currency === "USD" ? "$" : "₪"}
-                      disabled={busy || blocked}
-                      onChange={(unit) => {
-                        if (unit === part.unit) return;
-                        // Keep the same money: the resolved cents become the amount (the percent of
-                        // the line, rounded, before a preview), or the share the percent.
-                        const value = unit === "amount"
-                          ? (cents != null ? amountText(cents) : percent != null ? amountText(percentMinorOf(percent, lineMinor)) : "")
-                          : (amount != null ? percentText(shareOfLine(amount, lineMinor)) : "");
-                        update(part.key, { unit, value });
-                      }}
-                    />}
-                  </div>
+                      />}
+                    </div>
+                  )}</UnderField>
                   <p
                     id={messageId}
                     className={problem != null ? "ui-lsplit-note ui-lsplit-note-flagged" : "ui-lsplit-note"}

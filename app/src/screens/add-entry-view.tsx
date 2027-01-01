@@ -2,6 +2,8 @@
 // (add-entry-sheet.tsx) owns the lists, the writes and the toasts. Rules are in ../add-entry.ts.
 // FLOW-966 (Add v2): save is never disabled; a tap with something missing marks each field and says
 // what it needs, and the first one takes the focus.
+import { hasBadComma } from "@flow/shared";
+import { useAmountEntry } from "../ui/amount-input";
 import { useId, useState, type ReactNode } from "react";
 import { Sheet } from "../ui/sheet";
 import { Chip } from "../ui/chip";
@@ -97,9 +99,9 @@ function Segment<T extends string>({ label, value, options, onPick, cols }: {
 }
 
 /** A field's error line under it, linked by its id (aria-describedby). */
-function FieldError({ id, text }: { id: string; text: string | undefined }) {
+function FieldError({ id, text, alert = false }: { id: string; text: string | undefined; alert?: boolean }) {
   if (text == null) return null;
-  return <span id={id} className="ui-add-err"><AlertIcon size={16} />{text}</span>;
+  return <span id={id} className="ui-add-err" role={alert ? "alert" : undefined}><AlertIcon size={16} />{text}</span>;
 }
 
 /** A radiogroup's one tab stop: the checked radio, or the first when none is checked. */
@@ -153,7 +155,19 @@ export function AddEntryView(props: AddEntryViewProps) {
   const uid = useId();
   const problems = entryProblems(draft);
   // The date says it at once when typed wrong; the other fields wait for the first tap on save.
-  const shown: Partial<Record<EntryField, string>> = tried ? problems : (draft.date.length > 0 && problems.date != null ? { date: problems.date } : {});
+  // So is a comma that is not a thousands separator, once it is not being typed any more, and an amount whose comma
+  // was taken out and is not taken yet (FLOW-1453).
+  const amountEntry = useAmountEntry({ value: draft.amount, onValueChange: (amount) => { patch({ amount }); }, format: null });
+  const badComma = hasBadComma(draft.amount);
+  const early: Partial<Record<EntryField, string>> = {
+    ...(badComma ? { amount: problems.amount } : {}),
+    ...(draft.date.length > 0 && problems.date != null ? { date: problems.date } : {}),
+  };
+  const shown: Partial<Record<EntryField, string>> = {
+    ...(tried ? problems : early),
+    ...(amountEntry.quiet ? { amount: undefined } : {}),
+    ...(amountEntry.message != null ? { amount: amountEntry.message } : {}),
+  };
   const errId = (field: EntryField) => `${uid}-err-${field}`;
   const fieldId = (field: EntryField) => `${uid}-${field}`;
   // An input is named by its label alone, so the error under it is its description, not its name.
@@ -239,13 +253,14 @@ export function AddEntryView(props: AddEntryViewProps) {
               placeholder="0.00"
               aria-invalid={invalid("amount")}
               aria-describedby={described("amount")}
-              value={draft.amount}
+              value={amountEntry.waiting ?? draft.amount}
               style={{ color: amountColor }}
-              onChange={(e) => { const value = e.target.value; patch({ amount: value }); }}
+              onPaste={amountEntry.onPaste}
+              onChange={(e) => { amountEntry.onChange(e, amountEntry.waiting ?? draft.amount); }}
             />
             <span className="ui-add-currency" aria-hidden="true">{currencySymbol(props.currency ?? "ILS")}</span>
           </span>
-          <FieldError id={errId("amount")} text={shown.amount} />
+          <FieldError key={amountEntry.message} id={errId("amount")} text={shown.amount} alert={badComma} />
         </label>
 
         <label className="ui-add-field">

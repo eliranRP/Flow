@@ -1,5 +1,6 @@
-import { parseDecimalHalfEven } from "@flow/shared";
+import { hasBadComma, parseDecimalHalfEven } from "@flow/shared";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { AMOUNT_NOT_SAVED } from "../ui/amount-input";
 import { useSheetHistory } from "../ui/back";
 import { Button } from "../ui/button";
 import { DateSheet } from "../ui/date-sheet";
@@ -60,7 +61,7 @@ export function minorToRaw(value: bigint | null): string {
 /** The field's digits to minor units; null when there is no amount. */
 export function rawToMinor(raw: string): bigint | null {
   const clean = raw.replace(/\.$/, "");
-  if (clean === "" || clean === ".") return null;
+  if (clean === "" || clean === "." || hasBadComma(raw)) return null;
   return parseDecimalHalfEven(clean.startsWith(".") ? `0${clean}` : clean, 2);
 }
 
@@ -82,6 +83,7 @@ export function editVerdict(
   base: { minor: bigint | null; date: string | null },
   draft: { raw: string; date: string; dateTouched: boolean },
 ): Verdict {
+  if (field !== "units" && hasBadComma(draft.raw)) return { kind: "hold", message: AMOUNT_NOT_SAVED };
   const amount = fromRaw(field, draft.raw);
   const amountChanged = amount !== base.minor;
   if (amountChanged && amount == null) return { kind: "hold", message: field === "units" ? UNITS_EMPTY_HOLD : EMPTY_HOLD };

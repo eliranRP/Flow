@@ -2,6 +2,9 @@
 // functions. Amounts are whole minor units (agorot for ILS); dates are yyyy-mm-dd in the database
 // and dd/mm/yyyy on the form.
 
+import { hasBadComma, ungroupAmount } from "@flow/shared";
+import { AMOUNT_COMMA_ERROR } from "./ui/amount-input";
+
 /** The "בלי פרויקט" chip: the line is filed as overhead (no project). */
 export const NO_PROJECT = "none";
 
@@ -61,8 +64,10 @@ const CHEQUE = /^[0-9A-Za-z-]{1,20}$/;
 const HIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Cf}]/u;
 const ZWJ = /‍/g;
 
-/** "409.01" or "2,400" → agorot (40901, 240000). Null when empty, zero, or not an amount. */
+/** "409.01" or "2,400" → agorot (40901, 240000). Null when empty, zero, or not an amount ("300,00"). */
 export function parseAmountMinor(text: string): number | null {
+  // FLOW-1453: "300,00" is not 30000.
+  if (text.includes(",") && ungroupAmount(text) === null) return null;
   const cleaned = text.replace(/,/g, "").trim();
   if (!AMOUNT.test(cleaned)) return null;
   const [whole, fraction = ""] = cleaned.split(".");
@@ -128,7 +133,7 @@ export const ENTRY_FIELDS: readonly EntryField[] = ["amount", "payee", "date", "
  */
 export function entryProblems(draft: EntryDraft): Partial<Record<EntryField, string>> {
   const problems: Partial<Record<EntryField, string>> = {};
-  if (parseAmountMinor(draft.amount) == null) problems.amount = "חסר סכום";
+  if (parseAmountMinor(draft.amount) == null) problems.amount = hasBadComma(draft.amount) ? AMOUNT_COMMA_ERROR : "חסר סכום";
   const payee = payeeProblem(draft.payee);
   if (payee === "hidden") problems.payee = "בשם יש תו נסתר. מחקו אותו והקלידו שוב";
   else if (payee != null) problems.payee = draft.direction === "in" ? "ממי הכסף? למשל שם הדייר" : "למי שילמתם? למשל שם הספק";

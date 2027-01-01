@@ -23,6 +23,17 @@
       "screens/connections-screen.tsx",
       "screens/assistant-settings.tsx"
     ],
+    "amount-comma.spec.ts": [
+      "ui/amount-input.ts",
+      "ui/money-field.tsx",
+      "ui/forecast-edit-parts.tsx",
+      "screens/forecast-item-page.tsx",
+      "screens/loan-closing-paid-sheet.tsx",
+      "screens/project-investment-sheets.tsx",
+      "screens/project-form-sheet.tsx",
+      "screens/line-split-editor.tsx",
+      "screens/add-entry-view.tsx"
+    ],
     "back.spec.ts": [
       "screens/",
       "ui/back.tsx",

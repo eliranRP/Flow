@@ -253,3 +253,21 @@ describe("the project sheet (FLOW-445)", () => {
     });
   });
 });
+
+describe("a decimal comma in the project sheet (FLOW-1453)", () => {
+  it("saves nothing and goes to the field until the comma is fixed", async () => {
+    rpc.calls.length = 0;
+    rpc.impl = () => Promise.resolve({ data: "p9", error: null });
+    renderSheet();
+    fireEvent.change(screen.getByRole("textbox", { name: "שם הפרויקט" }), { target: { value: "Example House" } });
+    const amount = screen.getAllByRole("textbox")[1] as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: "300,00" } });
+    fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));
+    expect(upsertCalls()).toHaveLength(0);
+    expect(amount).toHaveAccessibleDescription("כתבו נקודה עשרונית במקום פסיק.");
+    expect(amount).toHaveFocus();
+    fireEvent.change(amount, { target: { value: "300.00" } });
+    fireEvent.click(screen.getByRole("button", { name: "יצירת פרויקט" }));
+    await waitFor(() => { expect(upsertCalls()).toHaveLength(1); });
+  });
+});

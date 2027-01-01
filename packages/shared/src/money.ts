@@ -55,9 +55,31 @@ export function parseDecimalHalfEven(text: string, scale: number): bigint {
   return negative ? -scaled : scaled;
 }
 
-/** Strip grouping commas and spaces, then parse shekels to agorot. */
+// Thousands groups of three, with one separator all the way: a comma or a space.
+const GROUPED_AMOUNT = /^[+-]?[1-9]\d{0,2}([, \u00a0\u2009\u202f])\d{3}(?:\1\d{3})*(?:\.\d*)?$/;
+
+/**
+ * An amount's text without its thousands separators, or null when a comma or space in it is not one: "300,00" may mean
+ * 300.00, so it is refused and never read as 30000 (FLOW-1453).
+ */
+export function ungroupAmount(text: string): string | null {
+  const trimmed = text.trim();
+  if (!/[\s,]/.test(trimmed)) return trimmed;
+  return GROUPED_AMOUNT.test(trimmed) ? trimmed.replace(/[\s,]/g, "") : null;
+}
+
+/** A comma that is not a thousands separator, whatever else the text holds (a currency sign, a space). */
+export function hasBadComma(text: string): boolean {
+  // The Arabic decimal mark (U+066B) is refused the same way.
+  if (text.includes("\u066b")) return true;
+  return text.includes(",") && ungroupAmount(text.replace(/[^\d.,+-]/g, "")) === null;
+}
+
+/** Shekels as typed, with or without thousands separators, to agorot. Throws on any other comma or space. */
 export function parseShekelInput(text: string): bigint {
-  return parseDecimalHalfEven(text.trim().replace(/[\s,]/g, ""), 2);
+  const plain = ungroupAmount(text);
+  if (plain === null) throw new Error(`invalid decimal: ${text}`);
+  return parseDecimalHalfEven(plain, 2);
 }
 
 /** Shekels, as a decimal string or a JSON number, to integer agorot. */
