@@ -204,7 +204,7 @@ insert into pg_allowed (sig) values
     ('mcp_get_fixed_asset(uuid,text)'),
     -- FLOW-1386: the extended reports.
     ('mcp_trial_balance(date,date,uuid)'),
-    ('mcp_general_ledger(date,date,uuid,uuid,text,integer,integer)'),
+    ('mcp_general_ledger(date,date,uuid,uuid,text,integer,integer,boolean)'),
     ('mcp_journal(date,date,uuid,integer,integer)'),
     ('mcp_cash_flow_statement(date,date,uuid)'),
     ('mcp_depreciation_schedule(integer,uuid)'),
@@ -215,7 +215,9 @@ insert into pg_allowed (sig) values
     ('mcp_list_reconciliations(text)'),
     ('mcp_get_reconciliation(uuid,integer,integer,boolean)'),
     -- FLOW-1396: the company's name and projects for a report file.
-    ('mcp_company_header(date)'),
+    ('mcp_company_header(date,boolean)'),
+    -- FLOW-1450: the journal export's one read.
+    ('mcp_export_journal(date,date,uuid,integer)'),
     ('mcp_leave_held_change(text,uuid)'),
     ('mcp_account_balances(date)'),
     ('mcp_set_loan_category_from(text,uuid,text,date,uuid,boolean)'),
