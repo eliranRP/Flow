@@ -2,8 +2,8 @@
 // functions. Amounts are whole minor units (agorot for ILS); dates are yyyy-mm-dd in the database
 // and dd/mm/yyyy on the form.
 
-import { hasBadComma, ungroupAmount } from "@flow/shared";
-import { AMOUNT_COMMA_ERROR } from "./ui/amount-input";
+import { ungroupAmount } from "@flow/shared";
+import { amountRefusal } from "./ui/amount-input";
 
 /** The "בלי פרויקט" chip: the line is filed as overhead (no project). */
 export const NO_PROJECT = "none";
@@ -133,7 +133,7 @@ export const ENTRY_FIELDS: readonly EntryField[] = ["amount", "payee", "date", "
  */
 export function entryProblems(draft: EntryDraft): Partial<Record<EntryField, string>> {
   const problems: Partial<Record<EntryField, string>> = {};
-  if (parseAmountMinor(draft.amount) == null) problems.amount = hasBadComma(draft.amount) ? AMOUNT_COMMA_ERROR : "חסר סכום";
+  if (parseAmountMinor(draft.amount) == null) problems.amount = amountRefusal(draft.amount) ?? "חסר סכום";
   const payee = payeeProblem(draft.payee);
   if (payee === "hidden") problems.payee = "בשם יש תו נסתר. מחקו אותו והקלידו שוב";
   else if (payee != null) problems.payee = draft.direction === "in" ? "ממי הכסף? למשל שם הדייר" : "למי שילמתם? למשל שם הספק";

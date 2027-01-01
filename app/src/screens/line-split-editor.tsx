@@ -615,6 +615,7 @@ export function LineSplitEditor({
                           decimals={2}
                           disabled={busy || blocked}
                           error={fieldError}
+                          messageSlot={slot}
                           describedBy={problem != null ? messageId : undefined}
                           enterKeyHint={index === parts.length - 1 ? "done" : "next"}
                           onValueChange={(value) => {

@@ -1,9 +1,10 @@
 import "../ui/lazy.css";
-import { type CategoryRow, formatAmountText, hasBadComma } from "@flow/shared";
+import { type CategoryRow, formatAmountText } from "@flow/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { parseAmountMinor } from "../add-entry";
+import { amountRefusal } from "../ui/amount-input";
 import { projectRows } from "../by-currency";
 import { useCompanyCurrency } from "../company-currency";
 import { shortMonth } from "../party-charges";
@@ -247,7 +248,7 @@ export function ProjectNextEditScreen({ add = false, sample }: { add?: boolean; 
             label="סכום צפוי"
             inputRef={amountRef}
           />
-          {missingAmount && !hasBadComma(draft) ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
+          {missingAmount && amountRefusal(draft) == null ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
           <span className="ui-fe-meta">
             {add || row == null ? `${monthWord(month)} · ${income ? "הכנסה" : "הוצאה"} · נוסף על ידך` : metaLine(row, income, month, forecast?.averageMonths ?? 6)}
           </span>

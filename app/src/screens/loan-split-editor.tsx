@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type RefObject } from "react";
-import { hasBadComma, type LoanSplitPart } from "@flow/shared";
+import { type LoanSplitPart } from "@flow/shared";
+import { amountRefusal } from "../ui/amount-input";
 import { Button } from "../ui/button";
 import { formatDisplay } from "../ui/date-math";
 import { LOAN_PART_LABEL, LOAN_PART_ORDER } from "../ui/loan-parts-sheet";
@@ -124,8 +125,8 @@ export function LoanSplitEditor({
   const currency = loan?.currency ?? line.currency;
   const money = (minor: bigint) => showMoney(minor, currency);
   const prefix = currency === "USD" ? "$" : "₪";
-  // FLOW-1453: a field with a refused comma says so itself; the line under the fields adds nothing to it.
-  const commaHeld = mode === "schedule" ? hasBadComma(feesRaw) : Object.values(exact).some(hasBadComma);
+  // FLOW-1453: a field with a refused comma or second point says so itself; the line under the fields adds nothing to it.
+  const refusedHeld = mode === "schedule" ? amountRefusal(feesRaw) != null : Object.values(exact).some((text) => amountRefusal(text) != null);
   const problem = loan == null
     ? "אין הלוואה שאפשר לשייך אליה."
     : mode === "schedule" && plan == null
@@ -147,7 +148,7 @@ export function LoanSplitEditor({
                   : undefined;
   // FLOW-353: in exact parts the summary row says what is missing or over, so no line repeats it below.
   const exactGap = mode === "exact" && !exactCheck.invalid && exactCheck.leftMinor !== 0n;
-  const canSave = problem == null && !commaHeld && !saving;
+  const canSave = problem == null && !refusedHeld && !saving;
   const save = () => {
     if (!canSave || loan == null) return;
     const feesCategory = fees > 0n ? feesCategoryId : null;
@@ -312,7 +313,7 @@ export function LoanSplitEditor({
             ) : null}
           </>
         ) : null}
-        {problem && !exactGap && !commaHeld ? <p id={problemId} className="t-caption t-muted ui-loan-parts-problem" role="status">{problem}</p> : null}
+        {problem && !exactGap && !refusedHeld ? <p id={problemId} className="t-caption t-muted ui-loan-parts-problem" role="status">{problem}</p> : null}
       </div>
     </Sheet>
   );

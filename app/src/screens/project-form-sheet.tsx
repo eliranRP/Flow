@@ -1,4 +1,4 @@
-import { hasBadComma, shekelsToAgorot } from "@flow/shared";
+import { shekelsToAgorot } from "@flow/shared";
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
@@ -7,6 +7,7 @@ import { kindLabel, PROJECT_KINDS, resolveProjectKind, type ProjectKind } from "
 import { useHoldWrites } from "../use-is-viewer";
 import { useInvalidateBooks } from "../use-books";
 import { assertNoError, useWrite } from "../use-write";
+import { amountRefusal } from "../ui/amount-input";
 import { Button } from "../ui/button";
 import { israelToday } from "../ui/date-math";
 import { MoneyField } from "../ui/money-field";
@@ -226,8 +227,8 @@ function ProjectForm({
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (holdWrites) return;
-    // FLOW-1453: nothing is saved while a figure's comma is not a thousands separator.
-    const badAmount = fields.find((field) => hasBadComma(amounts[field]));
+    // FLOW-1453: nothing is saved while a figure's comma or second point is refused.
+    const badAmount = fields.find((field) => amountRefusal(amounts[field]) != null);
     if (badAmount != null) {
       event.currentTarget.querySelector<HTMLElement>("[data-bad-amount]")?.focus();
       return;

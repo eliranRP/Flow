@@ -1,4 +1,4 @@
-import { formatAmountText, hasBadComma, type ForecastItem } from "@flow/shared";
+import { formatAmountText, type ForecastItem } from "@flow/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { ForecastPatch } from "../forecast-month";
@@ -221,8 +221,7 @@ export function ForecastItemPage({
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
   const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
-  const badComma = hasBadComma(amount);
-  const amountText = entry.waiting ?? (badComma ? amount : groupThousands(amount));
+  const amountText = entry.waiting ?? (entry.refused ? amount : groupThousands(amount));
   const shownAmount = amountText === "" ? "" : `${income ? "+" : "−"}${symbol}${amountText}`;
   const whenText = when === "week" ? "השבוע" : when === "moved" ? "לא החודש" : `עד ${dayMonth(monthEndChoice)}`;
   const whenHint = when === "moved" ? `יוצא מהצפי של ${monthLabel}` : late ? "עבר המועד הרגיל" : `בצפי של ${monthLabel}`;
@@ -251,8 +250,8 @@ export function ForecastItemPage({
   }
 
   function save() {
-    // FLOW-1453: the amount waits until its comma is fixed. Out of this month, it is not saved at all.
-    if (badComma && when !== "moved") {
+    // FLOW-1453: the amount waits until its comma or second point is fixed. Out of this month, it is not saved at all.
+    if (entry.refused && when !== "moved") {
       amountRef.current?.focus();
       return;
     }

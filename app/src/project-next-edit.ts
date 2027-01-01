@@ -75,13 +75,17 @@ export function savedToast(pace: ForecastPace, month: string, name: string): str
   return pace === "once" ? `עודכן ל${monthWord(month)}: ${name}` : `עודכן ${PACE_WORDS[pace]}: ${name}`;
 }
 
-/** The typed amount as the field shows it: digits, one point, two decimals, thousands commas. */
+/**
+ * The typed amount as the field shows it: digits, one point, two decimals, thousands commas. A text with a second point
+ * is no amount and is kept whole, for the field to refuse (FLOW-1455).
+ */
 export function formatDraft(text: string): string {
   const cleaned = text.replace(/[^\d.]/g, "");
   const point = cleaned.indexOf(".");
+  if (point !== cleaned.lastIndexOf(".")) return cleaned;
   const whole = (point < 0 ? cleaned : cleaned.slice(0, point)).replace(/^0+(?=\d)/, "").slice(0, 9);
   const withCommas = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return point < 0 ? withCommas : `${withCommas}.${cleaned.slice(point + 1).replace(/\./g, "").slice(0, 2)}`;
+  return point < 0 ? withCommas : `${withCommas}.${cleaned.slice(point + 1).slice(0, 2)}`;
 }
 
 /** The field's text for an amount in minor units ("1,200", "12.50"). */
