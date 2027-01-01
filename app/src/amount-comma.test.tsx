@@ -505,7 +505,7 @@ describe.each([
   it("does not take the joined digits", async () => {
     const onSave = vi.fn();
     function Add() {
-      const [draft, setDraft] = useState({ ...emptyDraft(null, "01/01/2027"), payee: "Example Supplier", categoryId: "c1" });
+      const [draft, setDraft] = useState<EntryDraft>({ ...emptyDraft(null, "01/01/2027"), payee: "Example Supplier", categoryId: "c1" });
       return (
         <AddEntryView
           kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[{ id: "c1", name: "חומרים", kind: "expense" }]} formatMoney={String}
