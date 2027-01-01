@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } fr
 /** FLOW-1453: what a field says for a comma that is not a thousands separator ("300,00"). */
 export const AMOUNT_COMMA_ERROR = "כתבו נקודה עשרונית במקום פסיק.";
 
+/** What a field says after its refused comma was taken out, until the next edit (FLOW-1453). */
+export const AMOUNT_JOINED_ERROR = "הסכום עוד לא נקלט. הוסיפו נקודה או הקלידו אותו מחדש.";
+
 /** What a sheet's hold line says under a field that already says why (FLOW-1453). */
 export const AMOUNT_NOT_SAVED = "השינוי לא נשמר.";
 
@@ -29,16 +32,17 @@ export function heldAmount(previous: string, next: string, inserted: string): st
 }
 
 /**
- * Runs `settle` once the person has moved on from the field: after a blur, Enter, or a tap elsewhere. It runs after
- * that step is over, so a save in the same step still sees the field as it was.
+ * Calls `left` once the person has moved on from the field: after a blur, Enter, or a tap elsewhere. It only brings a
+ * message on screen, never a value: it waits for the step to end so the line it adds does not move a button out from
+ * under the press that is on it.
  */
-function whenLeft(input: HTMLInputElement, settle: () => void): () => void {
+function whenLeft(input: HTMLInputElement, left: () => void): () => void {
   let down = false;
   let blurred = false;
   let timer: number | undefined;
   const later = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(settle, 0);
+    timer = window.setTimeout(left, 0);
   };
   const elsewhere = (target: EventTarget | null) =>
     !(target instanceof Node && (input.closest(".ui-field, .ui-fe-amount, .ui-forecast-page-amount") ?? input).contains(target));
@@ -83,38 +87,30 @@ type AmountEntry = {
  * FLOW-1453: the comma rules of an amount input.
  * - A refused comma stays as typed. While the text can still become thousands ("1,50") nothing is said; the message
  *   comes once the person moves on. The parent holds the refused text, so nothing saves meanwhile.
- * - Taking a refused comma out would join the digits on both sides ("300,00" to 30,000). The text and the caret stay
- *   as they are, and the parent keeps the refused text, until the next edit or until the person moves on. Only then is
- *   the amount formatted and handed up, so a save in that same step does not store it.
+ * - Taking a refused comma out would join the digits on both sides ("300,00" to 30,000). The input shows what is left,
+ *   with the caret where it was, but the parent keeps the refused text and the field says the amount is not taken yet.
+ *   Only another edit hands a value up: no blur, key, tap or timer does, so no save can store the joined digits.
  */
 export function useAmountEntry({ value, onValueChange, format, keepMinus = false }: AmountEntry) {
   const pasted = useRef<string | null>(null);
   const element = useRef<HTMLInputElement | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
-  const [joined, setJoined] = useState<{ from: string; text: string; message: boolean } | null>(null);
-  const pending = joined?.from === value ? joined : null;
+  const [joined, setJoined] = useState<{ from: string; text: string } | null>(null);
+  const waiting = joined?.from === value ? joined.text : null;
   const bad = hasBadComma(value);
-  const quiet = bad && typing === value;
-  const message = pending ? pending.message : bad && !quiet;
-  const unsettled = pending != null || quiet;
-  const latest = useRef({ pending, onValueChange, format });
-  latest.current = { pending, onValueChange, format };
+  const quiet = waiting == null && bad && typing === value;
+  const message = waiting != null ? AMOUNT_JOINED_ERROR : bad && !quiet ? AMOUNT_COMMA_ERROR : null;
 
   useEffect(() => {
     const input = element.current;
-    if (!unsettled || input == null) return;
-    return whenLeft(input, () => {
-      const now = latest.current;
-      setTyping(null);
-      setJoined(null);
-      if (now.pending != null && now.format != null) now.onValueChange(now.format(now.pending.text));
-    });
-  }, [unsettled, value, pending?.text]);
+    if (!quiet || input == null) return;
+    return whenLeft(input, () => { setTyping(null); });
+  }, [quiet, value]);
 
   return {
-    /** The text to show instead of the parent's while a joined amount waits. */
-    waiting: pending?.text ?? null,
-    /** Whether to show AMOUNT_COMMA_ERROR now. */
+    /** The text to show instead of the parent's while a joined amount waits for another edit. */
+    waiting,
+    /** What to say under the field now; null for nothing. */
     message,
     /** A refused comma is still being typed: a screen says nothing about this field yet. */
     quiet,
@@ -130,39 +126,26 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
       const { inputType = "", data } = event.nativeEvent as Partial<InputEvent>;
       const paste = pasted.current;
       pasted.current = null;
-      const deletion = inputType.startsWith("delete");
-      // A composing keyboard reports the whole word, the field's own commas included: only an added one counts.
-      const inserted = deletion
-        ? ""
-        : inputType === "insertCompositionText"
-          ? (next.match(MARKS)?.length ?? 0) > (shown.match(MARKS)?.length ?? 0) ? "," : ""
-          : data ?? paste ?? next;
-      const typed = paste == null && (inputType === "insertText" || inputType === "insertCompositionText" || deletion);
-      const hand = (text: string) => {
-        setJoined(null);
-        setTyping(typed && !message && canStillGroup(text) ? text : null);
-        onValueChange(text);
-      };
-      if (format == null) {
-        hand(next);
-        return;
-      }
-      const previous = pending?.text ?? value;
+      const marks = (text: string) => text.match(MARKS)?.length ?? 0;
+      const composing = inputType === "insertCompositionText";
+      // A composing keyboard reports the whole word, the field's own commas included: its marks are counted instead.
+      const deletion = inputType.startsWith("delete") || (composing && marks(next) < marks(shown));
+      const inserted = deletion ? "" : composing ? (marks(next) > marks(shown) ? "," : "") : data ?? paste ?? next;
+      const typed = paste == null && (inputType === "insertText" || composing || deletion);
       const minus = keepMinus && next.trim().startsWith("-") ? "-" : "";
-      const held = heldAmount(previous, next, inserted);
-      if (held != null) {
-        hand(`${minus}${held}`);
-        return;
-      }
+      const held = format == null ? null : heldAmount(waiting ?? value, next, inserted);
       const left = `${minus}${next.replace(NOT_AMOUNT, "")}`;
-      if (deletion && hasBadComma(previous) && left !== "" && left !== previous.replace(/,+$/, "")) {
+      const before = (waiting ?? value).replace(/[^\d.,\u066b-]/g, "");
+      // A comma went and the digits that followed it stayed. Cutting the text off at the comma joins nothing.
+      if (deletion && waiting == null && hasBadComma(value) && !hasBadComma(left) && marks(left) < marks(before) && !before.startsWith(left)) {
         setTyping(null);
-        setJoined({ from: value, text: left, message });
+        setJoined({ from: value, text: format == null ? next : left });
         return;
       }
-      setTyping(null);
+      const text = held != null ? `${minus}${held}` : format == null ? next : format(next);
       setJoined(null);
-      onValueChange(format(next));
+      setTyping(typed && message !== AMOUNT_COMMA_ERROR && hasBadComma(text) && canStillGroup(text) ? text : null);
+      onValueChange(text);
     },
   };
 }

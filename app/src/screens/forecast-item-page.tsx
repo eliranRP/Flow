@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import type { ForecastPatch } from "../forecast-month";
 import { monthEndDay, nextMonth, weekEndDay } from "../forecast-month-screen";
 import { chargeHref } from "../recurring-charge";
-import { AMOUNT_COMMA_ERROR, useAmountEntry } from "../ui/amount-input";
+import { useAmountEntry } from "../ui/amount-input";
 import { BackButton, liveSheetStack } from "../ui/back";
 import { Button } from "../ui/button";
 import { ChoiceSheet, type ChoiceSheetCopy } from "../ui/choice-sheet";
@@ -299,13 +299,13 @@ export function ForecastItemPage({
             onPaste={entry.onPaste}
             onChange={(event) => { entry.onChange(event, shownAmount); }}
             aria-label="סכום צפוי"
-            aria-invalid={entry.message ? true : undefined}
-            aria-describedby={entry.message ? amountErrorId : undefined}
+            aria-invalid={entry.message != null ? true : undefined}
+            aria-describedby={entry.message != null ? amountErrorId : undefined}
             ref={amountRef}
             disabled={when === "moved"}
           />
         </label>
-        {entry.message ? <p id={amountErrorId} className="ui-field-message" role="alert">{AMOUNT_COMMA_ERROR}</p> : null}
+        {entry.message != null ? <p key={entry.message} id={amountErrorId} className="ui-field-message" role="alert">{entry.message}</p> : null}
         <p className="ui-forecast-page-meta">{`${monthLabel} · ${income ? "הכנסה" : "הוצאה"} · ${kindText}`}</p>
       </header>
       <List layout="inset" className="ui-forecast-page-card">

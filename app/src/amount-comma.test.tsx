@@ -1,6 +1,6 @@
 // FLOW-1453: a comma that is not a thousands separator is refused and asked about, never dropped. Every money field,
 // and every parser behind one.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { userEvent } from "storybook/test";
 import { describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ import { loanFieldErrors, loanPreview, type LoanDraft } from "./screens/loan-for
 import { minorOfInput } from "./screens/loan-split-draft";
 import { editVerdict } from "./screens/project-investment-sheets";
 import { percentVerdict } from "./screens/project-returns-sheets";
-import { AMOUNT_COMMA_ERROR, AMOUNT_NOT_SAVED } from "./ui/amount-input";
+import { AMOUNT_COMMA_ERROR, AMOUNT_JOINED_ERROR, AMOUNT_NOT_SAVED } from "./ui/amount-input";
 import { ForecastAmountField } from "./ui/forecast-edit-parts";
 import { MoneyField } from "./ui/money-field";
 
@@ -130,13 +130,43 @@ describe.each(FIELDS)("%s", (_name, field) => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("shows the joined amount as 30,000 once it is left", async () => {
-    render(field());
+  const joinDigits = async () => {
     await userEvent.click(input());
     await userEvent.paste("300,00");
     await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
-    await userEvent.tab();
-    await waitFor(() => { expect(input()).toHaveValue("30,000"); });
+  };
+
+  it("does not take the joined digits on blur, Enter or a tap elsewhere: only another edit does", async () => {
+    render(field());
+    await joinDigits();
+    for (const leave of [() => userEvent.tab(), () => userEvent.type(input(), "{Enter}"), () => userEvent.click(document.body)]) {
+      await leave();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(input()).toHaveValue("30000");
+      expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_JOINED_ERROR);
+      expect(input()).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+    }
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 5, initialSelectionEnd: 5 });
+    expect(input()).toHaveValue("3,000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("deleting the comma and all after it leaves an accepted amount", async () => {
+    render(field());
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 3, initialSelectionEnd: 6 });
+    expect(input()).toHaveValue("300");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("deleting a digit of a grouped amount that was refused formats it, with no message", async () => {
+    render(field());
+    await userEvent.click(input());
+    await userEvent.paste("1,2345");
+    await userEvent.type(input(), "{Backspace}");
+    expect(input()).toHaveValue("1,234");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -229,22 +259,21 @@ describe("a form around a joined amount", () => {
     );
   }
 
-  it.each(["click", "Enter"] as const)("is shown first, and saved only by the next %s", async (how) => {
+  it("saves nothing however often it is sent, and saves once a point is typed", async () => {
     const onSave = vi.fn();
     render(<Form onSave={onSave} />);
     const input = screen.getByRole("textbox", { name: "סכום" });
-    const save = async () => {
-      if (how === "click") await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
-      else await userEvent.type(input, "{Enter}");
-    };
+    const button = screen.getByRole("button", { name: "שמירה" });
     await userEvent.click(input);
     await userEvent.paste("300,00");
     await userEvent.type(input, "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
-    await save();
-    await waitFor(() => { expect(input).toHaveValue("30,000"); });
+    await userEvent.dblClick(button);
+    await userEvent.click(button);
+    await userEvent.type(input, "{Enter}{Enter}");
     expect(onSave).not.toHaveBeenCalled();
-    await save();
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(3_000_000n);
+    await userEvent.type(input, ".", { initialSelectionStart: 3, initialSelectionEnd: 3 });
+    await userEvent.click(button);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(30_000n);
   });
 });
 
@@ -257,4 +286,30 @@ it("the add-entry field announces its comma message as it appears", () => {
     />,
   );
   expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
+});
+
+it("the add-entry field does not take the joined digits either", async () => {
+  function Add({ onSave }: { onSave: (amount: string) => void }) {
+    const [draft, setDraft] = useState({ ...emptyDraft(null, "01/01/2027"), amount: "" });
+    return (
+      <AddEntryView
+        kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[]} formatMoney={String}
+        onClose={() => undefined} onSave={(next) => { onSave(next.amount); }} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+      />
+    );
+  }
+  const onSave = vi.fn();
+  render(<Add onSave={onSave} />);
+  const input = screen.getByRole("textbox", { name: "סכום" });
+  await userEvent.click(input);
+  await userEvent.paste("300,00");
+  await userEvent.type(input, "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+  expect(input).toHaveValue("30000");
+  expect(input).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+  await userEvent.click(screen.getByRole("button", { name: "שמירת ההוצאה" }));
+  expect(input).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+  expect(onSave).not.toHaveBeenCalled();
+  await userEvent.type(input, ".", { initialSelectionStart: 3, initialSelectionEnd: 3 });
+  expect(input).toHaveValue("300.00");
+  expect(input).toHaveAttribute("aria-invalid", "false");
 });

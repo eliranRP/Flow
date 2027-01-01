@@ -2,9 +2,10 @@
 // functions. Amounts are whole minor units (agorot for ILS); dates are yyyy-mm-dd in the database
 // and dd/mm/yyyy on the form.
 
-/** The "בלי פרויקט" chip: the line is filed as overhead (no project). */
 import { hasBadComma, ungroupAmount } from "@flow/shared";
 import { AMOUNT_COMMA_ERROR } from "./ui/amount-input";
+
+/** The "בלי פרויקט" chip: the line is filed as overhead (no project). */
 export const NO_PROJECT = "none";
 
 export type EntryDirection = "out" | "in";

@@ -1,5 +1,5 @@
 import { formatDraft } from "../project-next-edit";
-import { AMOUNT_COMMA_ERROR, useAmountEntry } from "./amount-input";
+import { useAmountEntry } from "./amount-input";
 import { useId } from "react";
 import { cx } from "./cx";
 import { PencilIcon } from "./icons-later";
@@ -38,7 +38,7 @@ export function ForecastAmountField({
   const errorId = `${id}-error`;
   const entry = useAmountEntry({ value, onValueChange: onChange, format: formatDraft });
   const shown = entry.waiting ?? value;
-  const badComma = entry.message;
+  const badComma = entry.message != null;
   return (
     <>
     <label className="ui-fe-amount" htmlFor={id}>
@@ -64,7 +64,7 @@ export function ForecastAmountField({
         />
       </span>
     </label>
-    {badComma ? <p id={errorId} className="ui-fe-error" role="alert">{AMOUNT_COMMA_ERROR}</p> : null}
+    {badComma ? <p key={entry.message} id={errorId} className="ui-fe-error" role="alert">{entry.message}</p> : null}
     </>
   );
 }

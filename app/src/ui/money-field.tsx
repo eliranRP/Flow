@@ -1,6 +1,6 @@
 import { hasBadComma } from "@flow/shared";
 import { useId, type KeyboardEventHandler, type ReactNode } from "react";
-import { AMOUNT_COMMA_ERROR, useAmountEntry } from "./amount-input";
+import { useAmountEntry } from "./amount-input";
 import { flowControlName } from "./field-name";
 import { holdFieldMouse, holdFieldPointer } from "./field-pointer";
 
@@ -90,7 +90,7 @@ export function MoneyField({
   const badComma = hasBadComma(value);
   const shown = entry.waiting ?? (badComma ? value : grouped(value));
   // While a refused comma is still being typed the field says nothing, the form's own line included.
-  const message = entry.message ? AMOUNT_COMMA_ERROR : entry.quiet ? undefined : error;
+  const message = entry.message ?? (entry.quiet ? undefined : error);
   return (
     <div className={message ? "ui-field ui-field-error" : "ui-field"}>
       <label className={hideLabel ? "sr-only" : "ui-field-label"} htmlFor={fieldId}>
@@ -138,9 +138,9 @@ export function MoneyField({
       {message || reserveMessage || hint ? (
         // The comma message comes as the text is typed, so it is a new element that announces itself.
         <span
-          key={entry.message ? "comma" : "message"}
+          key={entry.message ?? "message"}
           id={errorId}
-          role={entry.message ? "alert" : undefined}
+          role={entry.message != null ? "alert" : undefined}
           className={message ? "ui-field-message" : hint ? "ui-field-hint" : "ui-field-message ui-field-message-slot"}
         >
           {message ?? hint ?? ""}

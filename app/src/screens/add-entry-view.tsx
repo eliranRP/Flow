@@ -155,14 +155,19 @@ export function AddEntryView(props: AddEntryViewProps) {
   const uid = useId();
   const problems = entryProblems(draft);
   // The date says it at once when typed wrong; the other fields wait for the first tap on save.
-  // So is a comma that is not a thousands separator, once it is not being typed any more (FLOW-1453).
+  // So is a comma that is not a thousands separator, once it is not being typed any more, and an amount whose comma
+  // was taken out and is not taken yet (FLOW-1453).
   const amountEntry = useAmountEntry({ value: draft.amount, onValueChange: (amount) => { patch({ amount }); }, format: null });
   const badComma = hasBadComma(draft.amount);
   const early: Partial<Record<EntryField, string>> = {
     ...(badComma ? { amount: problems.amount } : {}),
     ...(draft.date.length > 0 && problems.date != null ? { date: problems.date } : {}),
   };
-  const shown: Partial<Record<EntryField, string>> = { ...(tried ? problems : early), ...(amountEntry.quiet ? { amount: undefined } : {}) };
+  const shown: Partial<Record<EntryField, string>> = {
+    ...(tried ? problems : early),
+    ...(amountEntry.quiet ? { amount: undefined } : {}),
+    ...(amountEntry.message != null ? { amount: amountEntry.message } : {}),
+  };
   const errId = (field: EntryField) => `${uid}-err-${field}`;
   const fieldId = (field: EntryField) => `${uid}-${field}`;
   // An input is named by its label alone, so the error under it is its description, not its name.
@@ -248,14 +253,14 @@ export function AddEntryView(props: AddEntryViewProps) {
               placeholder="0.00"
               aria-invalid={invalid("amount")}
               aria-describedby={described("amount")}
-              value={draft.amount}
+              value={amountEntry.waiting ?? draft.amount}
               style={{ color: amountColor }}
               onPaste={amountEntry.onPaste}
-              onChange={(e) => { amountEntry.onChange(e, draft.amount); }}
+              onChange={(e) => { amountEntry.onChange(e, amountEntry.waiting ?? draft.amount); }}
             />
             <span className="ui-add-currency" aria-hidden="true">{currencySymbol(props.currency ?? "ILS")}</span>
           </span>
-          <FieldError id={errId("amount")} text={shown.amount} alert={badComma} />
+          <FieldError key={amountEntry.message} id={errId("amount")} text={shown.amount} alert={badComma} />
         </label>
 
         <label className="ui-add-field">

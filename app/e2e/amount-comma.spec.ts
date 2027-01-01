@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 }, permissions: ["clipboard-read", "clipboard-write"] });
 
 const MESSAGE = "כתבו נקודה עשרונית במקום פסיק.";
+const JOINED = "הסכום עוד לא נקלט. הוסיפו נקודה או הקלידו אותו מחדש.";
 
 type Field = {
   name: string;
@@ -118,43 +119,94 @@ for (const field of FIELDS) {
       await expect(message(page)).toHaveCount(0);
     });
 
-    test("the comma taken out, then blur: 30,000 is shown", async ({ page }) => {
-      const { input } = await field.open(page);
+    test("the comma taken out is not taken by a blur: the field says so until the next edit", async ({ page }) => {
+      const { input, save } = await field.open(page);
       await paste(page, input, "300,00");
       await takeOutComma(input);
       await input.blur();
-      await expect(input).toHaveValue(field.shows("30,000"));
+      await save.click();
+      await expect(input).toHaveValue(field.shows("30000"));
+      await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+    });
+
+    test("deleting the comma and what follows it leaves an accepted 300", async ({ page }) => {
+      const { input } = await field.open(page);
+      await paste(page, input, "300,00");
+      for (let i = 0; i < 3; i += 1) await input.press("Shift+ArrowLeft");
+      await input.press("Backspace");
+      await expect(input).toHaveValue(field.shows("300"));
       await expect(message(page)).toHaveCount(0);
+      await expect(page.getByText(JOINED, { exact: true })).toHaveCount(0);
     });
   });
 }
 
 // The item page: a save that goes through closes the page.
-for (const how of ["click", "tap", "Enter"] as const) {
+for (const how of ["click", "tap", "double click"] as const) {
   test.describe(`a joined amount and a save by ${how}`, () => {
     test.use({ hasTouch: how === "tap" });
-    test("is shown as 30,000 first and saved only by the next save", async ({ page }) => {
+    test("stores nothing until a point is typed", async ({ page }) => {
       const { input, save } = await ITEM.open(page);
       await paste(page, input, "300,00");
       await takeOutComma(input);
-      const act = async () => {
+      for (let i = 0; i < 2; i += 1) {
         if (how === "click") await save.click();
         else if (how === "tap") await save.tap();
-        else await input.press("Enter");
-      };
-      await act();
-      await expect(input).toHaveValue(/30,000$/);
+        else await save.dblclick();
+      }
       await expect(input).toBeVisible();
-      // Enter only reveals on this page: it has no form, so the button saves.
-      if (how === "Enter") await save.click();
-      else await act();
+      await expect(input).toHaveValue(ITEM.shows("30000"));
+      await input.press(".");
+      await expect(input).toHaveValue(ITEM.shows("300.00"));
+      await save.click();
       await expect(input).toBeHidden();
     });
   });
 }
 
+// A form the browser submits on Enter (the paid-at-closing sheet). The browser submits on keypress, which arrives
+// after keydown as its own event: the two are sent apart here, and held down they repeat.
+test("Enter, its keydown and keypress apart or held down, never saves a joined amount", async ({ page }) => {
+  await page.goto("/e2e/loans/loan-bridge?reset=1");
+  const row = page.getByRole("button", { name: /^סכום ששולם בסגירה/ });
+  const before = await row.textContent();
+  await row.click();
+  const input = page.getByRole("textbox", { name: "סכום" });
+  await paste(page, input, "300,00");
+  await takeOutComma(input);
+  const cdp = await page.context().newCDPSession(page);
+  const enter = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+  const send = (type: "rawKeyDown" | "char" | "keyUp", autoRepeat = false) =>
+    cdp.send("Input.dispatchKeyEvent", { type, autoRepeat, ...enter, ...(type === "char" ? { text: "\r" } : {}) });
+  for (const gap of [15, 30, 50]) {
+    await send("rawKeyDown");
+    await page.waitForTimeout(gap);
+    await send("char");
+    await send("keyUp");
+    // A saved sheet closes.
+    await page.waitForTimeout(50);
+    await expect(input).toBeVisible();
+  }
+  // Held: the repeats are keydown and keypress pairs with no keyup between them.
+  await send("rawKeyDown");
+  for (let i = 0; i < 5; i += 1) {
+    await page.waitForTimeout(15);
+    await send("char", i > 0);
+    await send("rawKeyDown", true);
+  }
+  await send("keyUp");
+  await page.waitForTimeout(100);
+  await expect(input).toHaveValue("30000");
+  await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  await input.press(".");
+  await input.press("Enter");
+  await expect(input).toBeHidden();
+  await expect(row).toContainText("300");
+  expect(await row.textContent()).not.toBe(before);
+});
+
 test.describe("MoneyField's other inputs", () => {
-  test("the Arabic decimal mark is refused like a comma", async ({ page }) => {
+  test("the Arabic decimal mark is refu like a comma", async ({ page }) => {
     const { input } = await LOAN.open(page);
     await empty(input);
     await input.pressSequentially("300\u066b00");
@@ -185,4 +237,22 @@ test("the investment sheet says it once: the field why, the hold line that nothi
   await input.press("Enter");
   await expect(message(page)).toHaveCount(1);
   await expect(page.getByText("השינוי לא נשמר.")).toBeVisible();
+});
+
+test("the investment sheet keeps the hold line over a joined amount, and a second tap outside discards it", async ({ page }) => {
+  await page.goto("/e2e/project-investment?preview=1");
+  const row = page.getByRole("button", { name: /^שווי היום/ });
+  const before = await row.textContent();
+  await row.click();
+  const input = page.getByRole("textbox", { name: "סכום" });
+  await paste(page, input, "300,00");
+  await takeOutComma(input);
+  await page.getByRole("button", { name: "שמירה" }).click();
+  await page.waitForTimeout(100);
+  await expect(page.getByText("השינוי לא נשמר.")).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(page.getByText("השינוי לא נשמר.")).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(input).toBeHidden();
+  await expect(row).toHaveText(before ?? "");
 });
