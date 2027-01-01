@@ -1,6 +1,7 @@
+import { hasBadComma } from "@flow/shared";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { parseAmountMinor } from "../add-entry";
-import { currencyMark, draftOf, formatDraft } from "../project-next-edit";
+import { currencyMark, draftOf } from "../project-next-edit";
 import { Button } from "./button";
 import { ForecastAmountField } from "./forecast-edit-parts";
 import { Sheet } from "./sheet";
@@ -68,7 +69,7 @@ export function UsualAmountSheet({
       <ForecastAmountField
         value={draft}
         onChange={(text) => {
-          setDraft(formatDraft(text));
+          setDraft(text);
           setMissing(false);
         }}
         mark={currencyMark(currency)}
@@ -77,7 +78,7 @@ export function UsualAmountSheet({
         label="הסכום הרגיל"
         inputRef={field}
       />
-      {missing ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
+      {missing && !hasBadComma(draft) ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
       <Button full busy={busy} onClick={save}>
         שמירה
       </Button>

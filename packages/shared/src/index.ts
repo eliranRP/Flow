@@ -10,6 +10,8 @@ export {
   netFromGrossAgorot,
   parseDecimalHalfEven,
   parseShekelInput,
+  ungroupAmount,
+  hasBadComma,
   rateFractionToBp,
   roundedProfitAgorot,
   shekelsToAgorot,

@@ -276,11 +276,11 @@ export async function addLoanWrite(args: Record<string, unknown>, rpc: ToolRpc):
   const parsed = addLoanSchema.safeParse(args);
   if (!parsed.success) return invalidFields(parsed.error);
   const kind = parsed.data.kind ?? "amortizing";
-  const principalMinor = named(minorFromMajor(parsed.data.principal), "principal", ABOVE_ZERO);
+  const principalMinor = named(minorFromMajor(parsed.data.principal, "principal"), "principal", ABOVE_ZERO);
   if (typeof principalMinor !== "bigint") return principalMinor;
   const ratePpm = named(ppmFromPercent(parsed.data.annual_rate_percent), "annual_rate_percent", PERCENT);
   if (typeof ratePpm !== "number") return ratePpm;
-  const escrowMinor = named(minorFromMajorNonNegative(parsed.data.escrow, 0n), "escrow", ZERO_OR_MORE);
+  const escrowMinor = named(minorFromMajorNonNegative(parsed.data.escrow, "escrow"), "escrow", ZERO_OR_MORE);
   if (typeof escrowMinor !== "bigint") return escrowMinor;
   // A demand loan has no term and no fixed payment (decision 0132).
   let paymentMinor: bigint | null = null;
@@ -307,7 +307,7 @@ export async function addLoanWrite(args: Record<string, unknown>, rpc: ToolRpc):
         return fail("validation", "validation");
       }
     } else {
-      const given = named(minorFromMajor(parsed.data.payment), "payment", ABOVE_ZERO);
+      const given = named(minorFromMajor(parsed.data.payment, "payment"), "payment", ABOVE_ZERO);
       if (typeof given !== "bigint") return given;
       paymentMinor = given;
     }
@@ -368,7 +368,7 @@ export async function updateLoanWrite(args: Record<string, unknown>, rpc: ToolRp
   const patch: Record<string, unknown> = {};
   if (parsed.data.name != null) patch.name = parsed.data.name;
   if (parsed.data.principal != null) {
-    const minor = named(minorFromMajor(parsed.data.principal), "principal", ABOVE_ZERO);
+    const minor = named(minorFromMajor(parsed.data.principal, "principal"), "principal", ABOVE_ZERO);
     if (typeof minor !== "bigint") return minor;
     patch.principal_minor = Number(minor);
   }
@@ -380,12 +380,12 @@ export async function updateLoanWrite(args: Record<string, unknown>, rpc: ToolRp
   if (parsed.data.term_months != null) patch.term_months = parsed.data.term_months;
   if (parsed.data.start_date != null) patch.start_date = parsed.data.start_date;
   if (parsed.data.payment != null) {
-    const minor = named(minorFromMajor(parsed.data.payment), "payment", ABOVE_ZERO);
+    const minor = named(minorFromMajor(parsed.data.payment, "payment"), "payment", ABOVE_ZERO);
     if (typeof minor !== "bigint") return minor;
     patch.payment_minor = Number(minor);
   }
   if (parsed.data.escrow != null) {
-    const minor = named(minorFromMajorNonNegative(parsed.data.escrow), "escrow", ZERO_OR_MORE);
+    const minor = named(minorFromMajorNonNegative(parsed.data.escrow, "escrow"), "escrow", ZERO_OR_MORE);
     if (typeof minor !== "bigint") return minor;
     patch.escrow_minor = Number(minor);
   }
@@ -421,16 +421,12 @@ export async function updateLoanWrite(args: Record<string, unknown>, rpc: ToolRp
 /** The exact parts of attach_loan_payment, in minor units. Fees, when given, are above zero. */
 type ExactLoanParts = { interest: bigint; escrow: bigint; principal: bigint; fees: bigint | null };
 
-/** More than two decimals: exact loan parts and fees are not rounded, they are refused. */
-function hasSubCent(value: number | string): boolean {
-  return /\.\d{3,}$/.test(decimalText(value).trim().replace(/[\s,]/g, ""));
-}
-
-/** An exact amount: two decimals at most, above zero when `positive`. A refusal names `field`. */
+/** An exact amount: two decimals at most (not rounded), above zero when `positive`. A refusal names `field`. */
 function exactMinorOf(value: number | string, positive: boolean, field: string): bigint | ToolResult {
   const takes = `${positive ? ABOVE_ZERO : ZERO_OR_MORE}, not rounded`;
-  if (hasSubCent(value)) return fail("validation", `${field}: ${takes}`);
-  return named(positive ? minorFromMajor(value) : minorFromMajorNonNegative(value), field, takes);
+  const minor = named(positive ? minorFromMajor(value, field) : minorFromMajorNonNegative(value, field), field, takes);
+  if (typeof minor !== "bigint") return minor;
+  return /\.\d{3,}$/.test(decimalText(value).trim()) ? fail("validation", `${field}: ${takes}`) : minor;
 }
 
 function exactLoanPartsOf(parts: {

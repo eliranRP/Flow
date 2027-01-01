@@ -1,4 +1,4 @@
-import { shekelsToAgorot } from "@flow/shared";
+import { hasBadComma, shekelsToAgorot } from "@flow/shared";
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
@@ -223,9 +223,15 @@ function ProjectForm({
     },
   });
 
-  function submit(event: SubmitEvent) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (holdWrites) return;
+    // FLOW-1453: nothing is saved while a figure's comma is not a thousands separator.
+    const badAmount = fields.find((field) => hasBadComma(amounts[field]));
+    if (badAmount != null) {
+      event.currentTarget.querySelector<HTMLElement>('input[id^="flow-amount"][aria-invalid="true"]')?.focus();
+      return;
+    }
     // The name is checked on the phone, so the preview says it too; only the save is the preview's to block.
     const error = projectNameError(trimmed, project != null);
     setNameError(error);

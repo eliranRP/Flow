@@ -2,6 +2,7 @@
 // (add-entry-sheet.tsx) owns the lists, the writes and the toasts. Rules are in ../add-entry.ts.
 // FLOW-966 (Add v2): save is never disabled; a tap with something missing marks each field and says
 // what it needs, and the first one takes the focus.
+import { hasBadComma } from "@flow/shared";
 import { useId, useState, type ReactNode } from "react";
 import { Sheet } from "../ui/sheet";
 import { Chip } from "../ui/chip";
@@ -153,7 +154,12 @@ export function AddEntryView(props: AddEntryViewProps) {
   const uid = useId();
   const problems = entryProblems(draft);
   // The date says it at once when typed wrong; the other fields wait for the first tap on save.
-  const shown: Partial<Record<EntryField, string>> = tried ? problems : (draft.date.length > 0 && problems.date != null ? { date: problems.date } : {});
+  // So is a comma that is not a thousands separator (FLOW-1453).
+  const early: Partial<Record<EntryField, string>> = {
+    ...(hasBadComma(draft.amount) ? { amount: problems.amount } : {}),
+    ...(draft.date.length > 0 && problems.date != null ? { date: problems.date } : {}),
+  };
+  const shown: Partial<Record<EntryField, string>> = tried ? problems : early;
   const errId = (field: EntryField) => `${uid}-err-${field}`;
   const fieldId = (field: EntryField) => `${uid}-${field}`;
   // An input is named by its label alone, so the error under it is its description, not its name.

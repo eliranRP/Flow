@@ -1,4 +1,6 @@
+import { hasBadComma } from "@flow/shared";
 import { useId, type KeyboardEventHandler, type ReactNode } from "react";
+import { AMOUNT_COMMA_ERROR, heldAmount, useInsertedText } from "./amount-input";
 import { flowControlName } from "./field-name";
 import { holdFieldMouse, holdFieldPointer } from "./field-pointer";
 
@@ -57,7 +59,9 @@ function grouped(raw: string): string {
 
 /**
  * The stored value is digits. Grouping is display-only, so a blur cannot
- * hand the parent a comma that the agorot parser rejects.
+ * hand the parent a comma that the agorot parser rejects. The one exception is a comma the
+ * person put in that is not a thousands separator (FLOW-1453): the value keeps the text as
+ * typed, the field says to write a decimal point, and the parent's parser refuses it.
  */
 export function MoneyField({
   label,
@@ -82,9 +86,12 @@ export function MoneyField({
   const generated = useId();
   const fieldId = flowControlName("flow-amount", generated, id);
   const errorId = `${fieldId}-error`;
-  const shown = grouped(value);
+  const typed = useInsertedText();
+  const badComma = hasBadComma(value);
+  const shown = badComma ? value : grouped(value);
+  const message = badComma ? AMOUNT_COMMA_ERROR : error;
   return (
-    <div className={error ? "ui-field ui-field-error" : "ui-field"}>
+    <div className={message ? "ui-field ui-field-error" : "ui-field"}>
       <label className={hideLabel ? "sr-only" : "ui-field-label"} htmlFor={fieldId}>
         {label}
       </label>
@@ -115,21 +122,31 @@ export function MoneyField({
           disabled={disabled}
           placeholder={placeholder}
           enterKeyHint={enterKeyHint}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedByIds(error ? errorId : undefined, describedBy)}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={describedByIds(message ? errorId : undefined, describedBy)}
           onPointerDown={holdFieldPointer}
           onFocus={onFocus}
           onBlur={onBlur}
           onKeyDown={onKeyDown}
+          onPaste={typed.onPaste}
           onChange={(event) => {
-            onValueChange(digitsOnly(event.target.value, keepMinus));
+            const next = event.target.value;
+            const held = heldAmount(value, next, typed.insertedText(event));
+            const minus = keepMinus && next.trim().startsWith("-") ? "-" : "";
+            onValueChange(held == null ? digitsOnly(next, keepMinus) : `${minus}${held}`);
           }}
         />
         {trailing}
       </div>
-      {error || reserveMessage || hint ? (
-        <span id={errorId} className={error ? "ui-field-message" : hint ? "ui-field-hint" : "ui-field-message ui-field-message-slot"}>
-          {error ?? hint ?? ""}
+      {message || reserveMessage || hint ? (
+        // The comma message comes as the text is typed, so it is a new element that announces itself.
+        <span
+          key={badComma ? "comma" : "message"}
+          id={errorId}
+          role={badComma ? "alert" : undefined}
+          className={message ? "ui-field-message" : hint ? "ui-field-hint" : "ui-field-message ui-field-message-slot"}
+        >
+          {message ?? hint ?? ""}
         </span>
       ) : null}
     </div>

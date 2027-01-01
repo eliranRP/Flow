@@ -1,9 +1,10 @@
-import { formatAmountText, type ForecastItem } from "@flow/shared";
-import { useEffect, useRef, useState } from "react";
+import { formatAmountText, hasBadComma, type ForecastItem } from "@flow/shared";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { ForecastPatch } from "../forecast-month";
 import { monthEndDay, nextMonth, weekEndDay } from "../forecast-month-screen";
 import { chargeHref } from "../recurring-charge";
+import { AMOUNT_COMMA_ERROR, heldAmount, useInsertedText } from "../ui/amount-input";
 import { BackButton, liveSheetStack } from "../ui/back";
 import { Button } from "../ui/button";
 import { ChoiceSheet, type ChoiceSheetCopy } from "../ui/choice-sheet";
@@ -182,6 +183,9 @@ export function ForecastItemPage({
   const [pace, setPace] = useState(item.pace);
   const [removeOpen, setRemoveOpen] = useState(false);
   const whenRow = useRef<HTMLButtonElement>(null);
+  const typed = useInsertedText();
+  const amountRef = useRef<HTMLInputElement>(null);
+  const amountErrorId = useId();
   const removeButton = useRef<HTMLButtonElement>(null);
   const whenOpenRef = useRef(whenOpen);
   whenOpenRef.current = whenOpen;
@@ -217,7 +221,8 @@ export function ForecastItemPage({
   const monthEndChoice = item.expected_on != null && item.expected_on > weekEndDay(today) ? item.expected_on : monthEnd;
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
-  const shownAmount = amount === "" ? "" : `${income ? "+" : "−"}${symbol}${groupThousands(amount)}`;
+  const badComma = hasBadComma(amount);
+  const shownAmount = amount === "" ? "" : `${income ? "+" : "−"}${symbol}${badComma ? amount : groupThousands(amount)}`;
   const whenText = when === "week" ? "השבוע" : when === "moved" ? "לא החודש" : `עד ${dayMonth(monthEndChoice)}`;
   const whenHint = when === "moved" ? `יוצא מהצפי של ${monthLabel}` : late ? "עבר המועד הרגיל" : `בצפי של ${monthLabel}`;
   const kindText = item.kind === "added" ? ADDED_LINE : item.kind !== "invoice" ? "קבוע" : income ? "חשבונית פתוחה" : "חשבון ספק פתוח";
@@ -245,6 +250,11 @@ export function ForecastItemPage({
   }
 
   function save() {
+    // FLOW-1453: the amount waits until its comma is fixed. Out of this month, it is not saved at all.
+    if (badComma && when !== "moved") {
+      amountRef.current?.focus();
+      return;
+    }
     let paceUndo: (() => void) | null = null;
     if (paceChanged && pace != null) {
       const picked = pace as ForecastPace;
@@ -285,11 +295,19 @@ export function ForecastItemPage({
             inputMode="decimal"
             dir="ltr"
             value={shownAmount}
-            onChange={(event) => { setAmount(event.target.value.replace(/[^\d.]/g, "")); }}
+            onPaste={typed.onPaste}
+            onChange={(event) => {
+              const next = event.target.value;
+              setAmount(heldAmount(amount, next, typed.insertedText(event)) ?? next.replace(/[^\d.]/g, ""));
+            }}
             aria-label="סכום צפוי"
+            aria-invalid={badComma ? true : undefined}
+            aria-describedby={badComma ? amountErrorId : undefined}
+            ref={amountRef}
             disabled={when === "moved"}
           />
         </label>
+        {badComma ? <p id={amountErrorId} className="ui-field-message" role="alert">{AMOUNT_COMMA_ERROR}</p> : null}
         <p className="ui-forecast-page-meta">{`${monthLabel} · ${income ? "הכנסה" : "הוצאה"} · ${kindText}`}</p>
       </header>
       <List layout="inset" className="ui-forecast-page-card">

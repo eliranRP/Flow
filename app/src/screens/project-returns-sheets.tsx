@@ -1,5 +1,6 @@
-import { parseDecimalHalfEven } from "@flow/shared";
+import { hasBadComma, parseDecimalHalfEven } from "@flow/shared";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { AMOUNT_COMMA_ERROR } from "../ui/amount-input";
 import { useSheetHistory } from "../ui/back";
 import { Button } from "../ui/button";
 import { HoldLine } from "../ui/hold-line";
@@ -183,13 +184,14 @@ export function bpToRaw(bp: number | null): string {
 /** "24.5" → 2450; null when empty. */
 export function rawToBp(raw: string): number | null {
   const clean = raw.replace(/\.$/, "");
-  if (clean === "" || clean === ".") return null;
+  if (clean === "" || clean === "." || hasBadComma(raw)) return null;
   return Number(parseDecimalHalfEven(clean.startsWith(".") ? `0${clean}` : clean, 2));
 }
 
 type PercentVerdict = { kind: "clean" } | { kind: "hold"; message: string } | { kind: "save"; bp: number };
 
 export function percentVerdict(base: number | null, raw: string, kind: PercentKind = PERCENT_KINDS.tax): PercentVerdict {
+  if (hasBadComma(raw)) return { kind: "hold", message: AMOUNT_COMMA_ERROR };
   const bp = rawToBp(raw);
   if (bp === base) return { kind: "clean" };
   if (bp == null) return { kind: "hold", message: kind.empty };

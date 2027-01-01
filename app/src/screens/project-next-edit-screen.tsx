@@ -1,5 +1,5 @@
 import "../ui/lazy.css";
-import { type CategoryRow, formatAmountText } from "@flow/shared";
+import { type CategoryRow, formatAmountText, hasBadComma } from "@flow/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -240,14 +240,14 @@ export function ProjectNextEditScreen({ add = false, sample }: { add?: boolean; 
           <h1 className="ui-fe-title">{add ? name ?? "שורה חדשה בצפי" : name}</h1>
           <ForecastAmountField
             value={draft}
-            onChange={(text) => { setDraftText(formatDraft(text)); setMissingAmount(false); }}
+            onChange={(text) => { setDraftText(text); setMissingAmount(false); }}
             mark={currencyMark(currency)}
             sign={income ? "+" : "−"}
             income={income}
             label="סכום צפוי"
             inputRef={amountRef}
           />
-          {missingAmount ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
+          {missingAmount && !hasBadComma(draft) ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
           <span className="ui-fe-meta">
             {add || row == null ? `${monthWord(month)} · ${income ? "הכנסה" : "הוצאה"} · נוסף על ידך` : metaLine(row, income, month, forecast?.averageMonths ?? 6)}
           </span>

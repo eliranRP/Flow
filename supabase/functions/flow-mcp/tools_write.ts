@@ -546,7 +546,7 @@ export async function callWrite(
   } else if (name === "set_line_usual_amount") {
     const parsed = setLineUsualAmountSchema.safeParse(args);
     if (!parsed.success) return fail("validation", "validation");
-    const minor = parsed.data.amount == null ? null : minorFromMajor(parsed.data.amount);
+    const minor = parsed.data.amount == null ? null : minorFromMajor(parsed.data.amount, "amount");
     if (minor != null && typeof minor !== "bigint") return minor;
     if (minor != null && minor > USUAL_AMOUNT_MAX_MINOR) return fail("validation", "validation");
     rpcName = "mcp_set_line_usual_amount";

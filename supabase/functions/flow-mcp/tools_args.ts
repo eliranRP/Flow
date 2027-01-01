@@ -2,7 +2,7 @@
 // Split out of tools.ts (FLOW-807). Decision 0080.
 
 import { LOAN_TERM_MONTHS_MAX, type LoanScheduleRow } from "../../../packages/shared/src/loan-schedule.ts";
-import { parseDecimalHalfEven } from "../../../packages/shared/src/money.ts";
+import { parseDecimalHalfEven, ungroupAmount } from "../../../packages/shared/src/money.ts";
 
 const IDENTITY = new Set(["user_id", "p_user", "company_id", "sub", "mcp_tid"]);
 export const READ_REFUSED = "The read was refused.";
@@ -151,28 +151,23 @@ export function decimalText(value: number | string): string {
   return typeof value === "string" ? value : Object.is(value, -0) ? "0" : value.toString();
 }
 
-export function minorFromMajor(value: unknown): bigint | ToolResult {
-  if (typeof value !== "number" && typeof value !== "string") return fail("validation", "validation");
-  try {
-    const minor = parseDecimalHalfEven(decimalText(value).trim().replace(/[\s,]/g, ""), 2);
-    if (minor <= 0n || minor > SAFE_MINOR) return fail("validation", "validation");
-    return minor;
-  } catch {
-    return fail("validation", "validation");
-  }
+/** FLOW-1453: a comma or space that is not a thousands separator is refused, never read. */
+const DECIMAL_POINT = 'use a decimal point, not a comma; commas or spaces only separate thousands (1,234.50)';
+
+/** An amount in major units, above zero. A misplaced comma or space is refused naming `field`. */
+export function minorFromMajor(value: unknown, field: string): bigint | ToolResult {
+  const minor = minorFromMajorNonNegative(value, field);
+  return minor === 0n ? fail("validation", "validation") : minor;
 }
 
-/** An optional amount in major units: null when absent, else as minorFromMajorNonNegative. */
-export function minorFromMajorOrNull(value: unknown): bigint | null | ToolResult {
-  if (value == null) return null;
-  return minorFromMajorNonNegative(value);
-}
-
-export function minorFromMajorNonNegative(value: unknown, fallback = 0n): bigint | ToolResult {
-  if (value == null) return fallback;
+/** As minorFromMajor, zero included; null or absent reads as zero. */
+export function minorFromMajorNonNegative(value: unknown, field: string): bigint | ToolResult {
+  if (value == null) return 0n;
   if (typeof value !== "number" && typeof value !== "string") return fail("validation", "validation");
+  const text = ungroupAmount(decimalText(value));
+  if (text === null) return fail("validation", `${field}: ${DECIMAL_POINT}`);
   try {
-    const minor = parseDecimalHalfEven(decimalText(value).trim().replace(/[\s,]/g, ""), 2);
+    const minor = parseDecimalHalfEven(text, 2);
     if (minor < 0n || minor > SAFE_MINOR) return fail("validation", "validation");
     return minor;
   } catch {
@@ -329,11 +324,12 @@ export function amountFilterOf(
   }
   const [one, low, high] = usesMajor ? majors : minors;
   if (one != null && (low != null || high != null)) return fail("validation", "validation");
-  const exact = (value: unknown) => (usesMajor ? minorFromMajor(value) : minorIntegerOf(value, 1n));
-  const bound = (value: unknown) => (value == null ? null : usesMajor ? minorFromMajorNonNegative(value) : minorIntegerOf(value, 0n));
-  const min = one != null ? exact(one) : bound(low);
+  const exact = (value: unknown) => (usesMajor ? minorFromMajor(value, "amount") : minorIntegerOf(value, 1n));
+  const bound = (value: unknown, field: string) =>
+    (value == null ? null : usesMajor ? minorFromMajorNonNegative(value, field) : minorIntegerOf(value, 0n));
+  const min = one != null ? exact(one) : bound(low, "amount_min");
   if (min != null && typeof min !== "bigint") return min;
-  const max = one != null ? min : bound(high);
+  const max = one != null ? min : bound(high, "amount_max");
   if (max != null && typeof max !== "bigint") return max;
   if (min != null && max != null && min > max) return fail("validation", "validation");
   let hint: string | null = null;

@@ -9,6 +9,8 @@ import {
   wholeShekels,
   netFromGrossAgorot,
   parseShekelInput,
+  ungroupAmount,
+  hasBadComma,
   rateFractionToBp,
   roundedProfitAgorot,
   shekelsToAgorot,
@@ -162,5 +164,37 @@ describe("roundedProfitAgorot", () => {
     expect(formatMoney(-1_234n, "USD", { agorot: true })).toBe("−$12.34");
     expect(formatMoney(10_000n)).toBe("₪100");
     expect(wholeShekels(roundedProfitAgorot(150n, 50n))).toBe(2);
+  });
+});
+
+// FLOW-1453: a comma or a space in an amount is a thousands separator, or the amount is refused.
+describe("ungroupAmount", () => {
+  it.each([
+    ["300", "300"],
+    ["300.50", "300.50"],
+    [" 007 ", "007"],
+    ["1,500", "1500"],
+    ["1,234.50", "1234.50"],
+    ["-12,345", "-12345"],
+    ["123,456,789.01", "123456789.01"],
+    ["1 234.50", "1234.50"],
+    ["1\u00a0234\u00a0567", "1234567"],
+  ])("reads %j as %j", (text, plain) => {
+    expect(ungroupAmount(text)).toBe(plain);
+    expect(hasBadComma(text)).toBe(false);
+  });
+
+  it.each(["300,00", "12,5", "0,500", "0300,000", "1234,567", "1,23,456", "1,234,5", "300,", ",", "1.234,50", "1,234 567", "300, 00"])(
+    "refuses %j",
+    (text) => {
+      expect(ungroupAmount(text)).toBeNull();
+      expect(hasBadComma(text)).toBe(true);
+      expect(() => parseShekelInput(text)).toThrow("invalid decimal");
+    },
+  );
+
+  it("refuses spaces that are not thousands, and does not call them a comma", () => {
+    expect(ungroupAmount("12 34")).toBeNull();
+    expect(hasBadComma("12 34")).toBe(false);
   });
 });

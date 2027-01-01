@@ -1,3 +1,6 @@
+import { hasBadComma } from "@flow/shared";
+import { formatDraft } from "../project-next-edit";
+import { AMOUNT_COMMA_ERROR, heldAmount, useInsertedText } from "./amount-input";
 import { useId } from "react";
 import { cx } from "./cx";
 import { PencilIcon } from "./icons-later";
@@ -22,6 +25,7 @@ export function ForecastAmountField({
 }: {
   /** The field's text ("1,200"). */
   value: string;
+  /** The text formatted (formatDraft), or as typed while a comma in it is not a thousands separator. */
   onChange: (text: string) => void;
   /** The currency's mark ("$"). */
   mark: string;
@@ -32,7 +36,11 @@ export function ForecastAmountField({
   inputRef?: React.Ref<HTMLInputElement>;
 }) {
   const id = useId();
+  const errorId = `${id}-error`;
+  const typed = useInsertedText();
+  const badComma = hasBadComma(value);
   return (
+    <>
     <label className="ui-fe-amount" htmlFor={id}>
       <span className="ui-fe-amount-pencil" aria-hidden="true"><PencilIcon size={20} /></span>
       <span className={cx("ui-fe-amount-figure", income && "ui-fe-amount-income", value === "" && "ui-fe-amount-empty")} dir="ltr">
@@ -49,10 +57,18 @@ export function ForecastAmountField({
           // `size`: Safari's `size` takes an average character, narrower than the big digits, and clipped the last one.
           style={{ inlineSize: `calc(${String(Math.max(value.length, 1))}ch + 2px)` }}
           value={value}
-          onChange={(event) => { onChange(event.target.value); }}
+          aria-invalid={badComma ? true : undefined}
+          aria-describedby={badComma ? errorId : undefined}
+          onPaste={typed.onPaste}
+          onChange={(event) => {
+            const next = event.target.value;
+            onChange(heldAmount(value, next, typed.insertedText(event)) ?? formatDraft(next));
+          }}
         />
       </span>
     </label>
+    {badComma ? <p id={errorId} className="ui-fe-error" role="alert">{AMOUNT_COMMA_ERROR}</p> : null}
+    </>
   );
 }
 
