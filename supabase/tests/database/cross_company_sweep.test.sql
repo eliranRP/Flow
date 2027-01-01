@@ -708,9 +708,9 @@ begin
     end;
   elsif t = 'date' then
     v := case
-      when n = 'from' then '2020-01-01'
-      when n = 'to' then '2030-12-31'
+      when n = 'from' then '2020-01-01' when n = 'to' then '2030-12-31'
       when n = 'month' then next_month::text when n ~ 'week_start' then (current_date - extract(dow from current_date)::int)::text -- a Sunday
+      when n = 'ends_on' then (now() at time zone 'Asia/Jerusalem')::date::text -- an end date starts at private.flow_today()
       else current_date::text
     end;
   elsif t in ('integer', 'smallint') then
