@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } fr
 export const AMOUNT_COMMA_ERROR = "כתבו נקודה עשרונית במקום פסיק.";
 
 /** What a field says after its refused comma was taken out, until the next edit (FLOW-1453). */
-export const AMOUNT_JOINED_ERROR = "הסכום עוד לא נקלט. הוסיפו נקודה או הקלידו אותו מחדש.";
+export const AMOUNT_JOINED_ERROR = "הסכום לא נקלט. הוסיפו נקודה או הקלידו שוב.";
+/** The same on a field that holds a percent. */
+export const PERCENT_JOINED_ERROR = "לא נקלט. הוסיפו נקודה או הקלידו שוב.";
 
 /** What a sheet's hold line says under a field that already says why (FLOW-1453). */
 export const AMOUNT_NOT_SAVED = "השינוי לא נשמר.";
@@ -90,14 +92,20 @@ type AmountEntry = {
  * - Taking a refused comma out would join the digits on both sides ("300,00" to 30,000). The input shows what is left,
  *   with the caret where it was, but the parent keeps the refused text and the field says the amount is not taken yet.
  *   Only another edit hands a value up: no blur, key, tap or timer does, so no save can store the joined digits.
+ *   Undo and redo do not count as that edit, and taking out a stray comma that leaves the last accepted amount does.
  */
 export function useAmountEntry({ value, onValueChange, format, keepMinus = false }: AmountEntry) {
   const pasted = useRef<string | null>(null);
   const element = useRef<HTMLInputElement | null>(null);
+  /** The last value with no refused comma. */
+  const accepted = useRef("");
+  /** Joined digits that were never taken, each with the refused text they came from, so undo and redo cannot take them. */
+  const untaken = useRef(new Map<string, string>());
   const [typing, setTyping] = useState<string | null>(null);
   const [joined, setJoined] = useState<{ from: string; text: string } | null>(null);
   const waiting = joined?.from === value ? joined.text : null;
   const bad = hasBadComma(value);
+  if (!bad) accepted.current = value;
   const quiet = waiting == null && bad && typing === value;
   const message = waiting != null ? AMOUNT_JOINED_ERROR : bad && !quiet ? AMOUNT_COMMA_ERROR : null;
 
@@ -128,18 +136,28 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
       pasted.current = null;
       const marks = (text: string) => text.match(MARKS)?.length ?? 0;
       const composing = inputType === "insertCompositionText";
+      // Undo and redo report no text: like a deletion, they may only take marks away.
+      const history = inputType.startsWith("history");
       // A composing keyboard reports the whole word, the field's own commas included: its marks are counted instead.
-      const deletion = inputType.startsWith("delete") || (composing && marks(next) < marks(shown));
+      const deletion = inputType.startsWith("delete") || ((composing || history) && marks(next) < marks(shown));
       const inserted = deletion ? "" : composing ? (marks(next) > marks(shown) ? "," : "") : data ?? paste ?? next;
       const typed = paste == null && (inputType === "insertText" || composing || deletion);
       const minus = keepMinus && next.trim().startsWith("-") ? "-" : "";
       const held = format == null ? null : heldAmount(waiting ?? value, next, inserted);
       const left = `${minus}${next.replace(NOT_AMOUNT, "")}`;
       const before = (waiting ?? value).replace(/[^\d.,\u066b-]/g, "");
-      // A comma went and the digits that followed it stayed. Cutting the text off at the comma joins nothing.
-      if (deletion && waiting == null && hasBadComma(value) && !hasBadComma(left) && marks(left) < marks(before) && !before.startsWith(left)) {
+      // A comma went and digits on both sides of it are now one number. Nothing is joined when the text is cut off at
+      // the comma, when only a leading comma goes, or when what is left is the amount that was accepted before.
+      const joins = deletion && waiting == null && hasBadComma(value) && !hasBadComma(left) && marks(left) < marks(before)
+        && !before.startsWith(left) && before.replace(/^[,\u066b]+/, "") !== left
+        && (format == null ? next : format(next)) !== accepted.current;
+      if (joins) untaken.current.set(left, value);
+      // Undo or redo can also land on joined digits from a later, accepted text.
+      const from = joins ? value : history ? untaken.current.get(left) : undefined;
+      if (from != null) {
         setTyping(null);
-        setJoined({ from: value, text: format == null ? next : left });
+        setJoined({ from, text: format == null ? next : left });
+        if (from !== value) onValueChange(from);
         return;
       }
       const text = held != null ? `${minus}${held}` : format == null ? next : format(next);

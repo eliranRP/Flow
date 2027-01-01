@@ -308,6 +308,7 @@ export function PercentSheet({
         label="אחוז"
         value={raw}
         prefix=""
+        percent
         trailing={<span className="ui-ret-percent" aria-hidden="true">%</span>}
         disabled={busy}
         enterKeyHint="done"

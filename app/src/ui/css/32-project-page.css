@@ -533,6 +533,17 @@
   padding-inline: var(--space-4);
 }
 
+/* FLOW-1453: a figure's message takes its own full line under the row, never a column beside the amount. */
+.ui-project-amounts > .ui-field:has(> .ui-field-message) {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block-end: var(--space-2);
+}
+
+.ui-project-amounts > .ui-field > .ui-field-message {
+  flex-basis: 100%;
+}
+
 .ui-project-amounts > .ui-field + .ui-field {
   border-block-start: 1px solid var(--color-line);
 }

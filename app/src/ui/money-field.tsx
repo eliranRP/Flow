@@ -1,6 +1,7 @@
 import { hasBadComma } from "@flow/shared";
 import { useId, type KeyboardEventHandler, type ReactNode } from "react";
-import { useAmountEntry } from "./amount-input";
+import { createPortal } from "react-dom";
+import { AMOUNT_JOINED_ERROR, PERCENT_JOINED_ERROR, useAmountEntry } from "./amount-input";
 import { flowControlName } from "./field-name";
 import { holdFieldMouse, holdFieldPointer } from "./field-pointer";
 
@@ -19,6 +20,10 @@ type MoneyFieldProps = {
   prefix?: string;
   /** A leading minus stays, so the form can show an error instead of dropping it. */
   keepMinus?: boolean;
+  /** The figure is a percent, so what the field says does not call it a sum (FLOW-1453). */
+  percent?: boolean;
+  /** Where the message is drawn, for a field in a box of fixed height (the line split). Default: under the field. */
+  messageSlot?: HTMLElement | null;
   /** Keeps the message line when there is no error, so the form does not jump. */
   reserveMessage?: boolean;
   enterKeyHint?: "next" | "done";
@@ -74,6 +79,8 @@ export function MoneyField({
   disabled = false,
   prefix = "₪",
   keepMinus = false,
+  percent = false,
+  messageSlot,
   reserveMessage = false,
   enterKeyHint = "next",
   onBlur,
@@ -90,7 +97,19 @@ export function MoneyField({
   const badComma = hasBadComma(value);
   const shown = entry.waiting ?? (badComma ? value : grouped(value));
   // While a refused comma is still being typed the field says nothing, the form's own line included.
-  const message = entry.message ?? (entry.quiet ? undefined : error);
+  const said = percent && entry.message === AMOUNT_JOINED_ERROR ? PERCENT_JOINED_ERROR : entry.message;
+  const message = said ?? (entry.quiet ? undefined : error);
+  const line = message || reserveMessage || hint ? (
+    // The comma message comes as the text is typed, so it is a new element that announces itself.
+    <span
+      key={entry.message ?? "message"}
+      id={errorId}
+      role={entry.message != null ? "alert" : undefined}
+      className={message ? "ui-field-message" : hint ? "ui-field-hint" : "ui-field-message ui-field-message-slot"}
+    >
+      {message ?? hint ?? ""}
+    </span>
+  ) : null;
   return (
     <div className={message ? "ui-field ui-field-error" : "ui-field"}>
       <label className={hideLabel ? "sr-only" : "ui-field-label"} htmlFor={fieldId}>
@@ -135,17 +154,7 @@ export function MoneyField({
         />
         {trailing}
       </div>
-      {message || reserveMessage || hint ? (
-        // The comma message comes as the text is typed, so it is a new element that announces itself.
-        <span
-          key={entry.message ?? "message"}
-          id={errorId}
-          role={entry.message != null ? "alert" : undefined}
-          className={message ? "ui-field-message" : hint ? "ui-field-hint" : "ui-field-message ui-field-message-slot"}
-        >
-          {message ?? hint ?? ""}
-        </span>
-      ) : null}
+      {messageSlot === undefined ? line : messageSlot == null ? null : createPortal(line, messageSlot)}
     </div>
   );
 }

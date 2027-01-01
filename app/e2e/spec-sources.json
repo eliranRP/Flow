@@ -27,7 +27,11 @@
       "ui/amount-input.ts",
       "ui/money-field.tsx",
       "ui/forecast-edit-parts.tsx",
-      "screens/forecast-item-page.tsx"
+      "screens/forecast-item-page.tsx",
+      "screens/loan-closing-paid-sheet.tsx",
+      "screens/project-investment-sheets.tsx",
+      "screens/project-form-sheet.tsx",
+      "screens/line-split-editor.tsx"
     ],
     "back.spec.ts": [
       "screens/",

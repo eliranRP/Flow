@@ -603,53 +603,56 @@ export function LineSplitEditor({
                       <ChevronDown />
                     </button>
                   </div>
-                  <div className={fieldFlagged ? "ui-lsplit-field ui-lsplit-field-flagged" : "ui-lsplit-field"}>
-                    {part.unit === "percent" ? (
-                      <PercentField
-                        hideLabel
-                        id={`lsplit-pct-${part.key}`}
-                        label={`אחוז, ${name}`}
-                        value={part.value}
-                        decimals={2}
+                  <UnderField>{(slot) => (
+                    <div className={fieldFlagged ? "ui-lsplit-field ui-lsplit-field-flagged" : "ui-lsplit-field"}>
+                      {part.unit === "percent" ? (
+                        <PercentField
+                          hideLabel
+                          id={`lsplit-pct-${part.key}`}
+                          label={`אחוז, ${name}`}
+                          value={part.value}
+                          decimals={2}
+                          disabled={busy || blocked}
+                          error={fieldError}
+                          describedBy={problem != null ? messageId : undefined}
+                          enterKeyHint={index === parts.length - 1 ? "done" : "next"}
+                          onValueChange={(value) => {
+                            update(part.key, { value });
+                          }}
+                        />
+                      ) : (
+                        <MoneyField
+                          hideLabel
+                          id={`flow-lsplit-amt-${part.key}`}
+                          label={`סכום, ${name}`}
+                          prefix=""
+                          messageSlot={slot}
+                          value={part.value}
+                          disabled={busy || blocked}
+                          describedBy={problem != null ? messageId : undefined}
+                          enterKeyHint={index === parts.length - 1 ? "done" : "next"}
+                          onValueChange={(value) => {
+                            update(part.key, { value });
+                          }}
+                        />
+                      )}
+                      {grossUp ? <span className="ui-lsplit-unit" aria-hidden="true">{currency === "USD" ? "$" : "₪"}</span> : <SplitUnitToggle
+                        name={name}
+                        unit={part.unit}
+                        amountLabel={currency === "USD" ? "$" : "₪"}
                         disabled={busy || blocked}
-                        error={fieldError}
-                        describedBy={problem != null ? messageId : undefined}
-                        enterKeyHint={index === parts.length - 1 ? "done" : "next"}
-                        onValueChange={(value) => {
-                          update(part.key, { value });
+                        onChange={(unit) => {
+                          if (unit === part.unit) return;
+                          // Keep the same money: the resolved cents become the amount (the percent of
+                          // the line, rounded, before a preview), or the share the percent.
+                          const value = unit === "amount"
+                            ? (cents != null ? amountText(cents) : percent != null ? amountText(percentMinorOf(percent, lineMinor)) : "")
+                            : (amount != null ? percentText(shareOfLine(amount, lineMinor)) : "");
+                          update(part.key, { unit, value });
                         }}
-                      />
-                    ) : (
-                      <MoneyField
-                        hideLabel
-                        id={`flow-lsplit-amt-${part.key}`}
-                        label={`סכום, ${name}`}
-                        prefix=""
-                        value={part.value}
-                        disabled={busy || blocked}
-                        describedBy={problem != null ? messageId : undefined}
-                        enterKeyHint={index === parts.length - 1 ? "done" : "next"}
-                        onValueChange={(value) => {
-                          update(part.key, { value });
-                        }}
-                      />
-                    )}
-                    {grossUp ? <span className="ui-lsplit-unit" aria-hidden="true">{currency === "USD" ? "$" : "₪"}</span> : <SplitUnitToggle
-                      name={name}
-                      unit={part.unit}
-                      amountLabel={currency === "USD" ? "$" : "₪"}
-                      disabled={busy || blocked}
-                      onChange={(unit) => {
-                        if (unit === part.unit) return;
-                        // Keep the same money: the resolved cents become the amount (the percent of
-                        // the line, rounded, before a preview), or the share the percent.
-                        const value = unit === "amount"
-                          ? (cents != null ? amountText(cents) : percent != null ? amountText(percentMinorOf(percent, lineMinor)) : "")
-                          : (amount != null ? percentText(shareOfLine(amount, lineMinor)) : "");
-                        update(part.key, { unit, value });
-                      }}
-                    />}
-                  </div>
+                      />}
+                    </div>
+                  )}</UnderField>
                   <p
                     id={messageId}
                     className={problem != null ? "ui-lsplit-note ui-lsplit-note-flagged" : "ui-lsplit-note"}
@@ -776,6 +779,17 @@ export function LineSplitEditor({
 }
 
 /** The part picker's chevron, pointing down as on the board. */
+/** FLOW-1453: a part's field box has a fixed height, so what the amount field says is drawn in a line under it. */
+function UnderField({ children }: { children: (slot: HTMLElement | null) => ReactNode }) {
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      {children(slot)}
+      <div ref={setSlot} className="ui-lsplit-field-message" />
+    </>
+  );
+}
+
 function ChevronDown() {
   return (
     <svg className="ui-lsplit-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

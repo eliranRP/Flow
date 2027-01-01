@@ -14,7 +14,7 @@ import { loanFieldErrors, loanPreview, type LoanDraft } from "./screens/loan-for
 import { minorOfInput } from "./screens/loan-split-draft";
 import { editVerdict } from "./screens/project-investment-sheets";
 import { percentVerdict } from "./screens/project-returns-sheets";
-import { AMOUNT_COMMA_ERROR, AMOUNT_JOINED_ERROR, AMOUNT_NOT_SAVED } from "./ui/amount-input";
+import { AMOUNT_COMMA_ERROR, AMOUNT_JOINED_ERROR, AMOUNT_NOT_SAVED, PERCENT_JOINED_ERROR, useAmountEntry } from "./ui/amount-input";
 import { ForecastAmountField } from "./ui/forecast-edit-parts";
 import { MoneyField } from "./ui/money-field";
 
@@ -78,6 +78,19 @@ function Money({ start = "", onValue }: { start?: string; onValue?: (value: stri
 function Forecast() {
   const [value, setValue] = useState("");
   return <ForecastAmountField value={value} onChange={setValue} mark="₪" sign="−" income={false} label="סכום" />;
+}
+
+function Raw() {
+  const [value, setValue] = useState("");
+  const entry = useAmountEntry({ value, onValueChange: setValue, format: null });
+  const shown = entry.waiting ?? value;
+  return (
+    <>
+      <input aria-label="סכום" value={shown} onChange={(event) => { entry.onChange(event, shown); }} />
+      {entry.message != null ? <p role="alert">{entry.message}</p> : null}
+      <output data-testid="held">{value}</output>
+    </>
+  );
 }
 
 const FIELDS: Array<[string, () => React.ReactElement]> = [
@@ -228,6 +241,66 @@ describe("MoneyField's value", () => {
     fireEvent.change(input, { target: { value: "₪300,00" } });
     expect(onValue).toHaveBeenLastCalledWith("300,00");
   });
+});
+
+/** The browser's undo and redo: the input gets the earlier or later text, with no data. */
+const history = (input: HTMLElement, inputType: "historyUndo" | "historyRedo", text: string) =>
+  fireEvent.input(input, { target: { value: text }, inputType });
+
+describe.each(FIELDS)("%s with undo and redo", (_name, field) => {
+  const input = () => screen.getByRole("textbox", { name: "סכום" });
+  const join = async () => {
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+  };
+
+  it("never take a joined amount: redo of the removal, and undo back onto it after a point", async () => {
+    render(field());
+    await join();
+    history(input(), "historyUndo", "300,00");
+    history(input(), "historyRedo", "30000");
+    expect(input()).toHaveValue("30000");
+    expect(input()).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+    await userEvent.type(input(), ".", { initialSelectionStart: 3, initialSelectionEnd: 3 });
+    expect(input()).toHaveValue("300.00");
+    history(input(), "historyUndo", "30000");
+    expect(input()).toHaveValue("30000");
+    expect(input()).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+    history(input(), "historyRedo", "300.00");
+    expect(input()).toHaveValue("300.00");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("a stray comma taken back out", () => {
+  const input = () => screen.getByRole("textbox", { name: "סכום" });
+
+  it.each([["in the middle", 3], ["at the end", 5]] as const)("typed %s of 1,500, leaves it accepted", async (_where, at) => {
+    render(<Money start="1500" />);
+    await userEvent.type(input(), ",", { initialSelectionStart: at, initialSelectionEnd: at });
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: at + 1, initialSelectionEnd: at + 1 });
+    expect(input()).toHaveValue("1,500");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("left at the front of a raw amount, is taken at once: nothing was joined", () => {
+    render(<Raw />);
+    fireEvent.input(input(), { target: { value: "12,500" }, inputType: "insertFromPaste", data: "12,500" });
+    fireEvent.input(input(), { target: { value: ",500" }, inputType: "deleteContentForward" });
+    fireEvent.input(input(), { target: { value: "500" }, inputType: "deleteContentForward" });
+    expect(input()).toHaveValue("500");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByTestId("held")).toHaveTextContent("500");
+  });
+});
+
+it("a percent's message does not call it a sum", () => {
+  render(<MoneyField label="אחוז" value="300,00" percent onValueChange={() => undefined} />);
+  const field = screen.getByRole("textbox", { name: "אחוז" });
+  fireEvent.input(field, { target: { value: "30000" }, inputType: "deleteContentBackward" });
+  expect(field).toHaveAccessibleDescription(PERCENT_JOINED_ERROR);
 });
 
 describe("a paste into the middle of a formatted number", () => {

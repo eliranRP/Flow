@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 }, permissions: ["clipboard-read", "clipboard-write"] });
 
 const MESSAGE = "כתבו נקודה עשרונית במקום פסיק.";
-const JOINED = "הסכום עוד לא נקלט. הוסיפו נקודה או הקלידו אותו מחדש.";
+const JOINED = "הסכום לא נקלט. הוסיפו נקודה או הקלידו שוב.";
 
 type Field = {
   name: string;
@@ -206,7 +206,7 @@ test("Enter, its keydown and keypress apart or held down, never saves a joined a
 });
 
 test.describe("MoneyField's other inputs", () => {
-  test("the Arabic decimal mark is refu like a comma", async ({ page }) => {
+  test("the Arabic decimal mark is refused like a comma", async ({ page }) => {
     const { input } = await LOAN.open(page);
     await empty(input);
     await input.pressSequentially("300\u066b00");
@@ -256,3 +256,60 @@ test("the investment sheet keeps the hold line over a joined amount, and a secon
   await expect(input).toBeHidden();
   await expect(row).toHaveText(before ?? "");
 });
+
+test("undo then redo never takes a joined amount", async ({ page }) => {
+  await page.goto("/e2e/loans/loan-bridge?reset=1");
+  await page.getByRole("button", { name: /^סכום ששולם בסגירה/ }).click();
+  const input = page.getByRole("textbox", { name: "סכום" });
+  await paste(page, input, "300,00");
+  await takeOutComma(input);
+  await input.press("ControlOrMeta+z");
+  await expect(input).toHaveValue("300,00");
+  await input.press("ControlOrMeta+Shift+z");
+  await expect(input).toHaveValue("30000");
+  await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "שמירה" }).click();
+  await expect(input).toBeVisible();
+});
+
+// The two forms that lay the field out their own way: at 320 the message has a full line of its own under the amount.
+const NARROW = [
+  {
+    name: "the new project's amounts",
+    open: async (page: Page) => {
+      await page.goto("/e2e/projects");
+      await page.getByRole("button", { name: "פרויקט חדש" }).click();
+      return { input: page.getByRole("textbox", { name: "תקציב שיפוץ" }), box: page.locator(".ui-project-amounts > .ui-field").nth(1), next: page.locator(".ui-project-amounts > .ui-field").nth(2) };
+    },
+  },
+  {
+    name: "a line split's part",
+    open: async (page: Page) => {
+      await page.goto("/e2e/split-category");
+      await page.getByRole("button", { name: "חלק נוסף" }).click();
+      await page.keyboard.press("Escape");
+      return { input: page.locator('input[id^="flow-lsplit-amt"]'), box: page.locator(".ui-lsplit-field").first(), next: page.locator(".ui-lsplit-field-message + p").first() };
+    },
+  },
+];
+
+for (const form of NARROW) {
+  test.describe(`at 320, ${form.name}`, () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+    test("has both messages on their own line", async ({ page }) => {
+      const { input, box, next } = await form.open(page);
+      await paste(page, input, "300,00");
+      for (const text of [MESSAGE, JOINED]) {
+        if (text === JOINED) await takeOutComma(input);
+        const line = page.getByText(text, { exact: true });
+        await expect(line).toBeVisible();
+        const [field, row, said, after] = await Promise.all([input.boundingBox(), box.boundingBox(), line.boundingBox(), next.boundingBox()]);
+        if (!field || !row || !said || !after) throw new Error("not drawn");
+        // A column beside the amount was under a third of the row.
+        expect(said.width).toBeGreaterThan(row.width * 0.6);
+        expect(said.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+        expect(said.y + said.height).toBeLessThanOrEqual(after.y + 1);
+      }
+    });
+  });
+}

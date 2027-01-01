@@ -476,6 +476,15 @@
   border-color: var(--color-signal-soft);
 }
 
+/* FLOW-1453: the amount's message, under the fixed-height field box. */
+.ui-lsplit-field-message:empty {
+  display: none;
+}
+
+.ui-lsplit-field-message .ui-field-message {
+  color: var(--color-signal-soft);
+}
+
 /* The amount wrapper stretches to the field's height, so the input (absolute, inset 0) sits inside it. */
 .ui-lsplit-board .ui-lsplit-field .ui-field:has(.ui-money-field) {
   display: block;

@@ -338,6 +338,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1452"></a>[FLOW-1452](tasks/FLOW-1452.md) | The accounting assistant's answers drop repeated and always-null fields | MEDIUM (MCP) |
 | <a id="flow-1453"></a>[FLOW-1453](tasks/FLOW-1453.md) | An amount with a decimal comma ("300,00") is stored 100 times too large | BUG |
 | <a id="flow-1454"></a>[FLOW-1454](tasks/FLOW-1454.md) | A percent with a decimal comma ("6,5") is saved as 65% | BUG |
+| <a id="flow-1455"></a>[FLOW-1455](tasks/FLOW-1455.md) | A second decimal point is dropped and the amount cut ("1.234.50" is stored as 1.23) | BUG |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
