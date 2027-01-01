@@ -183,9 +183,9 @@ test("Enter, its keydown and keypress apart or held down, never saves a joined a
     await page.waitForTimeout(gap);
     await send("char");
     await send("keyUp");
-    // A saved sheet closes.
-    await page.waitForTimeout(50);
-    await expect(input).toBeVisible();
+    // A saved sheet closes: its closing is given time to finish.
+    await page.waitForTimeout(600);
+    await expect(input, `Enter with ${String(gap)} ms between keydown and keypress saved`).toBeVisible();
   }
   // Held: the repeats are keydown and keypress pairs with no keyup between them.
   await send("rawKeyDown");
