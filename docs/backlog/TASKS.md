@@ -333,6 +333,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1447"></a>[FLOW-1447](tasks/FLOW-1447.md) | An escrow answer on the amount-changes screen is one call | SMALL (perf, DB and app) |
 | <a id="flow-1448"></a>[FLOW-1448](tasks/FLOW-1448.md) | The Home "activity, loading" story fails its colour-contrast check at times | BUG (tests; flaky) |
 | <a id="flow-1449"></a>[FLOW-1449](tasks/FLOW-1449.md) | The PR's database check runs the tests that reach a changed function through its callers | SMALL CYCLE (infra) |
+| <a id="flow-1451"></a>[FLOW-1451](tasks/FLOW-1451.md) | Three small database reads do less work: refund categories, a loan's escrow for a date, the refund fix | SMALL (perf, DB) |
 | <a id="flow-1403"></a>[FLOW-1403](tasks/FLOW-1403.md) | An invoice marked paid by hand leaves the open invoices list | PLAN FIRST |
 | <a id="flow-1404"></a>[FLOW-1404](tasks/FLOW-1404.md) | A split save says the figures may be out of date when the fallback split read fails too | SMALL UI |
 | <a id="flow-1405"></a>[FLOW-1405](tasks/FLOW-1405.md) | The period-swipe e2e test failed once on a PR that does not touch the swipe | SMALL CYCLE |
