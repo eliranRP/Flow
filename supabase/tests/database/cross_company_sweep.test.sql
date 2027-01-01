@@ -711,7 +711,7 @@ begin
       when n = 'from' then '2020-01-01'
       when n = 'to' then '2030-12-31'
       when n = 'month' then next_month::text when n ~ 'week_start' then (current_date - extract(dow from current_date)::int)::text -- a Sunday
-      else current_date::text
+      else (now() at time zone 'Asia/Jerusalem')::date::text -- the day private.flow_today() reads; UTC is a day behind late in the evening
     end;
   elsif t in ('integer', 'smallint') then
     v := case n
