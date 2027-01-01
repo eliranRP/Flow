@@ -53,6 +53,10 @@ Deno.test("FLOW-1452: get_fixed_asset drops the flat disposal fields and a row's
       rows: ROWS.map((row) => without(row, "seq", "period", "kind")),
     });
     assertEquals(await read("get_fixed_asset", { asset_id: ID, rows: "none" }, { ...asset, disposal: shown }), without({ ...asset, disposal: shown }, ...TRIO));
+    assertEquals(await read("get_fixed_asset", { asset_id: ID, rows: "all" }, old), {
+      ...without(old, ...TRIO),
+      rows: ROWS.map((row) => without(row, "seq", "period", "kind")),
+    });
   }
 });
 
@@ -65,7 +69,10 @@ Deno.test("FLOW-1452: get_fixed_asset rows planned: a row is its due date and am
 });
 
 Deno.test("FLOW-1452: list_fixed_assets keeps a disposed asset's disposal fields, nulls and all", async () => {
-  assertEquals(await read("list_fixed_assets", {}, { assets: [ACTIVE, DISPOSED] }), { assets: [without(ACTIVE, ...TRIO), DISPOSED] });
+  const sold = { ...DISPOSED, disposal_kind: "sold", disposal_proceeds_minor: 12_000 };
+  assertEquals(await read("list_fixed_assets", {}, { assets: [ACTIVE, DISPOSED, sold] }), {
+    assets: [without(ACTIVE, ...TRIO), DISPOSED, sold],
+  });
 });
 
 const LINE = { transaction_id: ID, cash_date: "2026-03-02", amount_minor: -500, description: "Example fee", cleared: false };
@@ -119,6 +126,8 @@ Deno.test("FLOW-1452: a later page of get_reconciliation keeps the id, status, p
   assertEquals(await read("get_reconciliation", args, REC), without(REC, ...HEADER, "changed_since"));
   const moved = { ...REC, changed_since: CHANGED };
   assertEquals(await read("get_reconciliation", args, moved), without(moved, ...HEADER));
+  const finished = { ...REC, status: "finished" };
+  assertEquals(await read("get_reconciliation", args, finished), without(finished, ...HEADER, "changed_since"));
   assertEquals(await read("get_reconciliation", { ...args, uncleared_only: true }, REC), {
     ...without(REC, ...HEADER, "changed_since"),
     lines: [without(LINE, "cleared"), without(LEG, "cleared")],
@@ -139,7 +148,13 @@ Deno.test("FLOW-1452: get_record_history drops transaction_id and sealed; the au
 });
 
 // ---- set_loan_payment: what the database echoes, and what the tool adds.
-async function setPayment(input: Record<string, unknown>, note: string | null, escrowMinor: number | null, date = "2026-05-01") {
+async function setPayment(
+  input: Record<string, unknown>,
+  note: string | null,
+  escrowMinor: number | null,
+  date = "2026-05-01",
+  sentMinor: number | null = escrowMinor,
+) {
   const data = {
     id: ID,
     change_id: ID,
@@ -177,7 +192,7 @@ async function setPayment(input: Record<string, unknown>, note: string | null, e
     rpc,
   );
   const answer = dataOf(result) as Record<string, unknown>;
-  assertEquals(calls.at(-1)?.body.p_escrow_minor, escrowMinor);
+  assertEquals(calls.at(-1)?.body.p_escrow_minor, sentMinor);
   const { payment_minor, principal_interest_minor, ...stored } = answer;
   return { data, stored, payment_minor, principal_interest_minor };
 }
@@ -190,6 +205,8 @@ Deno.test("FLOW-1452: set_loan_payment leaves out what repeats the arguments", a
       [{ escrow: "1,300.50", note: null }, null, 130_050],
       [{ escrow: "300.1000" }, null, 30_010],
       [{ escrow: null }, null, null],
+      [{ escrow: 0 }, null, 0],
+      [{ escrow: "0.00" }, null, 0],
     ] as const
   ) {
     const { data, stored } = await setPayment(input, note, escrow);
@@ -210,6 +227,9 @@ Deno.test("FLOW-1452: set_loan_payment keeps an escrow or note that is not what 
   assertEquals(trimmed.stored, without(trimmed.data, "loan_id", "effective_date", "escrow_minor"));
   const blank = await setPayment({ escrow: "300", note: "  " }, null, 30_000);
   assertEquals(blank.stored, without(blank.data, "loan_id", "effective_date", "escrow_minor"));
+  // The text is unambiguous, but the stored escrow is not that amount.
+  const drifted = await setPayment({ escrow: "300.00" }, null, 29_999, "2026-05-01", 30_000);
+  assertEquals(drifted.stored, without(drifted.data, "loan_id", "effective_date", "note"));
 });
 
 Deno.test("FLOW-1452: set_loan_payment keeps an escrow that may have been read otherwise than written", async () => {

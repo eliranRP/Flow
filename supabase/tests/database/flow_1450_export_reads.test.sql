@@ -5,10 +5,11 @@
 
 begin;
 
-select plan(16);
+select plan(23);
 
 select tests.create_supabase_user('f1450_owner', 'owner1450@example.com');
 select tests.create_supabase_user('f1450_other', 'other1450@example.com');
+select tests.create_supabase_user('f1450_viewer', 'viewer1450@example.com');
 
 create temp table f1450 (label text primary key, id uuid);
 grant all on f1450 to authenticated, service_role;
@@ -74,6 +75,27 @@ from (values
   ('income', 900000::bigint, current_date, 'ILS', 'f1450:today', 'Example rent today', 'Example rent', 'maple')
 ) v(direction, amt, d, cur, k, descr, cat, project);
 
+-- A pending line and a removed posted line in the period: the journal export must leave both out,
+-- as mcp_journal does.
+insert into public.transactions (
+  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
+  vat_status, doc_date, cash_date, currency, source, idempotency_key, description, category_id, project_id,
+  pnl_role, user_assigned
+)
+select pg_temp.id('company'), 'expense', 'receipt', 'pending', -12000, -12000, 12000, 0, 'unknown',
+  date '2026-02-11', date '2026-02-11', 'USD', 'manual', 'f1450:pending', 'Example pending repair',
+  (select c.id from public.categories c where c.company_id = pg_temp.id('company') and c.name = 'Example repairs'),
+  pg_temp.id('birch'), 'project', true;
+insert into public.transactions (
+  company_id, direction, doc_kind, line_status, amount_gross, amount_net, amount_original, vat_amount,
+  vat_status, doc_date, cash_date, currency, source, idempotency_key, description, category_id, project_id,
+  pnl_role, user_assigned, removed_at
+)
+select pg_temp.id('company'), 'expense', 'receipt', 'posted', -13000, -13000, 13000, 0, 'unknown',
+  date '2026-02-12', date '2026-02-12', 'USD', 'manual', 'f1450:removed', 'Example removed repair',
+  (select c.id from public.categories c where c.company_id = pg_temp.id('company') and c.name = 'Example repairs'),
+  pg_temp.id('birch'), 'project', true, now();
+
 -- A journal entry with a reference (a building's monthly depreciation).
 select is(
   pg_temp.mcp(format('select public.mcp_create_fixed_asset(%L, %L, %L, %L::date, %s, %L::uuid, 0, 0, null, null, 0, null, %L)',
@@ -97,6 +119,7 @@ $$;
 create temp table jr as
 select pg_temp.mcp('select public.mcp_journal(''2026-01-01'', current_date, null, 200, 0)') as old,
   pg_temp.mcp('select public.mcp_export_journal(''2026-01-01'', current_date)') as new;
+grant select on jr to authenticated;
 select cmp_ok(jsonb_array_length((select old -> 'entries' from jr)), '>', 4, 'the journal has bank lines and journal entries');
 select is((select old ->> 'has_more' from jr), 'false', 'all on one page of the old read');
 select ok(
@@ -104,6 +127,11 @@ select ok(
   'with a reference among them');
 select is((select new -> 'entries' from jr), pg_temp.file_entries((select old from jr)),
   'mcp_export_journal gives what the file takes from mcp_journal, in its order');
+select ok(
+  not exists (
+    select 1 from jr, jsonb_array_elements(new -> 'entries') e
+    where e ->> 'description' in ('Example pending repair', 'Example removed repair')),
+  'a pending line and a removed line stay out of the journal export');
 select is(
   pg_temp.mcp(format('select public.mcp_export_journal(''2026-01-01'', current_date, %L::uuid)', pg_temp.id('maple'))) -> 'entries',
   pg_temp.file_entries(pg_temp.mcp(format('select public.mcp_journal(''2026-01-01'', current_date, %L::uuid, 200, 0)', pg_temp.id('maple')))),
@@ -121,6 +149,15 @@ select is(
 select is(
   pg_temp.mcp('select public.mcp_export_journal(''2026-01-01'', current_date, null, 2)'),
   '{"too_long": true}'::jsonb, 'so is a period with more entries than the limit can hold');
+select is(
+  pg_temp.mcp('select public.mcp_export_journal(''2026-01-01'', current_date, null, 0)'),
+  '{"too_long": true}'::jsonb, 'a max of 0 is too long once the period has a row');
+select is(
+  pg_temp.mcp('select public.mcp_export_journal(''2024-01-01'', ''2024-01-31'')'),
+  '{"entries": []}'::jsonb, 'an empty period is an empty journal');
+select throws_ok(
+  $$select pg_temp.mcp('select public.mcp_export_journal(''2026-02-01'', ''2026-01-01'')')$$,
+  'P0001', 'validation', 'from after to is refused');
 
 -- The general ledger's lines.
 insert into f1450 (label, id)
@@ -154,6 +191,51 @@ select is(
     jsonb_build_object('id', pg_temp.id('birch'), 'name', 'Example Birch St'),
     jsonb_build_object('id', pg_temp.id('maple'), 'name', 'Example Maple Ave'))),
   'without an order, the same name and projects by name');
+select is(
+  pg_temp.mcp('select public.mcp_company_header(current_date, null)') -> 'projects' -> 0 ->> 'name',
+  'Example Maple Ave', 'a null order flag keeps the dashboard''s order');
+
+-- A viewer of the company and a read-only MCP token still read the journal export.
+insert into public.company_members (company_id, user_id, role)
+values (pg_temp.id('company'), tests.get_supabase_uid('f1450_viewer'), 'viewer');
+insert into public.active_companies (user_id, company_id)
+values (tests.get_supabase_uid('f1450_viewer'), pg_temp.id('company'));
+select tests.authenticate_as('f1450_viewer');
+select is(
+  public.mcp_export_journal('2026-01-01', current_date) -> 'entries',
+  (select new -> 'entries' from jr),
+  'a viewer reads the same journal export');
+reset role;
+select public.store_mcp_credential(
+  tests.get_supabase_uid('f1450_owner'), 'hash-f1450-read-1', array['read'], now() + interval '90 days', 'pepper-1'
+);
+insert into f1450 (label, id) select 'read', id from private.mcp_credentials where token_hash = 'hash-f1450-read-1';
+create or replace function pg_temp.mcp_read(p_sql text)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := tests.get_supabase_uid('f1450_owner');
+  result jsonb;
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal1', 'mcp_tid', pg_temp.id('read'))::text, true);
+  execute p_sql into result;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  return result;
+end;
+$$;
+grant execute on function pg_temp.mcp_read(text) to authenticated, service_role;
+select is(
+  pg_temp.mcp_read('select public.mcp_export_journal(''2026-01-01'', current_date)') -> 'entries',
+  (select new -> 'entries' from jr),
+  'a read-only MCP token reads the same journal export');
 
 -- Another company reads none of it.
 select tests.authenticate_as('f1450_other');

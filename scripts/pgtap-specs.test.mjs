@@ -135,4 +135,7 @@ test("a pg_temp.swap patch migration does not select the callers of swap, but st
   const read = (path) => swapMigrations.find(([name]) => name === path)?.[1] ?? null;
   assert.equal(callGraph(swapMigrations).get("swap"), undefined);
   assert.deepEqual(pgtapSpecs([PATCH], tests, read, swapMigrations), [`${T}/caller.test.sql`, `${T}/patched.test.sql`]);
+  // The name scan still counts swap, so a test that names it is not dropped.
+  tests.set(`${T}/swap_named.test.sql`, "select swap();");
+  assert.equal(pgtapSpecs([PATCH], tests, read, swapMigrations).includes(`${T}/swap_named.test.sql`), true);
 });

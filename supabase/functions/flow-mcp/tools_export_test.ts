@@ -33,6 +33,7 @@ Deno.test("export_report reads the P&L and makes a PDF, named for its dates, car
   const result = await exportReport({ from: "2026-01-01", to: "2026-10-31" }, rpc, NOW);
   assertEquals(result.isError, false);
   assertEquals(calls.map((call) => call.name), ["mcp_company_header", "get_pnl_statement"]);
+  assertEquals(calls[0]?.body, { p_today: "2026-10-31" });
   assertEquals(calls[1]?.body, { p_from: "2026-01-01", p_to: "2026-10-31", p_project_id: null, p_by_project: false, p_basis: null });
   const file = result.files?.[0];
   assertEquals(file?.mimeType, "application/pdf");

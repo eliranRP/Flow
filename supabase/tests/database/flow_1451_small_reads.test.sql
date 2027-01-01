@@ -30,7 +30,8 @@ insert into f (label, id) values
   ('water_backs', tests.fixture_category(pg_temp.id('co'), 'החזרי מים', 'income')),
   ('gas_backs', tests.fixture_category(pg_temp.id('co'), 'החזרי גז', 'income')),
   ('owed_back', tests.fixture_category(pg_temp.id('co'), 'החזר הוצאות משוכר', 'income')),
-  ('general', tests.fixture_category(pg_temp.id('co'), 'החזרי הוצאות משוכרים', 'income'));
+  ('general', tests.fixture_category(pg_temp.id('co'), 'החזרי הוצאות משוכרים', 'income')),
+  ('blank', tests.fixture_category(pg_temp.id('co'), '   '));
 
 create function pg_temp.old_refund_categories(p_company uuid)
 returns table (bill_category_id uuid, category_id uuid, general boolean)
@@ -84,7 +85,8 @@ insert into public.loan_schedule_rows (company_id, loan_id, period, due_date, in
   principal_minor, payment_minor, balance_minor)
 select pg_temp.id('co'), pg_temp.id('loan'), r.period, r.due_date, 0, r.period * 100, 0, 0, 0
 from (values (1, date '2025-12-31'), (2, date '2026-01-01'), (3, date '2026-01-31'), (4, date '2026-02-28'),
-  (5, date '2026-04-15'), (6, date '2026-04-01'), (7, date '2026-06-30'), (8, date '2028-02-29')) r(period, due_date);
+  (5, date '2026-04-15'), (6, date '2026-04-01'), (7, date '2026-06-30'), (8, date '2028-02-29'),
+  (9, date '2026-04-15')) r(period, due_date);
 
 create function pg_temp.old_escrow(p_company uuid, p_loan uuid, p_date date)
 returns bigint language sql stable set search_path = '' as $$

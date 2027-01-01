@@ -165,6 +165,9 @@ Deno.test("FLOW-1396 and FLOW-1450: the ledger and the journal are one read each
   // The ledger asks for one line more than a file holds, without the ids the file does not show.
   assertEquals([calls[1].body.p_limit, calls[1].body.p_offset, calls[1].body.p_export], [5001, 0, true]);
   assertEquals(calls[3].body, { p_from: "2026-01-01", p_to: "2026-06-30", p_project_id: PROJECT, p_max_rows: 5000 });
+  const summary = rpc();
+  await exportReport({ kind: "general_ledger", ...period }, summary.rpc, NOW);
+  assertEquals(summary.calls.find((c) => c.name === "mcp_general_ledger")?.body.p_export, undefined);
 });
 
 Deno.test("FLOW-1450: the ledger file is the same bytes with or without the lines' ids and in any project order", async () => {

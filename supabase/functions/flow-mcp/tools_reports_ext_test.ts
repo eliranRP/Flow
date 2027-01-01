@@ -60,6 +60,14 @@ Deno.test("get_general_ledger: an unknown account is not_found", async () => {
   assertEquals(errorOf(r)?.code, "not_found");
 });
 
+Deno.test("FLOW-1450: get_general_ledger still returns each line's transaction_id and project_id", async () => {
+  const line = { date: "2026-02-03", transaction_id: "t1", project_id: PROJ, debit_minor: 100, credit_minor: 0, balance_minor: 100 };
+  const { calls, rpc } = rpcOf(() => ({ status: 200, json: { account: { name: "Bank" }, opening: [], lines: [line], has_more: false } }));
+  const answer = dataOf(await callTool("get_general_ledger", { from: "2026-01-01", to: "2026-06-30", account_id: "44444444-4444-4444-8444-444444444444" }, ["read"], rpc));
+  assertEquals(calls.at(-1)?.body.p_export, undefined);
+  assertEquals((answer.lines as Record<string, unknown>[])[0], line);
+});
+
 Deno.test("get_pnl_comparison: previous_year reads the same dates a year earlier and gives each change", async () => {
   const { calls, rpc } = rpcOf((_name, body) => ({ status: 200, json: body.p_from === "2026-01-01" ? pnl(300000, 100000, 40000) : pnl(200000, 120000, 70000) }));
   const r = await callTool("get_pnl_comparison", { from: "2026-01-01", to: "2026-03-31", compare: "previous_year" }, ["read"], rpc);
