@@ -180,6 +180,8 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
       const fail = (rule: string) => broken.push(`(${rule}) sequence ${String(sequence)}: ${log.join(" · ")}`);
       // (a) What is taken is the plain reading of the screen.
       if (taken != null && taken !== reading(plainOf(shown), percent)) fail("a");
+      // (g) A second point or a percent's comma put in is never dropped so that the rest is taken.
+      if (taken != null && (points(next) > 1 || (percent && /[,\u066b]/.test(next)))) fail("g");
       // (e) A second point is never taken.
       if (points(shown) > 1) {
         counts.twoPoints += 1;
