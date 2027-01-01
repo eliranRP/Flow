@@ -70,6 +70,8 @@ export function ungroupAmount(text: string): string | null {
 
 /** A comma that is not a thousands separator, whatever else the text holds (a currency sign, a space). */
 export function hasBadComma(text: string): boolean {
+  // The Arabic decimal mark (U+066B) is refused the same way.
+  if (text.includes("\u066b")) return true;
   return text.includes(",") && ungroupAmount(text.replace(/[^\d.,+-]/g, "")) === null;
 }
 

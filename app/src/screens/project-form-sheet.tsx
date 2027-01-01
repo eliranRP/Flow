@@ -229,7 +229,7 @@ function ProjectForm({
     // FLOW-1453: nothing is saved while a figure's comma is not a thousands separator.
     const badAmount = fields.find((field) => hasBadComma(amounts[field]));
     if (badAmount != null) {
-      event.currentTarget.querySelector<HTMLElement>('input[id^="flow-amount"][aria-invalid="true"]')?.focus();
+      event.currentTarget.querySelector<HTMLElement>("[data-bad-amount]")?.focus();
       return;
     }
     // The name is checked on the phone, so the preview says it too; only the save is the preview's to block.

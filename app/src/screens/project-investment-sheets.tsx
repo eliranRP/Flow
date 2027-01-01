@@ -1,6 +1,6 @@
 import { hasBadComma, parseDecimalHalfEven } from "@flow/shared";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { AMOUNT_COMMA_ERROR } from "../ui/amount-input";
+import { AMOUNT_NOT_SAVED } from "../ui/amount-input";
 import { useSheetHistory } from "../ui/back";
 import { Button } from "../ui/button";
 import { DateSheet } from "../ui/date-sheet";
@@ -83,7 +83,7 @@ export function editVerdict(
   base: { minor: bigint | null; date: string | null },
   draft: { raw: string; date: string; dateTouched: boolean },
 ): Verdict {
-  if (field !== "units" && hasBadComma(draft.raw)) return { kind: "hold", message: AMOUNT_COMMA_ERROR };
+  if (field !== "units" && hasBadComma(draft.raw)) return { kind: "hold", message: AMOUNT_NOT_SAVED };
   const amount = fromRaw(field, draft.raw);
   const amountChanged = amount !== base.minor;
   if (amountChanged && amount == null) return { kind: "hold", message: field === "units" ? UNITS_EMPTY_HOLD : EMPTY_HOLD };

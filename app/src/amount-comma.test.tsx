@@ -1,19 +1,20 @@
 // FLOW-1453: a comma that is not a thousands separator is refused and asked about, never dropped. Every money field,
 // and every parser behind one.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { userEvent } from "storybook/test";
 import { describe, expect, it, vi } from "vitest";
-import { entryProblems, parseAmountMinor, type EntryDraft } from "./add-entry";
+import { emptyDraft, entryProblems, parseAmountMinor, type EntryDraft } from "./add-entry";
 import { amountOf } from "./line-split";
 import { searchAmountRange } from "./search";
+import { AddEntryView } from "./screens/add-entry-view";
 import { closingPaidDraft } from "./screens/loan-closing-paid-sheet";
 import { escrowMinorOfInput } from "./screens/loan-escrow-sheet";
 import { loanFieldErrors, loanPreview, type LoanDraft } from "./screens/loan-form";
 import { minorOfInput } from "./screens/loan-split-draft";
 import { editVerdict } from "./screens/project-investment-sheets";
 import { percentVerdict } from "./screens/project-returns-sheets";
-import { AMOUNT_COMMA_ERROR } from "./ui/amount-input";
+import { AMOUNT_COMMA_ERROR, AMOUNT_NOT_SAVED } from "./ui/amount-input";
 import { ForecastAmountField } from "./ui/forecast-edit-parts";
 import { MoneyField } from "./ui/money-field";
 
@@ -26,7 +27,7 @@ const ACCEPTED: Array<[string, bigint]> = [
   ["1,234.50", 123_450n],
   ["12,345,678", 1_234_567_800n],
 ];
-const REFUSED = ["300,00", "12,5", "0,500", "1,23,456", "1.234,50", "300,"];
+const REFUSED = ["300,00", "12,5", "0,500", "1,23,456", "1.234,50", "300,", "300\u066b00"];
 
 describe("every app parser", () => {
   const loan: LoanDraft = {
@@ -59,8 +60,8 @@ describe("every app parser", () => {
       expect(loanFieldErrors(draft, preview)[field]).toBe(AMOUNT_COMMA_ERROR);
     }
     expect(editVerdict("purchase", { minor: 100n, date: null }, { raw: text, date: "2026-01-01", dateTouched: false }))
-      .toEqual({ kind: "hold", message: AMOUNT_COMMA_ERROR });
-    expect(percentVerdict(2500, text)).toEqual({ kind: "hold", message: AMOUNT_COMMA_ERROR });
+      .toEqual({ kind: "hold", message: AMOUNT_NOT_SAVED });
+    expect(percentVerdict(2500, text)).toEqual({ kind: "hold", message: AMOUNT_NOT_SAVED });
   });
 
   it("the add-entry form asks for a decimal point, not for a missing amount", () => {
@@ -87,22 +88,56 @@ const FIELDS: Array<[string, () => React.ReactElement]> = [
 describe.each(FIELDS)("%s", (_name, field) => {
   const input = () => screen.getByRole("textbox", { name: "סכום" });
 
-  it("keeps a typed decimal comma and says to write a point, announced and linked to the field", async () => {
+  it("keeps a typed comma quiet while it can still be thousands, and asks for a point once left", async () => {
     render(field());
-    await userEvent.type(input(), "300,00");
+    for (const key of "300,00") {
+      await userEvent.type(input(), key);
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
     expect(input()).toHaveValue("300,00");
-    expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
+    expect(input()).not.toHaveAttribute("aria-invalid");
+    await userEvent.tab();
+    expect(await screen.findByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
+    expect(input()).toHaveValue("300,00");
     expect(input()).toHaveAttribute("aria-invalid", "true");
     expect(input()).toHaveAccessibleDescription(AMOUNT_COMMA_ERROR);
   });
 
-  it("clears the message once the comma is gone", async () => {
+  it("says nothing at all while a grouped amount is typed by hand", async () => {
     render(field());
-    await userEvent.type(input(), "300,00");
-    await userEvent.type(input(), "{Backspace}{Backspace}{Backspace}");
-    expect(input()).toHaveValue("300");
+    for (const key of "1,500,000") {
+      await userEvent.type(input(), key);
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
+    expect(input()).toHaveValue("1,500,000");
+  });
+
+  it.each(["0,5", "1,23,4", "1.234,5"])("says at once that %j cannot be thousands", async (typed) => {
+    render(field());
+    await userEvent.type(input(), typed);
+    expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
+  });
+
+  it("keeps the text and caret when the comma is taken out, so a point lands where the comma was", async () => {
+    render(field());
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    expect(input()).toHaveValue("30000");
+    expect((input() as HTMLInputElement).selectionStart).toBe(3);
+    await userEvent.keyboard(".");
+    expect(input()).toHaveValue("300.00");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(input()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows the joined amount as 30,000 once it is left", async () => {
+    render(field());
+    await userEvent.click(input());
+    await userEvent.paste("300,00");
+    await userEvent.type(input(), "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    await userEvent.tab();
+    await waitFor(() => { expect(input()).toHaveValue("30,000"); });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it.each([["1,500", false], ["1,234.50", false], ["300,00", true], ["1,00", true]])("pasting %j keeps it (message: %s)", async (pasted, refused) => {
@@ -111,6 +146,24 @@ describe.each(FIELDS)("%s", (_name, field) => {
     await userEvent.paste(pasted);
     expect(input()).toHaveValue(pasted);
     expect(screen.queryByRole("alert") != null).toBe(refused);
+  });
+
+  it("a paste that changes nothing is not remembered for the next edit", async () => {
+    render(field());
+    await userEvent.type(input(), "300");
+    fireEvent.paste(input(), { clipboardData: { getData: () => "300" } });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    fireEvent.change(input(), { target: { value: "12,5" } });
+    expect(input()).toHaveValue("12,5");
+    expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
+  });
+
+  it("a recomposed word with the field's own comma is not a typed comma", () => {
+    render(field());
+    fireEvent.change(input(), { target: { value: "1500" } });
+    fireEvent.input(input(), { target: { value: "1,5005" }, inputType: "insertCompositionText", data: "1,5005" });
+    expect(input()).toHaveValue("15,005");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("formats its own commas again as digits are deleted and added, with no message", async () => {
@@ -157,4 +210,51 @@ describe("a paste into the middle of a formatted number", () => {
     expect(input).toHaveValue("10,005");
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
+
+describe("a form around a joined amount", () => {
+  function Form({ onSave }: { onSave: (minor: bigint) => void }) {
+    const [value, setValue] = useState("");
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const minor = minorOfInput(value);
+          if (minor != null) onSave(minor);
+        }}
+      >
+        <MoneyField label="סכום" value={value} onValueChange={setValue} />
+        <button type="submit">שמירה</button>
+      </form>
+    );
+  }
+
+  it.each(["click", "Enter"] as const)("is shown first, and saved only by the next %s", async (how) => {
+    const onSave = vi.fn();
+    render(<Form onSave={onSave} />);
+    const input = screen.getByRole("textbox", { name: "סכום" });
+    const save = async () => {
+      if (how === "click") await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
+      else await userEvent.type(input, "{Enter}");
+    };
+    await userEvent.click(input);
+    await userEvent.paste("300,00");
+    await userEvent.type(input, "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    await save();
+    await waitFor(() => { expect(input).toHaveValue("30,000"); });
+    expect(onSave).not.toHaveBeenCalled();
+    await save();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(3_000_000n);
+  });
+});
+
+it("the add-entry field announces its comma message as it appears", () => {
+  const draft = { ...emptyDraft(null, "01/01/2027"), amount: "300,00" };
+  render(
+    <AddEntryView
+      kind="cash" edit={draft} onDraftChange={() => undefined} projects={[]} categories={[]} formatMoney={String}
+      onClose={() => undefined} onSave={() => undefined} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+    />,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(AMOUNT_COMMA_ERROR);
 });

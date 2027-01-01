@@ -1,6 +1,5 @@
-import { hasBadComma } from "@flow/shared";
 import { formatDraft } from "../project-next-edit";
-import { AMOUNT_COMMA_ERROR, heldAmount, useInsertedText } from "./amount-input";
+import { AMOUNT_COMMA_ERROR, useAmountEntry } from "./amount-input";
 import { useId } from "react";
 import { cx } from "./cx";
 import { PencilIcon } from "./icons-later";
@@ -37,14 +36,15 @@ export function ForecastAmountField({
 }) {
   const id = useId();
   const errorId = `${id}-error`;
-  const typed = useInsertedText();
-  const badComma = hasBadComma(value);
+  const entry = useAmountEntry({ value, onValueChange: onChange, format: formatDraft });
+  const shown = entry.waiting ?? value;
+  const badComma = entry.message;
   return (
     <>
     <label className="ui-fe-amount" htmlFor={id}>
       <span className="ui-fe-amount-pencil" aria-hidden="true"><PencilIcon size={20} /></span>
-      <span className={cx("ui-fe-amount-figure", income && "ui-fe-amount-income", value === "" && "ui-fe-amount-empty")} dir="ltr">
-        <span aria-hidden="true">{value === "" ? mark : `${sign}${mark}`}</span>
+      <span className={cx("ui-fe-amount-figure", income && "ui-fe-amount-income", shown === "" && "ui-fe-amount-empty")} dir="ltr">
+        <span aria-hidden="true">{shown === "" ? mark : `${sign}${mark}`}</span>
         <input
           ref={inputRef}
           id={id}
@@ -55,15 +55,12 @@ export function ForecastAmountField({
           placeholder="0"
           // Sized in digit widths (the app's figures are tabular, about 1ch each) plus room for the caret, not by
           // `size`: Safari's `size` takes an average character, narrower than the big digits, and clipped the last one.
-          style={{ inlineSize: `calc(${String(Math.max(value.length, 1))}ch + 2px)` }}
-          value={value}
+          style={{ inlineSize: `calc(${String(Math.max(shown.length, 1))}ch + 2px)` }}
+          value={shown}
           aria-invalid={badComma ? true : undefined}
           aria-describedby={badComma ? errorId : undefined}
-          onPaste={typed.onPaste}
-          onChange={(event) => {
-            const next = event.target.value;
-            onChange(heldAmount(value, next, typed.insertedText(event)) ?? formatDraft(next));
-          }}
+          onPaste={entry.onPaste}
+          onChange={(event) => { entry.onChange(event, shown); }}
         />
       </span>
     </label>

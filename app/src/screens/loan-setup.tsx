@@ -211,7 +211,7 @@ export function LoanSetupForm({
     if (invalid && !busy) {
       // FLOW-343: focus (and so scroll to) the first field that needs typing, once its error shows.
       requestAnimationFrame(() => {
-        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-bad-amount]');
         if (!first) return;
         first.focus({ preventScroll: true });
         if (typeof first.scrollIntoView === "function") first.scrollIntoView({ block: "center" });

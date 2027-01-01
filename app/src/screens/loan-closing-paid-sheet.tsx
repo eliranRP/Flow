@@ -1,4 +1,4 @@
-import { parseDecimalHalfEven, ungroupAmount } from "@flow/shared";
+import { hasBadComma, parseDecimalHalfEven, ungroupAmount } from "@flow/shared";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { AMOUNT_COMMA_ERROR } from "../ui/amount-input";
@@ -48,7 +48,7 @@ export function closingPaidRange(loan: Loan): string {
 /** What the field holds, as the RPC takes it: null when empty, else agorot/cents within the principal. */
 export function closingPaidDraft(raw: string, loan: Loan): { ok: true; minor: bigint | null } | { ok: false; message: string } {
   const trimmed = ungroupAmount(raw);
-  if (trimmed === null) return { ok: false, message: AMOUNT_COMMA_ERROR };
+  if (trimmed === null || hasBadComma(raw)) return { ok: false, message: AMOUNT_COMMA_ERROR };
   if (trimmed === "") return { ok: true, minor: null };
   let minor: bigint;
   try {
