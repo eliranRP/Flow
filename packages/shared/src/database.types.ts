@@ -2388,7 +2388,7 @@ isOneToOne: false
 { Args: { "p_cleared": boolean,"p_idempotency_key": string,"p_reconciliation_id": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
 "mcp_company_header":
-{ Args: { "p_today"?: string }; Returns: Json
+{ Args: { "p_ordered"?: boolean,"p_today"?: string }; Returns: Json
                            },
 "mcp_company_loan_currency":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2464,8 +2464,11 @@ isOneToOne: false
 "mcp_end_prepaid_schedule":
 { Args: { "p_from_month": string,"p_idempotency_key": string,"p_remaining": string,"p_schedule_id": string }; Returns: Json
                            },
+"mcp_export_journal":
+{ Args: { "p_from": string,"p_max_rows"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
+                           },
 "mcp_general_ledger":
-{ Args: { "p_account_id"?: string,"p_currency"?: string,"p_from": string,"p_limit"?: number,"p_offset"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
+{ Args: { "p_account_id"?: string,"p_currency"?: string,"p_export"?: boolean,"p_from": string,"p_limit"?: number,"p_offset"?: number,"p_project_id"?: string,"p_to": string }; Returns: Json
                            },
 "mcp_get_fixed_asset":
 { Args: { "p_asset_id": string,"p_rows"?: string }; Returns: Json
