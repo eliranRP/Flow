@@ -27,7 +27,7 @@ export const RECONCILE_READ_SPECS = [
   ),
   spec(
     "get_reconciliation",
-    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared; transfer true on a transfer leg), by cash date, at most limit (1 to 2000, default 2000); lines_truncated says whether more follow (the summary figures count them all). offset (default 0) skips that many lines, so the next page starts at offset plus the lines got; uncleared_only true leaves out the lines already cleared on this statement, so a first statement's long list shrinks as it is cleared. A reconciliation as in list_reconciliations. Another company's or an unknown id is not_found.`,
+    `One reconciliation (any member reads it) with lines[]: the lines that can clear on it (transaction_id, cash_date, amount_minor, description, cleared; transfer true on a transfer leg), by cash date, at most limit (1 to 2000, default 2000); lines_truncated says whether more follow (the summary figures count them all). offset (default 0) skips that many lines, so the next page starts at offset plus the lines got; uncleared_only true leaves out the lines already cleared on this statement (its lines carry no cleared: none is), so a first statement's long list shrinks as it is cleared. A reconciliation as in list_reconciliations. A later page (offset above 0) carries only reconciliation_id, status, lines[], lines_truncated and, when it is not empty, changed_since[]: read offset 0 for the other figures. Another company's or an unknown id is not_found.`,
     {
       reconciliation_id: { type: "string" },
       limit: { type: ["integer", "null"] },

@@ -33,7 +33,7 @@ export const AUDIT_READ_SPECS = [
   ),
   spec(
     "get_record_history",
-    `One line's whole history (FLOW-1383; the owner or an editor reads it), oldest first (newest_first true: newest first): transaction_id, entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. transaction_id is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200); a longer history is reached with newest_first true (its newest entries first) and offset (default 0, to page on). Refused: transaction not found (another company's line, or an id with no history). Each entry as in get_audit_log.`,
+    `One line's whole history (FLOW-1383; the owner or an editor reads it), oldest first (newest_first true: newest first): entries[] and truncated. It holds every change to the line itself and to the rows that point at it: its split and loan parts (entity legs), its journal entry, files, notes, invoice links and paid marks, transfer matches and review rows. The transaction_id argument is the line's id (a bank line, a manual line or a journal entry); a removed or deleted line still has its history. limit 1 to 1000 (default 200); a longer history is reached with newest_first true (its newest entries first) and offset (default 0, to page on). Refused: transaction not found (another company's line, or an id with no history). Each entry as in get_audit_log, without sealed (chain_seq is null until the entry is sealed).`,
     {
       transaction_id: { type: "string" },
       limit: { type: ["integer", "null"] },

@@ -94,7 +94,10 @@ export async function auditRead(
     if (result.status >= 400) return fail("refused", READ_REFUSED);
     if (result.json == null) return fail("not_found", "transaction not found");
     if (!isObject(result.json) || !Array.isArray(result.json.entries)) return fail("refused", READ_REFUSED);
-    return ok(result.json);
+    // FLOW-1452: transaction_id is the argument, and sealed is chain_seq not null (the sealer sets both).
+    const { transaction_id: _id, ...history } = result.json;
+    const entries = (result.json.entries as Record<string, unknown>[]).map(({ sealed: _sealed, ...entry }) => entry);
+    return ok({ ...history, entries });
   }
   if (name === "verify_audit_trail") {
     if (Object.keys(args).length > 0) return fail("validation", "validation");

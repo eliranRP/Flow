@@ -111,6 +111,28 @@ function problem(error: z.ZodError): ToolResult {
   return fail("validation", field ? `${field}: ${issue.message}` : issue?.message ?? "validation");
 }
 
+/**
+ * FLOW-1452: the fields an answer repeats. The flat disposal trio is `disposal{}` in get_fixed_asset and
+ * three nulls on an asset that is not disposed; a row's kind is its state (prior, else depreciation), its
+ * month is due_date's, and its place is the array's; with rows planned every row is planned with no entry.
+ */
+function withoutDisposalFields(asset: Record<string, unknown>): Record<string, unknown> {
+  const { disposed_on: _on, disposal_kind: _kind, disposal_proceeds_minor: _proceeds, ...rest } = asset;
+  return rest;
+}
+
+function assetAnswer(asset: Record<string, unknown>, planned: boolean): Record<string, unknown> {
+  const shown = withoutDisposalFields(asset);
+  if (!Array.isArray(shown.rows)) return shown;
+  shown.rows = (shown.rows as Record<string, unknown>[]).map((row) => {
+    const { seq: _seq, period: _period, kind: _kind, ...kept } = row;
+    if (!planned) return kept;
+    const { state: _state, entry_id: _entry, ...open } = kept;
+    return open;
+  });
+  return shown;
+}
+
 export async function depreciationRead(
   name: typeof DEPRECIATION_READS[number],
   args: Record<string, unknown>,
@@ -121,7 +143,10 @@ export async function depreciationRead(
     if (!p.success) return problem(p.error);
     const result = await rpc("mcp_list_fixed_assets", { p_status: p.data.status ?? null, p_project_id: p.data.project_id ?? null });
     if (result.status >= 400 || !isObject(result.json) || !Array.isArray(result.json.assets)) return fail("refused", READ_REFUSED);
-    return ok(result.json);
+    const assets = (result.json.assets as Record<string, unknown>[]).map((asset) =>
+      asset.disposed_on == null ? withoutDisposalFields(asset) : asset
+    );
+    return ok({ ...result.json, assets });
   }
   const p = getSchema.safeParse(args);
   if (!p.success) return problem(p.error);
@@ -132,7 +157,7 @@ export async function depreciationRead(
   if (result.status >= 400) return fail("refused", READ_REFUSED);
   if (result.json == null) return fail("not_found", "asset not found");
   if (!isObject(result.json) || (p.data.rows !== "none" && !Array.isArray(result.json.rows))) return fail("refused", READ_REFUSED);
-  return ok(result.json);
+  return ok(assetAnswer(result.json, p.data.rows === "planned"));
 }
 
 export async function depreciationWrite(
