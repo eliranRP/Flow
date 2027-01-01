@@ -372,3 +372,38 @@ test("both commas of 1,23,456 taken out one at a time take nothing", async ({ pa
   await takeOutComma(input);
   await waits(page, input, save, "123456");
 });
+
+// The add form writes no commas, so a refused text reached by deleting a digit is the person's too.
+const CUT_BACK = [
+  { what: "300,000 cut to 300,00", joined: "30000", edit: async (_page: Page, input: Locator) => { await input.pressSequentially("300,000"); await input.press("Backspace"); } },
+  { what: "1,500 cut to 1,50", joined: "150", edit: async (_page: Page, input: Locator) => { await input.pressSequentially("1,500"); await input.press("Backspace"); } },
+  {
+    what: "15,005 cut back to 15,00",
+    joined: "1500",
+    edit: async (page: Page, input: Locator) => {
+      await paste(page, input, "15,00");
+      await input.press("5");
+      await input.press("Backspace");
+    },
+  },
+];
+
+for (const { what, joined, edit } of CUT_BACK) {
+  test(`the add form after ${what}, then the comma taken out, takes nothing`, async ({ page }) => {
+    await page.goto("/add?preview=1");
+    await page.getByRole("button", { name: /מזומן/ }).first().click();
+    const input = page.locator('input[placeholder="0.00"]');
+    const save = page.getByRole("button", { name: "שמירת ההוצאה" });
+    await input.click();
+    await edit(page, input);
+    await save.click();
+    await expect(message(page)).toBeVisible();
+    await input.focus();
+    await takeOutComma(input);
+    await expect(input).toHaveValue(joined);
+    await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+    await save.click();
+    await expect(input).toBeVisible();
+    await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  });
+}

@@ -158,7 +158,9 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
         if (keep == null || text !== value) onValueChange(text);
       };
       if (hasBadComma(clean) && (theirs || format == null)) {
-        if (theirs && digits !== "") {
+        // A field that keeps the text writes no comma, so each one left in it is the person's. Only a text that now
+        // starts with one, cut from the front of a good amount, joins nothing.
+        if ((theirs || (format == null && !/^-?[,\u066b]/.test(clean))) && digits !== "") {
           remembered.current = digits;
           refused.current.set(digits, clean);
         }

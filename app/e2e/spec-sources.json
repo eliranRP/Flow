@@ -31,7 +31,8 @@
       "screens/loan-closing-paid-sheet.tsx",
       "screens/project-investment-sheets.tsx",
       "screens/project-form-sheet.tsx",
-      "screens/line-split-editor.tsx"
+      "screens/line-split-editor.tsx",
+      "screens/add-entry-view.tsx"
     ],
     "back.spec.ts": [
       "screens/",

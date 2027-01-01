@@ -23,7 +23,9 @@ Every place that read an amount removed commas first, so `300,00` was stored as 
 ## Consequences
 
 - A person who did mean the joined digits (30,000 from `300,00`) makes one more edit: a digit deleted and typed again, or the amount pasted over the whole text.
-- Cutting `300,00` back to `300` is taken at once, since its digits changed; so is `12,500` cut from the front down to `500`, whose commas the person did not put in. `,50` with its comma taken out is not taken.
+- Deleting `,00` from `300,00` in one edit (a selection or a cut) leaves a `300` that is taken at once, since its digits changed. Backspace one character at a time is different: `300,00`, `300,0`, `300,`, `300`. The text `300,` is itself refused and reads `300`, so that `300` waits with the message, until a point and a digit are added or the amount is typed or pasted again.
+- `1,500` cut back one Backspace at a time: in a field that writes its own commas the steps are `150`, `15`, `1`, each taken. The add form writes none: `1,50`, `1,5` and `1,` are refused, and the `1` after them waits with the message until a digit or point changes.
+- `12,500` cut from the front down to `500` is taken, in every field. `,50` with its comma taken out is not.
 - A stray comma typed into `1,500` and removed needs one more edit; the message says what to do.
 - A phone whose decimal keypad offers only a comma (a region that writes decimals with one) can enter whole amounts, but no decimal from that keypad.
 - Percent fields are not amounts and are unchanged.

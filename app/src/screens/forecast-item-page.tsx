@@ -220,7 +220,7 @@ export function ForecastItemPage({
   const monthEndChoice = item.expected_on != null && item.expected_on > weekEndDay(today) ? item.expected_on : monthEnd;
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
-  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(`${income ? "+" : "−"}${symbol}`, "") });
+  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
   const badComma = hasBadComma(amount);
   const amountText = entry.waiting ?? (badComma ? amount : groupThousands(amount));
   const shownAmount = amountText === "" ? "" : `${income ? "+" : "−"}${symbol}${amountText}`;

@@ -1,6 +1,6 @@
 // FLOW-1453: a comma that is not a thousands separator is refused and asked about, never dropped. Every money field,
 // and every parser behind one.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { userEvent } from "storybook/test";
 import { describe, expect, it, vi } from "vitest";
@@ -490,4 +490,67 @@ it("the add-entry field does not take the joined digits either", async () => {
   await userEvent.type(input, ".", { initialSelectionStart: 3, initialSelectionEnd: 3 });
   expect(input).toHaveValue("300.00");
   expect(input).toHaveAttribute("aria-invalid", "false");
+});
+
+// The add form writes no commas, so a refused text reached by deleting a digit is the person's too.
+describe.each([
+  ["300,000 cut to 300,00", "30000", async (input: HTMLElement) => { await userEvent.type(input, "300,000{Backspace}"); }],
+  ["1,500 cut to 1,50", "150", async (input: HTMLElement) => { await userEvent.type(input, "1,500{Backspace}"); }],
+  ["15,005 cut back to 15,00", "1500", async (input: HTMLElement) => {
+    await userEvent.click(input);
+    await userEvent.paste("15,00");
+    await userEvent.type(input, "5{Backspace}");
+  }],
+] as const)("the add form after %s, then the comma taken out", (_what, joined, edit) => {
+  it("does not take the joined digits", async () => {
+    const onSave = vi.fn();
+    function Add() {
+      const [draft, setDraft] = useState({ ...emptyDraft(null, "01/01/2027"), payee: "Example Supplier", categoryId: "c1" });
+      return (
+        <AddEntryView
+          kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[{ id: "c1", name: "חומרים", kind: "expense" }]} formatMoney={String}
+          onClose={() => undefined} onSave={() => { onSave(draft.amount); }} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+        />
+      );
+    }
+    render(<Add />);
+    const input: HTMLInputElement = screen.getByRole("textbox", { name: "סכום" });
+    const save = screen.getByRole("button", { name: "שמירת ההוצאה" });
+    await edit(input);
+    await userEvent.click(save);
+    // The message for a typed comma comes a step after the tap.
+    await waitFor(() => { expect(input).toHaveAccessibleDescription(AMOUNT_COMMA_ERROR); });
+    const at = input.value.indexOf(",") + 1;
+    await userEvent.type(input, "{Backspace}", { initialSelectionStart: at, initialSelectionEnd: at });
+    expect(input).toHaveValue(joined);
+    expect(input).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+    await userEvent.click(save);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
+// What decision 0285 says of cutting an amount back one Backspace at a time.
+describe("an amount cut back one Backspace at a time", () => {
+  const backspace = async (input: HTMLElement, times: number) => {
+    for (let i = 0; i < times; i += 1) await userEvent.type(input, "{Backspace}");
+  };
+
+  it("300,00 passes through 300, so its 300 waits", async () => {
+    render(<Money />);
+    const input = screen.getByRole("textbox", { name: "סכום" });
+    await userEvent.click(input);
+    await userEvent.paste("300,00");
+    await backspace(input, 3);
+    expect(input).toHaveValue("300");
+    expect(input).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+  });
+
+  it.each([["a field that writes its commas", <Money />, false], ["the add form's field", <Raw />, true]] as const)("1,500 down to 1 in %s", async (_what, field, waits) => {
+    render(field);
+    const input = screen.getByRole("textbox", { name: "סכום" });
+    await userEvent.type(input, "1,500");
+    await backspace(input, waits ? 4 : 3);
+    expect(input).toHaveValue("1");
+    expect(screen.queryByRole("alert") != null).toBe(waits);
+  });
 });
