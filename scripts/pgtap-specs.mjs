@@ -93,7 +93,9 @@ export function callGraph(migrations) {
   const known = new Set(bodies.keys());
   const callers = new Map();
   for (const [name, body] of bodies) {
-    for (const word of body.toLowerCase().matchAll(/\b([a-z_]\w+)\s*\(/g)) {
+    // A pg_temp helper (the swap of an in-place patch) is local to its migration: a call to it is not a call to a function.
+    const calls = body.toLowerCase().replace(/\bpg_temp\.\w+\s*\(/g, "(");
+    for (const word of calls.matchAll(/\b([a-z_]\w+)\s*\(/g)) {
       if (word[1] !== name && known.has(word[1])) {
         if (!callers.has(word[1])) callers.set(word[1], new Set());
         callers.get(word[1]).add(name);

@@ -11,7 +11,7 @@ import { fail, isCalendarDate, READ_REFUSED, type ToolResult, type ToolRpc, UUID
 export const LEDGER_EXPORT_KINDS = ["trial_balance", "general_ledger", "journal", "cash_flow", "depreciation_schedule"] as const;
 type LedgerKind = typeof LEDGER_EXPORT_KINDS[number];
 
-/** At most this many ledger lines (or journal entries) in one file. */
+/** At most this many ledger lines (or journal rows) in one file. */
 const MAX_LINES = 5000;
 const tooLong = `more than ${String(MAX_LINES)} lines for one file: pick a shorter period`;
 
@@ -111,23 +111,6 @@ async function trialBalance(rpc: ToolRpc, a: Args) {
   return { title: "מאזן בוחן", key: "trial_balance", fileKind: "מאזן-בוחן", report: "balance" as const, when: `נכון ל־${displayDate(asOf)}`, fileWhen: asOf, grids, empty: "אין עדיין יתרות עד התאריך הזה." };
 }
 
-// FLOW-870: rows counts the file's rows an item makes (a journal entry is its heading and its legs).
-async function pages(rpc: ToolRpc, name: string, body: Record<string, unknown>, key: string, size: number, rows = (_: Record<string, unknown>) => 1) {
-  const out: Record<string, unknown>[] = [];
-  let first: Record<string, unknown> | null = null;
-  let count = 0;
-  for (;;) {
-    const page = await read(rpc, name, { ...body, p_limit: size, p_offset: out.length });
-    first ??= page;
-    const got = list(page[key]);
-    out.push(...got);
-    count += got.reduce((sum, item) => sum + rows(item), 0);
-    if (count > MAX_LINES) throw new Refusal(fail("validation", tooLong));
-    if (page.has_more !== true || got.length === 0) break;
-  }
-  return { first: first ?? {}, items: out };
-}
-
 async function generalLedger(rpc: ToolRpc, a: Args) {
   const when = `${displayDate(a.from ?? "")}–${displayDate(a.to ?? "")}`;
   const base = { p_from: a.from, p_to: a.to, p_project_id: a.project_id ?? null, p_currency: null };
@@ -141,7 +124,8 @@ async function generalLedger(rpc: ToolRpc, a: Args) {
     return { title: "כרטסת חשבונות", key: "general_ledger", fileKind: "כרטסת", report: "pnl" as const, when, fileWhen: `${a.from}_${a.to}`, grids, empty: "אין תנועות בתקופה הזאת." };
   }
   // FLOW-1396: one read of the account's lines, one more than a file holds, so too long a period is refused after one read.
-  const first = await read(rpc, "mcp_general_ledger", { ...base, p_account_id: a.account_id, p_limit: MAX_LINES + 1, p_offset: 0 });
+  // FLOW-1450: p_export leaves out each line's ids, which the file does not show.
+  const first = await read(rpc, "mcp_general_ledger", { ...base, p_account_id: a.account_id, p_limit: MAX_LINES + 1, p_offset: 0, p_export: true });
   const items = list(first.lines);
   if (items.length > MAX_LINES) throw new Refusal(fail("validation", tooLong));
   const account = isObject(first.account) ? text(first.account.name) : "";
@@ -161,7 +145,10 @@ async function generalLedger(rpc: ToolRpc, a: Args) {
 }
 
 async function journal(rpc: ToolRpc, a: Args) {
-  const { items } = await pages(rpc, "mcp_journal", { p_from: a.from, p_to: a.to, p_project_id: a.project_id ?? null }, "entries", 200, (entry) => 1 + list(entry.legs).length);
+  // FLOW-1450: one read. FLOW-870's limit counts the file's rows (an entry is its heading and its legs), in the database.
+  const body = await read(rpc, "mcp_export_journal", { p_from: a.from, p_to: a.to, p_project_id: a.project_id ?? null, p_max_rows: MAX_LINES });
+  if (body.too_long === true) throw new Refusal(fail("validation", tooLong));
+  const items = list(body.entries);
   const currencies = [...new Set(items.map((x) => text(x.currency)))].sort();
   const grids = currencies.map((currency) => {
     const rows: GridRow[] = [];
@@ -237,7 +224,8 @@ export async function buildLedgerExport(args: Record<string, unknown>, rpc: Tool
   try {
     const clock = israelParts(now);
     const today = `${clock.year}-${clock.month}-${clock.day}`;
-    const named = await rpc("mcp_company_header", { p_today: today });
+    // FLOW-1450: only names are read here, so the dashboard's project order is not asked for.
+    const named = await rpc("mcp_company_header", { p_today: today, p_ordered: false });
     if (named.status >= 400) throw new Refusal(fail("refused", READ_REFUSED));
     const company = isObject(named.json) && typeof named.json.name === "string" ? named.json.name : "Flow";
     let scope = "כל הפרויקטים";
