@@ -26,6 +26,7 @@ import {
   type RestDraft,
 } from "../line-split";
 import { PartMemo } from "./line-split-memo";
+import { UnderField } from "./line-split-under-field";
 import { refreshSplitAfterWrite } from "./line-split-refresh";
 import { LINE_SPLIT_PARTS_CHANGED, LINE_SPLIT_PLACE, LINE_SPLIT_SAVE_FAILURE, PART_FILL_AMOUNT, PART_LINE_PROJECT_NOTE, PART_PICK_PROJECT, lineSplitCopy, partPickTitle, lineSplitRefusal, localIssueCopy, type LineSplitRefusal } from "../line-split-copy";
 import { usePreviewSearch } from "../preview";
@@ -779,17 +780,6 @@ export function LineSplitEditor({
 }
 
 /** The part picker's chevron, pointing down as on the board. */
-/** FLOW-1453: a part's field box has a fixed height, so what the amount field says is drawn in a line under it. */
-function UnderField({ children }: { children: (slot: HTMLElement | null) => ReactNode }) {
-  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  return (
-    <>
-      {children(slot)}
-      <div ref={setSlot} className="ui-lsplit-field-message" />
-    </>
-  );
-}
-
 function ChevronDown() {
   return (
     <svg className="ui-lsplit-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
