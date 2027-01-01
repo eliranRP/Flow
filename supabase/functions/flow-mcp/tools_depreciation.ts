@@ -113,8 +113,9 @@ function problem(error: z.ZodError): ToolResult {
 
 /**
  * FLOW-1452: the fields an answer repeats. The flat disposal trio is `disposal{}` in get_fixed_asset and
- * three nulls on an asset that is not disposed; a row's kind is its state (prior, else depreciation), its
- * month is due_date's, and its place is the array's; with rows planned every row is planned with no entry.
+ * three nulls on an asset that is not disposed; a row's kind is its state (prior, else depreciation) and its
+ * month is due_date's; seq is that month counted from placed_in_service (months of 0 are left out, so it can
+ * skip); with rows planned every row is planned with no entry.
  */
 function withoutDisposalFields(asset: Record<string, unknown>): Record<string, unknown> {
   const { disposed_on: _on, disposal_kind: _kind, disposal_proceeds_minor: _proceeds, ...rest } = asset;

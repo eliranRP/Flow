@@ -139,12 +139,12 @@ Deno.test("FLOW-1452: get_record_history drops transaction_id and sealed; the au
 });
 
 // ---- set_loan_payment: what the database echoes, and what the tool adds.
-async function setPayment(input: Record<string, unknown>, note: string | null, escrowMinor: number | null) {
+async function setPayment(input: Record<string, unknown>, note: string | null, escrowMinor: number | null, date = "2026-05-01") {
   const data = {
     id: ID,
     change_id: ID,
     loan_id: LOAN,
-    effective_date: "2026-05-01",
+    effective_date: date,
     escrow_minor: escrowMinor,
     note,
     previous_escrow_minor: 20_000,
@@ -172,7 +172,7 @@ async function setPayment(input: Record<string, unknown>, note: string | null, e
   const { calls, rpc } = rpcOf((name) => ({ status: 200, json: name === "mcp_set_loan_payment" ? { ok: true, data } : [loan] }));
   const result = await callTool(
     "set_loan_payment",
-    { idempotency_key: "lp-1", loan_id: LOAN, effective_date: "2026-05-01", ...input },
+    { idempotency_key: "lp-1", loan_id: LOAN, effective_date: date, ...input },
     ["write"],
     rpc,
   );
@@ -212,6 +212,28 @@ Deno.test("FLOW-1452: set_loan_payment keeps an escrow or note that is not what 
   assertEquals(blank.stored, without(blank.data, "loan_id", "effective_date", "escrow_minor"));
 });
 
+Deno.test("FLOW-1452: set_loan_payment keeps an escrow that may have been read otherwise than written", async () => {
+  // A row is due on or after 2026-05-01 and none after 2060-05-01, where the answer has no other amount to show it.
+  for (const [date, due] of [["2026-05-01", true], ["2060-05-01", false]] as const) {
+    for (
+      const [sent, stored] of [
+        ["300,00", 3_000_000],
+        ["12,5", 12_500],
+        ["1 234.50", 123_450],
+        ["0,500", 50_000],
+      ] as const
+    ) {
+      const kept = await setPayment({ escrow: sent }, null, stored, date);
+      assertEquals(kept.stored, without(kept.data, "loan_id", "effective_date", "note"), `${sent} ${date}`);
+      assertEquals(kept.payment_minor != null, due);
+    }
+    for (const [sent, stored] of [["1,234.50", 123_450], [" 300.50 ", 30_050]] as const) {
+      const echo = await setPayment({ escrow: sent }, null, stored, date);
+      assertEquals(echo.stored, without(echo.data, "loan_id", "effective_date", "escrow_minor", "note"), `${sent} ${date}`);
+    }
+  }
+});
+
 Deno.test("FLOW-1452: the descriptions say what the answers leave out", () => {
   const text = new Map(toolsFor(["read", "write"]).map((tool) => [tool.name, tool.description]));
   for (
@@ -220,7 +242,7 @@ Deno.test("FLOW-1452: the descriptions say what the answers leave out", () => {
       ["get_fixed_asset", "each with due_date and amount_minor alone"],
       ["get_reconciliation", "A later page (offset above 0) carries only reconciliation_id, status"],
       ["get_record_history", "without sealed"],
-      ["set_loan_payment", "escrow_minor comes back only when"],
+      ["set_loan_payment", "escrow_minor comes back when"],
     ] as const
   ) {
     assertStringIncludes(text.get(name) ?? "", words);
