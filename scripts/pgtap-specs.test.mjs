@@ -116,3 +116,23 @@ test("pgtapSpecs runs an all-functions test for any migration that creates or re
   assert.deepEqual(pgtapSpecs(["supabase/migrations/1_x.sql"], tests, table), []);
   assert.deepEqual(pgtapSpecs(["app/src/x.ts"], tests, () => null), []);
 });
+
+test("a pg_temp.swap patch migration does not select the callers of swap, but still the patched function's tests and callers (FLOW-1443's 20261213203012)", () => {
+  const BASE = "supabase/migrations/1_base.sql";
+  const PATCH = "supabase/migrations/2_swap_patch.sql";
+  const base = "create function public.patched_sw(p int) returns int language sql as $$ select 1 $$;\n" +
+    "create function public.sw_caller() returns int language sql as $$ select public.patched_sw(1) $$;\n" +
+    "create function public.bystander() returns text language plpgsql as $$ begin return pg_temp.swap('a', 'a', 'b'); end $$;";
+  const patch = "create or replace function pg_temp.swap(p_def text, p_from text, p_to text) returns text language plpgsql as $$ begin return replace(p_def, p_from, p_to); end $$;\n" +
+    "select pg_temp.swap(pg_get_functiondef('public.patched_sw(int)'::regprocedure), 'select 1', 'select 2');";
+  const swapMigrations = [[BASE, base], [PATCH, patch]];
+  const tests = new Map([
+    [`${T}/patched.test.sql`, "select public.patched_sw(1);"],
+    [`${T}/caller.test.sql`, "select public.sw_caller();"],
+    [`${T}/bystander.test.sql`, "select public.bystander();"],
+    [`${T}/unrelated.test.sql`, "select 1;"],
+  ]);
+  const read = (path) => swapMigrations.find(([name]) => name === path)?.[1] ?? null;
+  assert.equal(callGraph(swapMigrations).get("swap"), undefined);
+  assert.deepEqual(pgtapSpecs([PATCH], tests, read, swapMigrations), [`${T}/caller.test.sql`, `${T}/patched.test.sql`]);
+});
