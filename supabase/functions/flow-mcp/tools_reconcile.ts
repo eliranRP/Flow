@@ -47,6 +47,25 @@ const setSchema = z.object({
   reason: z.string().trim().min(3).max(200).nullish(),
 }).strict().refine((b) => (b.action === "reopen") === (b.reason != null), "reason: required to reopen, and only then");
 
+/**
+ * FLOW-1452: under uncleared_only every line's cleared is false, and a later page (offset above 0) repeats
+ * the header of offset 0. A later page keeps the id, status and any changed_since, which another write or a
+ * bank sync can move between two pages.
+ */
+function reconciliationAnswer(
+  answer: Record<string, unknown>,
+  offset: number,
+  unclearedOnly: boolean,
+): Record<string, unknown> {
+  const lines = unclearedOnly
+    ? (answer.lines as Record<string, unknown>[]).map(({ cleared: _cleared, ...line }) => line)
+    : answer.lines;
+  if (offset === 0) return { ...answer, lines };
+  const { reconciliation_id, status, changed_since, lines_truncated } = answer;
+  const changed = Array.isArray(changed_since) && changed_since.length > 0 ? { changed_since } : {};
+  return { reconciliation_id, status, ...changed, lines, lines_truncated };
+}
+
 function problem(error: z.ZodError): ToolResult {
   const issue = error.issues[0];
   const field = issue?.path.join(".");
@@ -80,7 +99,7 @@ export async function reconcileRead(
   if (result.status >= 400) return fail("refused", READ_REFUSED);
   if (result.json == null) return fail("not_found", "reconciliation not found");
   if (!isObject(result.json) || !Array.isArray(result.json.lines)) return fail("refused", READ_REFUSED);
-  return ok(result.json);
+  return ok(reconciliationAnswer(result.json, p.data.offset ?? 0, p.data.uncleared_only === true));
 }
 
 export async function reconcileWrite(

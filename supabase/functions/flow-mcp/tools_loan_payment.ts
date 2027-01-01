@@ -6,6 +6,7 @@
 import { z } from "zod";
 import {
   DATE,
+  decimalText,
   envelopeOf,
   fail,
   isCalendarDate,
@@ -51,7 +52,7 @@ const LOAN_PAYMENT_PROPERTIES: Record<string, unknown> = {
 export const LOAN_PAYMENT_WRITE_SPECS = [
   {
     name: "set_loan_payment",
-    description: "Change a loan's monthly payment from effective_date (YYYY-MM-DD) on, for example after the servicer's escrow analysis (FLOW-1435): schedule rows due on or after that date take the new escrow, and rows before it keep theirs (update_loan's escrow and payment change every row). Principal and interest stay driven by the principal and the rate (set_loan_rate), so the payment is principal and interest plus escrow. Give escrow (the new escrow, in major units), payment (the new total; the escrow is then the payment less the principal and interest of the first schedule row on or after the date), or both (they must agree with that row's principal and interest, else validation naming it; conflict when a rate or terms write moved that row since it was read: read the loan and try again). escrow null (and no payment) removes the change on that date (payment change not found when there is none). note (up to 200 characters) is kept with it, for example the servicer's letter. A date before the loan's start is refused (payment change before the loan start), and so is a demand loan (a demand loan has no escrow). Payments already attached keep their parts; attach_loan_payment, get_loan_schedule, list_loans (escrow_changes, and payment_minor and escrow_minor as of today) and the forecasts use the escrow in force. Returns id (the write), change_id, loan_id, effective_date, escrow_minor, note, previous_escrow_minor (null when there was no change on that date), payment_minor and principal_interest_minor (the first row on or after the date; null when none is due then or the change was removed) and undo_kind; undo is kind loan_payment with that id and puts the change back as it was, a conflict once it changed since or while a later set_loan_payment write on that loan and date is not undone (undo that first). A loan takes at most 120 changes (too many payment changes).",
+    description: "Change a loan's monthly payment from effective_date (YYYY-MM-DD) on, for example after the servicer's escrow analysis (FLOW-1435): schedule rows due on or after that date take the new escrow, and rows before it keep theirs (update_loan's escrow and payment change every row). Principal and interest stay driven by the principal and the rate (set_loan_rate), so the payment is principal and interest plus escrow. Give escrow (the new escrow, in major units), payment (the new total; the escrow is then the payment less the principal and interest of the first schedule row on or after the date), or both (they must agree with that row's principal and interest, else validation naming it; conflict when a rate or terms write moved that row since it was read: read the loan and try again). escrow null (and no payment) removes the change on that date (payment change not found when there is none). note (up to 200 characters) is kept with it, for example the servicer's letter. A date before the loan's start is refused (payment change before the loan start), and so is a demand loan (a demand loan has no escrow). Payments already attached keep their parts; attach_loan_payment, get_loan_schedule, list_loans (escrow_changes, and payment_minor and escrow_minor as of today) and the forecasts use the escrow in force. Returns id (the write), change_id, previous_escrow_minor (null when there was no change on that date), payment_minor and principal_interest_minor (the first row on or after the date; null when none is due then or the change was removed) and undo_kind. The loan and date are the ones sent; escrow_minor comes back when it was not sent as escrow (worked out from payment), has more than two decimals (rounded), or was written as anything but digits with thousands groups of three and a decimal point (300,00 is read as 30000: check it), and note only when what is kept differs from what was sent (spaces trimmed, a blank note null): with neither, the escrow is kept as sent (none when removed) and so is the note (none when not sent); undo is kind loan_payment with that id and puts the change back as it was, a conflict once it changed since or while a later set_loan_payment write on that loan and date is not undone (undo that first). A loan takes at most 120 changes (too many payment changes).",
     inputSchema: {
       type: "object",
       properties: LOAN_PAYMENT_PROPERTIES,
@@ -61,6 +62,34 @@ export const LOAN_PAYMENT_WRITE_SPECS = [
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
 ];
+
+// Digits, or thousands groups of three, and at most two significant decimals: no other way to read it.
+const PLAIN_AMOUNT = /^\+?(\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d{1,2}0*)?$/;
+
+/** Whether the stored amount is what the text as sent says. "300,00" parses (to 30,000.00) but does not say it. */
+function storedAsWritten(amount: number | string, stored: unknown): boolean {
+  const minor = minorFromMajorNonNegative(amount);
+  return PLAIN_AMOUNT.test(decimalText(amount).trim()) && typeof minor === "bigint" && Number(minor) === stored;
+}
+
+/**
+ * FLOW-1452: the answer leaves out what only repeats the arguments. escrow_minor stays when the tool worked
+ * it out from payment, rounded the amount given or may have read it otherwise than meant, and note when what
+ * is kept differs from what was sent.
+ */
+function withoutEchoes(
+  data: Record<string, unknown>,
+  escrow: number | string | null | undefined,
+  note: string | null | undefined,
+): Record<string, unknown> {
+  const { loan_id: _loan, effective_date: _date, escrow_minor, note: kept, ...rest } = data;
+  const echoed = escrow === null || (escrow !== undefined && storedAsWritten(escrow, escrow_minor));
+  return {
+    ...rest,
+    ...(echoed ? {} : { escrow_minor }),
+    ...(kept === (note ?? null) ? {} : { note: kept }),
+  };
+}
 
 type Row = { dueDate: string; interestMinor: bigint; principalMinor: bigint };
 
@@ -136,7 +165,7 @@ export async function loanPaymentWrite(args: Record<string, unknown>, rpc: ToolR
     return envelopeOf({
       ...body,
       data: {
-        ...body.data,
+        ...withoutEchoes(body.data, escrow, parsed.data.note),
         payment_minor: pi == null || escrowMinor == null ? null : Number(pi + escrowMinor),
         principal_interest_minor: pi == null ? null : Number(pi),
       },
