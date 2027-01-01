@@ -455,6 +455,9 @@ function balancePages(layout: Layout, part: BalancePart) {
 /** The PDF's bytes: one report after another, each starting on its own page. */
 export async function renderReportPdf(file: ReportFile): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
+  // create() stamps the current time as both dates; the report's own time replaces it, so the bytes do not depend on when they are rendered.
+  doc.setCreationDate(file.madeAt);
+  doc.setModificationDate(file.madeAt);
   doc.registerFontkit(fontkit);
   const embed = (base64: string) => doc.embedFont(bytes(base64), { subset: true });
   const fonts: Fonts = {

@@ -110,6 +110,7 @@ export const SAMPLE_QUARTER_GRID: GridPart = {
 export const SAMPLE_FILE: ReportFile = {
   company: "נכסי הדוגמה בע״מ",
   createdAt: "31/10/2026 09:15",
+  madeAt: new Date("2026-10-31T07:15:00Z"),
   parts: [
     { kind: "pnl", statement: SAMPLE_STATEMENT, expand: true },
     SAMPLE_PNL_GRID,

@@ -221,3 +221,38 @@ Deno.test("FLOW-869: a cell with a semicolon is quoted, for a spreadsheet that s
   assertEquals(cell("Cedar St; unit 2"), '"Cedar St; unit 2"');
   assertEquals(cell("Cedar St"), "Cedar St");
 });
+
+Deno.test("the PDF's dates are the report's own time: the same file gives the same bytes a few seconds later", async () => {
+  // pdf-lib stamps the real clock into CreationDate and ModDate, so the clock is moved forward here (restored after).
+  const RealDate = globalThis.Date;
+  let offsetMs = 0;
+  class ClockDate extends RealDate {
+    constructor(value?: number | string | Date) {
+      super(value === undefined ? RealDate.now() + offsetMs : value);
+    }
+    // pdf-lib checks its dates with instanceof Date: a real date still passes.
+    static override [Symbol.hasInstance](value: unknown) {
+      return value instanceof RealDate;
+    }
+  }
+  const render = async (shiftMs: number) => {
+    offsetMs = shiftMs;
+    try {
+      return await renderReportPdf(SAMPLE_FILE);
+    } finally {
+      offsetMs = 0;
+    }
+  };
+  globalThis.Date = ClockDate as unknown as DateConstructor;
+  try {
+    const first = await render(0);
+    const later = await render(7_000);
+    assertEquals(later, first);
+    // load() stamps a new ModDate unless told not to: read the file as it was written.
+    const doc = await PDFDocument.load(first, { updateMetadata: false });
+    assertEquals(doc.getCreationDate()?.toISOString(), new RealDate("2026-10-31T07:15:00Z").toISOString());
+    assertEquals(doc.getModificationDate()?.toISOString(), new RealDate("2026-10-31T07:15:00Z").toISOString());
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});

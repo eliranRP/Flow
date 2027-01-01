@@ -62,8 +62,12 @@ export type GridPart = {
   key?: string;
 };
 export type ReportPart = PnlPart | BalancePart | GridPart;
-/** One file: the company, when it was made (Israel time, as text), and its reports in order. */
-export type ReportFile = { company: string; createdAt: string; parts: ReportPart[] };
+/**
+ * One file: the company, when it was made, and its reports in order. `createdAt` is the text shown in the file
+ * (Israel time, no zone). `madeAt` is the same instant as a real timestamp: a PDF's dates come from it, so the
+ * same report gives the same bytes whenever it is rendered.
+ */
+export type ReportFile = { company: string; createdAt: string; madeAt: Date; parts: ReportPart[] };
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
