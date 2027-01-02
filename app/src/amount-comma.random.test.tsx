@@ -23,7 +23,7 @@ function randomFrom(seed: number) {
 }
 
 const KEYS = ["0", "0", "0", "1", "3", "5", ",", ",", ".", ".", "a", " ", "-"];
-const PASTES = ["300,00", "30000", "30,000", "1,500", "1500", ",50", "1,23,456", "123456", "12,500", "500", "0.50", "1.234,50", "1.234.50", "1..5", "30.0.00", "300.00."];
+const PASTES = ["300,00", "30000", "30,000", "1,500", "1500", ",50", "1,23,456", "123456", "12,500", "500", "0.50", "1.234,50", "1.234.50", "1..5", "30.0.00", "300.00.", "1,500.00 ש.ח", "500 ש.ח."];
 const PERCENT_PASTES = ["6,5", "6.5", "65", "33,33", "6,875", "11.2042", "6.5.5", "1.2.3", ",5", "6..5", "100", "6.875", "6.5."];
 const OPS = ["key", "key", "key", "backspace", "backspace", "delete", "replace", "comma-out", "comma-out", "letter", "paste", "paste-all", "correct", "correct", "undo", "redo"] as const;
 
@@ -181,7 +181,9 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
       // (a) What is taken is the plain reading of the screen.
       if (taken != null && taken !== reading(plainOf(shown), percent)) fail("a");
       // (g) A second point or a percent's comma put in is never dropped so that the rest is taken.
-      if (taken != null && (points(next) > 1 || (percent && /[,\u066b]/.test(next)))) fail("g");
+      // A pasted currency word's own points are no decimal points.
+      const typedPoints = points(inputType === "insertFromPaste" ? next.replace(/\p{L}\D*$/u, (tail) => tail.replaceAll(".", "")) : next);
+      if (taken != null && (typedPoints > 1 || (percent && /[,\u066b]/.test(next)))) fail("g");
       // (e) A second point is never taken.
       if (points(shown) > 1) {
         counts.twoPoints += 1;
@@ -220,6 +222,10 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
       } else if (reading(shown.replace(/[^\d.]/g, ""), percent) != null && said) {
         counts.waiting += 1;
       }
+      // Both separators out of a refused text join its digits too, so those are remembered as well.
+      const cut = said && keeps != null && (/^[^.]*\.(\d*?)0*$/.exec(shown.replace(/[^\d.]/g, ""))?.[1]?.length ?? 0) > keeps;
+      const joinable = taken == null && (refusedText(shown) || points(shown) > 1 || cut) && digits(shown).includes(".");
+      if (joinable) blocked.add(shown.replace(/\D/g, "").replace(formats ? /^0+(?=\d)/ : /^$/, ""));
       if (broken.length > 0) break;
     }
     cleanup();
@@ -230,7 +236,7 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
 
 const AMOUNTS = ["", "30000", "3000", "1500", "123456", "300.50"];
 const MONEY: Kind = { Field: Money, starts: AMOUNTS, pastes: PASTES, formats: true, percent: false, keeps: 2 };
-const ADD: Kind = { Field: AddForm, starts: AMOUNTS, pastes: PASTES, formats: false, percent: false, keeps: null };
+const ADD: Kind = { Field: AddForm, starts: AMOUNTS, pastes: PASTES, formats: false, percent: false, keeps: 2 };
 const percentKind = (places: number): Kind => ({
   Field: ({ start }) => <Percent start={start} places={places} />,
   starts: ["", "65", "6.5", "100", places > 2 ? "11.2042" : "33.3"],

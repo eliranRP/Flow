@@ -2,6 +2,7 @@
 // (add-entry-sheet.tsx) owns the lists, the writes and the toasts. Rules are in ../add-entry.ts.
 // FLOW-966 (Add v2): save is never disabled; a tap with something missing marks each field and says
 // what it needs, and the first one takes the focus.
+import { formatDraft } from "../project-next-edit";
 import { useAmountEntry } from "../ui/amount-input";
 import { useId, useState, type ReactNode } from "react";
 import { Sheet } from "../ui/sheet";
@@ -156,7 +157,7 @@ export function AddEntryView(props: AddEntryViewProps) {
   // The date says it at once when typed wrong; the other fields wait for the first tap on save.
   // So is a comma that is not a thousands separator, once it is not being typed any more, and an amount whose comma
   // was taken out and is not taken yet (FLOW-1453).
-  const amountEntry = useAmountEntry({ value: draft.amount, onValueChange: (amount) => { patch({ amount }); }, format: null });
+  const amountEntry = useAmountEntry({ value: draft.amount, onValueChange: (amount) => { patch({ amount }); }, format: null, keeps: formatDraft });
   const early: Partial<Record<EntryField, string>> = {
     ...(amountEntry.refused ? { amount: problems.amount } : {}),
     ...(draft.date.length > 0 && problems.date != null ? { date: problems.date } : {}),

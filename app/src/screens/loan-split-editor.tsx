@@ -148,6 +148,8 @@ export function LoanSplitEditor({
                   : undefined;
   // FLOW-353: in exact parts the summary row says what is missing or over, so no line repeats it below.
   const exactGap = mode === "exact" && !exactCheck.invalid && exactCheck.leftMinor !== 0n;
+  // The problem is on screen: the summary row says a gap, else its own line, which a refused field hides.
+  const problemShown = problem != null && (exactGap || !refusedHeld);
   const canSave = problem == null && !refusedHeld && !saving;
   const save = () => {
     if (!canSave || loan == null) return;
@@ -179,7 +181,7 @@ export function LoanSplitEditor({
           full
           busy={saving}
           disabled={!canSave}
-          aria-describedby={problem ? problemId : undefined}
+          aria-describedby={problemShown ? problemId : undefined}
           onClick={save}
         >
           {saving ? "שומר…" : "שמירה"}
@@ -272,7 +274,7 @@ export function LoanSplitEditor({
                     prefix={prefix}
                     value={exact[part] ?? ""}
                     disabled={saving}
-                    describedBy={problem ? problemId : undefined}
+                    describedBy={problemShown ? problemId : undefined}
                     enterKeyHint={index === LOAN_PART_ORDER.length - 1 ? "done" : "next"}
                     onValueChange={(raw) => { setExact((current) => ({ ...current, [part]: raw })); }}
                   />
@@ -313,7 +315,7 @@ export function LoanSplitEditor({
             ) : null}
           </>
         ) : null}
-        {problem && !exactGap && !refusedHeld ? <p id={problemId} className="t-caption t-muted ui-loan-parts-problem" role="status">{problem}</p> : null}
+        {problemShown && !exactGap ? <p id={problemId} className="t-caption t-muted ui-loan-parts-problem" role="status">{problem}</p> : null}
       </div>
     </Sheet>
   );

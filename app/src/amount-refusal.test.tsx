@@ -267,3 +267,178 @@ it("the add form keeps a second point, says why and saves nothing", async () => 
   await userEvent.click(screen.getByRole("button", { name: "שמירת ההוצאה" }));
   expect(onSave).not.toHaveBeenCalled();
 });
+
+// Every separator taken out of a refused text joins its digits: nothing was accepted, so nothing is taken.
+describe.each([
+  ["MoneyField", () => <Money />],
+  ["ForecastAmountField", () => <Forecast />],
+] as const)("%s with both separators taken out", (_name, field) => {
+  it.each([
+    ["1.234.50", [6, 2], "123450"],
+    ["1.234,50", [6, 2], "123450"],
+  ] as const)("does not take the joined digits of %j", async (text, cuts, joined) => {
+    render(field());
+    await paste(text);
+    for (const at of cuts) await userEvent.type(input(), "{Backspace}", select(at));
+    expect(input().value.replaceAll(",", "")).toBe(joined);
+    expect(minorOfInput(held())).toBeNull();
+    says(AMOUNT_JOINED_ERROR);
+    await userEvent.type(input(), ".", select(4));
+    expect(minorOfInput(held())).toBe(123_450n);
+    silent();
+  });
+
+  it("does not take them out of a text that waits for its decimals, a digit typed into it", async () => {
+    render(field());
+    await paste("1.234,50");
+    await userEvent.type(input(), "0", { initialSelectionStart: 5, initialSelectionEnd: 6 });
+    says(AMOUNT_CUT_ERROR);
+    await userEvent.type(input(), "{Backspace}", select(2));
+    expect(input().value.replaceAll(",", "")).toBe("1234050");
+    expect(minorOfInput(held())).toBeNull();
+    says(AMOUNT_JOINED_ERROR);
+  });
+
+  it("does not take them when one edit takes a point and leaves a trailing one", async () => {
+    render(field());
+    await paste("300.50.");
+    await userEvent.type(input(), "{Backspace}", select(4));
+    expect(minorOfInput(held())).toBeNull();
+    says(AMOUNT_CUT_ERROR);
+  });
+
+  it("does not take them when a leading zero would be dropped", async () => {
+    render(field());
+    await paste("0.1.23");
+    await userEvent.type(input(), "{Backspace}", select(4));
+    await userEvent.type(input(), "{Backspace}", select(2));
+    expect(minorOfInput(held())).toBeNull();
+  });
+
+  it("still takes an accepted amount whose point is deleted", async () => {
+    render(field());
+    await paste("12.50");
+    await userEvent.type(input(), "{Backspace}", select(3));
+    expect(minorOfInput(held())).toBe(125_000n);
+    silent();
+  });
+
+  // The memory of a refused text outlives an emptied field and an undo back to an accepted amount.
+  it("still holds them after the field is emptied and a keyboard puts them back", async () => {
+    render(field());
+    await paste("300,00");
+    await userEvent.type(input(), "{Backspace}", select(4));
+    await userEvent.clear(input());
+    fireEvent.input(input(), { target: { value: "30000" }, inputType: "insertReplacementText", data: "30000" });
+    expect(minorOfInput(held())).toBeNull();
+    says(AMOUNT_JOINED_ERROR);
+  });
+
+  it("still holds them after an undo to an accepted amount", async () => {
+    render(field());
+    await paste("300,00");
+    fireEvent.input(input(), { target: { value: "5" }, inputType: "historyUndo" });
+    expect(held()).toBe("5");
+    fireEvent.input(input(), { target: { value: "30000" }, inputType: "insertReplacementText", data: "30000" });
+    expect(minorOfInput(held())).toBeNull();
+  });
+
+  it.each(["1.234,50", "300.,00"])("does not ask %j to add a point once its comma is out", async (text) => {
+    render(field());
+    await paste(text);
+    await userEvent.type(input(), "{Backspace}", select(text.indexOf(",") + 1));
+    says(AMOUNT_CUT_ERROR);
+  });
+
+  it.each([["1,500.00 ש.ח", 150_000n], ["500 ש\"ח.", 50_000n]] as const)("takes %j, a currency word after it", async (text, minor) => {
+    render(field());
+    await paste(text);
+    expect(minorOfInput(held())).toBe(minor);
+    silent();
+  });
+
+  it("a digit typed after a pasted currency word makes the amount the screen shows", async () => {
+    render(field());
+    await paste("1,500.00 ש.ח");
+    await userEvent.type(input(), "5", select(input().value.length));
+    expect(input()).toHaveValue("1,500.00");
+    expect(minorOfInput(held())).toBe(150_000n);
+  });
+
+  it("refuses a second point typed after the digits, whatever letter follows it", async () => {
+    render(field());
+    await paste("300.50");
+    await userEvent.type(input(), ".", select(6));
+    await userEvent.type(input(), "a", select(7));
+    says(AMOUNT_POINTS_ERROR);
+    expect(minorOfInput(held())).toBeNull();
+  });
+});
+
+// The add form keeps the text as it is, and takes no currency word.
+it.each(["1,500.00 ש.ח", "1,500.00 ש.ח5", "1.234.50 ש.ח"])("the add form refuses %j", (text) => {
+  expect(parseAmountMinor(text)).toBeNull();
+});
+
+describe.each(["1.234.50", "1.234,50"])("the add form with both separators of %j taken out", (text) => {
+  it("does not take the joined digits", async () => {
+    const onSave = vi.fn();
+    function Add() {
+      const [draft, setDraft] = useState<EntryDraft>({ ...emptyDraft(null, "01/01/2027"), payee: "Example Supplier", categoryId: "c1" });
+      return (
+        <AddEntryView
+          kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[{ id: "c1", name: "חומרים", kind: "expense" }]} formatMoney={String}
+          onClose={() => undefined} onSave={onSave} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+        />
+      );
+    }
+    render(<Add />);
+    const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "סכום" });
+    await userEvent.click(amount);
+    await userEvent.paste(text);
+    await userEvent.type(amount, "{Backspace}", select(6));
+    expect(amount).toHaveAccessibleDescription(AMOUNT_CUT_ERROR);
+    await userEvent.type(amount, "{Backspace}", select(2));
+    expect(amount).toHaveValue("123450");
+    expect(amount).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+    await userEvent.click(screen.getByRole("button", { name: "שמירת ההוצאה" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
+describe("PercentField with both separators taken out", () => {
+  it("does not take 65 from 6.5. in one edit", async () => {
+    render(<Percent />);
+    await paste("6.5.");
+    await userEvent.type(input(), "{Backspace}", select(2));
+    expect(input()).toHaveValue("65.");
+    expect(percentOf(held())).toBeNull();
+    says(PERCENT_CUT_ERROR);
+    await userEvent.type(input(), "{Backspace}", select(3));
+    expect(input()).toHaveValue("65");
+    expect(percentOf(held())).toBeNull();
+    says(PERCENT_JOINED_ERROR);
+  });
+});
+
+// A figure the add form cannot take ("150.500") is no different amount: the refused digits are still held after it.
+it("the add form's three decimals do not forget a refused text", () => {
+  function Add() {
+    const [draft, setDraft] = useState<EntryDraft>(emptyDraft(null, "01/01/2027"));
+    return (
+      <>
+        <AddEntryView
+          kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[]} formatMoney={String}
+          onClose={() => undefined} onSave={() => undefined} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+        />
+        <output data-testid="held">{draft.amount}</output>
+      </>
+    );
+  }
+  render(<Add />);
+  const amount = screen.getByRole("textbox", { name: "סכום" });
+  fireEvent.input(amount, { target: { value: "15,00" }, inputType: "insertFromPaste", data: "15,00" });
+  fireEvent.input(amount, { target: { value: "150.500" }, inputType: "insertText", data: "5" });
+  fireEvent.input(amount, { target: { value: "1500" }, inputType: "deleteContentBackward" });
+  expect(parseAmountMinor(held())).toBeNull();
+});

@@ -470,3 +470,20 @@ for (const field of [...FIELDS, { name: "PercentField (a new loan's rate)", open
     });
   });
 }
+
+// Both points out of a refused 1.234.50 join its digits, as a comma out of 300,00 does (FLOW-1455).
+test("1.234.50 with both points taken out is not 123,450", async ({ page }) => {
+  const { input, save } = await ITEM.open(page);
+  await paste(page, input, "1.234.50");
+  for (const point of ["last", "first"] as const) {
+    await input.evaluate((el: HTMLInputElement, which) => {
+      const at = (which === "last" ? el.value.lastIndexOf(".") : el.value.indexOf(".")) + 1;
+      el.setSelectionRange(at, at);
+    }, point);
+    await input.press("Backspace");
+  }
+  await expect(input).toHaveValue(ITEM.shows("123450"));
+  await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  await save.click();
+  await expect(input).toBeVisible();
+});

@@ -12,7 +12,7 @@ export const PERCENT_JOINED_ERROR = "לא נקלט. הוסיפו נקודה או
 /** What a field says for a second decimal point ("1.234.50"), which used to be cut (FLOW-1455). */
 export const AMOUNT_POINTS_ERROR = "השאירו נקודה עשרונית אחת.";
 
-/** What a field says when taking a point out would leave decimals it would have to cut, until the next edit. */
+/** What a text that waits says when it already holds a point, so it is not told to add one. */
 export const AMOUNT_CUT_ERROR = "הסכום לא נקלט. הקלידו שוב.";
 /** The same on a field that holds a percent. */
 export const PERCENT_CUT_ERROR = "לא נקלט. הקלידו שוב.";
@@ -23,6 +23,12 @@ export const AMOUNT_NOT_SAVED = "השינוי לא נשמר.";
 // The comma and the Arabic decimal mark: what hasBadComma refuses.
 const MARKS = /[,\u066b]/g;
 const NOT_AMOUNT = /[^\d.,\u066b]/g;
+
+/**
+ * A pasted text without the points of a currency word after its last digit ("1,500.00 ש.ח"): they are no decimal
+ * points. Only a paste is read this way, so a letter typed by a second point takes nothing back.
+ */
+const dropTailPoints = (text: string) => text.replace(/\p{L}\D*$/u, (tail) => tail.replaceAll(".", ""));
 
 const secondPoint = (text: string) => text.indexOf(".") !== text.lastIndexOf(".");
 
@@ -125,7 +131,8 @@ type AmountEntry = {
  *   replaced by a paste, or typed into an emptied field. Undo and redo never take a refused one. A new value from the
  *   parent starts afresh.
  * - A second decimal point is refused the same way and the text kept (FLOW-1455). Taking a point out is judged on its
- *   own, unless the field would then have to cut decimals: that waits too.
+ *   own, unless it was the last separator left ("1.234.50" to "123450") or the field would then have to cut decimals:
+ *   those wait too.
  */
 export function useAmountEntry({ value, onValueChange, format, keepMinus = false, percent = false, keeps = format, unwrap = (text) => text }: AmountEntry) {
   const pasted = useRef<string | null>(null);
@@ -150,8 +157,8 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
   const bad = badMark(value, percent);
   const refusal = amountRefusal(value, percent);
   const quiet = waiting == null && bad && typing === value;
-  // A text that waits over a second point holds one point by now: it is not told to add another.
-  const joined = !bad && secondPoint(value)
+  // A text that waits with a point in it is not told to add one: adding it would make a second.
+  const joined = waiting != null && waiting.includes(".")
     ? (percent ? PERCENT_CUT_ERROR : AMOUNT_CUT_ERROR)
     : (percent ? PERCENT_JOINED_ERROR : AMOUNT_JOINED_ERROR);
   const message = waiting != null ? joined : quiet ? null : refusal;
@@ -192,9 +199,13 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
       // A text that waits reads as a good amount, so its commas count as the field's again.
       const theirs = percent || (bad && waiting == null) || marks(inserted) > 0;
       const minus = keepMinus && next.trim().startsWith("-") ? "-" : "";
-      const clean = format == null ? next : `${minus}${next.replace(NOT_AMOUNT, "")}`;
+      // A field that formats drops the letters, so a pasted currency word's points go with them.
+      const pastedText = unwrap(paste ?? (inputType.startsWith("insertFrom") ? data ?? "" : ""));
+      const own = format != null && /\d/.test(pastedText) && next.endsWith(pastedText)
+        ? `${next.slice(0, -pastedText.length)}${dropTailPoints(pastedText)}` : next;
+      const clean = format == null ? next : `${minus}${own.replace(NOT_AMOUNT, "")}`;
       // The signature is of what the field would take: its formatting can drop a third decimal or a leading zero.
-      const digits = signature(format == null ? next : format(next));
+      const digits = signature(format == null ? next : format(own));
       const hand = (text: string, keep: string | null = null) => {
         setKept(keep == null ? null : { from: text, text: keep });
         const typed = paste == null && (deletion || composing || inputType === "insertText");
@@ -202,17 +213,28 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
         handed.current = text;
         if (keep == null || text !== value) onValueChange(text);
       };
+      const block = (said: string, text: string) => {
+        blocked.current.add(said);
+        refused.current.set(said, text);
+      };
+      // Every separator taken out of a refused text joins its digits too: "1.234.50" and "1.234,50" are not 123,450.
+      // They are kept as the field would take them, which can drop a leading zero.
+      const blockJoined = (text: string, held = text) => {
+        const run = text.replace(/\D/g, "");
+        if (signature(text).includes(".")) block(signature(format == null ? run : format(run)), held);
+      };
       if (badMark(clean, percent) && (theirs || format == null)) {
         // A field that keeps the text writes no comma, so each one left in it is the person's. Only a text that now
         // starts with one, cut from the front of a good amount, joins nothing.
         if ((theirs || (format == null && !/^-?[,\u066b]/.test(clean))) && digits !== "") {
-          blocked.current.add(digits);
-          refused.current.set(digits, clean);
+          block(digits, clean);
+          blockJoined(clean);
         }
         hand(clean);
         return;
       }
       if (secondPoint(clean)) {
+        blockJoined(clean);
         // A comma still bad here is the field's own, its grouping broken by this edit: it goes.
         hand(badMark(clean, percent) ? clean.replace(MARKS, "") : clean);
         return;
@@ -226,17 +248,22 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
       const held = !retyped && (blocked.current.has(digits) || history) ? refused.current.get(digits) : undefined;
       if (held != null) {
         blocked.current.add(digits);
+        blockJoined(own, held);
         hand(held, next);
         return;
       }
-      const taken = format == null ? next : format(next);
+      const taken = format == null ? next : format(own);
       // A point out of a refused text must not end in decimals cut off: "1.23450" is not 1.23.
-      if (!retyped && (refusal != null || waiting != null) && keeps != null && figure(next) !== figure(keeps(next))) {
+      if (!retyped && refusal != null && keeps != null && figure(own) !== figure(keeps(own))) {
+        // It is not taken, so taking its point out later joins digits too.
+        blockJoined(own, value);
         hand(value, next);
         return;
       }
-      // Only a different amount forgets it: an emptied field or a text that reads as no amount does not.
-      if (!history && /^\d+(\.\d+)?$/.test(ungroupAmount(taken) ?? "")) blocked.current.clear();
+      // Only a different amount forgets it: an emptied field, a text that reads as no amount or one the field would have
+      // to cut ("150.500" in the add form) does not.
+      const amount = ungroupAmount(taken) ?? "";
+      if (!history && /^\d+(\.\d+)?$/.test(amount) && (keeps == null || keeps(amount).replaceAll(",", "") === amount)) blocked.current.clear();
       hand(taken);
     },
   };
