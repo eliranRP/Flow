@@ -1,4 +1,4 @@
-import { formatAmountText, hasBadComma, type ForecastItem } from "@flow/shared";
+import { formatAmountText, type ForecastItem } from "@flow/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { ForecastPatch } from "../forecast-month";
@@ -13,7 +13,7 @@ import { FocusTitle } from "../ui/focus-title";
 import { IconRow } from "../ui/icon-row";
 import { CalendarIcon, DocumentIcon, ProjectsIcon, RepeatIcon } from "../ui/icons";
 import { PencilIcon, TagIcon } from "../ui/icons-later";
-import { PACE_WORDS, paceChoices, removalChoices, type RemovalPace, removedToast } from "../project-next-edit";
+import { formatDraft, PACE_WORDS, paceChoices, removalChoices, type RemovalPace, removedToast } from "../project-next-edit";
 import type { ForecastPace } from "../project-next-month";
 import { useProjectForecastWrites } from "../project-forecast-writes";
 import { List } from "../ui/list-row";
@@ -220,9 +220,8 @@ export function ForecastItemPage({
   const monthEndChoice = item.expected_on != null && item.expected_on > weekEndDay(today) ? item.expected_on : monthEnd;
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
-  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
-  const badComma = hasBadComma(amount);
-  const amountText = entry.waiting ?? (badComma ? amount : groupThousands(amount));
+  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), keeps: formatDraft, unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
+  const amountText = entry.waiting ?? (entry.refused ? amount : groupThousands(amount));
   const shownAmount = amountText === "" ? "" : `${income ? "+" : "−"}${symbol}${amountText}`;
   const whenText = when === "week" ? "השבוע" : when === "moved" ? "לא החודש" : `עד ${dayMonth(monthEndChoice)}`;
   const whenHint = when === "moved" ? `יוצא מהצפי של ${monthLabel}` : late ? "עבר המועד הרגיל" : `בצפי של ${monthLabel}`;
@@ -251,8 +250,8 @@ export function ForecastItemPage({
   }
 
   function save() {
-    // FLOW-1453: the amount waits until its comma is fixed. Out of this month, it is not saved at all.
-    if (badComma && when !== "moved") {
+    // FLOW-1453: the amount waits until its comma or second point is fixed. Out of this month, it is not saved at all.
+    if (entry.refused && when !== "moved") {
       amountRef.current?.focus();
       return;
     }

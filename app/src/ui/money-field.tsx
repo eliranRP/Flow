@@ -1,7 +1,6 @@
-import { hasBadComma } from "@flow/shared";
 import { useId, type KeyboardEventHandler, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AMOUNT_JOINED_ERROR, PERCENT_JOINED_ERROR, useAmountEntry } from "./amount-input";
+import { AMOUNT_CUT_ERROR, AMOUNT_JOINED_ERROR, PERCENT_CUT_ERROR, PERCENT_JOINED_ERROR, useAmountEntry } from "./amount-input";
 import { flowControlName } from "./field-name";
 import { holdFieldMouse, holdFieldPointer } from "./field-pointer";
 
@@ -46,8 +45,9 @@ function describedByIds(...ids: Array<string | undefined>): string | undefined {
 function digitsOnly(raw: string, keepMinus: boolean): string {
   const negative = keepMinus && raw.trim().startsWith("-");
   const cleaned = raw.replace(/[^\d.]/g, "");
-  const [whole, frac] = cleaned.split(".");
-  const body = frac == null ? (whole ?? "") : `${whole ?? ""}.${frac.slice(0, 2)}`;
+  const [whole, frac, more] = cleaned.split(".");
+  // A second point is refused, never cut at (FLOW-1455): the text stays whole.
+  const body = more != null ? cleaned : frac == null ? (whole ?? "") : `${whole ?? ""}.${frac.slice(0, 2)}`;
   if (!negative) return body;
   return body === "" ? "-" : `-${body}`;
 }
@@ -65,8 +65,8 @@ function grouped(raw: string): string {
 /**
  * The stored value is digits. Grouping is display-only, so a blur cannot
  * hand the parent a comma that the agorot parser rejects. The one exception is a comma the
- * person put in that is not a thousands separator (FLOW-1453, useAmountEntry): the value
- * keeps the text as typed and the parent's parser refuses it.
+ * person put in that is not a thousands separator (FLOW-1453, useAmountEntry), or a second
+ * decimal point (FLOW-1455): the value keeps the text as typed and the parent's parser refuses it.
  */
 export function MoneyField({
   label,
@@ -94,10 +94,11 @@ export function MoneyField({
   const fieldId = flowControlName("flow-amount", generated, id);
   const errorId = `${fieldId}-error`;
   const entry = useAmountEntry({ value, onValueChange, format: (next) => digitsOnly(next, keepMinus), keepMinus });
-  const badComma = hasBadComma(value);
-  const shown = entry.waiting ?? (badComma ? value : grouped(value));
+  const shown = entry.waiting ?? (entry.refused ? value : grouped(value));
   // While a refused comma is still being typed the field says nothing, the form's own line included.
-  const said = percent && entry.message === AMOUNT_JOINED_ERROR ? PERCENT_JOINED_ERROR : entry.message;
+  const said = !percent ? entry.message
+    : entry.message === AMOUNT_JOINED_ERROR ? PERCENT_JOINED_ERROR
+    : entry.message === AMOUNT_CUT_ERROR ? PERCENT_CUT_ERROR : entry.message;
   const message = said ?? (entry.quiet ? undefined : error);
   const line = message || reserveMessage || hint ? (
     // The comma message comes as the text is typed, so it is a new element that announces itself.
@@ -148,7 +149,7 @@ export function MoneyField({
           onFocus={onFocus}
           onBlur={onBlur}
           onKeyDown={onKeyDown}
-          data-bad-amount={badComma ? "" : undefined}
+          data-bad-amount={entry.refused ? "" : undefined}
           onPaste={entry.onPaste}
           onChange={(event) => { entry.onChange(event, shown); }}
         />
@@ -180,6 +181,8 @@ type PercentFieldProps = {
   keepMinus?: boolean;
   /** Keeps the message line when there is no error, so the form does not jump. */
   reserveMessage?: boolean;
+  /** Where the field's own refusal is drawn, for a field in a box of fixed height (the line split). */
+  messageSlot?: HTMLElement | null;
   onBlur?: () => void;
 };
 
@@ -187,13 +190,16 @@ type PercentFieldProps = {
 function percentDigits(raw: string, places: number, keepMinus: boolean): string {
   const negative = keepMinus && raw.trim().startsWith("-");
   const cleaned = raw.replace(/[^\d.]/g, "");
-  const [whole, frac] = cleaned.split(".");
-  const body = frac == null ? (whole ?? "") : `${whole ?? ""}.${frac.slice(0, places)}`;
+  const [whole, frac, more] = cleaned.split(".");
+  const body = more != null ? cleaned : frac == null ? (whole ?? "") : `${whole ?? ""}.${frac.slice(0, places)}`;
   if (!negative) return body;
   return body === "" ? "-" : `-${body}`;
 }
 
-/** A percent share. The suffix sits in the padding, so 100 never shares the digit box. */
+/**
+ * A percent share. The suffix sits in the padding, so 100 never shares the digit box. A comma or a second decimal
+ * point stays as typed and is refused (FLOW-1454, FLOW-1455, useAmountEntry), so the parent's parser saves nothing.
+ */
 export function PercentField({
   label,
   value,
@@ -208,14 +214,28 @@ export function PercentField({
   decimals = 1,
   keepMinus = false,
   reserveMessage = false,
+  messageSlot,
   onBlur,
 }: PercentFieldProps) {
   const generated = useId();
   const fieldId = id ?? flowControlName("split-pct", generated);
   const fieldName = name ?? fieldId;
   const errorId = `${fieldId}-error`;
+  const entry = useAmountEntry({ value, onValueChange, format: (next) => percentDigits(next, decimals, keepMinus), keepMinus, percent: true });
+  const shown = entry.waiting ?? value;
+  const message = entry.message ?? error;
+  const line = message || reserveMessage ? (
+    <span
+      key={entry.message ?? "message"}
+      id={errorId}
+      role={entry.message != null ? "alert" : undefined}
+      className={reserveMessage ? "ui-field-message ui-field-message-slot" : "ui-field-message"}
+    >
+      {message ?? ""}
+    </span>
+  ) : null;
   return (
-    <div className={error ? "ui-field ui-field-error ui-percent-field" : "ui-field ui-percent-field"}>
+    <div className={message ? "ui-field ui-field-error ui-percent-field" : "ui-field ui-percent-field"}>
       <label className={hideLabel ? "sr-only" : "ui-field-label"} htmlFor={fieldId}>
         {label}
       </label>
@@ -240,24 +260,19 @@ export function PercentField({
           enterKeyHint={enterKeyHint}
           disabled={disabled}
           type="text"
-          value={value}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedByIds(error ? errorId : undefined, describedBy)}
+          value={shown}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={describedByIds(message ? errorId : undefined, describedBy)}
           onPointerDown={holdFieldPointer}
           onFocus={(event) => {
             event.currentTarget.select();
           }}
           onBlur={onBlur}
-          onChange={(event) => {
-            onValueChange(percentDigits(event.target.value, decimals, keepMinus));
-          }}
+          onPaste={entry.onPaste}
+          onChange={(event) => { entry.onChange(event, shown); }}
         />
       </div>
-      {error || reserveMessage ? (
-        <span id={errorId} className={reserveMessage ? "ui-field-message ui-field-message-slot" : "ui-field-message"}>
-          {error ?? ""}
-        </span>
-      ) : null}
+      {messageSlot === undefined || entry.message == null ? line : messageSlot == null ? null : createPortal(line, messageSlot)}
     </div>
   );
 }

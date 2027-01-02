@@ -1,7 +1,6 @@
 import {
   buildLoanSchedule,
   contractualPaymentMinor,
-  hasBadComma,
   LOAN_TERM_MONTHS_MAX,
   LoanScheduleError,
   parseDecimalHalfEven,
@@ -12,7 +11,7 @@ import {
   type LoanKind,
   type LoanSchedule,
 } from "@flow/shared";
-import { AMOUNT_COMMA_ERROR } from "../ui/amount-input";
+import { AMOUNT_COMMA_ERROR, AMOUNT_POINTS_ERROR, amountRefusal } from "../ui/amount-input";
 import { israelToday } from "../ui/date-math";
 
 export type LoanCurrency = "ILS" | "USD";
@@ -313,11 +312,12 @@ export function loanPreview(draft: LoanDraft): LoanPreview {
   }
 }
 
-type AmountState = "empty" | "minus" | "zero" | "large" | "comma" | bigint;
+type AmountState = "empty" | "minus" | "zero" | "large" | "comma" | "points" | bigint;
 
 function amountState(text: string): AmountState {
   const trimmed = text.trim();
-  if (hasBadComma(trimmed)) return "comma";
+  const refusal = amountRefusal(trimmed);
+  if (refusal != null) return refusal === AMOUNT_COMMA_ERROR ? "comma" : "points";
   if (trimmed === "" || trimmed.endsWith(".")) return trimmed.startsWith("-") ? "minus" : "empty";
   if (trimmed.startsWith("-")) return "minus";
   try {
@@ -382,9 +382,12 @@ export function loanFieldErrors(draft: LoanDraft, preview: LoanPreview): LoanFie
   else if (principal === "zero") errors.principal = "הסכום צריך להיות גדול מ־0.";
   else if (principal === "large") errors.principal = TOO_LARGE;
   else if (principal === "comma") errors.principal = AMOUNT_COMMA_ERROR;
+  else if (principal === "points") errors.principal = AMOUNT_POINTS_ERROR;
 
   const rate = draft.rate.trim();
+  const rateRefusal = amountRefusal(rate, true);
   if (rate === "") errors.rate = "כתבו את הריבית השנתית.";
+  else if (rateRefusal != null) errors.rate = rateRefusal;
   else if (rate.startsWith("-")) errors.rate = "כתבו ריבית בלי מינוס.";
   else if (rate !== "" && !rate.endsWith(".") && ratePpmOf(rate) == null) errors.rate = RATE_RANGE;
 
@@ -408,11 +411,13 @@ export function loanFieldErrors(draft: LoanDraft, preview: LoanPreview): LoanFie
   if (escrow === "minus") errors.escrow = MINUS;
   else if (escrow === "large") errors.escrow = TOO_LARGE;
   else if (escrow === "comma") errors.escrow = AMOUNT_COMMA_ERROR;
+  else if (escrow === "points") errors.escrow = AMOUNT_POINTS_ERROR;
 
   const payment = draft.payment == null || draft.payment === "" ? "empty" : amountState(draft.payment);
   if (payment === "minus") errors.payment = MINUS;
   else if (payment === "large") errors.payment = TOO_LARGE;
   else if (payment === "comma") errors.payment = AMOUNT_COMMA_ERROR;
+  else if (payment === "points") errors.payment = AMOUNT_POINTS_ERROR;
 
   const escrowCoversPayment = typeof escrow === "bigint" && typeof payment === "bigint" && escrow >= payment;
   if (errors.escrow == null && (escrowCoversPayment || (preview.status === "error" && preview.code === "escrow"))) {

@@ -1,4 +1,4 @@
-import { hasBadComma } from "@flow/shared";
+import { amountRefusal } from "./amount-input";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { parseAmountMinor } from "../add-entry";
 import { currencyMark, draftOf } from "../project-next-edit";
@@ -78,7 +78,7 @@ export function UsualAmountSheet({
         label="הסכום הרגיל"
         inputRef={field}
       />
-      {missing && !hasBadComma(draft) ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
+      {missing && amountRefusal(draft) == null ? <p className="ui-fe-error" role="alert">כתבו סכום</p> : null}
       <Button full busy={busy} onClick={save}>
         שמירה
       </Button>
