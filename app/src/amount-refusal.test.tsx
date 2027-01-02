@@ -442,3 +442,71 @@ it("the add form's three decimals do not forget a refused text", () => {
   fireEvent.input(amount, { target: { value: "1500" }, inputType: "deleteContentBackward" });
   expect(parseAmountMinor(held())).toBeNull();
 });
+
+// A leading zero says nothing, so deleting it from the joined digits takes nothing: "0,75" is never 75.
+describe("a leading zero deleted from the joined digits", () => {
+  const remove = (at: number) => userEvent.type(input(), "{Backspace}", select(at));
+
+  it("does not take 75 from a percent's 0,75, and takes 75 typed into the emptied field", async () => {
+    render(<Percent decimals={4} />);
+    await paste("0,75");
+    await remove(2);
+    await remove(1);
+    expect(input()).toHaveValue("75");
+    expect(percentOf(held())).toBeNull();
+    says(PERCENT_JOINED_ERROR);
+    await userEvent.clear(input());
+    await userEvent.type(input(), "75");
+    expect(held()).toBe("75");
+    silent();
+  });
+
+  it.each([
+    ["MoneyField", () => <Money />],
+    ["ForecastAmountField", () => <Forecast />],
+  ] as const)("does not take 50 from 0,50 or 123 from 0.1.23 in %s", async (_name, field) => {
+    render(field());
+    await paste("0,50");
+    await remove(2);
+    await remove(1);
+    expect(input()).toHaveValue("50");
+    expect(minorOfInput(held())).toBeNull();
+    await paste("0.1.23");
+    // The second point, the first, then the zero before them.
+    await remove(4);
+    await remove(2);
+    if (input().value.startsWith("0")) await remove(1);
+    expect(input()).toHaveValue("123");
+    expect(minorOfInput(held())).toBeNull();
+  });
+
+  it.each(["0.5", "0", "0.50"])("still takes %j", async (text) => {
+    render(<Money />);
+    await userEvent.type(input(), text);
+    expect(held()).toBe(text);
+    silent();
+  });
+
+  it.each([["0,50", [2, 1], "50"], ["0.1.23", [4, 2, 1], "123"]] as const)("does not take %j's digits in the add form", async (text, cuts, shown) => {
+    function Add() {
+      const [draft, setDraft] = useState<EntryDraft>(emptyDraft(null, "01/01/2027"));
+      return (
+        <>
+          <AddEntryView
+            kind="cash" edit={draft} onDraftChange={setDraft} projects={[]} categories={[]} formatMoney={String}
+            onClose={() => undefined} onSave={() => undefined} onAddProject={() => Promise.resolve("p")} onAddCategory={() => Promise.resolve("c")}
+          />
+          <output data-testid="held">{draft.amount}</output>
+        </>
+      );
+    }
+    render(<Add />);
+    const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "סכום" });
+    await userEvent.click(amount);
+    await userEvent.paste(text);
+    for (const at of cuts) await userEvent.type(amount, "{Backspace}", select(at));
+    expect(amount).toHaveValue(shown);
+    expect(parseAmountMinor(held())).toBeNull();
+    expect(amount).toHaveAccessibleDescription(AMOUNT_JOINED_ERROR);
+  });
+});

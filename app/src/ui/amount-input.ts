@@ -52,7 +52,7 @@ function figure(text: string): string {
 
 /** What a text says once its commas and anything else that is no digit or point are gone. A last point adds nothing. */
 function signature(text: string): string {
-  return text.replace(/[^\d.]/g, "").replace(/\.+$/, "");
+  return text.replace(/[^\d.]/g, "").replace(/\.+$/, "").replace(/^0+(?=\d)/, "");
 }
 
 /** "1,", "1,50", "1,500,": more digits can still make it thousands, so nothing is said while it is typed. */

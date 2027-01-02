@@ -487,3 +487,14 @@ test("1.234.50 with both points taken out is not 123,450", async ({ page }) => {
   await save.click();
   await expect(input).toBeVisible();
 });
+
+// A leading zero says nothing: "0,75" with its comma and then the zero deleted is not 75% (FLOW-1454).
+test("a percent's 0,75 with the comma and the zero deleted is not 75", async ({ page }) => {
+  const input = await RATE(page);
+  await paste(page, input, "0,75");
+  await takeOutComma(input);
+  await takeCaret(input, 1);
+  await input.press("Backspace");
+  await expect(input).toHaveValue("75");
+  await expect(page.getByText("לא נקלט. הוסיפו נקודה או הקלידו שוב.", { exact: true })).toBeVisible();
+});

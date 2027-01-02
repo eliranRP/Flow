@@ -23,8 +23,8 @@ function randomFrom(seed: number) {
 }
 
 const KEYS = ["0", "0", "0", "1", "3", "5", ",", ",", ".", ".", "a", " ", "-"];
-const PASTES = ["300,00", "30000", "30,000", "1,500", "1500", ",50", "1,23,456", "123456", "12,500", "500", "0.50", "1.234,50", "1.234.50", "1..5", "30.0.00", "300.00.", "1,500.00 ש.ח", "500 ש.ח."];
-const PERCENT_PASTES = ["6,5", "6.5", "65", "33,33", "6,875", "11.2042", "6.5.5", "1.2.3", ",5", "6..5", "100", "6.875", "6.5."];
+const PASTES = ["0,75", "0,50", "0.1.23", "300,00", "30000", "30,000", "1,500", "1500", ",50", "1,23,456", "123456", "12,500", "500", "0.50", "1.234,50", "1.234.50", "1..5", "30.0.00", "300.00.", "1,500.00 ש.ח", "500 ש.ח."];
+const PERCENT_PASTES = ["0,75", "0.1.23", "6,5", "6.5", "65", "33,33", "6,875", "11.2042", "6.5.5", "1.2.3", ",5", "6..5", "100", "6.875", "6.5."];
 const OPS = ["key", "key", "key", "backspace", "backspace", "delete", "replace", "comma-out", "comma-out", "letter", "paste", "paste-all", "correct", "correct", "undo", "redo"] as const;
 
 function Money({ start }: { start: string }) {
@@ -89,7 +89,8 @@ function strayComma(text: string, percent: boolean): boolean {
   return /[,\u066b]/.test(text) && !/^-?[1-9]\d{0,2}(,\d{3})*(\.\d*)?$/.test(onePoint);
 }
 
-const digits = (text: string) => text.replace(/[^\d.]/g, "").replace(/\.+$/, "");
+/** A leading zero says nothing, so it is not part of what a text says. */
+const digits = (text: string) => text.replace(/[^\d.]/g, "").replace(/\.+$/, "").replace(/^0+(?=\d)/, "");
 const points = (text: string) => text.split(".").length - 1;
 const SEQUENCES = 1500;
 // The whole add form draws slower than one field.
@@ -225,8 +226,7 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
       // Both separators out of a refused text join its digits too, so those are remembered as well.
       const cut = said && keeps != null && (/^[^.]*\.(\d*?)0*$/.exec(shown.replace(/[^\d.]/g, ""))?.[1]?.length ?? 0) > keeps;
       const joinable = taken == null && (refusedText(shown) || points(shown) > 1 || cut) && digits(shown).includes(".");
-      const run = shown.replace(/\D/g, "");
-      if (joinable) blocked.add(formats ? run.replace(/^0+(?=\d)/, "") : run);
+      if (joinable) blocked.add(shown.replace(/\D/g, "").replace(/^0+(?=\d)/, ""));
       if (broken.length > 0) break;
     }
     cleanup();
