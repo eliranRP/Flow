@@ -308,7 +308,9 @@ for (const form of NARROW) {
         if (text === JOINED) await takeOutComma(input);
         const line = page.getByText(text, { exact: true });
         await expect(line).toBeVisible();
-        const [field, row, said, after] = await Promise.all([input.boundingBox(), box.boundingBox(), line.boundingBox(), next.boundingBox()]);
+        // One read of all four: the sheet may still be sliding in, and four reads would each catch another frame.
+        const handles = await Promise.all([input, box, line, next].map((part) => part.elementHandle()));
+        const [field, row, said, after] = await page.evaluate((parts) => parts.map((part) => part.getBoundingClientRect().toJSON() as DOMRect), handles);
         if (!field || !row || !said || !after) throw new Error("not drawn");
         // A column beside the amount was under a third of the row.
         expect(said.width).toBeGreaterThan(row.width * 0.6);
