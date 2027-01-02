@@ -225,7 +225,8 @@ function run({ Field, starts, pastes, formats, percent, keeps }: Kind, sequences
       // Both separators out of a refused text join its digits too, so those are remembered as well.
       const cut = said && keeps != null && (/^[^.]*\.(\d*?)0*$/.exec(shown.replace(/[^\d.]/g, ""))?.[1]?.length ?? 0) > keeps;
       const joinable = taken == null && (refusedText(shown) || points(shown) > 1 || cut) && digits(shown).includes(".");
-      if (joinable) blocked.add(shown.replace(/\D/g, "").replace(formats ? /^0+(?=\d)/ : /^$/, ""));
+      const run = shown.replace(/\D/g, "");
+      if (joinable) blocked.add(formats ? run.replace(/^0+(?=\d)/, "") : run);
       if (broken.length > 0) break;
     }
     cleanup();
