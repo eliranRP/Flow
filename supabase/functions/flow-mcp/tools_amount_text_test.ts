@@ -2,7 +2,7 @@
 // that reads one.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { callTool } from "./tools.ts";
-import { minorFromMajor, minorFromMajorNonNegative } from "./tools_args.ts";
+import { minorFromMajor, minorFromMajorNonNegative, ppmFromPercent, signedPpmFromPercent } from "./tools_args.ts";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -115,5 +115,86 @@ Deno.test("FLOW-1453: each tool still takes thousands separators", async () => {
       const message = result.structuredContent.ok ? "" : result.structuredContent.error.message;
       assert(!message.includes("decimal point"), `${tool} ${argument} ${sent}: ${message}`);
     }
+  }
+});
+
+// A second point used to be cut ("1.234.50" as 1.23). The Arabic mark is the same class of wrong amount.
+const REFUSED_MARKS = ["1.234.50", "1.2.3", "300.00.", "300\u066b00"];
+
+Deno.test("an amount with a second point or the Arabic decimal mark is refused", () => {
+  for (const sent of REFUSED_MARKS) {
+    for (const read of [minorFromMajor, minorFromMajorNonNegative]) {
+      const result = read(sent, "amount");
+      assert(typeof result !== "bigint" && !result.structuredContent.ok, sent);
+      assertEquals(result.structuredContent.error.code, "validation", sent);
+    }
+  }
+});
+
+Deno.test("each amount tool refuses a second point or the Arabic decimal mark before any read or write", async () => {
+  for (const [tool, argument, args] of TOOLS) {
+    for (const sent of REFUSED_MARKS) {
+      const calls: string[] = [];
+      const result = await callTool(tool, args(sent), ["read", "write"], (name) => {
+        calls.push(name);
+        return Promise.resolve({ status: 200, json: [] });
+      });
+      const label = `${tool} ${argument} ${sent}`;
+      assert(!result.structuredContent.ok, label);
+      assertEquals(result.structuredContent.error.code, "validation", label);
+      assertEquals(calls, [], label);
+    }
+  }
+});
+
+// A percent has no thousands: "6,5" must not become 65, and "6,875" must not become 6875.
+const REFUSED_PERCENTS = ["6,5", "6,875", "6.5.5", "1.2.", "6\u066b5"];
+
+Deno.test("a percent with a comma, a second point, or the Arabic decimal mark is refused", () => {
+  for (const sent of REFUSED_PERCENTS) {
+    for (const read of [ppmFromPercent, signedPpmFromPercent]) {
+      const result = read(sent);
+      assert(typeof result !== "number" && !result.structuredContent.ok, sent);
+      assertEquals(result.structuredContent.error.code, "validation", sent);
+    }
+  }
+  assertEquals(ppmFromPercent("6.875"), 68_750);
+  assertEquals(signedPpmFromPercent("-0.75"), -7_500);
+});
+
+const PERCENT_TOOLS: Array<[string, string, (rate: string) => Record<string, unknown>]> = [
+  ["add_loan", "annual_rate_percent", (v) => ({ ...ADD, annual_rate_percent: v })],
+  ["update_loan", "annual_rate_percent", (v) => ({ idempotency_key: "k", loan_id: ID, annual_rate_percent: v })],
+  ["set_loan_rate", "annual_rate_percent", (v) => ({ idempotency_key: "k", loan_id: ID, effective_date: "2027-01-01", annual_rate_percent: v })],
+  ["set_index_rate", "annual_rate_percent", (v) => ({ idempotency_key: "k", rate_index: "il_prime", effective_date: "2027-01-01", annual_rate_percent: v })],
+  ["set_loan_index", "margin_percent", (v) => ({ idempotency_key: "k", loan_id: ID, rate_index: "il_prime", margin_percent: v })],
+];
+
+Deno.test("each percent tool refuses a comma or a second point before any read or write", async () => {
+  for (const [tool, argument, args] of PERCENT_TOOLS) {
+    for (const sent of [...REFUSED_PERCENTS, "-0,75"]) {
+      if (argument !== "margin_percent" && sent.startsWith("-")) continue;
+      const calls: string[] = [];
+      const result = await callTool(tool, args(sent), ["read", "write"], (name) => {
+        calls.push(name);
+        return Promise.resolve({ status: 200, json: [] });
+      });
+      const label = `${tool} ${argument} ${sent}`;
+      assert(!result.structuredContent.ok, label);
+      assertEquals(result.structuredContent.error.code, "validation", label);
+      assertEquals(calls, [], label);
+    }
+  }
+});
+
+Deno.test("each percent tool still takes a decimal point", async () => {
+  for (const [tool, argument, args] of PERCENT_TOOLS) {
+    const sent = argument === "margin_percent" ? "-0.75" : "6.875";
+    const calls: string[] = [];
+    await callTool(tool, args(sent), ["read", "write"], (name) => {
+      calls.push(name);
+      return Promise.resolve({ status: 200, json: [] });
+    });
+    assert(calls.length > 0, `${tool} ${argument} ${sent} never reached a read or write`);
   }
 });

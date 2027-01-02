@@ -146,6 +146,12 @@ describe("searchAmountRange", () => {
     expect(searchAmountRange("INV-8940")).toBeNull();
     expect(searchAmountRange("")).toBeNull();
   });
+
+  it("reads a decimal comma as text only, even behind a currency sign", () => {
+    expect(searchAmountRange("300,00")).toBeNull();
+    expect(searchAmountRange("₪300,00")).toBeNull();
+    expect(searchAmountRange("300\u066b00")).toBeNull();
+  });
 });
 
 describe("searchArgs amount read", () => {

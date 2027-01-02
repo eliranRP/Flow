@@ -1,6 +1,7 @@
 // FLOW-162: export_report and the app's report route: the reports as a PDF or a CSV (FLOW-991: by project or
 // period, several projects, xlsx and json). Invented ids and names only.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { SAMPLE_BALANCE_BODY, SAMPLE_STATEMENT_BODY } from "../_shared/report_sample.ts";
 import { handle } from "./handler.ts";
 import { env, pepperSecret } from "./handler_test_support.ts";
@@ -27,6 +28,15 @@ function codeOf(result: Awaited<ReturnType<typeof callTool>>): string | null {
 }
 
 const decode = (base64: string) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+
+Deno.test("export_report's PDF dates are the report's own time", async () => {
+  const { rpc } = rpcOf(reads);
+  const result = await exportReport({ from: "2026-01-01", to: "2026-10-31" }, rpc, NOW);
+  assert(result.structuredContent.ok);
+  const doc = await PDFDocument.load(decode(result.files?.[0]?.base64 ?? ""), { updateMetadata: false });
+  assertEquals(doc.getCreationDate()?.toISOString(), NOW.toISOString());
+  assertEquals(doc.getModificationDate()?.toISOString(), NOW.toISOString());
+});
 
 Deno.test("export_report reads the P&L and makes a PDF, named for its dates, carried as a file", async () => {
   const { calls, rpc } = rpcOf(reads);

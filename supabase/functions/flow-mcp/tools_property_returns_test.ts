@@ -184,6 +184,12 @@ Deno.test("set_loan_closing_paid sends minor units, null is the whole loan, undo
     { idempotency_key: "k", loan_id: CATEGORY, closing_paid: -1 },
     { idempotency_key: "k", loan_id: CATEGORY, closing_paid: 1.005 },
     { idempotency_key: "k", loan_id: CATEGORY },
+    // A comma or a second point must not be stored 100 times too large, or cut.
+    { idempotency_key: "k", loan_id: CATEGORY, closing_paid: "300,00" },
+    { idempotency_key: "k", loan_id: CATEGORY, closing_paid: "12,5" },
+    { idempotency_key: "k", loan_id: CATEGORY, closing_paid: "1,500" },
+    { idempotency_key: "k", loan_id: CATEGORY, closing_paid: "1.234.50" },
+    { idempotency_key: "k", loan_id: CATEGORY, closing_paid: "300\u066b00" },
   ]) {
     const result = await callTool("set_loan_closing_paid", input, ["write"], rpc);
     assertEquals(result.isError, true);

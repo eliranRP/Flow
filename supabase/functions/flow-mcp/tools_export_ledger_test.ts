@@ -1,6 +1,7 @@
 // Flow MCP tests: export_report's accounting reports (FLOW-1388) map their arguments to FLOW-1386's reads,
 // build the grids the json shows, render as PDF, Excel and CSV, and refuse bad arguments before any read.
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { exportReport } from "./tools_export.ts";
 import type { ToolResult } from "./tools_args.ts";
 import { rpcOf } from "./tools_test_support.ts";
@@ -165,6 +166,16 @@ Deno.test("FLOW-1396 and FLOW-1450: the ledger and the journal are one read each
   // The ledger asks for one line more than a file holds, without the ids the file does not show.
   assertEquals([calls[1].body.p_limit, calls[1].body.p_offset, calls[1].body.p_export], [5001, 0, true]);
   assertEquals(calls[3].body, { p_from: "2026-01-01", p_to: "2026-06-30", p_project_id: PROJECT, p_max_rows: 5000 });
+});
+
+Deno.test("the ledger PDF's dates are the report's own time", async () => {
+  const { rpc: call } = rpcOf((name) => ({ status: 200, json: ANSWERS[name] ?? null }));
+  const result = await exportReport({ kind: "general_ledger", format: "pdf", from: "2026-01-01", to: "2026-06-30", account_id: ACCOUNT }, call, NOW);
+  assert(result.structuredContent.ok);
+  const bytes = Uint8Array.from(atob(result.files?.[0]?.base64 ?? ""), (char) => char.charCodeAt(0));
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  assertEquals(doc.getCreationDate()?.toISOString(), NOW.toISOString());
+  assertEquals(doc.getModificationDate()?.toISOString(), NOW.toISOString());
 });
 
 Deno.test("FLOW-1450: the ledger file is the same bytes with or without the lines' ids and in any project order", async () => {

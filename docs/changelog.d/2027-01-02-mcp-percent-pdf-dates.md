@@ -1,0 +1,1 @@
+- **test: MCP percents, a closing amount and an exported PDF keep the refusals and the report's own time.** A loan rate or margin with a comma or a second point is refused before any write; `set_loan_closing_paid` refuses `"300,00"` and `"1.234.50"`; an exported P&L or ledger PDF carries the report's own CreationDate; the shared amount reader refuses the Arabic decimal mark.

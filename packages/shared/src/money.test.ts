@@ -197,4 +197,11 @@ describe("ungroupAmount", () => {
     expect(ungroupAmount("12 34")).toBeNull();
     expect(hasBadComma("12 34")).toBe(false);
   });
+
+  it("refuses the Arabic decimal mark, and a bad comma behind a currency sign", () => {
+    expect(hasBadComma("300\u066b00")).toBe(true);
+    expect(() => parseShekelInput("300\u066b00")).toThrow("invalid decimal");
+    expect(hasBadComma("₪300,00")).toBe(true);
+    expect(hasBadComma("₪1,500")).toBe(false);
+  });
 });
