@@ -306,6 +306,7 @@ Everything else follows by area, roughly in priority order inside each area.
 | <a id="flow-1385"></a>[FLOW-1385](tasks/FLOW-1385.md) | Depreciation tracking: fixed assets that post their own depreciation | MCP + DB |
 | <a id="flow-1386"></a>[FLOW-1386](tasks/FLOW-1386.md) | Extended reports in MCP: trial balance, general ledger, journal, cash flow, comparisons, depreciation schedule | MCP |
 | <a id="flow-1387"></a>[FLOW-1387](tasks/FLOW-1387.md) | Bank reconciliation | MCP + DB |
+| <a id="flow-1456"></a>[FLOW-1456](tasks/FLOW-1456.md) | Today's date is refused between midnight and about 02:00 in Israel | SMALL (bug, DB) |
 | <a id="flow-1388"></a>[FLOW-1388](tasks/FLOW-1388.md) | The extended reports as files in export_report | MCP |
 | <a id="flow-1389"></a>[FLOW-1389](tasks/FLOW-1389.md) | Fixed assets: the review's remaining test gaps and nits | BACKLOG NIT |
 | <a id="flow-1390"></a>[FLOW-1390](tasks/FLOW-1390.md) | Bank reconciliation: the review's remaining items | BACKLOG NIT |
