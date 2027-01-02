@@ -13,7 +13,7 @@ import { FocusTitle } from "../ui/focus-title";
 import { IconRow } from "../ui/icon-row";
 import { CalendarIcon, DocumentIcon, ProjectsIcon, RepeatIcon } from "../ui/icons";
 import { PencilIcon, TagIcon } from "../ui/icons-later";
-import { PACE_WORDS, paceChoices, removalChoices, type RemovalPace, removedToast } from "../project-next-edit";
+import { formatDraft, PACE_WORDS, paceChoices, removalChoices, type RemovalPace, removedToast } from "../project-next-edit";
 import type { ForecastPace } from "../project-next-month";
 import { useProjectForecastWrites } from "../project-forecast-writes";
 import { List } from "../ui/list-row";
@@ -220,7 +220,7 @@ export function ForecastItemPage({
   const monthEndChoice = item.expected_on != null && item.expected_on > weekEndDay(today) ? item.expected_on : monthEnd;
   const source = sourceOf(item, location.search);
   const symbol = formatAmountText(0n, item.currency).replace(/0$/, "");
-  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
+  const entry = useAmountEntry({ value: amount, onValueChange: setAmount, format: (next) => next.replace(/[^\d.]/g, ""), keeps: formatDraft, unwrap: (text) => text.replace(/^[^\d.,\u066b]+/, "") });
   const amountText = entry.waiting ?? (entry.refused ? amount : groupThousands(amount));
   const shownAmount = amountText === "" ? "" : `${income ? "+" : "−"}${symbol}${amountText}`;
   const whenText = when === "week" ? "השבוע" : when === "moved" ? "לא החודש" : `עד ${dayMonth(monthEndChoice)}`;

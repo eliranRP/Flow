@@ -106,6 +106,11 @@ type AmountEntry = {
   keepMinus?: boolean;
   /** A percent: no comma is a thousands separator, and the field writes none (FLOW-1454). */
   percent?: boolean;
+  /**
+   * What the field may hold after a point is taken out of a refused text, when `format` cuts no decimals (the forecast
+   * item page): decimals it would cut are not taken.
+   */
+  keeps?: ((next: string) => string) | null;
   /** For an input whose text carries a sign and a currency mark: the amount's own text in it. */
   unwrap?: (text: string) => string;
 };
@@ -122,7 +127,7 @@ type AmountEntry = {
  * - A second decimal point is refused the same way and the text kept (FLOW-1455). Taking a point out is judged on its
  *   own, unless the field would then have to cut decimals: that waits too.
  */
-export function useAmountEntry({ value, onValueChange, format, keepMinus = false, percent = false, unwrap = (text) => text }: AmountEntry) {
+export function useAmountEntry({ value, onValueChange, format, keepMinus = false, percent = false, keeps = format, unwrap = (text) => text }: AmountEntry) {
   const pasted = useRef<string | null>(null);
   const element = useRef<HTMLInputElement | null>(null);
   /** Each signature refused since the value was loaded, with the refused text the parent holds for it. */
@@ -226,7 +231,7 @@ export function useAmountEntry({ value, onValueChange, format, keepMinus = false
       }
       const taken = format == null ? next : format(next);
       // A point out of a refused text must not end in decimals cut off: "1.23450" is not 1.23.
-      if (!retyped && (refusal != null || waiting != null) && format != null && figure(next) !== figure(taken)) {
+      if (!retyped && (refusal != null || waiting != null) && keeps != null && figure(next) !== figure(keeps(next))) {
         hand(value, next);
         return;
       }

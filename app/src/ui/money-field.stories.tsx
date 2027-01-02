@@ -46,3 +46,13 @@ export const LargeAmount: Story = { args: { ...args, value: "9999999.99" }, rend
 export const LongHebrew: Story = { args: { ...args, label: longHebrew }, render: () => <Demo label={longHebrew} value="9999999.99" /> };
 /** A percent share: the % sits in the padding, on the same box as an amount (FLOW-363 (4)). */
 export const Percent: Story = { args: { ...args, value: "33.3" }, render: () => <PercentDemo label="אחוז" value="33.3" /> };
+/** FLOW-1454: a percent takes no comma. It stays as typed, and the field asks for a decimal point. */
+export const PercentComma: Story = {
+  args: { ...args, value: "6,5" },
+  render: () => <PercentDemo label="אחוז" value="6,5" />,
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole("textbox", { name: "אחוז" });
+    await expect(field).toHaveValue("6,5");
+    await expect(field).toHaveAccessibleDescription(AMOUNT_COMMA_ERROR);
+  },
+};

@@ -62,7 +62,7 @@ describe("every amount parser", () => {
     expect(editVerdict("value", { minor: 100n, date: null }, { raw: text, date: "2026-01-01", dateTouched: false }))
       .toEqual({ kind: "hold", message: AMOUNT_NOT_SAVED });
     expect(percentVerdict(2500, text)).toEqual({ kind: "hold", message: AMOUNT_NOT_SAVED });
-    expect(entryProblems({ ...emptyDraft(null, "01/01/2027"), amount: text } as EntryDraft).amount).toBe(AMOUNT_POINTS_ERROR);
+    expect(entryProblems({ ...emptyDraft(null, "01/01/2027"), amount: text }).amount).toBe(AMOUNT_POINTS_ERROR);
   });
 
   it.each([["1.234.50", "1.234.50"], ["1..5", "1..5"], ["₪1.2.3", "1.2.3"], ["1234.505", "1,234.50"]])("formatDraft(%j) is %j", (typed, shown) => {

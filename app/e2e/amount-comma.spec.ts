@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// FLOW-1453: the comma rules of an amount field, with the browser's own keys, clipboard, focus and taps.
+// FLOW-1453: the comma rules of an amount field, with the browser's own keys, clipboard, focus and taps; a percent's
+// comma (FLOW-1454) and a second decimal point (FLOW-1455).
 // Invented data only. The forecast item page saves by closing, so a save that went through is plain to see.
 test.use({ viewport: { width: 390, height: 844 }, permissions: ["clipboard-read", "clipboard-write"] });
 
@@ -14,7 +15,7 @@ type Field = {
   shows: (amount: string) => RegExp;
 };
 
-const plain = (amount: string) => new RegExp(`^${amount.replace(".", "\\.")}$`);
+const plain = (amount: string) => new RegExp(`^${amount.replaceAll(".", "\\.")}$`);
 
 const LOAN: Field = {
   name: "MoneyField (a new loan's amount)",
@@ -41,10 +42,12 @@ const ITEM: Field = {
     await page.getByRole("button", { name: /^Northgate Co,/ }).click();
     return { input: page.getByRole("textbox", { name: "סכום צפוי" }), save: page.getByRole("button", { name: "שמירת השינוי בצפי" }) };
   },
-  shows: (amount) => new RegExp(`^[−+]\\D{1,3}${amount.replace(".", "\\.")}$`),
+  shows: (amount) => new RegExp(`^[−+]\\D{1,3}${amount.replaceAll(".", "\\.")}$`),
 };
 
 const FIELDS = [LOAN, LINE, ITEM];
+
+const POINTS = "השאירו נקודה עשרונית אחת.";
 
 const message = (page: Page) => page.getByText(MESSAGE, { exact: true });
 
@@ -405,5 +408,65 @@ for (const { what, joined, edit } of CUT_BACK) {
     await save.click();
     await expect(input).toBeVisible();
     await expect(page.getByText(JOINED, { exact: true })).toBeVisible();
+  });
+}
+
+// A percent takes no comma: it says so as soon as one is there (FLOW-1454).
+const RATE = async (page: Page) => {
+  await page.goto("/e2e/loans?sheet=new");
+  return page.getByRole("textbox", { name: "ריבית שנתית" });
+};
+
+test("a percent's comma stays, and taken out it does not leave 65", async ({ page }) => {
+  const input = await RATE(page);
+  await input.click();
+  await input.pressSequentially("6,");
+  await expect(message(page)).toBeVisible();
+  await input.press("5");
+  await expect(input).toHaveValue("6,5");
+  await takeOutComma(input);
+  await expect(input).toHaveValue("65");
+  await expect(page.getByText("לא נקלט. הוסיפו נקודה או הקלידו שוב.", { exact: true })).toBeVisible();
+  await input.press(".");
+  await expect(input).toHaveValue("6.5");
+  await expect(page.getByText("לא נקלט. הוסיפו נקודה או הקלידו שוב.", { exact: true })).toHaveCount(0);
+});
+
+test("a percent's pasted comma says so at once", async ({ page }) => {
+  const input = await RATE(page);
+  await paste(page, input, "33,33");
+  await expect(input).toHaveValue("33,33");
+  await expect(message(page)).toBeVisible();
+});
+
+for (const field of [...FIELDS, { name: "PercentField (a new loan's rate)", open: async (page: Page) => ({ input: await RATE(page) }), shows: plain }]) {
+  test.describe(`a second point, ${field.name}`, () => {
+    test("stays and says to leave one, and Backspace takes a stray one out", async ({ page }) => {
+      const { input } = await field.open(page);
+      await paste(page, input, "12.5");
+      await input.press(".");
+      await expect(input).toHaveValue(field.shows("12.5."));
+      await expect(page.getByText(POINTS, { exact: true })).toBeVisible();
+      await input.press("Backspace");
+      await expect(input).toHaveValue(field.shows("12.5"));
+      await expect(page.getByText(POINTS, { exact: true })).toHaveCount(0);
+    });
+
+    // Decimals a field would cut are not cut once a point is taken out: a percent keeps at most four here.
+    test("1.234.50 with its second point taken out is not cut to 1.23", async ({ page }) => {
+      const { input } = await field.open(page);
+      await paste(page, input, "1.234.50001");
+      await input.evaluate((el: HTMLInputElement) => { const at = el.value.lastIndexOf(".") + 1; el.setSelectionRange(at, at); });
+      await input.press("Backspace");
+      await expect(input).toHaveValue(field.shows("1.23450001"));
+      await expect(page.getByText(/^(הסכום )?לא נקלט\. הקלידו שוב\.$/)).toBeVisible();
+    });
+
+    test("a pasted 1.234.50 is kept, not cut", async ({ page }) => {
+      const { input } = await field.open(page);
+      await paste(page, input, "1.234.50");
+      await expect(input).toHaveValue(field.shows("1.234.50"));
+      await expect(page.getByText(POINTS, { exact: true })).toBeVisible();
+    });
   });
 }
