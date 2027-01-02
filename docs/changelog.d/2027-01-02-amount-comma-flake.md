@@ -1,0 +1,1 @@
+- **test: the 320 px amount message test reads every position in one frame.** It read four positions in four calls while the sheet could still be sliding in, so about 1 run in 25 found the message a few pixels too high and failed.
